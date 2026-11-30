@@ -1,3 +1,14 @@
+> **BRANCH RESULT — FAILED / SUPERSEDED (`failed/difflogic-dwn-nand-evo`)**
+>
+> **Outcome:** Gate-level & LUT-6 neural/evolutionary compressors failed to scale to competitive compression ratios vs. `HashFormerV2` (`W1.58 × A5` ternary CSE + 1-Slot Hash SRAM = **`2.74 bpb`** on Orig-10).
+> - **DiffLogic (104–1,289 gates):** `5.09 – 6.46 bpb` on Orig-10 (`+2.35 bpb` worse than HashFormer).
+> - **Evolutionary Pure-4T NAND2 (2,979 cells, 443 toggles/B):** `4.3026 bpb` on Orig-10.
+> - **DWN LUT-6 Bitwise (4K–12K LUTs):** `3.9395 – 3.9521 bpb`.
+> - **DWN LUT-6 Byte-Parallel (16K–33K LUTs, 1.19M transistors):** stalled at `3.4969 – 3.5930 bpb` (`+0.76 bpb` worse than HashFormer, with steep LUT/area saturation).
+> - *Note:* `dwn_byte_lut6.py` & `dwn_lut6_compress.py`, and `run_nand_evo.py` remain on `main` only because active AC scripts import `byte_probs_to_bit_probs`.
+
+---
+
 # HashFormerV2 — Hardware–Software Co-Design for `O(1)` Neural Compression & Hard-Coded Silicon
 
 **Goal:** Co-design zero-multiplier **`W1.58` Ternary × `A5` (`INT5`)** `O(1)`-per-byte neural compressors (`HashFormerV2`) that beat `zstd -19` (+ 112 KB dicts) on cold 4 KB blocks (`32 KB` SRAM, `1.24 MB` ROM) — and scale the same datapath into a **Two-Tier Hard-Coded Silicon** stack (Tier 1: unrolled `0.45 V` local/speculator; Tier 2: zero-HBM via-mask-ROM frontier chip).
