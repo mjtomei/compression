@@ -1,3 +1,12 @@
+> **BRANCH RESULT — FAILED / SUPERSEDED (`failed/sparse-sram-and-ema-hash`)**
+>
+> **Outcome:** Learned sparse gating and EMA-blended Hash SRAM both lost to simpler **Dense `1R1W` 1-Slot exact-overwrite Hash SRAM**.
+> - **Learned Sparse-Gated Hash SRAM:** regressed exact 1-Slot accuracy by **`+0.256 bpb`** at 23M (`2.9906` sparse vs. **`2.7350 bpb`** dense on Orig-10) and **`+0.223 bpb`** at 1.85M (`3.0995` sparse vs. `2.8764` dense).
+> - **EMA-Blended (`α=0.25`) Hash SRAM:** reached `2.8053 bpb` on 1.85M, but requires Read-Modify-Write (`RMW`) datapath + scaling hardware; superseded by multiplier-free `1R1W` exact-overwrite Dense 1-Slot SRAM.
+> - *Note:* `ema_hashformer_test.py` & `frontend_ablation_ema.py` remain on `main` only because `train_v2_canonical.py` imports `RMSNorm`, `ste_pm1`, and `MultiScaleCausalConv`.
+
+---
+
 # HashFormerV2 — Hardware–Software Co-Design for `O(1)` Neural Compression & Hard-Coded Silicon
 
 **Goal:** Co-design zero-multiplier **`W1.58` Ternary × `A5` (`INT5`)** `O(1)`-per-byte neural compressors (`HashFormerV2`) that beat `zstd -19` (+ 112 KB dicts) on cold 4 KB blocks (`32 KB` SRAM, `1.24 MB` ROM) — and scale the same datapath into a **Two-Tier Hard-Coded Silicon** stack (Tier 1: unrolled `0.45 V` local/speculator; Tier 2: zero-HBM via-mask-ROM frontier chip).
