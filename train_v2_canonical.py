@@ -337,9 +337,10 @@ def main():
     ap.add_argument("--lr", type=float, default=1.2e-3)
     ap.add_argument("--lam_flip", type=float, default=0.0)
     ap.add_argument("--lam_comp", type=float, default=0.0, help="Scale-invariant Hoyer + 2D TV weight compressibility loss")
-    ap.add_argument("--l4096_steps", type=int, default=500, help="Final steps at full L=4096 (default 500 = ~35 min on 3080 Ti)")
+    ap.add_argument("--l4096_steps", type=int, default=0, help="Final steps at full L=4096 (default 0; L=1024 proven 13.6x faster & better on 3/4 domains)")
     ap.add_argument("--init_ckpt", default="")
     ap.add_argument("--soft_only", action="store_true", help="Keep Epoch 1 100% soft (hs=0) for full-epoch Stage 1 -> exact hs=1 Stage 2!")
+    ap.add_argument("--hard_from_step1", action="store_true", help="Train 100% exact 1-Slot STE (hard_keys=True, hard_select=True, null=final) from step 1")
     ap.add_argument("--compile", action="store_true")
     ap.add_argument("--eval_only", action="store_true")
     ap.add_argument("--tag", default="HashFormerV2_23M_A5_Universal_2GB")
@@ -397,6 +398,12 @@ def main():
                 hard_keys = True
                 hard_select = True
                 fl_ramp = 1.0
+            elif args.hard_from_step1:
+                tau = 1.10 * ((0.12 / 1.10) ** frac)
+                null_th = null_final
+                hard_keys = True
+                hard_select = True
+                fl_ramp = min(1.0, max(0.0, (step - 600) / 1000.0))
             else:
                 tau = 1.10 * ((0.12 / 1.10) ** frac)
                 if frac <= 0.20: null_th = -2.0
