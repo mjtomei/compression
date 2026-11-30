@@ -1,3 +1,13 @@
+> **BRANCH RESULT — FAILED / SUPERSEDED (`failed/soft-mode-and-l4096-schedule`)**
+>
+> **Outcome:** Soft-mode (`hs=0`) pre-training and `L=4096` tail training are both unnecessary / inferior to **100% `HardFromStep1` (`hs=1`) + `L=1024`**.
+> - **23M Epoch 1 soft-mode (`hs=0`) `L=4096` tail:** regressed exact 1-Slot eval (`3.402 → 3.446` Silesia, `3.165 → 3.251` Modern-7, buckets `303 → 268`) because soft softmax blends ~8 bucket collisions over 4 KB that do not exist in 1-Slot hardware.
+> - **Controlled 2×2 Ablation on GB10 (`6.7M_2L` parallel, exact 1-Slot 4 KB):**
+>   - **`HardFromStep1`** beat `SoftToHard` on **all 4 domains** (`2.5149` vs `2.5219` at step 1200; **`2.4985`** vs `2.5080` after `+100 L=1024`) while running **21% faster** (`673s` vs `852s`).
+>   - **`+100 L=4096` (`hs=1`)** was **`13.6×` slower** (`818s` vs `60s`) and **worse on 3 of 4 domains** (`code +0.018`, `prose +0.013`, `highres_img +0.007`), helping only `sqlite` (`-0.052`). Canonical recipe switched to `HardFromStep1` + `L=1024` (`l4096_steps=0`).
+
+---
+
 # HashFormerV2 — Hardware–Software Co-Design for `O(1)` Neural Compression & Hard-Coded Silicon
 
 **Goal:** Co-design zero-multiplier **`W1.58` Ternary × `A5` (`INT5`)** `O(1)`-per-byte neural compressors (`HashFormerV2`) that beat `zstd -19` (+ 112 KB dicts) on cold 4 KB blocks (`32 KB` SRAM, `1.24 MB` ROM) — and scale the same datapath into a **Two-Tier Hard-Coded Silicon** stack (Tier 1: unrolled `0.45 V` local/speculator; Tier 2: zero-HBM via-mask-ROM frontier chip).
