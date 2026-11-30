@@ -1,0 +1,383 @@
+{
+  "elapsed_sec": 8.7,
+  "ekv_stdout": "=== Fast C/OpenMP EKV Compact-Model Multi-Corner Benchmark (130nm SKY130-calibrated) ===\nCell INV_2T                : TT_1.8V=7.67fJ(nm=0.90V,OK)  SS_1.62V_100C=4.34fJ(nm=0.81V,OK)  FF_1.98V_0C=17.51fJ(nm=0.99V,OK)  NearThresh_0.85V=1.19fJ(nm=0.42V,OK)  \nCell NAND2_4T              : TT_1.8V=8.49fJ(nm=0.84V,OK)  SS_1.62V_100C=5.68fJ(nm=0.81V,OK)  FF_1.98V_0C=19.28fJ(nm=0.90V,OK)  NearThresh_0.85V=1.55fJ(nm=0.42V,OK)  \nCell TGMUX2_6T             : TT_1.8V=2.74fJ(nm=0.90V,OK)  SS_1.62V_100C=1.52fJ(nm=0.81V,OK)  FF_1.98V_0C=6.30fJ(nm=0.99V,OK)  NearThresh_0.85V=0.42fJ(nm=0.42V,OK)  \nCell RedSwing_NMOS_MUX_6T  : TT_1.8V=11.11fJ(nm=0.89V,OK)  SS_1.62V_100C=6.29fJ(nm=0.80V,OK)  FF_1.98V_0C=21.43fJ(nm=0.98V,OK)  NearThresh_0.85V=0.30fJ(nm=0.40V,OK)  \n\n32-Thread EKV Monte Carlo Throughput: 10000 tiles in 0.183s = 54668 transient Monte Carlo sims/sec! (NearThresh 0.85V TGMUX2 pass=10000/10000, avg=0.42fJ)\n",
+  "ngspice_circuits": {
+    "INV_2T": {
+      "n_transistors": 2,
+      "desc": "Static CMOS Inverter (baseline 2T)",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 8.13,
+          "e_est_7nm_scaled_fJ": 0.353,
+          "v_max": 2.073,
+          "v_min": -0.07,
+          "swing_pct_vdd": 108.2
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 1.46,
+          "e_est_7nm_scaled_fJ": 0.063,
+          "v_max": 0.967,
+          "v_min": -0.114,
+          "swing_pct_vdd": 127.2
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 5.3,
+          "e_est_7nm_scaled_fJ": 0.23,
+          "v_max": 1.778,
+          "v_min": -0.131,
+          "swing_pct_vdd": 117.8
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 6.44,
+          "e_est_7nm_scaled_fJ": 0.279,
+          "v_max": 1.916,
+          "v_min": -0.088,
+          "swing_pct_vdd": 111.3
+        }
+      }
+    },
+    "NAND2_4T": {
+      "n_transistors": 4,
+      "desc": "Static CMOS NAND2 (4T)",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 10.98,
+          "e_est_7nm_scaled_fJ": 0.476,
+          "v_max": 2.079,
+          "v_min": -0.127,
+          "swing_pct_vdd": 111.4
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 1.85,
+          "e_est_7nm_scaled_fJ": 0.08,
+          "v_max": 0.983,
+          "v_min": -0.157,
+          "swing_pct_vdd": 134.1
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 7.03,
+          "e_est_7nm_scaled_fJ": 0.305,
+          "v_max": 1.789,
+          "v_min": -0.197,
+          "swing_pct_vdd": 122.6
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 8.66,
+          "e_est_7nm_scaled_fJ": 0.376,
+          "v_max": 1.924,
+          "v_min": -0.148,
+          "swing_pct_vdd": 115.1
+        }
+      }
+    },
+    "MUX2_NAND16T": {
+      "n_transistors": 16,
+      "desc": "Standard Static CMOS 2:1 MUX built from 4 x NAND2 (16T)",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 46.58,
+          "e_est_7nm_scaled_fJ": 2.022,
+          "v_max": 2.108,
+          "v_min": -0.171,
+          "swing_pct_vdd": 115.1
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 5.98,
+          "e_est_7nm_scaled_fJ": 0.26,
+          "v_max": 0.963,
+          "v_min": -0.123,
+          "swing_pct_vdd": 127.8
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 29.03,
+          "e_est_7nm_scaled_fJ": 1.26,
+          "v_max": 1.787,
+          "v_min": -0.207,
+          "swing_pct_vdd": 123.1
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 36.5,
+          "e_est_7nm_scaled_fJ": 1.584,
+          "v_max": 1.952,
+          "v_min": -0.189,
+          "swing_pct_vdd": 119.0
+        }
+      }
+    },
+    "TGMUX2_6T": {
+      "n_transistors": 6,
+      "desc": "Transmission-Gate 2:1 MUX (4T pass-gate + 2T local inverter = 6T)",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 7.82,
+          "e_est_7nm_scaled_fJ": 0.339,
+          "v_max": 2.072,
+          "v_min": 0.0,
+          "swing_pct_vdd": 104.7
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 1.11,
+          "e_est_7nm_scaled_fJ": 0.048,
+          "v_max": 0.981,
+          "v_min": -0.0,
+          "swing_pct_vdd": 115.4
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 4.78,
+          "e_est_7nm_scaled_fJ": 0.208,
+          "v_max": 1.783,
+          "v_min": -0.0,
+          "swing_pct_vdd": 110.1
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 6.06,
+          "e_est_7nm_scaled_fJ": 0.263,
+          "v_max": 1.916,
+          "v_min": -0.0,
+          "swing_pct_vdd": 106.4
+        }
+      }
+    },
+    "AOI21_6T": {
+      "n_transistors": 6,
+      "desc": "Compound Static CMOS AOI21: ~((a&b)|c) in 6T (vs 10T NAND/NOR)",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 6.65,
+          "e_est_7nm_scaled_fJ": 0.289,
+          "v_max": 2.053,
+          "v_min": -0.074,
+          "swing_pct_vdd": 107.4
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 1.03,
+          "e_est_7nm_scaled_fJ": 0.045,
+          "v_max": 0.935,
+          "v_min": -0.124,
+          "swing_pct_vdd": 124.6
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 4.22,
+          "e_est_7nm_scaled_fJ": 0.183,
+          "v_max": 1.725,
+          "v_min": -0.148,
+          "swing_pct_vdd": 115.6
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 5.32,
+          "e_est_7nm_scaled_fJ": 0.231,
+          "v_max": 1.879,
+          "v_min": -0.096,
+          "swing_pct_vdd": 109.7
+        }
+      }
+    },
+    "RedSwing_NMOS_MUX_6T": {
+      "n_transistors": 6,
+      "desc": "Reduced-Swing NMOS Pass-MUX (internal swings 0..Vdd-Vt) + Skewed Restorer",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 22.91,
+          "e_est_7nm_scaled_fJ": 0.994,
+          "v_max": 2.055,
+          "v_min": -0.072,
+          "swing_pct_vdd": 107.4
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 1.17,
+          "e_est_7nm_scaled_fJ": 0.051,
+          "v_max": 0.877,
+          "v_min": 0.17,
+          "swing_pct_vdd": 83.2
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 11.78,
+          "e_est_7nm_scaled_fJ": 0.511,
+          "v_max": 1.717,
+          "v_min": -0.116,
+          "swing_pct_vdd": 113.2
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 16.92,
+          "e_est_7nm_scaled_fJ": 0.734,
+          "v_max": 1.892,
+          "v_min": -0.096,
+          "swing_pct_vdd": 110.5
+        }
+      }
+    },
+    "CapChargeShare_Pop8_Analog": {
+      "n_transistors": 5,
+      "desc": "Analog Capacitive Charge-Sharing 8-Input Popcount (8 x 1fF MOM caps + 1T reset + 4T sense)",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 89.74,
+          "e_est_7nm_scaled_fJ": 3.895,
+          "v_max": 1.994,
+          "v_min": -0.044,
+          "swing_pct_vdd": 102.9
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 0.08,
+          "e_est_7nm_scaled_fJ": 0.004,
+          "v_max": 0.01,
+          "v_min": -0.012,
+          "swing_pct_vdd": 2.7
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 13.57,
+          "e_est_7nm_scaled_fJ": 0.589,
+          "v_max": 1.757,
+          "v_min": -0.029,
+          "swing_pct_vdd": 110.3
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 38.51,
+          "e_est_7nm_scaled_fJ": 1.671,
+          "v_max": 1.872,
+          "v_min": -0.038,
+          "swing_pct_vdd": 106.1
+        }
+      }
+    },
+    "DynamicLatch_3T": {
+      "n_transistors": 3,
+      "desc": "3-Transistor Dynamic Parasitic-Cg Latch (1T pass-gate + 2T inverter \u2014 0 static feedback!)",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 31.29,
+          "e_est_7nm_scaled_fJ": 1.358,
+          "v_max": 1.98,
+          "v_min": -0.039,
+          "swing_pct_vdd": 102.0
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 0.06,
+          "e_est_7nm_scaled_fJ": 0.002,
+          "v_max": 0.884,
+          "v_min": 0.823,
+          "swing_pct_vdd": 7.2
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 12.32,
+          "e_est_7nm_scaled_fJ": 0.535,
+          "v_max": 1.62,
+          "v_min": 0.03,
+          "swing_pct_vdd": 98.1
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 19.29,
+          "e_est_7nm_scaled_fJ": 0.837,
+          "v_max": 1.8,
+          "v_min": -0.055,
+          "swing_pct_vdd": 103.1
+        }
+      }
+    },
+    "StrongARM_CapPop8_16T": {
+      "n_transistors": 16,
+      "desc": "Clocked StrongARM Capacitive 8-Input Popcount (>=5 of 8) \u2014 ZERO static crowbar, rail-to-rail @ 0.85V!",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 48.88,
+          "e_est_7nm_scaled_fJ": 2.121,
+          "v_max": 2.175,
+          "v_min": -0.063,
+          "swing_pct_vdd": 113.0
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 2.39,
+          "e_est_7nm_scaled_fJ": 0.104,
+          "v_max": 0.953,
+          "v_min": 0.298,
+          "swing_pct_vdd": 77.0
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 28.91,
+          "e_est_7nm_scaled_fJ": 1.255,
+          "v_max": 1.845,
+          "v_min": -0.1,
+          "swing_pct_vdd": 120.0
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 37.43,
+          "e_est_7nm_scaled_fJ": 1.624,
+          "v_max": 2.004,
+          "v_min": -0.075,
+          "swing_pct_vdd": 115.5
+        }
+      }
+    },
+    "Digital_Pop8_120T": {
+      "n_transistors": 120,
+      "desc": "Standard Digital CMOS 8-Input Popcount Comparator (2x 3:2 FA + 2x HA + MSB carry = 120T)",
+      "corners": {
+        "FF_1.98V_0C": {
+          "e_per_transition_fJ_130nm": 570.37,
+          "e_est_7nm_scaled_fJ": 24.756,
+          "v_max": 2.106,
+          "v_min": -0.046,
+          "swing_pct_vdd": 108.7
+        },
+        "NearThresh_0.85V": {
+          "e_per_transition_fJ_130nm": 64.34,
+          "e_est_7nm_scaled_fJ": 2.792,
+          "v_max": 0.972,
+          "v_min": -0.069,
+          "swing_pct_vdd": 122.5
+        },
+        "SS_1.62V_100C": {
+          "e_per_transition_fJ_130nm": 308.7,
+          "e_est_7nm_scaled_fJ": 13.398,
+          "v_max": 1.79,
+          "v_min": -0.074,
+          "swing_pct_vdd": 115.1
+        },
+        "TT_1.8V_27C": {
+          "e_per_transition_fJ_130nm": 419.23,
+          "e_est_7nm_scaled_fJ": 18.196,
+          "v_max": 1.948,
+          "v_min": -0.054,
+          "swing_pct_vdd": 111.2
+        }
+      }
+    }
+  },
+  "strongarm_mc_bist_sweep": {
+    "1.80V": {
+      "vdd": 1.8,
+      "n_runs": 32,
+      "n_pass": 32,
+      "yield_pct": 100.0,
+      "avg_e_per_decision_fJ_130nm": 39.17
+    },
+    "1.35V": {
+      "vdd": 1.35,
+      "n_runs": 32,
+      "n_pass": 30,
+      "yield_pct": 93.8,
+      "avg_e_per_decision_fJ_130nm": 18.92
+    },
+    "1.25V": {
+      "vdd": 1.25,
+      "n_runs": 32,
+      "n_pass": 30,
+      "yield_pct": 93.8,
+      "avg_e_per_decision_fJ_130nm": 14.09
+    },
+    "1.15V": {
+      "vdd": 1.15,
+      "n_runs": 32,
+      "n_pass": 24,
+      "yield_pct": 75.0,
+      "avg_e_per_decision_fJ_130nm": 9.35
+    },
+    "0.95V": {
+      "vdd": 0.95,
+      "n_runs": 32,
+      "n_pass": 1,
+      "yield_pct": 3.1,
+      "avg_e_per_decision_fJ_130nm": 2.26
+    }
+  }
+}

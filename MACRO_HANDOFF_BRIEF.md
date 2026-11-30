@@ -1,0 +1,44 @@
+# Handoff Brief: Heterogeneous CSE + P&R-Aware Ternary Macro Compiler (`SKY130` & `ASAP7`)
+
+*(Handed off from window 0 so macro/synthesis/P&R/SPICE work runs in parallel on CPU while window 0 runs GPU training!)*
+
+## Critical Resource & Communication Rules
+1. **Communication:** Matt is reading on **glasses** — keep replies concise, scannable, and clickable (`file://` links).
+2. **Do NOT use GPUs** on local GB10 or `windows-wsl` (RTX 3080 Ti) — window 0 is actively training models on both GPUs! All EDA/synthesis/OpenROAD/ngspice/CSE work is **CPU-only**.
+3. **Local GB10 RAM safety:** Keep `MemAvailable >= 12 GiB` (`< 90%`). Wrap heavy local CPU builds in `systemd-run --user --scope -p MemoryMax=16G -p MemorySwapMax=0`.
+4. **Remote build host (Ryzen 9 5950X 32 threads, `93 GiB` RAM):**
+   - Already has `Yosys 0.33 + ABC` and `ngspice 42` installed!
+   - **SSH rule:** NEVER put single quotes inside Windows `cmd.exe` SSH commands. Always run bash via stdin:
+     `ssh -o BatchMode=yes -o RemoteCommand=none -o RequestTTY=no windows-wsl "wsl -d Ubuntu-24.04 -- bash -s" <<'EOF' ... EOF`
+   - Stream files via: `tar -cf - <files> | ssh ... "wsl -d Ubuntu-24.04 --cd /home/matt/compression -- tar -xf -"`
+
+---
+
+## Locked-In HashFormer Architecture (What the Macros Target!)
+- **Model:** `23.0M` zero-multiplier `W1.58` Ternary (`{-1, 0, +1}`) × **`A5` (`INT5`, `[-15, +15]`)** HashFormer (`8L × d_model=512 × d_ff=1152`, `12H × 9-bit = 512` slots, `val_bits=16`).
+  - **Activation width update:** Our `A8 / A6 / A5 / A4 / A3` ablation just locked in **`A5` (`INT5`, `[-15, +15]`)** as the clear Pareto winner (`+0.046 bpb` QAT vs `A8`, **`-57%` bit-flips**, **`37.5%` narrower adder trees & wires**, **`62–65%` exact `eq0` temporal zero-flip skip!**).
+  - **SRAM update:** Locked in **Dense `1-Slot 1R1W`** (`W=100%, R=100%`, `512 × 16b` per head = `96 KB` total across 8L×12H; `3.77 fJ/access` on ASAP7 = `<1%` of chip energy).
+  - **Dot-product dimensions in real trained weights:** `512 → 2304` (`w12`), `1152 → 512` (`w3`), `512 → 512` (`rec_k/v/out`), `512 → 108` (`q_proj`), `512 → 192` (`v_proj`), `192 → 512` (`out_proj`), `512 → 256` (`head`). Weight zero-sparsity is **`~34%`** (and window 0 is also testing weight-compressibility loss that pushes zero-sparsity + 2D CSE even higher!).
+- **Real trained checkpoint on disk (use real weights, not random!):**
+  - `/home/matt/compression/results/Ternary_W158_8L_d512_12H9b_1Slot_DenseVerify_2GB.pt` (`23.0M`, `2.7350 bpb` exact 1-Slot!)
+  - `/home/matt/compression/results/HashFormer_W158_23M_A5_Dense1Slot_FullEp1_backup_25k.pt` (native `A5` checkpoint!)
+- **Existing macro/SPICE baseline already completed:**
+  - `/home/matt/compression/ternary_macro_spice_wsl.py`
+  - `/home/matt/compression/results/ternary_macro_sky130_asap7.json`
+  - Prior numbers (`A8` 8-wide): `M0` Std-Cell INT8 MAC8 (`5,208 T/MAC`, `SKY130 147.6 pJ`, `ASAP7 1,943 fJ`), `M1` Prog Ternary (`645 T/MAC`, `12.2 pJ` / `161 fJ`), `M2` Constant-Ternary + `ABC` CSE (`199 T/MAC`, `5.63 pJ` / `74.1 fJ`), `M3` Sparse `(* keep_hierarchy *) iso_gate` (`626 T/MAC`, `5.85/3.01 pJ` / `77.0/39.7 fJ`), `M4` Charge-Sharing StrongARM (`SKY130 209/189/71 fJ`, `ASAP7 10.6/9.0 fJ` — **needs `VDD/2` precharge / PMOS input pair fix for `1-of-8` sparse at `0.7 V`!**), `M5` `1R1W` SRAM (`SKY130 186 fJ`, `ASAP7 3.77 fJ`).
+
+---
+
+## Core Goals (Matt's Exact Directions)
+1. **Arbitrary-Width Common Sub-Expression (CSE) Analysis on Real Trained Weights:**
+   - Do **NOT** restrict macros to fixed size 8! Analyze real CSE reuse across arbitrary group widths (`k = 2, 3, 4, 5, 6, 8, ...`) on real `23M` Ternary matrices (`w12`, `w3`, `rec_k`, `out_proj`) with `A5` (`INT5`) inputs.
+   - Explore Mailman / T-MAC pre-sum factoring (`k = 2, 3, 4`), sparse-input operand isolation (`(* keep_hierarchy *) iso_gate5`), and arbitrary-width `3:2`/`4:2` CSA reduction trees.
+2. **Placement-and-Route-Aware Multi-Objective Heterogeneous Macro Optimizer (`OpenROAD` + `Yosys/ABC` + `ngspice 42`):**
+   - Check/install `OpenROAD` + `SKY130` & `ASAP7` PDK LEF/LIB files (on `windows-wsl` or local Linux).
+   - Build an optimizer that **allows DIFFERENT macros/widths to be chosen for the SAME portions of a dot product** (e.g., high-reuse slices → `PreSum-k` CSE macro; high-`eq0`-skip slices → `ISO` Sparse CSA; ultra-low-energy slices → fixed `M4` Charge-Sharing StrongARM; irregular remainders → local std-cell CSA).
+   - Run **real placement & routing (`OpenROAD`)** so wire congestion, routing length, macro halo/pin-access, area, timing, and power are evaluated **post-P&R** in a **multi-objective (Area × Power × Delay) Pareto optimization**!
+3. **Apples-to-Apples Standard-Cell Comparison + Real Gate-Level Internal Toggle Power:**
+   - Compare every heterogeneous P&R macro solution against **plain Verilog through the exact same standard-cell `Yosys → OpenROAD` flow** (`M0` INT5/INT8 MAC AND plain flattened Ternary Verilog).
+   - Measure **real gate-level internal net switching (VCD toggle count across internal CSA/carry-chain nets)** driven by **real consecutive `A5` activations** from our trained model (Matt specifically noted input-bus flips miss internal adder-tree/carry flips!).
+4. **Fix `ASAP7` `M4` StrongARM `1-of-8` Sparse Margin:**
+   - Update `M4` SPICE netlist at `0.7 V` (`ASAP7`) with `VDD/2` precharge / PMOS input pair (and test `A5` bit-slices!) so all sparsity levels pass `ok=True` with healthy noise margin.

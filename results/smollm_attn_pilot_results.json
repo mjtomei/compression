@@ -1,0 +1,176 @@
+{
+  "env": {
+    "gpu": "NVIDIA GeForce RTX 3080",
+    "vram_gb": 10.0,
+    "dtype": "torch.bfloat16",
+    "model": "HuggingFaceTB/SmolLM2-135M"
+  },
+  "arms": {
+    "Teacher_SmolLM2_135M": {
+      "eval": {
+        "fineweb": {
+          "ppl": 15.609,
+          "nll": 2.7479,
+          "ppl_pos_0_128": 21.795,
+          "ppl_pos_128_512": 15.622,
+          "ppl_pos_512_1024": 14.348
+        },
+        "code": {
+          "ppl": 4.921,
+          "nll": 1.5935,
+          "ppl_pos_0_128": 10.376,
+          "ppl_pos_128_512": 4.746,
+          "ppl_pos_512_1024": 4.195
+        },
+        "lambada": {
+          "acc_pct": 42.8,
+          "word_ppl": 20.49,
+          "n": 500
+        },
+        "hellaswag": {
+          "acc_norm_pct": 42.2,
+          "n": 500
+        },
+        "passkey": {
+          "L256_pct": 100.0,
+          "L512_pct": 100.0,
+          "L1024_pct": 88.0
+        },
+        "eval_sec": 14.3
+      },
+      "hw": {
+        "sram_kb": "KV_cache_O(L)",
+        "dyn_mults": "O(L)"
+      }
+    },
+    "Hash1Slot_1R1W": {
+      "train": {
+        "stage1_tokens": 3276800,
+        "stage2_tokens": 8192000,
+        "stage1_sec": 309.7,
+        "stage2_sec": 1665.9,
+        "s1_mse_start": 1.1047,
+        "s1_mse_end": 0.5574,
+        "s2_kl_end": 2.2241,
+        "s2_ce_end": 4.672,
+        "s2_tok_per_sec": 4917.5
+      },
+      "eval_ste": {
+        "fineweb": {
+          "ppl": 144.151,
+          "nll": 4.9709,
+          "ppl_pos_0_128": 161.044,
+          "ppl_pos_128_512": 142.965,
+          "ppl_pos_512_1024": 141.077
+        },
+        "code": {
+          "ppl": 103.908,
+          "nll": 4.6435,
+          "ppl_pos_0_128": 125.875,
+          "ppl_pos_128_512": 98.474,
+          "ppl_pos_512_1024": 103.114
+        },
+        "lambada": {
+          "acc_pct": 0.0,
+          "word_ppl": 134379.91,
+          "n": 500
+        },
+        "hellaswag": {
+          "acc_norm_pct": 28.2,
+          "n": 500
+        },
+        "passkey": {
+          "L256_pct": 0.0,
+          "L512_pct": 0.0,
+          "L1024_pct": 0.0
+        },
+        "eval_sec": 36.7
+      },
+      "eval_exact_sram": {
+        "fineweb": {
+          "ppl": 144.151,
+          "nll": 4.9709,
+          "ppl_pos_0_128": 161.044,
+          "ppl_pos_128_512": 142.965,
+          "ppl_pos_512_1024": 141.077
+        },
+        "code": {
+          "ppl": 103.908,
+          "nll": 4.6435,
+          "ppl_pos_0_128": 125.875,
+          "ppl_pos_128_512": 98.474,
+          "ppl_pos_512_1024": 103.114
+        },
+        "lambada": {
+          "acc_pct": 0.0,
+          "word_ppl": 134379.91,
+          "n": 500
+        },
+        "hellaswag": {
+          "acc_norm_pct": 28.2,
+          "n": 500
+        },
+        "passkey": {
+          "L256_pct": 0.0,
+          "L512_pct": 0.0,
+          "L1024_pct": 0.0
+        },
+        "eval_sec": 40.1
+      },
+      "hw": {
+        "sram_kb": 540.0,
+        "dyn_mults": 0,
+        "avg_hit_pct": 63.6
+      }
+    },
+    "GatedDeltaNet": {
+      "train": {
+        "stage1_tokens": 3276800,
+        "stage2_tokens": 8192000,
+        "stage1_sec": 721.1,
+        "stage2_sec": 5142.5,
+        "s1_mse_start": 1.0024,
+        "s1_mse_end": 0.3164,
+        "s2_kl_end": 0.663,
+        "s2_ce_end": 3.0174,
+        "s2_tok_per_sec": 1593.0
+      },
+      "eval": {
+        "fineweb": {
+          "ppl": 32.446,
+          "nll": 3.4796,
+          "ppl_pos_0_128": 39.501,
+          "ppl_pos_128_512": 31.691,
+          "ppl_pos_512_1024": 31.436
+        },
+        "code": {
+          "ppl": 17.913,
+          "nll": 2.8855,
+          "ppl_pos_0_128": 25.582,
+          "ppl_pos_128_512": 16.969,
+          "ppl_pos_512_1024": 17.063
+        },
+        "lambada": {
+          "acc_pct": 5.0,
+          "word_ppl": 1725.75,
+          "n": 500
+        },
+        "hellaswag": {
+          "acc_norm_pct": 37.4,
+          "n": 500
+        },
+        "passkey": {
+          "L256_pct": 0.0,
+          "L512_pct": 0.0,
+          "L1024_pct": 0.0
+        },
+        "eval_sec": 62.8
+      },
+      "hw": {
+        "sram_kb": 2160.0,
+        "dyn_mults": "O(d_k*d_v)/tok"
+      }
+    }
+  },
+  "total_wall_sec": 8012.0
+}

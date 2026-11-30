@@ -1,0 +1,145 @@
+{
+  "audit": {
+    "total_trits": 2025216,
+    "scalar_counts": {
+      "gamma": 6488,
+      "bias": 792,
+      "norm": 864,
+      "conv_w": 5376,
+      "conv_b": 576,
+      "v_scale": 16,
+      "scalar_kb_int16": 27.56,
+      "scalar_kb_compact": 19.43
+    },
+    "configs": {
+      "360-lane (8x72b)": {
+        "lanes": 360,
+        "rows_x_trits": "24x15",
+        "matvec_cycles": 5828,
+        "total_cycles_b1": 6278,
+        "pad_pct": 3.6,
+        "weight_bram36": 96,
+        "tail_spare_kb": 22.22,
+        "scalars_fit_in_tail": true,
+        "total_bram36_b1": 121,
+        "free_bram36_b1": 19,
+        "max_onchip_batch_int8conv": 4,
+        "max_onchip_batch_int16conv": 3,
+        "est_lut6": 9824,
+        "est_lut6_pct": 18.5,
+        "kbps_b1_150mhz": 23.3,
+        "kbps_bmax_150mhz": 76.8
+      },
+      "720-lane (16x72b)": {
+        "lanes": 720,
+        "rows_x_trits": "24x30",
+        "matvec_cycles": 2926,
+        "total_cycles_b1": 3376,
+        "pad_pct": 4.02,
+        "weight_bram36": 96,
+        "tail_spare_kb": 20.53,
+        "scalars_fit_in_tail": true,
+        "total_bram36_b1": 121,
+        "free_bram36_b1": 19,
+        "max_onchip_batch_int8conv": 4,
+        "max_onchip_batch_int16conv": 3,
+        "est_lut6": 16448,
+        "est_lut6_pct": 30.9,
+        "kbps_b1_150mhz": 43.4,
+        "kbps_bmax_150mhz": 124.0
+      }
+    }
+  },
+  "drift": {
+    "6.7M_prose / dickens": {
+      "fp32_ce": 2.7338,
+      "fp32_c28": 2.7378,
+      "fp32_fpga14": 2.6787,
+      "variants": {
+        "FP_High (emb8, conv16, g16, AC14)": {
+          "ce_bpb": 2.7362,
+          "ce_drift": 0.0024,
+          "ac_bpb": 2.6821,
+          "ac_drift_same_codec": 0.0034,
+          "ac_drift_vs_c28": -0.0557
+        },
+        "FP_Compact (emb8, conv8, g12, AC14)": {
+          "ce_bpb": 2.7318,
+          "ce_drift": -0.002,
+          "ac_bpb": 2.6782,
+          "ac_drift_same_codec": -0.0005,
+          "ac_drift_vs_c28": -0.0596
+        },
+        "FP_Compact_AC16 (emb8, conv8, g12, AC16)": {
+          "ce_bpb": 2.7318,
+          "ce_drift": -0.002,
+          "ac_bpb": 2.6821,
+          "ac_drift_same_codec": 0.0034,
+          "ac_drift_vs_c28": -0.0557
+        },
+        "FP_Conv16_g12 (emb8, conv16, st8, g12, AC14)": {
+          "ce_bpb": 2.7303,
+          "ce_drift": -0.0034,
+          "ac_bpb": 2.6748,
+          "ac_drift_same_codec": -0.0039,
+          "ac_drift_vs_c28": -0.063
+        }
+      }
+    },
+    "6.7M_code / samba": {
+      "fp32_ce": 2.7968,
+      "fp32_c28": 2.8062,
+      "fp32_fpga14": 2.8027,
+      "variants": {
+        "FP_High (emb8, conv16, g16, AC14)": {
+          "ce_bpb": 2.7707,
+          "ce_drift": -0.0261,
+          "ac_bpb": 2.7764,
+          "ac_drift_same_codec": -0.0264,
+          "ac_drift_vs_c28": -0.0298
+        },
+        "FP_Compact (emb8, conv8, g12, AC14)": {
+          "ce_bpb": 2.7745,
+          "ce_drift": -0.0223,
+          "ac_bpb": 2.7798,
+          "ac_drift_same_codec": -0.0229,
+          "ac_drift_vs_c28": -0.0264
+        },
+        "FP_Compact_AC16 (emb8, conv8, g12, AC16)": {
+          "ce_bpb": 2.7745,
+          "ce_drift": -0.0223,
+          "ac_bpb": 2.7803,
+          "ac_drift_same_codec": -0.0225,
+          "ac_drift_vs_c28": -0.0259
+        },
+        "FP_Conv16_g12 (emb8, conv16, st8, g12, AC14)": {
+          "ce_bpb": 2.7953,
+          "ce_drift": -0.0015,
+          "ac_bpb": 2.8013,
+          "ac_drift_same_codec": -0.0015,
+          "ac_drift_vs_c28": -0.0049
+        }
+      }
+    }
+  },
+  "roundtrip": {
+    "zybo_bailout": {
+      "bytes_in": 4096,
+      "bytes_out": 4053,
+      "bpb": 7.916,
+      "mode": "AC-STREAM"
+    },
+    "zybo_forced_ac": {
+      "bytes_in": 4096,
+      "bytes_out": 4053,
+      "bpb": 7.916,
+      "mode": "AC-STREAM"
+    },
+    "trained_prose": {
+      "bytes_in": 4096,
+      "bytes_out": 1460,
+      "bpb": 2.8516,
+      "mode": "AC-STREAM"
+    }
+  }
+}

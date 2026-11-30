@@ -1,0 +1,115 @@
+{
+  "elapsed_sec": 1963.6,
+  "models": {
+    "4L_BinKey10_FullV": {
+      "config": {
+        "d_model": 192,
+        "n_layers": 4,
+        "n_heads": 4,
+        "d_ff": 448,
+        "key_bits": 10,
+        "val_bits": 0
+      },
+      "n_params": 1939920,
+      "train_sec": 975.9,
+      "soft_4blk_all10": 2.6462,
+      "exact_sram_4blk_all10": 2.6531,
+      "soft_to_hw_gap_bpb": 0.0069,
+      "exact_sram_16blk": {
+        "exact_sram": true,
+        "mean_all10": 3.1185,
+        "mean_text5": 2.6019,
+        "mean_bin5": 3.635,
+        "datasets": {
+          "claude_raw_jsonl": 1.7719,
+          "claude_transcript": 2.5795,
+          "agy_raw_jsonl": 3.0516,
+          "source_code": 3.2966,
+          "magnifica_humanitas": 2.3097,
+          "elf_tar": 2.7373,
+          "elf_sqlite3": 2.7621,
+          "sqlite_db": 3.913,
+          "raw_image_512": 3.5,
+          "raw_bf16_weights": 5.2628
+        },
+        "layer_sram_stats": [
+          {
+            "layer": 0,
+            "hit_rate_pct": 5.2,
+            "avg_buckets_of_1024": 155.2
+          },
+          {
+            "layer": 1,
+            "hit_rate_pct": 7.8,
+            "avg_buckets_of_1024": 147.3
+          },
+          {
+            "layer": 2,
+            "hit_rate_pct": 22.5,
+            "avg_buckets_of_1024": 182.4
+          },
+          {
+            "layer": 3,
+            "hit_rate_pct": 5.9,
+            "avg_buckets_of_1024": 105.9
+          }
+        ]
+      }
+    },
+    "4L_BinKey10_BinV16": {
+      "config": {
+        "d_model": 192,
+        "n_layers": 4,
+        "n_heads": 4,
+        "d_ff": 448,
+        "key_bits": 10,
+        "val_bits": 16
+      },
+      "n_params": 1742800,
+      "train_sec": 987.4,
+      "soft_4blk_all10": 2.6443,
+      "exact_sram_4blk_all10": 2.6505,
+      "soft_to_hw_gap_bpb": 0.0062,
+      "exact_sram_16blk": {
+        "exact_sram": true,
+        "mean_all10": 3.0973,
+        "mean_text5": 2.5948,
+        "mean_bin5": 3.5997,
+        "datasets": {
+          "claude_raw_jsonl": 1.7161,
+          "claude_transcript": 2.6025,
+          "agy_raw_jsonl": 3.0154,
+          "source_code": 3.3546,
+          "magnifica_humanitas": 2.2853,
+          "elf_tar": 2.6743,
+          "elf_sqlite3": 2.6855,
+          "sqlite_db": 3.8866,
+          "raw_image_512": 3.4888,
+          "raw_bf16_weights": 5.2635
+        },
+        "layer_sram_stats": [
+          {
+            "layer": 0,
+            "hit_rate_pct": 12.1,
+            "avg_buckets_of_1024": 174.4
+          },
+          {
+            "layer": 1,
+            "hit_rate_pct": 27.3,
+            "avg_buckets_of_1024": 186.2
+          },
+          {
+            "layer": 2,
+            "hit_rate_pct": 18.4,
+            "avg_buckets_of_1024": 153.0
+          },
+          {
+            "layer": 3,
+            "hit_rate_pct": 17.2,
+            "avg_buckets_of_1024": 162.4
+          }
+        ]
+      }
+    }
+  }
+}
