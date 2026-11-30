@@ -1,3 +1,12 @@
+> **BRANCH RESULT — FAILED / DROPPED (`failed/weight-compression-vq`)**
+>
+> **Outcome:** Training-time weight compression (`Hoyer + 2D-TV`, Soft VQ, Hard STE Codebook VQ, and Iso-Compute VQ Scaling) failed to beat unconstrained `W1.58` + exact post-hoc CSE and was dropped.
+> - **Soft Hoyer + 2D-TV (`local_only_0.75`):** only `4%` ROM savings (`1.592 → 1.519 bpw`, `+0.002 bpb`), and **collapsed 23M Epoch 2 hash buckets (`303 → 221`, Silesia `3.40 → 3.75`)** when applied to `q_proj`/`k_untied_proj`.
+> - **Hard STE Codebook VQ (`K=256/128/64±/32`):** cost `+0.098` to **`+0.287 bpb`** (`K=256: 0.953 bpw, +0.098`; `K=64±: 0.825 bpw, +0.177`; `K=32: 0.546 bpw, +0.287`).
+> - **Iso-Compute VQ Scaling:** Unconstrained `6.7M W1.58` + exact `B=8` CSE (**`1.631M` adders/B**, `2.496 bpb`) beat `2× 13M B=8 K=128±` (**`2.330M` adders/B**, `2.479 bpb`) on adder count and simplicity; `B=16` precompute (`2.40M` adders) dominated.
+
+---
+
 # HashFormerV2 — Hardware–Software Co-Design for `O(1)` Neural Compression & Hard-Coded Silicon
 
 **Goal:** Co-design zero-multiplier **`W1.58` Ternary × `A5` (`INT5`)** `O(1)`-per-byte neural compressors (`HashFormerV2`) that beat `zstd -19` (+ 112 KB dicts) on cold 4 KB blocks (`32 KB` SRAM, `1.24 MB` ROM) — and scale the same datapath into a **Two-Tier Hard-Coded Silicon** stack (Tier 1: unrolled `0.45 V` local/speculator; Tier 2: zero-HBM via-mask-ROM frontier chip).
