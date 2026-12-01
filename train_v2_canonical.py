@@ -36,10 +36,16 @@ SILESIA_DIR = BENCH_V2_DIR / "silesia"
 
 PRESETS = {
     "2.1M_Zybo": dict(d_model=288, n_layers=2, n_heads=8,  d_ff=720,  key_bits=9, val_bits=16, parallel_sub=True),
+    "2.1M_Zybo_SubLN": dict(d_model=288, n_layers=2, n_heads=8, d_ff=720, key_bits=9, val_bits=16, parallel_sub=True, subln=True),
+    "2.1M_Zybo_1L_RecPar_SubLN": dict(d_model=408, n_layers=1, n_heads=16, d_ff=912, key_bits=9, val_bits=16, rec_then_par=True, subln=True),
     "6.7M":      dict(d_model=384, n_layers=4, n_heads=8,  d_ff=896,  key_bits=9, val_bits=16, parallel_sub=False),
     "6.7M_2L":       dict(d_model=528, n_layers=2, n_heads=16, d_ff=1280, key_bits=9, val_bits=16, parallel_sub=True),
     "6.7M_2L_SubLN": dict(d_model=528, n_layers=2, n_heads=16, d_ff=1280, key_bits=9, val_bits=16, parallel_sub=True, subln=True),
+    "6.7M_1L_RecPar_SubLN": dict(d_model=744, n_layers=1, n_heads=32, d_ff=1632, key_bits=9, val_bits=16, rec_then_par=True, subln=True),
+    "6.7M_1L_RecPar_SubLN_64KB": dict(d_model=744, n_layers=1, n_heads=32, d_ff=1632, key_bits=9, val_bits=32, rec_then_par=True, subln=True),
     "23M":       dict(d_model=512, n_layers=8, n_heads=12, d_ff=1152, key_bits=9, val_bits=16, parallel_sub=False),
+    "23M_8L_SubLN": dict(d_model=512, n_layers=8, n_heads=12, d_ff=1152, key_bits=9, val_bits=16, parallel_sub=False, subln=True),
+    "23M_2L_RecPar_SubLN": dict(d_model=960, n_layers=2, n_heads=32, d_ff=2176, key_bits=9, val_bits=16, rec_then_par=True, subln=True),
     "60M":       dict(d_model=768, n_layers=12, n_heads=16, d_ff=1792, key_bits=9, val_bits=16, parallel_sub=False),
 }
 
@@ -162,10 +168,11 @@ def smooth_abits_flip_loss(x: torch.Tensor, qmax: float = 15.0) -> torch.Tensor:
 
 
 class HashFormerV2Block(nn.Module):
-    def __init__(self, d_model: int, n_heads: int, d_ff: int, key_bits: int = 9, val_bits: int = 16, act_bits: int = 5, parallel_sub: bool = False, subln: bool = False):
+    def __init__(self, d_model: int, n_heads: int, d_ff: int, key_bits: int = 9, val_bits: int = 16, act_bits: int = 5, parallel_sub: bool = False, subln: bool = False, rec_then_par: bool = False):
         super().__init__()
         self.qmax = float((1 << (act_bits - 1)) - 1)
         self.parallel_sub = parallel_sub
+        self.rec_then_par = rec_then_par
         self.subln = subln
         self.n_rec = RMSNorm(d_model)
         if d_model % 3 == 0:
@@ -183,7 +190,9 @@ class HashFormerV2Block(nn.Module):
         with torch.no_grad():
             self.rec_k.bias.copy_(torch.log(z_init / (1.0 - z_init)))
         self.rec_out = BitLinearA(d_model, d_model, bias=False, act_bits=act_bits)
-        if not parallel_sub:
+        if rec_then_par:
+            self.n_par = RMSNorm(d_model)
+        elif not parallel_sub:
             self.n_attn = RMSNorm(d_model)
             self.n_ff = RMSNorm(d_model)
         self.hash_attn = Dense1SlotHashAttn(d_model, n_heads=n_heads, key_bits=key_bits, val_bits=val_bits, act_bits=act_bits)
@@ -202,7 +211,22 @@ class HashFormerV2Block(nn.Module):
 
     def forward(self, x: torch.Tensor, tau, null_thresh, hard_keys: bool = True, hard_select: bool = False,
                 exact_sram: bool = False, compute_flips: bool = False):
-        if self.parallel_sub:
+        if self.rec_then_par:
+            hc = F.silu(self._conv(self.n_rec(x)))
+            h_rec = parallel_mingru_scan(self.rec_k(hc), self.rec_v(hc)).to(x.dtype)
+            x = x + self.rec_out(self.n_rec_mid(h_rec) if self.subln else h_rec)
+            xn = self.n_par(x)
+            if exact_sram:
+                ao, st = self.hash_attn.forward_exact_sram(xn)
+                bal = torch.zeros((), device=x.device)
+            else:
+                ao, bal = self.hash_attn.forward_train(xn, tau=tau, null_thresh=null_thresh, hard_keys=hard_keys, hard_select=hard_select)
+                st = None
+            u, g = self.w12(xn).chunk(2, dim=-1)
+            act = F.silu(u) * g
+            ff_out = self.w3(self.n_ff_mid(act) if self.subln else act)
+            x = x + ao + ff_out
+        elif self.parallel_sub:
             xn = self.n_rec(x)
             hc = F.silu(self._conv(xn))
             h_rec = parallel_mingru_scan(self.rec_k(hc), self.rec_v(hc)).to(x.dtype)
@@ -248,12 +272,12 @@ class HashFormerV2Block(nn.Module):
 
 
 class HashFormerV2(nn.Module):
-    def __init__(self, d_model=512, n_layers=8, n_heads=12, d_ff=1152, key_bits=9, val_bits=16, act_bits=5, parallel_sub: bool = False, subln: bool = False):
+    def __init__(self, d_model=512, n_layers=8, n_heads=12, d_ff=1152, key_bits=9, val_bits=16, act_bits=5, parallel_sub: bool = False, subln: bool = False, rec_then_par: bool = False):
         super().__init__()
         self.key_bits, self.n_heads, self.val_bits, self.act_bits = key_bits, n_heads, val_bits, act_bits
         self.emb = nn.Embedding(257, d_model)
         self.blocks = nn.ModuleList([
-            HashFormerV2Block(d_model, n_heads=n_heads, d_ff=d_ff, key_bits=key_bits, val_bits=val_bits, act_bits=act_bits, parallel_sub=parallel_sub, subln=subln)
+            HashFormerV2Block(d_model, n_heads=n_heads, d_ff=d_ff, key_bits=key_bits, val_bits=val_bits, act_bits=act_bits, parallel_sub=parallel_sub, subln=subln, rec_then_par=rec_then_par)
             for _ in range(n_layers)
         ])
         self.norm = RMSNorm(d_model)

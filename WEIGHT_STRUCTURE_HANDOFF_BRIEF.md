@@ -33,9 +33,10 @@ In both general LLM checkpoint storage/bandwidth (`BF16` / `FP8`) and hard-coded
     - **Orig-10:** `2.8080 bpb` (`-0.743 bpb` / `1.26×` smaller than `zstd_spec 3.5513`)
 - **Unconstrained Exact CSE Baseline (`6.68M W1.58`, `analyze_23m_a5_cse.py` / `cse_ternary_study.py`):**
   - Naive non-zero ops: `4.451M` → Exact `B=4` CSE: `1.733M` adders/B → Exact `B=8` CSE: **`1.631M` adders/B** (`2.73×` reduction, `0.244 adds/param`, `~0.366 adds/NNZ`).
-- **Canonical Fast Training Recipe (Proven on GB10 & 3080 Ti):**
-  - **100% `HardFromStep1` (`hs=1`, `hard_keys=True`, `null=8.6`, smooth STE `tau=0.80→0.25`, `bal_w=0.10`)** + **pure `L=1024` (`l4096_steps=0`)** + **`SubLN` (`subln=True`)**.
-  - `SubLN` (`RMSNorm` before `w3` and `rec_out`) is **mandatory** on `parallel_sub=True` + `A5` — without it, `SwiGLU` squares outliers up to `>2,000` and destroys `A5` (`[-15,+15]`) precision after ~15k steps.
+- **Canonical Fast Training Recipe & Next-Gen Base (`1L_RecThenPar_SubLN`):**
+  - **100% `HardFromStep1` (`hs=1`, `hard_keys=True`, `null=8.6`, smooth STE `tau=0.80→0.25`, `bal_w=0.10`)** + **`SubLN` (`subln=True`)** + **`L=512`** (beat `L=1024` on all 4 test sizes `4KB/1KB/512B/256B` at `1.47×` speedup!).
+  - **`SubLN` (`RMSNorm` before `w3` and `rec_out`)** is **mandatory** for all `W1.58 × A5` models — without it, `SwiGLU` squares outliers up to `>2,000` and destroys `A5` (`[-15,+15]`) precision (`-0.061 bpb` on `2.1M_Zybo`!).
+  - **New Base Architecture (`1L_RecThenPar_SubLN`):** `Stage 1: Conv+MinGRU (d=744) → Stage 2: HashAttn || FFN` — identical `2`-stage (`5`-hop) latency, ~`30%` less recurrent state, `+60%` active buckets (`360.4/512`), **`-0.045 bpb` better** (`2.449` vs `2.494`). Full-corpus retraining of the new base checkpoints is gated on finalizing attention + `L`/`S`/block-size targeting; finish current Track 1–2 sweeps cleanly and apply the winning MI objective to the finalized base!
 
 ### What Already Failed (Inspect via `git show failed/weight-compression-vq:...` — Do NOT Check Out Branch in Main Workspace!)
 - **Soft Hoyer + 2D-TV (`local_only_0.75`):** Saved only `4%` ROM (`1.592 → 1.519 bpw`, `+0.002 bpb`) — almost entirely explained by `zero_pct` rising `30.8% → 38.8%`, NOT non-zero structure!

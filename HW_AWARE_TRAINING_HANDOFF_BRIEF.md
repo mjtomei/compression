@@ -29,8 +29,10 @@ Use these real `OpenROAD` + `ngspice 42` numbers to calibrate noise & energy mod
 - **Direct `A5` Zero-Gating > Delta Differencing:** Real gate-level unit-delay VCD proved direct `A5` zero-gating (`val == 0`) beats delta differencing (`x[t] - x[t-1]`) by **`1.5–1.9×`** on sparse layers (`b3_rec_k`, `b3_w3`). So maximizing **exact `A5 == 0` spatial sparsity** AND **minimizing consecutive `A5` Gray/TC5 transitions** both directly cut silicon switching power!
 - **Prior `A5` Flip Sweep (`results/a5_nonosc_internal_sweep_23M_results.json`):** Mild internal `A5` flip regularization (`lam_flip = 0.05`) actually *improved* accuracy (`2.7571 → 2.7436`) while cutting Gray-coded internal flips (`0.718 → 0.708`).
 - **Key Architectural Invariants (Lessons Learned — Do NOT Break!):**
-  - Always use **`SubLN` (`subln=True`)** on `parallel_sub=True` models (prevents `SwiGLU` `A5` outlier collapse).
-  - Always use **`HardFromStep1` (`hs=1`) + `L=1024` (`l4096_steps=0`)** + **`bal_w = 0.10`** + smooth STE `tau = 0.80 → 0.25` (or `0.25 → 0.10` for Epoch 3 fine-tuning from a trained checkpoint with `lr = 1e-4 .. 3e-4`).
+  - Always use **`SubLN` (`subln=True`)** on all `W1.58 × A5` models (prevents `SwiGLU` `A5` outlier collapse; gave `-0.061 bpb` on `2.1M_Zybo` and let `6.7M_2L_SubLN` beat `23M`!).
+  - **New Next-Gen Base Architecture (`1L_RecThenPar_SubLN`):** `Stage 1: Single Conv+MinGRU (d=744) → Stage 2: HashAttn || FFN in parallel` — same exact `5`-hop (`2`-stage) latency as `2L_wide_parallel`, ~`30%` less recurrent state, `+60%` active buckets (`360.4/512`), and **`-0.045 bpb` better** (`2.449` vs `2.494`)! Also `L=512` beat `L=1024` across all 4 block sizes (`4KB/1KB/512B/256B`) at `1.47×` speedup, and `S=512, vb=32` (`64 KB`) beat `S=1024, vb=16` by `-0.020 bpb`.
+  - **Retraining Gate:** Finish the Epoch 3 flow cleanly on `6.7M_2L_SubLN` first; full-corpus retraining of `1L_RecThenPar_SubLN`, `2.1M_Zybo_1L_RecPar_SubLN`, and `23M` is gated on finalizing attention + `L`/`S`/block-size targeting (after which we'll run your finalized Epoch 3 flow on them!).
+  - Always use **`HardFromStep1` (`hs=1`)** + **`bal_w = 0.10`** + smooth STE `tau = 0.80 → 0.25` (or `0.25 → 0.10` for Epoch 3 fine-tuning with `lr = 1e-4 .. 3e-4`).
   - **NEVER** apply flip/noise penalties that collapse `q_proj` or `k_untied_proj` hash keys — keep hash keys & hash output `ao` excluded from flip smoothing and monitor `buckets/512` on every checkpoint!
 
 ---

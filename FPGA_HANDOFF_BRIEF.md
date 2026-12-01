@@ -75,11 +75,17 @@ From ONE shared `RMSNorm(x)` (`xn`), all three branches execute **in parallel** 
    - `q_addr[h]` = 9-bit integer from `(q_raw[h] > 0)`; `k_addr[h]` = 9-bit integer from `(k_raw[h] > 0)`.
    - `v_bits[h]` = 16-bit binary vector from `(v_proj(xn)[h] > 0)` (maps `0 → -1, 1 → +1`).
    - **Exact SRAM timing (`t >= 1`; at `t == 0` read returns `0`):**
-     1. **Write** `SRAM[h][k_addr_prev[h]] ← {valid=1, v_bits_prev[h]}` (the key & value from `t - 1`!)
+     1. **Write** `SRAM[h][k_addr_prev[h]] ← {valid=1, v_bits[h]}` (key from `t - 1`, value `v_bits` from current `t` — matches `train_v2_canonical.py` `table[ka[t-1]] = t`!)
      2. **Read** `{vld, val} ← SRAM[h][q_addr[h]]` (with write-before-read forwarding if `q_addr[h] == k_addr_prev[h]`!)
      3. Multiply `val` by learned per-head scalar `v_scale[h]` (or `0` if `!vld`) → `out_proj` (`128 → 288`).
 3. **Branch 3 — SwiGLU FFN (`288 → 2×720 → 288`):**
-   - `[u, g] = w12(xn)`; `act = SiLU(u) * g`; `ff_o = w3(act)`.
+   - `[u, g] = w12(xn)`; `act = SiLU(u) * g`; `ff_o = w3(SubLN(act))`.
+
+### E. Architectural Upgrade (New Base Target — Keep RTL Parameterized!)
+- **`SubLN` (`RMSNorm` right before `w3` and `rec_out`, `< 3 KB` scalars, `0` extra pipeline stages):** Mandatory for `W1.58 × A5` stability; gave **`-0.061 bpb`** on `2.1M_Zybo` at `4 KB` (`2.713` vs `2.773`) and **`-0.077 bpb`** at `256 B`!
+- **`1L_RecThenPar_SubLN` (New Base Architecture):** `Stage 1: Single Conv+MinGRU → Stage 2: HashAttn || FFN in parallel`. Identical `2`-stage / `5`-hop critical path to `2L_wide_parallel`, ~`30%` less Conv+MinGRU state BRAM, half the recurrent modules, `+60%` active hash buckets, and **`-0.045 bpb` better** on `6.7M` (`2.449` vs `2.494`). Maps cleanly to **`2.1M_Zybo_1L_RecPar_SubLN`** (`d=408, 1L, 16H, d_ff=912`, `~0.39 MB` ROM, `16 KB` SRAM)!
+- **Intra-4 KB Parallelism:** Splitting a 4 KB block into **`2 × 2048 B`** parallel sub-blocks costs only **`+0.022 bpb`** across 29 files and already saturates a 2-stage pipeline on a single 4 KB block!
+- **Retraining Gate:** Full-corpus retraining of the final `2.1M_Zybo_1L_RecPar_SubLN` weights is gated on finalizing attention + `L`/`S`/block-size targeting — keep RTL modular/parameterized for `1L_RecThenPar + SubLN`.
 
 ### D. Output Head + Bit-Tree Binary Arithmetic Coder
 - `logits = head(RMSNorm(x))` (`256` logits).
