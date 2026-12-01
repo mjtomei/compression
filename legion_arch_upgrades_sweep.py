@@ -28,7 +28,75 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from train_v2_canonical import BitLinearA, RMSNorm, ste_pm1, parallel_mingru_scan, MultiScaleCausalConv
+class RMSNorm(nn.Module):
+    def __init__(self, d: int, eps: float = 1e-6):
+        super().__init__()
+        self.w = nn.Parameter(torch.ones(d))
+        self.eps = eps
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return (x.float() * torch.rsqrt(x.float().pow(2).mean(-1, keepdim=True) + self.eps)).to(x.dtype) * self.w
+
+
+def ste_pm1(x: torch.Tensor) -> torch.Tensor:
+    y = torch.where(x >= 0.0, torch.ones_like(x), -torch.ones_like(x))
+    return y + (torch.tanh(x) - torch.tanh(x).detach())
+
+
+def parallel_mingru_scan(k_raw: torch.Tensor, v_raw: torch.Tensor) -> torch.Tensor:
+    """Exact log-space parallel MinGRU recurrence: h_t = (1 - z_t) h_{t-1} + z_t * softplus(v_t)."""
+    log_a = F.logsigmoid(-k_raw.float())
+    log_z = F.logsigmoid(k_raw.float())
+    log_v = torch.log(F.softplus(v_raw.float()) + 1e-4)
+    a_star = torch.cumsum(log_a, dim=1)
+    log_h0_plus = log_z + log_v - a_star
+    m = torch.cummax(log_h0_plus, dim=1).values
+    log_h = a_star + m + torch.log(torch.cumsum(torch.exp(log_h0_plus - m), dim=1).clamp_min(1e-30))
+    return torch.exp(log_h).to(k_raw.dtype)
+
+
+class MultiScaleCausalConv(nn.Module):
+    def __init__(self, d_model: int):
+        super().__init__()
+        assert d_model % 3 == 0
+        self.c = d_model // 3
+        self.c4  = nn.Conv1d(self.c, self.c, kernel_size=4,  padding=3,  groups=self.c)
+        self.c8  = nn.Conv1d(self.c, self.c, kernel_size=8,  padding=7,  groups=self.c)
+        self.c16 = nn.Conv1d(self.c, self.c, kernel_size=16, padding=15, groups=self.c)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        L = x.shape[1]
+        xt = x.transpose(1, 2)
+        c = self.c
+        return torch.cat([
+            self.c4(xt[:, 0:c])[..., :L],
+            self.c8(xt[:, c:2*c])[..., :L],
+            self.c16(xt[:, 2*c:3*c])[..., :L],
+        ], dim=1).transpose(1, 2)
+
+
+class BitLinearA(nn.Linear):
+    """Exact BitNet b1.58 Ternary {-1, 0, +1} x Symmetric Per-Token `act_bits` Linear Layer."""
+    def __init__(self, in_features: int, out_features: int, bias: bool = False, act_bits: int = 5):
+        super().__init__(in_features, out_features, bias=bias)
+        self.act_bits = act_bits
+        self.qmax = float((1 << (act_bits - 1)) - 1)
+
+    def quant_weight(self):
+        gamma = self.weight.abs().mean(dim=-1, keepdim=True).clamp_min(1e-5)
+        w_q = torch.clamp(torch.round(self.weight / gamma), -1.0, 1.0)
+        return w_q, gamma
+
+    def quant_act(self, x: torch.Tensor) -> torch.Tensor:
+        scale = x.abs().amax(dim=-1, keepdim=True).clamp_min(1e-5) / self.qmax
+        x_q = torch.clamp(torch.round(x / scale), -self.qmax, self.qmax) * scale
+        return x + (x_q - x).detach()
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x_q = self.quant_act(x)
+        w_q, gamma = self.quant_weight()
+        w_eff = self.weight + (w_q * gamma - self.weight).detach()
+        return F.linear(x_q, w_eff, self.bias)
 
 WORK_DIR = Path("/home/matt/compression")
 DATA_DIR = WORK_DIR / "data" / "_arch_tmp"
