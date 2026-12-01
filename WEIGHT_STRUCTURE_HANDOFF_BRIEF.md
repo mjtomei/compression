@@ -1,18 +1,23 @@
-# Handoff Brief — Weight-Compressibility & Learnable Structure Study (`HashFormerV2`)
+# Handoff Brief — Weight-Compressibility & Learnable Structure Study (`W1.58`, `FP8`, `BF16`)
 
-> **Session Mission:** Answer one fundamental scientific question cleanly and rigorously:
-> **Can a neural network learn genuinely compressible *structural redundancy* in its `W1.58` ternary weights without hurting task performance — strictly *beyond* trivial zero-sparsity gains?**
+> **Session Mission:** Answer a fundamental, format-general scientific question cleanly and rigorously:
+> **Can a neural network learn genuinely compressible *structural redundancy* in its weights (`W1.58` ternary, `FP8`, and `BF16`) without hurting task performance — strictly *beyond* sparsity or marginal-entropy collapse?**
+>
+> **Core Hypothesis to Test Directly in the Loss:** If we **reward conditional compressibility while actively punishing sparsity / marginal collapse** (i.e., minimizing $R_{\text{cond}}(W) - \beta H_0(W)$, directly maximizing **mutual information** $I(W_i; W_{\text{ctx}})$ across weights), does preventing the optimizer from taking the lazy "zero-out / variance-collapse" shortcut **alleviate quality degradation as compression increases**?
 
 ---
 
 ## 1. Why This Matters & The Core Research Question
 
-In hard-coded silicon (`HashFormerV2` and our Two-Tier Hard-Coded Silicon stack), weights are either baked directly into **Common Subexpression Elimination (CSE) adder trees** (Tier 1: fully unrolled logic) or packed into **on-chip Via Mask-ROM** (Tier 2: zero-HBM frontier chip).
+In both general LLM checkpoint storage/bandwidth (`BF16` / `FP8`) and hard-coded silicon (`W1.58` CSE adder trees & Via Mask-ROM), standard SGD weights sit frustratingly close to their i.i.d. marginal entropy floor:
+- On `Qwen3-0.6B-Base` `528 MB` `BF16` MLP weights (see `results/bf16_online_and_m3_exp.json`), exact lossless neural coding only beat 16-bit i.i.d. empirical weight entropy $H_0(B_1, B_0) = 5.2848\text{ bpb}$ by `-0.0266 bpb` (`5.2582` Total MDL), because standard SGD leaves the 7 low mantissa bits almost completely uncorrelated noise (`B0 = 7.78 bpb`).
+- On `W1.58` ternary (`failed/weight-compression-vq`), naive regularizers (Hoyer, TV, fixed VQ) either barely moved ROM size or cheated by driving up `zero_pct` / collapsing capacity.
 
-Previously, we ran a quick weight-compression sweep (archived on git branch `failed/weight-compression-vq`) and dropped training-time weight compression for practical runs because naive regularizers failed. However, the deeper scientific question remains **wide open**:
-
-1. **Zero-Sparsity Confound:** Almost all "weight compression" penalties (L1, Hoyer, pruning) reduce bits-per-weight simply by increasing `zero_pct` (lowering i.i.d. ternary entropy $H_0(p_{-1}, p_0, p_{+1})$).
-2. **The True Question:** If we **hold `zero_pct` fixed** (or subtract out the i.i.d. marginal entropy $H_0(W)$), can training induce **genuine multi-weight structural correlations** — shared subexpressions, reusable row/column motifs, low-rank/Kronecker/codebook structure, or higher-order mutual information across weights — that meaningfully shrink **true compressed ROM bytes** AND/OR **exact CSE adder count per non-zero weight** with **`~0` task bpb loss**?
+**Two Central Questions:**
+1. **Format-General Structural Compressibility (`W1.58`, `FP8`, `BF16`):** Can training induce **genuine multi-weight structural correlations** (shared motifs, predictable 2D/channel/mantissa patterns, low-rank/factorized/CSE-shared structure) that push true lossless compressed weight size **far below $H_0(W)$** — not only in `W1.58` ternary, but in **`FP8` (`E4M3`/`E5M2`) and `BF16`** without imposing sparsity?
+2. **Anti-Sparsity / Anti-Collapse Training Objective:** When you penalize weight compression rate $R_{\text{cond}}(W)$ naively, SGD takes the destructive shortcut of zeroing weights or shrinking dynamic range (reducing $H_0(W)$ and hurting accuracy). If we put the **iso-sparsity / anti-sparsity control directly into the loss function**:
+   $$\mathcal{L} = \mathcal{L}_{\text{task}} + \lambda_{\text{rate}} \cdot R_{\text{cond}}(W) - \lambda_{\text{marg}} \cdot H_0(W) \quad \text{(or } +\lambda_{\text{sp}} \cdot \text{SparsityPenalty}(W)\text{)}$$
+   Notice that for $\lambda_{\text{rate}} = \lambda_{\text{marg}}$, minimizing $R_{\text{cond}}(W) - H_0(W) = -I(W_i; W_{\text{ctx}})$ **explicitly rewards cross-weight mutual information while punishing marginal collapse / sparsity!** Does this shift the **Rate–Distortion Pareto frontier** upward (much less quality loss at high compression than unconstrained rate regularization)?
 
 ---
 
@@ -44,14 +49,14 @@ Previously, we ran a quick weight-compression sweep (archived on git branch `fai
 
 Every experiment MUST log these **five decoupled metrics** alongside exact 1-Slot 4 KB AC `bpb` and `buckets/512`:
 
-1. **Zero Sparsity (`zero_pct`) & Marginal i.i.d. Entropy $H_0(W)$:**
-   $$H_0(W) = -\sum_{w \in \{-1, 0, +1\}} p(w)\log_2 p(w) \quad (\text{bits/weight})$$
-   - For `35.8%` zeros (symmetric `±1`), $H_0(W) \approx 1.563\text{ bpw}$.
-   - **Rule:** Either **pin `zero_pct`** (via a soft target-hinge penalty around `35.8% ± 1%`) OR compare strictly on the **iso-sparsity curve** so sparsity can NEVER masquerade as structure!
-2. **True Non-Zero Structural Compression Gain ($\Delta_{\text{struct}}$):**
-   $$\Delta_{\text{struct}} = H_0(W) - \text{Compressed\_BPW}(W)$$
-   measured using **both** `zstd -19` / `lzma -9` (row-major, col-major, and bitplane-packed) **and** a fast neural/order-$k$ arithmetic coder over ternary weights.
-   - If a method only makes weights sparser, $\Delta_{\text{struct}} \approx 0$. A **real structural win** achieves large $\Delta_{\text{struct}} > 0.25\text{–}0.80\text{ bpw}$ at constant `zero_pct` and `< +0.01 bpb` task loss!
+1. **Zero Sparsity (`zero_pct`) & Marginal i.i.d. Entropy $H_0(W)$ (Format-General!):**
+   - **Ternary `W1.58`:** $H_0(W) = -\sum_{w \in \{-1,0,+1\}} p(w)\log_2 p(w)$ (`~1.563 bpw` at `35.8%` zeros).
+   - **`FP8` (`float8_e4m3fn`):** Exact 8-bit i.i.d. symbol entropy $H_0(\text{byte})$ (`0..8 bpw`), plus near-zero fraction (`|w| < eps`) and effective exponent/mantissa bit utilization.
+   - **`BF16`:** Exact 16-bit i.i.d. symbol entropy $\frac{1}{2}H_0(B_1, B_0)$ (`0..8 bpb`, baseline `~5.28 bpb` on Qwen3-0.6B MLP) — split into exponent byte $H_0(B_1)$ and conditional mantissa $H_0(B_0 \mid B_1)$!
+   - **Rule:** Always plot **both** `Compressed_BPW` AND $\Delta_{\text{struct}} = H_0(W) - \text{Compressed\_BPW}(W)$ vs. task `bpb` so sparsity or bit-width truncation can NEVER masquerade as learned structure!
+2. **True Structural Compression Gain ($\Delta_{\text{struct}} = H_0(W) - \text{Compressed\_BPW}(W)$):**
+   measured using **both** classical compressors (`zstd -19` / `lzma -9`, testing row-major, col-major, Big-Endian `[B1, B0]`, and byte-plane layouts) **and** a neural/order-$k$ arithmetic coder over the quantized weights (e.g., `streaming_mdl_model.py` / `libarith_coder.so` for `BF16`/`FP8`!).
+   - If a method only makes weights sparser or narrows their dynamic range, $\Delta_{\text{struct}} \approx 0$. A **real structural win** achieves large $\Delta_{\text{struct}}$ at preserved $H_0(W)$ and `< +0.01 bpb` task loss!
 3. **Permutation Null Test ($\Delta_{\text{perm}}$):**
    - Measure `Compressed_BPW(W)` vs. `Compressed_BPW(random_shuffle(W))` (both entry-wise shuffle and column/row permutation). Confirms that compression comes from **true multi-weight correlation**, not marginal skew.
 4. **Exact Hardware CSE Metric (`adds / NNZ` and `total_CSE_adders`):**
@@ -66,26 +71,31 @@ Every experiment MUST log these **five decoupled metrics** alongside exact 1-Slo
 
 Run fast controlled ablations first on a clean 4-domain `6.7M_2L_SubLN` pilot (`1,200–2,500` steps @ `L=1024`, `HardFromStep1`, ~10–15 min/arm on GB10 or 3080 Ti), then promote any winning method to full 21.9 GB corpus (`1.5 GB` / 29-file 16-block exact AC eval).
 
-### Track 1 — Direct Differentiable Structure Losses (At Fixed `zero_pct ≈ 35.8%`)
-1. **Learned Factorized / Shared-Basis Ternary Weights (Differentiable Mailman / CSE-by-Construction):**
-   - Parameterize linear layers as $W \approx B \cdot S$ where $B \in \{-1,0,+1\}^{M \times r}$ or block-shared basis columns ($k=4..8$) are learned end-to-end with STE, or **Low-Rank + Sparse Ternary** / **Kronecker-Sum Ternary** ($W = \sum_i A_i \otimes B_i$).
-   - Unlike frozen post-hoc VQ codebooks, the network *co-adapts its representation* to a compact shared subexpression basis!
-2. **Differentiable Neural Weight-Rate Penalty (True Rate-Distortion / Hyperprior Compression):**
-   - Train a tiny causal / masked 2D Conv or Transformer **weight entropy model $q_\phi(W)$** jointly with the compressor:
-     $$\mathcal{L} = \mathcal{L}_{\text{CE}}(\text{data}) + \lambda_{\text{rate}} \cdot \underbrace{\big(-\log_2 q_\phi(W_q)\big)}_{\text{true MDL rate of } W} + \lambda_{\text{iso}} \cdot \big(\text{zero\_pct}(W_q) - 0.358\big)^2$$
-   - Because `zero_pct` is pinned at `35.8%`, the ONLY way to reduce $-\log_2 q_\phi(W_q)$ is to organize non-zero `±1` weights into genuinely predictable 2D/block motifs!
-   - Also test **Gumbel-Softmax / soft-ternary** gradients into $q_\phi$ vs. STE so gradients flow cleanly through the rate loss.
-3. **Direct Signed-Pairwise CSE Overlap Loss (Hardware-Exact, Sparsity-Neutral):**
-   - Maximize exact signed/unsigned cosine agreement among grouped columns/rows (`k = 4, 6, 8`) while pinning `zero_pct` — directly driving down `adds / NNZ` without collapsing into identical degenerate rows (pair with a diversity/orthogonality floor across groups!).
-4. **Row/Column Permutation Co-Optimization (Spectral / Sinkhorn Ordering):**
-   - Remember neural weights are invariant to hidden-neuron permutations (`P` on `w12` rows + `w3` cols, and `P` on `d_model`!).
-   - Test whether periodic spectral/TSP/Sinkhorn neuron reordering *during* training lets local 2D structure / CSE sharing emerge naturally without fighting random initialization!
+### Track 1 — The Core Ablation: Reward Compression While Punishing Sparsity / Marginal Collapse
+Directly test Matt's hypothesis across **3 weight formats** (`W1.58` ternary, `FP8` `e4m3fn`, and `BF16`) on a fast, clean controlled pilot (`6.7M_2L_SubLN` 4-domain `1,200–2,500` steps @ `L=1024`, ~10–15 min/arm):
 
-### Track 2 — Iso-Compressed-Bits Scaling (`13M` Structured vs. `6.7M` Unconstrained)
-- Take the winning structure method from Track 1 and train a **`13M_2L_SubLN`** model (`d=720, 2L, 16H, d_ff=1856`) regularized down to **`≤ 1.25 MB` compressed ROM** (at pinned `35.8%` zeros!) vs. unconstrained `6.7M_2L_SubLN` (`1.25 MB` ROM).
-- Measure whether learned non-zero structure gives a genuine Pareto jump on **compressed ROM bytes vs. bpb** and **exact CSE adders vs. bpb**!
+Compare **three loss regimes** head-to-head across a sweep of compression strength $\lambda_{\text{rate}}$:
+- **Regime A (Naive Rate Only):** $\mathcal{L}_{\text{task}} + \lambda_{\text{rate}} \cdot R_{\text{cond}}(W)$ *(baseline — lets SGD cheat via sparsity/variance collapse)*.
+- **Regime B (Iso-Sparsity / Pinned Marginal):** $\mathcal{L}_{\text{task}} + \lambda_{\text{rate}} \cdot R_{\text{cond}}(W) + \lambda_{\text{pin}} \cdot (\text{zero\_pct}(W) - z_0)^2$ (or pinned marginal variance / $H_0(W) \ge H_{\text{target}}$).
+- **Regime C (Active Anti-Sparsity / Mutual-Information Maximization):** $\mathcal{L}_{\text{task}} + \lambda_{\text{rate}} \cdot R_{\text{cond}}(W) - \lambda_{\text{marg}} \cdot H_0(W)$ (explicitly **punishing sparsity & marginal collapse** while rewarding conditional compressibility!).
+  - **Key scientific test:** Plot **Task `bpb` vs. True `Compressed_BPW(W)`** for Regimes A, B, and C! Does **Regime C (reward compression + punish sparsity)** achieve **better task quality at the same compressed weight size** than Regime A — proving that blocking the lazy sparsity shortcut forces SGD into higher-quality, structured weight basins?
 
-### Track 3 — Macro-Friendly Channel Clustering (`k = 4 / 8`) *(Bonus tie-in to ASIC P&R)*
+### Track 2 — Candidate Differentiable Structure Priors (For `W1.58`, `FP8`, and `BF16`)
+1. **Joint Differentiable Neural Weight-Rate Estimator (Format-General — works for `W1.58`, `FP8`, AND `BF16`!):**
+   - Train a tiny causal / masked 2D Conv or autoregressive **weight entropy model $q_\phi(W)$** alongside the task model:
+     - For **`W1.58`**: 3-class cross-entropy $R_{\text{cond}}(W) = -\log_2 q_\phi(W_q)$ via soft-ternary / Gumbel-STE minus marginal entropy $H_0(W)$.
+     - For **`FP8` / `BF16`**: conditional Gaussian / Mixture-of-Logistics or byte-level `[B1, B0]` rate model $q_\phi(W_{i,j} \mid W_{<i,j})$ (matching real Big-Endian `[B1, B0]` lossless coding!) minus marginal entropy $H_0(W)$ (or log-variance / spread floor so weights cannot collapse toward zero or a single quantization bin!).
+     - **Huge question on `BF16` / `FP8`:** Can this push real lossless `BF16` weight compression far below `5.25 bpb` (e.g., `2.5–4.0 bpb` — making mantissas genuinely predictable from neighboring weights!) with **zero sparsity** and **zero task degradation**?
+2. **Learned Factorized / Shared-Basis Weights (CSE-by-Construction for `W1.58`; Structured Low-Rank/Kronecker for `FP8`/`BF16`):**
+   - Parameterize linear layers as $W \approx B \cdot S$ (block-shared $k=4..8$ basis columns learned end-to-end with STE, or Kronecker-Sum $W = \sum_i A_i \otimes B_i$) — directly matching CSE hardware while preserving full non-zero expressivity.
+3. **Direct Signed-Pairwise CSE Overlap Loss (`W1.58` Sparsity-Neutral) & Spectral/Sinkhorn Neuron Co-Ordering:**
+   - Maximize exact signed/unsigned cosine agreement among grouped columns/rows (`k = 4, 6, 8`) while punishing `zero_pct` growth; test periodic spectral/Sinkhorn hidden-neuron permutation during training so local 2D structure emerges without fighting random init.
+
+### Track 3 — Iso-Compressed-Bits Scaling (`13M` Structured vs. `6.7M` Unconstrained)
+- Take the winning structure method from Tracks 1–2 and train a **`2×` wider (`13M_2L_SubLN`)** model (`d=720, 2L, 16H, d_ff=1856`) in `W1.58` (and/or `FP8`/`BF16`) regularized down to the **exact same compressed ROM bytes** as unconstrained `6.7M_2L_SubLN` (`1.25 MB` for `W1.58`; iso-MB for `FP8`/`BF16`) without sparsity inflation!
+- Measure whether learned non-zero structure gives a genuine Pareto jump on **compressed ROM bytes vs. task `bpb`** (and **exact CSE adders vs. task `bpb`** for `W1.58`).
+
+### Track 4 — Macro-Friendly Channel Clustering (`k = 4 / 8`) *(Bonus tie-in to ASIC P&R)*
 - Our OpenROAD P&R session (`MACRO_HANDOFF_BRIEF.md`) found that once `M4` StrongARM macros drop to `~0.48 fJ/MAC`, **inter-macro glue is `65–73%` of energy**, and valid `M4` widths are `k ∈ {2, 3, 4, 6, 8}`.
 - Check whether co-clustering weights + activations into homogeneous `k=4/8` blocks reduces inter-macro reduction glue while keeping `bpb` flat.
 
@@ -97,5 +107,5 @@ Run fast controlled ablations first on a clean 4-domain `6.7M_2L_SubLN` pilot (`
 - **Public-Repo Hygiene:** Never commit `.pt` checkpoints, `.npz`, `.v`, `.log`, local IPs, Colab CU balances, or personal paths (all large artifacts are already in `.gitignore`).
 - **Compute Coordination:** Before grabbing the local **NVIDIA GB10** or remote **RTX 3080 Ti**, check `nvidia-smi` (both locally and on remote) to verify no sibling session is currently using that GPU. If using Colab CLI (`.colab_venv/bin/colab --auth=adc`), always use a unique session name (e.g., `hf_wstruct_*`) and `trap cleanup EXIT` to auto-stop VMs.
 - **Deliverables:**
-  1. Controlled iso-sparsity results JSON in `results/` (`bpb`, `buckets/512`, `zero_pct`, $H_0(W)$, `Compressed_BPW`, $\Delta_{\text{struct}}$, $\Delta_{\text{perm}}$, exact `adds/NNZ`, total CSE adders).
-  2. Clear scientific verdict: **Yes/No — can non-zero compressible weight structure be learned at `< +0.01 bpb` cost, and does a `2×` wider structured model beat unconstrained `6.7M_2L_SubLN` at equal compressed ROM / CSE adders?**
+  1. Controlled Rate–Distortion results JSON in `results/` across **`W1.58`, `FP8`, and `BF16`** comparing Regime A (naive rate), Regime B (iso-sparsity pinned), and Regime C (reward compression + punish sparsity / maximize $I(W_i; W_{\text{ctx}})$) — logging `bpb`, `buckets/512`, `zero_pct`, $H_0(W)$, `Compressed_BPW`, $\Delta_{\text{struct}}$, $\Delta_{\text{perm}}$, and (for `W1.58`) exact `adds/NNZ` & total CSE adders.
+  2. Clear scientific verdict on **both** questions: (a) Does punishing sparsity/marginal collapse inside the loss alleviate quality degradation at high compression? (b) Can `W1.58`, `FP8`, and `BF16` weights learn genuine non-zero structural compressibility (`Δ_struct >> 0`) at `< +0.01 bpb` cost, and beat unconstrained models at equal compressed ROM bytes?
