@@ -1,0 +1,103 @@
+{
+  "tag": "Ep3_Abl_C1_f030_z015",
+  "preset": "6.7M_2L_SubLN",
+  "args": {
+    "preset": "6.7M_2L_SubLN",
+    "act_bits": 5,
+    "corpus": "_corpus_v2_real_22gb.bin",
+    "init_ckpt": "HashFormerV2_6.7M_2L_SubLN_A5_Universal_Hard1.pt",
+    "hard_from_step1": false,
+    "train_gb": 0.25,
+    "steps": 1000,
+    "kb_per_step": 32,
+    "lr": 0.0002,
+    "lr_min": 4e-05,
+    "bal_w": 0.1,
+    "ramp_frac": 0.2,
+    "fault_prob": 0.75,
+    "rand_severity": false,
+    "lam_flip": 0.3,
+    "lam_zero": 0.15,
+    "gain_sigma": 0.0,
+    "gain_mode": "row",
+    "offset_sigma": 0.0,
+    "p_stuck": 0.0,
+    "a5_ber": 0.0,
+    "a5_encoding": "gray5",
+    "sram_ber": 0.0,
+    "mingru_ber": 0.0,
+    "protect_hash_keys": false,
+    "seed": 42,
+    "microbatch": 8,
+    "no_ckpt": true,
+    "quick_eval": true,
+    "tag": "Ep3_Abl_C1_f030_z015"
+  },
+  "hw_stats": {
+    "params_m": 6.79,
+    "packed_mb": 1.25,
+    "zero_pct": 35.9,
+    "sram_kb": 32.0,
+    "act_bits": 5
+  },
+  "train_elapsed_sec": 570.6,
+  "quick_probes": {
+    "clean_panel": {
+      "mean_bpb": 3.0399,
+      "mean_ce_bpb": 3.031,
+      "avg_buckets": 231.4
+    },
+    "gain_15pct": {
+      "mean_bpb": 3.4115,
+      "mean_ce_bpb": 3.4025,
+      "avg_buckets": 231.2
+    },
+    "stuck_1pct": {
+      "mean_bpb": 3.0725,
+      "mean_ce_bpb": 3.0636,
+      "avg_buckets": 231.3
+    },
+    "a5_gray5_3e-3": {
+      "mean_bpb": 3.6739,
+      "mean_ce_bpb": 3.6649,
+      "avg_buckets": 352.2
+    },
+    "a5_tc5_3e-3": {
+      "mean_bpb": 3.7515,
+      "mean_ce_bpb": 3.7426,
+      "avg_buckets": 369.5
+    },
+    "a5_sm5_3e-3": {
+      "mean_bpb": 3.2325,
+      "mean_ce_bpb": 3.2236,
+      "avg_buckets": 324.2
+    },
+    "sram_1e-2": {
+      "mean_bpb": 3.0438,
+      "mean_ce_bpb": 3.035,
+      "avg_buckets": 231.5
+    },
+    "mingru_1e-3": {
+      "mean_bpb": 6.1954,
+      "mean_ce_bpb": 6.2115,
+      "avg_buckets": 232.6
+    },
+    "combined_045v": {
+      "mean_bpb": 6.5866,
+      "mean_ce_bpb": 6.6159,
+      "avg_buckets": 291.1
+    }
+  },
+  "switching_energy": {
+    "weighted_reg_tc5": 0.821,
+    "weighted_reg_gray5": 0.571,
+    "weighted_reg_sm5": 0.615,
+    "weighted_reg_eq0_pct": 67.41,
+    "weighted_reg_val0_pct": 61.87,
+    "matmul_inputs_tc5": 1.01,
+    "matmul_inputs_gray5": 0.705,
+    "matmul_inputs_sm5": 0.745,
+    "matmul_inputs_eq0_pct": 62.36,
+    "matmul_inputs_val0_pct": 55.95
+  }
+}
