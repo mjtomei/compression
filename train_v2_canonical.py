@@ -37,7 +37,8 @@ SILESIA_DIR = BENCH_V2_DIR / "silesia"
 PRESETS = {
     "2.1M_Zybo": dict(d_model=288, n_layers=2, n_heads=8,  d_ff=720,  key_bits=9, val_bits=16, parallel_sub=True),
     "6.7M":      dict(d_model=384, n_layers=4, n_heads=8,  d_ff=896,  key_bits=9, val_bits=16, parallel_sub=False),
-    "6.7M_2L":   dict(d_model=528, n_layers=2, n_heads=16, d_ff=1280, key_bits=9, val_bits=16, parallel_sub=True),
+    "6.7M_2L":       dict(d_model=528, n_layers=2, n_heads=16, d_ff=1280, key_bits=9, val_bits=16, parallel_sub=True),
+    "6.7M_2L_SubLN": dict(d_model=528, n_layers=2, n_heads=16, d_ff=1280, key_bits=9, val_bits=16, parallel_sub=True, subln=True),
     "23M":       dict(d_model=512, n_layers=8, n_heads=12, d_ff=1152, key_bits=9, val_bits=16, parallel_sub=False),
     "60M":       dict(d_model=768, n_layers=12, n_heads=16, d_ff=1792, key_bits=9, val_bits=16, parallel_sub=False),
 }
@@ -161,10 +162,11 @@ def smooth_abits_flip_loss(x: torch.Tensor, qmax: float = 15.0) -> torch.Tensor:
 
 
 class HashFormerV2Block(nn.Module):
-    def __init__(self, d_model: int, n_heads: int, d_ff: int, key_bits: int = 9, val_bits: int = 16, act_bits: int = 5, parallel_sub: bool = False):
+    def __init__(self, d_model: int, n_heads: int, d_ff: int, key_bits: int = 9, val_bits: int = 16, act_bits: int = 5, parallel_sub: bool = False, subln: bool = False):
         super().__init__()
         self.qmax = float((1 << (act_bits - 1)) - 1)
         self.parallel_sub = parallel_sub
+        self.subln = subln
         self.n_rec = RMSNorm(d_model)
         if d_model % 3 == 0:
             self.dw_conv = MultiScaleCausalConv(d_model)
@@ -186,6 +188,9 @@ class HashFormerV2Block(nn.Module):
             self.n_ff = RMSNorm(d_model)
         self.hash_attn = Dense1SlotHashAttn(d_model, n_heads=n_heads, key_bits=key_bits, val_bits=val_bits, act_bits=act_bits)
         self.w12 = BitLinearA(d_model, 2 * d_ff, bias=False, act_bits=act_bits)
+        if subln:
+            self.n_rec_mid = RMSNorm(d_model)
+            self.n_ff_mid = RMSNorm(d_ff)
         self.w3 = BitLinearA(d_ff, d_model, bias=False, act_bits=act_bits)
 
     def _conv(self, h: torch.Tensor) -> torch.Tensor:
@@ -201,7 +206,7 @@ class HashFormerV2Block(nn.Module):
             xn = self.n_rec(x)
             hc = F.silu(self._conv(xn))
             h_rec = parallel_mingru_scan(self.rec_k(hc), self.rec_v(hc)).to(x.dtype)
-            rec_o = self.rec_out(h_rec)
+            rec_o = self.rec_out(self.n_rec_mid(h_rec) if self.subln else h_rec)
             if exact_sram:
                 ao, st = self.hash_attn.forward_exact_sram(xn)
                 bal = torch.zeros((), device=x.device)
@@ -210,12 +215,12 @@ class HashFormerV2Block(nn.Module):
                 st = None
             u, g = self.w12(xn).chunk(2, dim=-1)
             act = F.silu(u) * g
-            ff_out = self.w3(act)
+            ff_out = self.w3(self.n_ff_mid(act) if self.subln else act)
             x = x + rec_o + ao + ff_out
         else:
             hc = F.silu(self._conv(self.n_rec(x)))
             h_rec = parallel_mingru_scan(self.rec_k(hc), self.rec_v(hc)).to(x.dtype)
-            x = x + self.rec_out(h_rec)
+            x = x + self.rec_out(self.n_rec_mid(h_rec) if self.subln else h_rec)
             ha = self.n_attn(x)
             if exact_sram:
                 ao, st = self.hash_attn.forward_exact_sram(ha)
@@ -227,7 +232,7 @@ class HashFormerV2Block(nn.Module):
             hf = self.n_ff(x)
             u, g = self.w12(hf).chunk(2, dim=-1)
             act = F.silu(u) * g
-            ff_out = self.w3(act)
+            ff_out = self.w3(self.n_ff_mid(act) if self.subln else act)
             x = x + ff_out
         if compute_flips:
             fl = (
@@ -243,12 +248,12 @@ class HashFormerV2Block(nn.Module):
 
 
 class HashFormerV2(nn.Module):
-    def __init__(self, d_model=512, n_layers=8, n_heads=12, d_ff=1152, key_bits=9, val_bits=16, act_bits=5, parallel_sub: bool = False):
+    def __init__(self, d_model=512, n_layers=8, n_heads=12, d_ff=1152, key_bits=9, val_bits=16, act_bits=5, parallel_sub: bool = False, subln: bool = False):
         super().__init__()
         self.key_bits, self.n_heads, self.val_bits, self.act_bits = key_bits, n_heads, val_bits, act_bits
         self.emb = nn.Embedding(257, d_model)
         self.blocks = nn.ModuleList([
-            HashFormerV2Block(d_model, n_heads=n_heads, d_ff=d_ff, key_bits=key_bits, val_bits=val_bits, act_bits=act_bits, parallel_sub=parallel_sub)
+            HashFormerV2Block(d_model, n_heads=n_heads, d_ff=d_ff, key_bits=key_bits, val_bits=val_bits, act_bits=act_bits, parallel_sub=parallel_sub, subln=subln)
             for _ in range(n_layers)
         ])
         self.norm = RMSNorm(d_model)
@@ -359,7 +364,14 @@ def main():
     total_steps = max(1000, int((args.train_gb * 1024 * 1024) // args.kb_per_step))
 
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01, fused=True)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=total_steps, eta_min=8.0e-5)
+    warmup_steps = min(500, total_steps // 10)
+    def _lr_lambda(s):
+        if s < warmup_steps:
+            return 0.1 + 0.9 * (s / max(1, warmup_steps))
+        p = (s - warmup_steps) / max(1, total_steps - warmup_steps)
+        eta_ratio = min(0.15, 8.0e-5 / max(args.lr, 1e-6))
+        return eta_ratio + 0.5 * (1.0 - eta_ratio) * (1.0 + math.cos(math.pi * min(1.0, p)))
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, _lr_lambda)
     start_step = 1
 
     if args.init_ckpt:
@@ -399,7 +411,7 @@ def main():
                 hard_select = True
                 fl_ramp = 1.0
             elif args.hard_from_step1:
-                tau = 1.10 * ((0.12 / 1.10) ** frac)
+                tau = 0.80 * ((0.25 / 0.80) ** frac)
                 null_th = null_final
                 hard_keys = True
                 hard_select = True
@@ -436,7 +448,7 @@ def main():
                         use_ckpt=True, compute_flips=(args.lam_flip > 0)
                     )
                     ce_bpb = F.cross_entropy(logits.reshape(-1, 256), yt.reshape(-1)) / math.log(2.0)
-                    bal_w = 0.10 if args.init_ckpt else 0.04
+                    bal_w = 0.10 if (args.init_ckpt or args.hard_from_step1) else 0.04
                     loss = (ce_bpb + bal_w * bal + fl_ramp * args.lam_flip * fl) / grad_accum
                 loss.backward()
                 ce_v += ce_bpb.item() / grad_accum
