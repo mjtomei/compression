@@ -14,11 +14,24 @@ RESULTS_PATH = Path("/content/hf_depth23m/colab_depth_23m_and_multil_results.jso
 
 
 def main():
+    import os
     RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     gpu = torch.cuda.get_device_name(0)
     steps = 1800 if HAS_BF16 else 700
     print(f"GPU: {gpu} | AMP={AMP_DTYPE} | compile={USE_COMPILE} | steps={steps}", flush=True)
     corp, eval_files = build_corpus()
+
+    only_arm = os.environ.get("ONLY_ARM", "").strip()
+    results = []
+    done_names = set()
+    if RESULTS_PATH.exists():
+        try:
+            prev = json.loads(RESULTS_PATH.read_text())
+            results = prev.get("results", [])
+            done_names = {r["name"] for r in results}
+            print(f"Resuming with {len(done_names)} already-completed arms: {sorted(done_names)}", flush=True)
+        except Exception:
+            pass
 
     arms = [
         # Part A: 6.7M Depth / Pipeline-Stage Knee (Tied + Copy4H, Multi-L {256,512,1024})
@@ -39,10 +52,14 @@ def main():
         ("L4_ShortBiased_Mix",    dict(d_model=528, n_layers=2, n_heads=16, d_ff=1280, key_bits=9, val_bits=16, copy_key_bits=11, L_list=[256, 256, 512, 1024])),
     ]
 
-    results = []
     for name, cfg in arms:
+        if only_arm and name != only_arm:
+            continue
+        if name in done_names:
+            continue
         r = run_arm(name, cfg, corp, eval_files, steps=steps)
         results.append(r)
+        done_names.add(name)
         with open(RESULTS_PATH, "w") as f:
             json.dump({"gpu": gpu, "steps": steps, "results": results}, f, indent=2)
 

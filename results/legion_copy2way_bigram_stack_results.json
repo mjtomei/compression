@@ -1,0 +1,268 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "steps": 1500,
+  "results": [
+    {
+      "name": "B1_2Way_Plus_BigramEmb",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "copy_ngrams": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "copy_key_bits": 10,
+        "copy_ways": 2,
+        "bigram_emb": true
+      },
+      "hw": {
+        "params_m": 6.98,
+        "packed_mb": 1.24,
+        "hash_sram_kb": 32.0,
+        "copy_sram_kb": 17.0,
+        "total_sram_kb": 49.0
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.1293,
+          "buks": 365.7,
+          "copy_hit_pct": 36.5
+        },
+        "2048": {
+          "avg_bpb": 2.2208,
+          "buks": 316.9,
+          "copy_hit_pct": 31.1
+        },
+        "1024": {
+          "avg_bpb": 2.3221,
+          "buks": 256.2,
+          "copy_hit_pct": 25.0
+        },
+        "512": {
+          "avg_bpb": 2.4308,
+          "buks": 190.8,
+          "copy_hit_pct": 18.8
+        },
+        "256": {
+          "avg_bpb": 2.6269,
+          "buks": 128.7,
+          "copy_hit_pct": 13.2
+        }
+      }
+    },
+    {
+      "name": "B2_4Way_Copy4H_Sc512",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "copy_ngrams": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "copy_key_bits": 9,
+        "copy_ways": 4,
+        "bigram_emb": true
+      },
+      "hw": {
+        "params_m": 6.99,
+        "packed_mb": 1.24,
+        "hash_sram_kb": 32.0,
+        "copy_sram_kb": 17.0,
+        "total_sram_kb": 49.0
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.1252,
+          "buks": 366.6,
+          "copy_hit_pct": 25.7
+        },
+        "2048": {
+          "avg_bpb": 2.2177,
+          "buks": 317.4,
+          "copy_hit_pct": 20.8
+        },
+        "1024": {
+          "avg_bpb": 2.3239,
+          "buks": 256.1,
+          "copy_hit_pct": 15.9
+        },
+        "512": {
+          "avg_bpb": 2.4382,
+          "buks": 190.3,
+          "copy_hit_pct": 11.4
+        },
+        "256": {
+          "avg_bpb": 2.6297,
+          "buks": 127.8,
+          "copy_hit_pct": 7.7
+        }
+      }
+    },
+    {
+      "name": "B3_2Way_BiTri_Emb",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "copy_ngrams": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "copy_key_bits": 10,
+        "copy_ways": 2,
+        "bigram_emb": true,
+        "trigram_emb": true
+      },
+      "hw": {
+        "params_m": 7.25,
+        "packed_mb": 1.24,
+        "hash_sram_kb": 32.0,
+        "copy_sram_kb": 17.0,
+        "total_sram_kb": 49.0
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.1309,
+          "buks": 361.2,
+          "copy_hit_pct": 36.5
+        },
+        "2048": {
+          "avg_bpb": 2.2197,
+          "buks": 311.3,
+          "copy_hit_pct": 31.1
+        },
+        "1024": {
+          "avg_bpb": 2.3202,
+          "buks": 251.6,
+          "copy_hit_pct": 25.0
+        },
+        "512": {
+          "avg_bpb": 2.4288,
+          "buks": 187.0,
+          "copy_hit_pct": 18.8
+        },
+        "256": {
+          "avg_bpb": 2.6312,
+          "buks": 126.5,
+          "copy_hit_pct": 13.2
+        }
+      }
+    },
+    {
+      "name": "B4_2Way_Bigram_Order1to6",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "copy_ngrams": [
+          1,
+          2,
+          3,
+          4,
+          6
+        ],
+        "copy_key_bits": 10,
+        "copy_ways": 2,
+        "bigram_emb": true
+      },
+      "hw": {
+        "params_m": 6.99,
+        "packed_mb": 1.24,
+        "hash_sram_kb": 32.0,
+        "copy_sram_kb": 21.2,
+        "total_sram_kb": 53.2
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.142,
+          "buks": 370.1,
+          "copy_hit_pct": 48.2
+        },
+        "2048": {
+          "avg_bpb": 2.2397,
+          "buks": 322.2,
+          "copy_hit_pct": 43.1
+        },
+        "1024": {
+          "avg_bpb": 2.3358,
+          "buks": 260.2,
+          "copy_hit_pct": 37.1
+        },
+        "512": {
+          "avg_bpb": 2.4404,
+          "buks": 192.9,
+          "copy_hit_pct": 30.6
+        },
+        "256": {
+          "avg_bpb": 2.6316,
+          "buks": 129.3,
+          "copy_hit_pct": 24.0
+        }
+      }
+    },
+    {
+      "name": "B5_Zybo_2L_2Way_Bigram",
+      "config": {
+        "d_model": 288,
+        "n_layers": 2,
+        "n_heads": 8,
+        "d_ff": 744,
+        "copy_ngrams": [
+          2,
+          3,
+          4,
+          6
+        ],
+        "copy_key_bits": 9,
+        "copy_ways": 2,
+        "bigram_emb": true
+      },
+      "hw": {
+        "params_m": 2.28,
+        "packed_mb": 0.39,
+        "hash_sram_kb": 16.0,
+        "copy_sram_kb": 8.5,
+        "total_sram_kb": 24.5
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.2955,
+          "buks": 360.8,
+          "copy_hit_pct": 33.4
+        },
+        "2048": {
+          "avg_bpb": 2.4029,
+          "buks": 313.1,
+          "copy_hit_pct": 29.2
+        },
+        "1024": {
+          "avg_bpb": 2.5162,
+          "buks": 252.7,
+          "copy_hit_pct": 23.9
+        },
+        "512": {
+          "avg_bpb": 2.6498,
+          "buks": 187.2,
+          "copy_hit_pct": 18.3
+        },
+        "256": {
+          "avg_bpb": 2.8535,
+          "buks": 126.1,
+          "copy_hit_pct": 13.1
+        }
+      }
+    }
+  ]
+}
