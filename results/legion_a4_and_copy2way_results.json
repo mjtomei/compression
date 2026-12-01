@@ -1,0 +1,308 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "steps": 1500,
+  "results": [
+    {
+      "name": "A1_2L_A5_Base_Sc2048",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "act_bits": 5,
+        "copy_key_bits": 11,
+        "copy_ways": 1
+      },
+      "hw": {
+        "params_m": 6.71,
+        "packed_mb": 1.24,
+        "act_bits": 5,
+        "total_sram_kb": 49.0
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.1518,
+          "buks": 359.6,
+          "ffn_zero_pct": 75.6,
+          "copy_hit_pct": 47.9
+        },
+        "2048": {
+          "avg_bpb": 2.2412,
+          "buks": 311.7,
+          "ffn_zero_pct": 75.4,
+          "copy_hit_pct": 43.0
+        },
+        "1024": {
+          "avg_bpb": 2.3372,
+          "buks": 251.6,
+          "ffn_zero_pct": 75.4,
+          "copy_hit_pct": 35.8
+        },
+        "512": {
+          "avg_bpb": 2.4384,
+          "buks": 187.7,
+          "ffn_zero_pct": 75.3,
+          "copy_hit_pct": 27.7
+        },
+        "256": {
+          "avg_bpb": 2.631,
+          "buks": 126.3,
+          "ffn_zero_pct": 75.3,
+          "copy_hit_pct": 20.0
+        }
+      }
+    },
+    {
+      "name": "A2_2L_A4_INT4_SubLN_Copy",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "act_bits": 4,
+        "copy_key_bits": 11,
+        "copy_ways": 1
+      },
+      "hw": {
+        "params_m": 6.71,
+        "packed_mb": 1.24,
+        "act_bits": 4,
+        "total_sram_kb": 49.0
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.1838,
+          "buks": 373.8,
+          "ffn_zero_pct": 89.0,
+          "copy_hit_pct": 47.9
+        },
+        "2048": {
+          "avg_bpb": 2.2759,
+          "buks": 325.6,
+          "ffn_zero_pct": 89.0,
+          "copy_hit_pct": 43.0
+        },
+        "1024": {
+          "avg_bpb": 2.3777,
+          "buks": 262.5,
+          "ffn_zero_pct": 89.0,
+          "copy_hit_pct": 35.8
+        },
+        "512": {
+          "avg_bpb": 2.4814,
+          "buks": 193.7,
+          "ffn_zero_pct": 88.8,
+          "copy_hit_pct": 27.7
+        },
+        "256": {
+          "avg_bpb": 2.6714,
+          "buks": 129.3,
+          "ffn_zero_pct": 88.8,
+          "copy_hit_pct": 20.0
+        }
+      }
+    },
+    {
+      "name": "A3_2L_A6_INT6_Ceiling",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "act_bits": 6,
+        "copy_key_bits": 11,
+        "copy_ways": 1
+      },
+      "hw": {
+        "params_m": 6.71,
+        "packed_mb": 1.24,
+        "act_bits": 6,
+        "total_sram_kb": 49.0
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.1456,
+          "buks": 351.3,
+          "ffn_zero_pct": 57.5,
+          "copy_hit_pct": 47.9
+        },
+        "2048": {
+          "avg_bpb": 2.2352,
+          "buks": 303.3,
+          "ffn_zero_pct": 57.7,
+          "copy_hit_pct": 43.0
+        },
+        "1024": {
+          "avg_bpb": 2.3306,
+          "buks": 245.4,
+          "ffn_zero_pct": 57.7,
+          "copy_hit_pct": 35.8
+        },
+        "512": {
+          "avg_bpb": 2.4328,
+          "buks": 183.2,
+          "ffn_zero_pct": 57.6,
+          "copy_hit_pct": 27.7
+        },
+        "256": {
+          "avg_bpb": 2.625,
+          "buks": 124.1,
+          "ffn_zero_pct": 57.6,
+          "copy_hit_pct": 20.0
+        }
+      }
+    },
+    {
+      "name": "A4_2L_A5_Copy2Way_Sc1024",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "act_bits": 5,
+        "copy_key_bits": 10,
+        "copy_ways": 2
+      },
+      "hw": {
+        "params_m": 6.71,
+        "packed_mb": 1.24,
+        "act_bits": 5,
+        "total_sram_kb": 49.0
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.1376,
+          "buks": 361.2,
+          "ffn_zero_pct": 75.3,
+          "copy_hit_pct": 36.5
+        },
+        "2048": {
+          "avg_bpb": 2.2283,
+          "buks": 312.3,
+          "ffn_zero_pct": 75.3,
+          "copy_hit_pct": 31.1
+        },
+        "1024": {
+          "avg_bpb": 2.3306,
+          "buks": 252.1,
+          "ffn_zero_pct": 75.3,
+          "copy_hit_pct": 25.0
+        },
+        "512": {
+          "avg_bpb": 2.436,
+          "buks": 187.3,
+          "ffn_zero_pct": 75.2,
+          "copy_hit_pct": 18.8
+        },
+        "256": {
+          "avg_bpb": 2.6258,
+          "buks": 126.4,
+          "ffn_zero_pct": 75.2,
+          "copy_hit_pct": 13.2
+        }
+      }
+    },
+    {
+      "name": "A5_2L_A5_BigramEmb_Skip",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "act_bits": 5,
+        "copy_key_bits": 11,
+        "copy_ways": 1,
+        "bigram_emb": true
+      },
+      "hw": {
+        "params_m": 6.98,
+        "packed_mb": 1.24,
+        "act_bits": 5,
+        "total_sram_kb": 49.0
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.1362,
+          "buks": 365.0,
+          "ffn_zero_pct": 75.5,
+          "copy_hit_pct": 47.9
+        },
+        "2048": {
+          "avg_bpb": 2.2287,
+          "buks": 316.6,
+          "ffn_zero_pct": 75.6,
+          "copy_hit_pct": 43.0
+        },
+        "1024": {
+          "avg_bpb": 2.3285,
+          "buks": 255.7,
+          "ffn_zero_pct": 75.5,
+          "copy_hit_pct": 35.8
+        },
+        "512": {
+          "avg_bpb": 2.4377,
+          "buks": 190.6,
+          "ffn_zero_pct": 75.4,
+          "copy_hit_pct": 27.7
+        },
+        "256": {
+          "avg_bpb": 2.632,
+          "buks": 128.4,
+          "ffn_zero_pct": 75.2,
+          "copy_hit_pct": 20.0
+        }
+      }
+    },
+    {
+      "name": "A6_2L_A4_ReLU2_UltraLowP",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1920,
+        "act_bits": 4,
+        "ffn_type": "relu2",
+        "copy_key_bits": 11,
+        "copy_ways": 1
+      },
+      "hw": {
+        "params_m": 6.71,
+        "packed_mb": 1.24,
+        "act_bits": 4,
+        "total_sram_kb": 49.0
+      },
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.1793,
+          "buks": 373.0,
+          "ffn_zero_pct": 97.1,
+          "copy_hit_pct": 47.9
+        },
+        "2048": {
+          "avg_bpb": 2.2744,
+          "buks": 324.5,
+          "ffn_zero_pct": 97.1,
+          "copy_hit_pct": 43.0
+        },
+        "1024": {
+          "avg_bpb": 2.3751,
+          "buks": 261.6,
+          "ffn_zero_pct": 97.1,
+          "copy_hit_pct": 35.8
+        },
+        "512": {
+          "avg_bpb": 2.4827,
+          "buks": 193.4,
+          "ffn_zero_pct": 97.0,
+          "copy_hit_pct": 27.7
+        },
+        "256": {
+          "avg_bpb": 2.6779,
+          "buks": 129.5,
+          "ffn_zero_pct": 97.0,
+          "copy_hit_pct": 20.0
+        }
+      }
+    }
+  ]
+}
