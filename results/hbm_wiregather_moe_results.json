@@ -1,0 +1,380 @@
+[
+  {
+    "tag": "WG_MoE8_64x128",
+    "cfg": {
+      "d_nb": 8,
+      "d_ff": 128,
+      "n_experts": 8
+    },
+    "hw": {
+      "d_in": 64,
+      "d_ff": 128,
+      "n_experts": 8,
+      "total_ternary_params": 131072,
+      "active_ternary_params": 16384,
+      "w1_macs_per_byte": 8192,
+      "eff_macs_per_byte": 9650
+    },
+    "eval": {
+      "4KB_ac": {
+        "Silesia-12": {
+          "mean_bpb": 3.6865,
+          "datasets": {
+            "dickens": 3.0015,
+            "mozilla": 2.3903,
+            "mr": 1.8223,
+            "nci": 1.6543,
+            "ooffice": 4.8832,
+            "osdb": 6.5607,
+            "reymont": 4.0393,
+            "samba": 2.5328,
+            "sao": 7.671,
+            "webster": 3.3569,
+            "x-ray": 4.2788,
+            "xml": 2.0469
+          }
+        },
+        "Modern-7": {
+          "mean_bpb": 3.2773,
+          "datasets": {
+            "audio_pcm16": 5.2354,
+            "elf_arm64": 2.9465,
+            "elf_riscv64": 1.6129,
+            "elf_x86_64": 4.2228,
+            "highres_img": 4.7938,
+            "loghub": 0.4232,
+            "sdrbench_fp": 3.7067
+          }
+        },
+        "Orig-10": {
+          "mean_bpb": 3.4459,
+          "datasets": {
+            "claude_raw_jsonl": 2.8951,
+            "claude_transcript": 2.9785,
+            "agy_raw_jsonl": 3.7512,
+            "source_code": 3.0629,
+            "magnifica_humanitas": 2.6978,
+            "elf_tar": 2.884,
+            "elf_sqlite3": 2.9739,
+            "sqlite_db": 3.0839,
+            "raw_image_512": 4.7274,
+            "raw_bf16_weights": 5.4045
+          }
+        },
+        "avg3": 3.4699
+      },
+      "512B_stream": {
+        "Silesia-12": {
+          "mean_bpb": 4.179,
+          "datasets": {
+            "dickens": 3.1725,
+            "mozilla": 3.4546,
+            "mr": 1.8233,
+            "nci": 2.0332,
+            "ooffice": 4.7526,
+            "osdb": 7.1897,
+            "reymont": 5.1005,
+            "samba": 2.6906,
+            "sao": 8.0419,
+            "webster": 3.8987,
+            "x-ray": 4.3056,
+            "xml": 3.6851
+          }
+        },
+        "Modern-7": {
+          "mean_bpb": 3.5515,
+          "datasets": {
+            "audio_pcm16": 5.1083,
+            "elf_arm64": 3.931,
+            "elf_riscv64": 1.8818,
+            "elf_x86_64": 4.9245,
+            "highres_img": 4.4581,
+            "loghub": 0.8568,
+            "sdrbench_fp": 3.7002
+          }
+        },
+        "Orig-10": {
+          "mean_bpb": 3.4409,
+          "datasets": {
+            "claude_raw_jsonl": 3.4015,
+            "claude_transcript": 3.4671,
+            "agy_raw_jsonl": 4.0713,
+            "source_code": 4.1921,
+            "magnifica_humanitas": 2.8955,
+            "elf_tar": 1.6352,
+            "elf_sqlite3": 1.5946,
+            "sqlite_db": 2.6763,
+            "raw_image_512": 5.0349,
+            "raw_bf16_weights": 5.4409
+          }
+        },
+        "avg3": 3.7238
+      },
+      "mid_zero_pct": 82.2,
+      "copy_hit_pct": 74.6,
+      "expert_usage": [
+        96,
+        86,
+        50,
+        43,
+        81,
+        107,
+        0,
+        1
+      ]
+    },
+    "elapsed_s": 224.2
+  },
+  {
+    "tag": "WG_MoE8_80x160",
+    "cfg": {
+      "d_nb": 10,
+      "d_ff": 160,
+      "n_experts": 8
+    },
+    "hw": {
+      "d_in": 80,
+      "d_ff": 160,
+      "n_experts": 8,
+      "total_ternary_params": 184320,
+      "active_ternary_params": 23040,
+      "w1_macs_per_byte": 12800,
+      "eff_macs_per_byte": 14428
+    },
+    "eval": {
+      "4KB_ac": {
+        "Silesia-12": {
+          "mean_bpb": 3.6683,
+          "datasets": {
+            "dickens": 2.9592,
+            "mozilla": 2.3522,
+            "mr": 1.6769,
+            "nci": 1.5083,
+            "ooffice": 4.9188,
+            "osdb": 6.7164,
+            "reymont": 4.1976,
+            "samba": 2.5006,
+            "sao": 7.5999,
+            "webster": 3.2399,
+            "x-ray": 4.3739,
+            "xml": 1.9755
+          }
+        },
+        "Modern-7": {
+          "mean_bpb": 3.2306,
+          "datasets": {
+            "audio_pcm16": 5.238,
+            "elf_arm64": 2.8794,
+            "elf_riscv64": 1.7239,
+            "elf_x86_64": 4.2283,
+            "highres_img": 4.6196,
+            "loghub": 0.4042,
+            "sdrbench_fp": 3.5206
+          }
+        },
+        "Orig-10": {
+          "mean_bpb": 3.4019,
+          "datasets": {
+            "claude_raw_jsonl": 2.9054,
+            "claude_transcript": 2.8979,
+            "agy_raw_jsonl": 3.7631,
+            "source_code": 2.9949,
+            "magnifica_humanitas": 2.7158,
+            "elf_tar": 2.8691,
+            "elf_sqlite3": 2.9531,
+            "sqlite_db": 3.1211,
+            "raw_image_512": 4.4349,
+            "raw_bf16_weights": 5.3641
+          }
+        },
+        "avg3": 3.4336
+      },
+      "512B_stream": {
+        "Silesia-12": {
+          "mean_bpb": 4.1722,
+          "datasets": {
+            "dickens": 3.1504,
+            "mozilla": 3.4645,
+            "mr": 1.7556,
+            "nci": 1.8772,
+            "ooffice": 4.7129,
+            "osdb": 7.3817,
+            "reymont": 5.3518,
+            "samba": 2.6705,
+            "sao": 7.9583,
+            "webster": 3.7354,
+            "x-ray": 4.3738,
+            "xml": 3.6342
+          }
+        },
+        "Modern-7": {
+          "mean_bpb": 3.4925,
+          "datasets": {
+            "audio_pcm16": 5.1072,
+            "elf_arm64": 3.912,
+            "elf_riscv64": 1.9198,
+            "elf_x86_64": 4.924,
+            "highres_img": 4.2834,
+            "loghub": 0.8182,
+            "sdrbench_fp": 3.4829
+          }
+        },
+        "Orig-10": {
+          "mean_bpb": 3.3974,
+          "datasets": {
+            "claude_raw_jsonl": 3.3985,
+            "claude_transcript": 3.4183,
+            "agy_raw_jsonl": 4.0316,
+            "source_code": 4.1017,
+            "magnifica_humanitas": 2.9182,
+            "elf_tar": 1.7347,
+            "elf_sqlite3": 1.7198,
+            "sqlite_db": 2.6524,
+            "raw_image_512": 4.6032,
+            "raw_bf16_weights": 5.396
+          }
+        },
+        "avg3": 3.6874
+      },
+      "mid_zero_pct": 84.1,
+      "copy_hit_pct": 74.6,
+      "expert_usage": [
+        52,
+        41,
+        140,
+        40,
+        37,
+        104,
+        36,
+        14
+      ]
+    },
+    "elapsed_s": 216.6
+  },
+  {
+    "tag": "WG_MoE8_96x192",
+    "cfg": {
+      "d_nb": 12,
+      "d_ff": 192,
+      "n_experts": 8
+    },
+    "hw": {
+      "d_in": 96,
+      "d_ff": 192,
+      "n_experts": 8,
+      "total_ternary_params": 245760,
+      "active_ternary_params": 30720,
+      "w1_macs_per_byte": 18432,
+      "eff_macs_per_byte": 20189
+    },
+    "eval": {
+      "4KB_ac": {
+        "Silesia-12": {
+          "mean_bpb": 3.6826,
+          "datasets": {
+            "dickens": 2.9539,
+            "mozilla": 2.4008,
+            "mr": 1.7268,
+            "nci": 1.4088,
+            "ooffice": 4.8278,
+            "osdb": 6.8468,
+            "reymont": 4.2347,
+            "samba": 2.4985,
+            "sao": 7.625,
+            "webster": 3.3231,
+            "x-ray": 4.2462,
+            "xml": 2.0992
+          }
+        },
+        "Modern-7": {
+          "mean_bpb": 3.1348,
+          "datasets": {
+            "audio_pcm16": 5.1255,
+            "elf_arm64": 2.7565,
+            "elf_riscv64": 1.5354,
+            "elf_x86_64": 4.0348,
+            "highres_img": 4.6713,
+            "loghub": 0.3776,
+            "sdrbench_fp": 3.4424
+          }
+        },
+        "Orig-10": {
+          "mean_bpb": 3.34,
+          "datasets": {
+            "claude_raw_jsonl": 2.8312,
+            "claude_transcript": 2.9255,
+            "agy_raw_jsonl": 3.7064,
+            "source_code": 2.9858,
+            "magnifica_humanitas": 2.5935,
+            "elf_tar": 2.7067,
+            "elf_sqlite3": 2.7527,
+            "sqlite_db": 3.0431,
+            "raw_image_512": 4.521,
+            "raw_bf16_weights": 5.3342
+          }
+        },
+        "avg3": 3.3858
+      },
+      "512B_stream": {
+        "Silesia-12": {
+          "mean_bpb": 4.1897,
+          "datasets": {
+            "dickens": 3.1528,
+            "mozilla": 3.4389,
+            "mr": 1.775,
+            "nci": 1.7923,
+            "ooffice": 4.6461,
+            "osdb": 7.557,
+            "reymont": 5.2944,
+            "samba": 2.6887,
+            "sao": 7.9811,
+            "webster": 3.8873,
+            "x-ray": 4.2885,
+            "xml": 3.7745
+          }
+        },
+        "Modern-7": {
+          "mean_bpb": 3.4152,
+          "datasets": {
+            "audio_pcm16": 4.9916,
+            "elf_arm64": 3.836,
+            "elf_riscv64": 1.7862,
+            "elf_x86_64": 4.788,
+            "highres_img": 4.2618,
+            "loghub": 0.7815,
+            "sdrbench_fp": 3.4614
+          }
+        },
+        "Orig-10": {
+          "mean_bpb": 3.3323,
+          "datasets": {
+            "claude_raw_jsonl": 3.3335,
+            "claude_transcript": 3.4056,
+            "agy_raw_jsonl": 4.0006,
+            "source_code": 4.1116,
+            "magnifica_humanitas": 2.8122,
+            "elf_tar": 1.486,
+            "elf_sqlite3": 1.4625,
+            "sqlite_db": 2.6519,
+            "raw_image_512": 4.6906,
+            "raw_bf16_weights": 5.3681
+          }
+        },
+        "avg3": 3.6457
+      },
+      "mid_zero_pct": 85.7,
+      "copy_hit_pct": 74.6,
+      "expert_usage": [
+        71,
+        20,
+        100,
+        88,
+        85,
+        32,
+        34,
+        34
+      ]
+    },
+    "elapsed_s": 237.3
+  }
+]
