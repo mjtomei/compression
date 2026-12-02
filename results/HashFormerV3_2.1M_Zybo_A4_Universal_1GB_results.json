@@ -1,0 +1,123 @@
+{
+  "tag": "HashFormerV3_2.1M_Zybo_A4_Universal_1GB",
+  "preset": "2.1M_Zybo_V3_A4",
+  "cfg": {
+    "d_model": 288,
+    "n_layers": 2,
+    "n_heads": 8,
+    "d_ff": 1104,
+    "key_bits": 9,
+    "val_bits": 16,
+    "copy_ngrams": [
+      2,
+      3,
+      4,
+      6
+    ],
+    "copy_key_bits": 9,
+    "copy_ways": 2,
+    "bigram_slots": 256,
+    "act_bits": 4,
+    "ffn_type": "relu2"
+  },
+  "hw_stats": {
+    "params_m": 2.19,
+    "packed_mb": 0.38,
+    "zero_pct": 38.9,
+    "act_bits": 4,
+    "ffn_type": "relu2",
+    "hash_sram_kb": 16.0,
+    "copy_sram_kb": 8.5,
+    "total_sram_kb": 24.5
+  },
+  "eval": {
+    "ac_4kb_16blk": {
+      "silesia12": {
+        "mean_bpb": 3.2437,
+        "datasets": {
+          "dickens": 2.4548,
+          "mozilla": 2.0188,
+          "mr": 1.5421,
+          "nci": 1.1898,
+          "ooffice": 4.2714,
+          "osdb": 5.9098,
+          "reymont": 3.4739,
+          "samba": 2.0079,
+          "sao": 7.3097,
+          "webster": 2.8853,
+          "x-ray": 3.9746,
+          "xml": 1.8857
+        }
+      },
+      "modern7": {
+        "mean_bpb": 3.0163,
+        "datasets": {
+          "audio_pcm16": 4.7366,
+          "elf_arm64": 2.6592,
+          "elf_riscv64": 1.1399,
+          "elf_x86_64": 3.7429,
+          "highres_img": 4.1597,
+          "loghub": 0.2253,
+          "sdrbench_fp": 4.4503
+        }
+      },
+      "orig10": {
+        "mean_bpb": 2.816,
+        "datasets": {
+          "claude_raw_jsonl": 2.2905,
+          "claude_transcript": 2.3671,
+          "agy_raw_jsonl": 3.1262,
+          "source_code": 2.3647,
+          "magnifica_humanitas": 2.0035,
+          "elf_tar": 2.0356,
+          "elf_sqlite3": 2.0929,
+          "sqlite_db": 2.7892,
+          "raw_image_512": 3.8521,
+          "raw_bf16_weights": 5.2385
+        }
+      },
+      "avg3": 3.0253
+    },
+    "aligned_subblocks_8blk": {
+      "4096": {
+        "silesia12": 3.2425,
+        "modern7": 3.0152,
+        "orig10": 2.8149,
+        "avg3": 3.0242
+      },
+      "2048": {
+        "silesia12": 3.3109,
+        "modern7": 3.1972,
+        "orig10": 2.6126,
+        "avg3": 3.0402
+      },
+      "1024": {
+        "silesia12": 3.4479,
+        "modern7": 3.2253,
+        "orig10": 2.6745,
+        "avg3": 3.1159
+      },
+      "512": {
+        "silesia12": 3.6176,
+        "modern7": 3.289,
+        "orig10": 2.7709,
+        "avg3": 3.2258
+      },
+      "256": {
+        "silesia12": 3.8487,
+        "modern7": 3.4086,
+        "orig10": 2.9268,
+        "avg3": 3.3947
+      },
+      "128": {
+        "silesia12": 4.1108,
+        "modern7": 3.5518,
+        "orig10": 3.0854,
+        "avg3": 3.5827
+      }
+    },
+    "avg_hit_pct": 92.4,
+    "avg_buckets": 312.4,
+    "avg_ffn_zero_pct": 96.5
+  }
+}
