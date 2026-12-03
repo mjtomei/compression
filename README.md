@@ -5,8 +5,8 @@
 ---
 
 ## 1. Completed Compression & Schedule Results (Bit-Exact `O(1)` 1-Slot 4 KB AC)
-- **8-for-8 `6.7M A5` Specialists (`1.24 MB` ROM, `32 KB` SRAM) beat `zstd -19` + specialist `112 KB` dict on every domain:**
-  `sdrbench_fp` **`2.515`** vs `5.402` (`2.15×`) · `loghub` **`0.178`** vs `0.375` (`2.11×`) · `audio_pcm16` **`4.513`** vs `6.328` (`1.40×`) · `highres_img` **`4.213`** vs `5.638` (`1.34×`) · `prose` **`2.550`** vs `3.155` (`1.24×`) · `code` **`2.213`** vs `2.739` (`1.24×`) · `real_bf16_w` **`5.222`** vs `6.387` (`1.22×`, beats `Qwen3-0.6B+LoRA 6.036`) · `elf_x86_64` **`3.597`** vs `4.118` (`1.14×`).
+- **8-for-8 `6.7M_V3_A4` Specialists (`1.34 MB` ROM, `81 KB` SRAM, `94.5–97.3%` FFN `A4==0`) beat `zstd -19` + specialist `112 KB` dict (and old `6.7M A5`) on every domain:**
+  `sdrbench_fp` **`1.761`** vs `5.402` (**`3.07×`**) · `loghub` **`0.165`** vs `0.375` (**`2.28×`**) · `code` **`1.805`** vs `2.739` (**`1.52×`**) · `audio_pcm16` **`4.396`** vs `6.328` (**`1.44×`**) · `highres_img` **`3.938`** vs `5.638` (**`1.43×`**) · `prose` **`2.288`** vs `3.155` (**`1.38×`**) · `real_bf16_w` **`5.221`** vs `6.387` (**`1.22×`**, beats `Qwen3-0.6B+LoRA 6.036`) · `elf_x86_64` **`3.531`** vs `4.118` (**`1.17×`**).
 - **Universal `HashFormerV3` Suite (`W1.58 × A4` `INT4 [-7,+7]` + `ReLU²` + `SubLN` + `RecThenPar` + `100%` Tied Keys + `LRU DirectByteCopy` + `BigramEmb`, `Soft 60%→Hard 40%` + `Pure L=512`, Bit-Exact `O(1)` 1-Slot 4 KB AC across 29 Real Files × 16 Blks):**
 
   | Universal Model / Baseline | ROM | SRAM | Silesia-12 | Modern-7 | Orig-10 | **Avg-3 (Ratio)** | `128 B` (`32×` par) | FFN `A4==0` |
@@ -50,6 +50,6 @@ Anchored directly to our bit-exact (`Err = 0`, `Ovf = 0`) **`ASAP7 7 nm`** pure-
 ## 5. The Big Open Question & Planned Next Steps
 > **Big Open Question — Hardware-Efficient Attention:** Can a multiplier-free, `O(1)`-state hardware attention/memory mechanism (e.g., banked multi-read set-associative Hash SRAM, tiny XNOR sliding window, or low-rank linear/DeltaNet state) match full quadratic softmax attention in `0.6B+` models — closing the remaining ~`2–3×` prose/code gap vs. `Qwen3-0.6B` while staying fully unrollable on hard-coded silicon? *(Under active investigation in `UNROLLED_06B_HANDOFF_BRIEF.md`.)*
 
-1. **Port Epoch 3 HW-Aware & Fault-Tolerant Training to `HashFormerV3` (`A4`, `Gray4`/SEU):** Apply the verified `A5` Epoch 3 flow (`train_v2_hw_aware.py` — bit-flip min, static `±10–20%` gain & stuck-at-trit faults, dynamic `0.45 V`/SEU bit-flips) to `HashFormerV3` (`6.7M_V3_A4` / `23M_4L_vb32_A4`, `Gray4` + `vb=32` SRAM) and optionally train `V3_A4` domain specialists (`HW_AWARE_TRAINING_HANDOFF_BRIEF.md`).
+1. **Port Epoch 3 HW-Aware & Fault-Tolerant Training to `HashFormerV3` (`A4`, `Gray4`/SEU):** Apply the verified `A5` Epoch 3 flow (`train_v2_hw_aware.py` — bit-flip min, static `±10–20%` gain & stuck-at-trit faults, dynamic `0.45 V`/SEU bit-flips) to `HashFormerV3` (`6.7M_V3_A4` / `23M_4L_vb32_A4`, `Gray4` + `vb=32` SRAM; `HW_AWARE_TRAINING_HANDOFF_BRIEF.md`).
 2. **Hardware Complexity Reduction & FPGA Bring-Up:** Drive full-chip `HashFormerV3` (`A4 + ReLU²`) P&R area/energy down further (bit-serial Track A/B + non-matmul folding) and complete Zybo Z7-20 RTL bring-up on `2.1M_Zybo_V3_A4` (`FPGA_HANDOFF_BRIEF.md`).
 3. **Parallel Tracks & Paper:** Finish `Qwen3-0.6B` `F3` (`W1.58 × A4 + ReLU²`) hardware-attention study (`UNROLLED_06B_HANDOFF_BRIEF.md`), Weight-Structure MI study (`WEIGHT_STRUCTURE_HANDOFF_BRIEF.md`), `64 B` cache-line `Nano4C-8P` (`CACHE_COMPRESSION_HANDOFF_BRIEF.md`), and assemble *"I.I.D. Assumptions Considered Harmful"*.
