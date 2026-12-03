@@ -1,0 +1,1080 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3080 Ti",
+  "results": [
+    {
+      "tag": "U1_WG_MoE32_64x128_Nib",
+      "tier": "10pct_HBM3E",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 8,
+        "d_nb": 8,
+        "hidden_dims": [
+          128
+        ],
+        "n_experts": 32,
+        "head_type": "nibble"
+      },
+      "steps": 24414,
+      "train_mb": 800.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 32,
+        "dims": [
+          64,
+          128,
+          64
+        ],
+        "head_type": "nibble",
+        "active_ternary_params": 16384,
+        "total_ternary_params": 524288,
+        "eff_macs_per_byte": 9544,
+        "w_zero_pct": [
+          40.3,
+          33.0
+        ],
+        "act_zero_pct": [
+          83.5
+        ],
+        "neural_3nm_w158_pj_byte": 1.215,
+        "fixed_3nm_pj_byte": 1.15,
+        "total_3nm_w158_pj_bit": 0.2956,
+        "pct_hbm3e_w158": 7.39,
+        "pct_hbm3e_dense_bound": 8.81,
+        "engine_3nm_mm2": 0.0239
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.7113,
+            "datasets": {
+              "dickens": 2.957,
+              "mozilla": 2.4637,
+              "mr": 1.7302,
+              "nci": 1.6724,
+              "ooffice": 4.7759,
+              "osdb": 6.8993,
+              "reymont": 3.9102,
+              "samba": 2.5306,
+              "sao": 7.6096,
+              "webster": 3.3112,
+              "x-ray": 4.4484,
+              "xml": 2.2266
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.1573,
+            "datasets": {
+              "audio_pcm16": 5.1897,
+              "elf_arm64": 2.7646,
+              "elf_riscv64": 1.8578,
+              "elf_x86_64": 4.2532,
+              "highres_img": 4.9222,
+              "loghub": 0.4073,
+              "sdrbench_fp": 2.7063
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.4949,
+            "datasets": {
+              "claude_raw_jsonl": 2.9349,
+              "claude_transcript": 3.0809,
+              "agy_raw_jsonl": 3.9308,
+              "source_code": 3.2028,
+              "magnifica_humanitas": 2.6409,
+              "elf_tar": 2.7897,
+              "elf_sqlite3": 2.9523,
+              "sqlite_db": 3.3331,
+              "raw_image_512": 4.6583,
+              "raw_bf16_weights": 5.4249
+            }
+          },
+          "avg3": 3.4545
+        },
+        "sub_512b": {
+          "Silesia-12": 4.2452,
+          "Modern-7": 3.4134,
+          "Orig-10": 3.5014,
+          "avg3": 3.72
+        },
+        "sub_128b": {
+          "Silesia-12": 4.7242,
+          "Modern-7": 3.766,
+          "Orig-10": 3.7863,
+          "avg3": 4.0922
+        },
+        "act_zeros_pct": [
+          83.5
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          21,
+          41,
+          9,
+          10,
+          6,
+          1,
+          10,
+          0,
+          5,
+          6,
+          43,
+          56,
+          21,
+          4,
+          34,
+          0,
+          19,
+          0,
+          30,
+          0,
+          6,
+          15,
+          15,
+          7,
+          28,
+          20,
+          8,
+          8,
+          11,
+          21,
+          7,
+          2
+        ],
+        "active_experts": 28
+      },
+      "elapsed_s": 291.1
+    },
+    {
+      "tag": "U2_WG_MoE32_64x128_2Hop_Nib",
+      "tier": "10pct_HBM3E",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 8,
+        "d_nb": 8,
+        "hidden_dims": [
+          128,
+          128
+        ],
+        "n_experts": 32,
+        "head_type": "nibble"
+      },
+      "steps": 24414,
+      "train_mb": 800.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 32,
+        "dims": [
+          64,
+          128,
+          128,
+          64
+        ],
+        "head_type": "nibble",
+        "active_ternary_params": 32768,
+        "total_ternary_params": 1048576,
+        "eff_macs_per_byte": 13435,
+        "w_zero_pct": [
+          38.6,
+          36.7,
+          38.7
+        ],
+        "act_zero_pct": [
+          75.8,
+          84.4
+        ],
+        "neural_3nm_w158_pj_byte": 1.746,
+        "fixed_3nm_pj_byte": 1.15,
+        "total_3nm_w158_pj_bit": 0.3619,
+        "pct_hbm3e_w158": 9.05,
+        "pct_hbm3e_dense_bound": 10.94,
+        "engine_3nm_mm2": 0.0438
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.6493,
+            "datasets": {
+              "dickens": 3.0726,
+              "mozilla": 2.4465,
+              "mr": 1.6273,
+              "nci": 1.6123,
+              "ooffice": 4.9231,
+              "osdb": 6.4885,
+              "reymont": 3.8657,
+              "samba": 2.5193,
+              "sao": 7.4358,
+              "webster": 3.3685,
+              "x-ray": 4.3566,
+              "xml": 2.0748
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.1057,
+            "datasets": {
+              "audio_pcm16": 5.162,
+              "elf_arm64": 3.0272,
+              "elf_riscv64": 1.605,
+              "elf_x86_64": 4.1921,
+              "highres_img": 4.7789,
+              "loghub": 0.3552,
+              "sdrbench_fp": 2.6195
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.4336,
+            "datasets": {
+              "claude_raw_jsonl": 2.9274,
+              "claude_transcript": 2.9893,
+              "agy_raw_jsonl": 3.8245,
+              "source_code": 3.0415,
+              "magnifica_humanitas": 2.6266,
+              "elf_tar": 2.7388,
+              "elf_sqlite3": 2.7975,
+              "sqlite_db": 3.3577,
+              "raw_image_512": 4.5474,
+              "raw_bf16_weights": 5.485
+            }
+          },
+          "avg3": 3.3962
+        },
+        "sub_512b": {
+          "Silesia-12": 4.155,
+          "Modern-7": 3.3946,
+          "Orig-10": 3.4318,
+          "avg3": 3.6605
+        },
+        "sub_128b": {
+          "Silesia-12": 4.6126,
+          "Modern-7": 3.726,
+          "Orig-10": 3.7237,
+          "avg3": 4.0208
+        },
+        "act_zeros_pct": [
+          75.8,
+          84.4
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          9,
+          10,
+          63,
+          5,
+          32,
+          32,
+          21,
+          8,
+          20,
+          14,
+          0,
+          23,
+          5,
+          8,
+          6,
+          3,
+          0,
+          28,
+          13,
+          0,
+          7,
+          6,
+          21,
+          17,
+          1,
+          29,
+          20,
+          47,
+          5,
+          0,
+          0,
+          11
+        ],
+        "active_experts": 27
+      },
+      "elapsed_s": 263.0
+    },
+    {
+      "tag": "U3_WG_MoE32_80x160_Nib",
+      "tier": "10pct_HBM3E",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 8,
+        "d_nb": 10,
+        "hidden_dims": [
+          160
+        ],
+        "n_experts": 32,
+        "head_type": "nibble"
+      },
+      "steps": 24414,
+      "train_mb": 800.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 32,
+        "dims": [
+          80,
+          160,
+          64
+        ],
+        "head_type": "nibble",
+        "active_ternary_params": 23040,
+        "total_ternary_params": 737280,
+        "eff_macs_per_byte": 14223,
+        "w_zero_pct": [
+          40.6,
+          33.0
+        ],
+        "act_zero_pct": [
+          86.1
+        ],
+        "neural_3nm_w158_pj_byte": 1.794,
+        "fixed_3nm_pj_byte": 1.15,
+        "total_3nm_w158_pj_bit": 0.368,
+        "pct_hbm3e_w158": 9.2,
+        "pct_hbm3e_dense_bound": 11.37,
+        "engine_3nm_mm2": 0.032
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.6813,
+            "datasets": {
+              "dickens": 3.0186,
+              "mozilla": 2.3796,
+              "mr": 1.6522,
+              "nci": 1.6733,
+              "ooffice": 5.009,
+              "osdb": 6.5302,
+              "reymont": 3.9038,
+              "samba": 2.5103,
+              "sao": 7.4592,
+              "webster": 3.3977,
+              "x-ray": 4.4906,
+              "xml": 2.1516
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.1919,
+            "datasets": {
+              "audio_pcm16": 5.4722,
+              "elf_arm64": 3.0341,
+              "elf_riscv64": 1.7837,
+              "elf_x86_64": 4.257,
+              "highres_img": 4.8601,
+              "loghub": 0.3608,
+              "sdrbench_fp": 2.5756
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.4509,
+            "datasets": {
+              "claude_raw_jsonl": 2.9076,
+              "claude_transcript": 3.0442,
+              "agy_raw_jsonl": 3.7657,
+              "source_code": 3.1121,
+              "magnifica_humanitas": 2.6547,
+              "elf_tar": 2.8588,
+              "elf_sqlite3": 2.9103,
+              "sqlite_db": 3.2094,
+              "raw_image_512": 4.6509,
+              "raw_bf16_weights": 5.3951
+            }
+          },
+          "avg3": 3.4414
+        },
+        "sub_512b": {
+          "Silesia-12": 4.2162,
+          "Modern-7": 3.483,
+          "Orig-10": 3.4777,
+          "avg3": 3.7256
+        },
+        "sub_128b": {
+          "Silesia-12": 4.6936,
+          "Modern-7": 3.817,
+          "Orig-10": 3.7679,
+          "avg3": 4.0928
+        },
+        "act_zeros_pct": [
+          86.1
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          91,
+          0,
+          34,
+          1,
+          19,
+          15,
+          0,
+          0,
+          13,
+          11,
+          7,
+          4,
+          8,
+          2,
+          26,
+          0,
+          4,
+          0,
+          56,
+          38,
+          19,
+          6,
+          16,
+          1,
+          0,
+          31,
+          5,
+          44,
+          3,
+          5,
+          5,
+          0
+        ],
+        "active_experts": 25
+      },
+      "elapsed_s": 264.6
+    },
+    {
+      "tag": "U4_WG_MoE32_64x112_Full256",
+      "tier": "10pct_HBM3E",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 8,
+        "d_nb": 8,
+        "hidden_dims": [
+          112
+        ],
+        "n_experts": 32,
+        "head_type": "full256"
+      },
+      "steps": 24414,
+      "train_mb": 800.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 32,
+        "dims": [
+          64,
+          112,
+          288
+        ],
+        "head_type": "full256",
+        "active_ternary_params": 39424,
+        "total_ternary_params": 1261568,
+        "eff_macs_per_byte": 12813,
+        "w_zero_pct": [
+          41.5,
+          14.3
+        ],
+        "act_zero_pct": [
+          82.5
+        ],
+        "neural_3nm_w158_pj_byte": 1.893,
+        "fixed_3nm_pj_byte": 1.8,
+        "total_3nm_w158_pj_bit": 0.4616,
+        "pct_hbm3e_w158": 11.54,
+        "pct_hbm3e_dense_bound": 12.63,
+        "engine_3nm_mm2": 0.0519
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.8218,
+            "datasets": {
+              "dickens": 3.068,
+              "mozilla": 2.5074,
+              "mr": 1.6554,
+              "nci": 1.7672,
+              "ooffice": 4.8271,
+              "osdb": 7.0117,
+              "reymont": 4.3479,
+              "samba": 2.6091,
+              "sao": 8.0278,
+              "webster": 3.6783,
+              "x-ray": 4.2184,
+              "xml": 2.1436
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.2215,
+            "datasets": {
+              "audio_pcm16": 5.348,
+              "elf_arm64": 2.9561,
+              "elf_riscv64": 1.614,
+              "elf_x86_64": 4.3409,
+              "highres_img": 4.829,
+              "loghub": 0.3806,
+              "sdrbench_fp": 3.0819
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.6012,
+            "datasets": {
+              "claude_raw_jsonl": 2.9663,
+              "claude_transcript": 3.1665,
+              "agy_raw_jsonl": 3.8984,
+              "source_code": 3.2579,
+              "magnifica_humanitas": 2.6993,
+              "elf_tar": 2.7679,
+              "elf_sqlite3": 2.8241,
+              "sqlite_db": 4.2628,
+              "raw_image_512": 4.6473,
+              "raw_bf16_weights": 5.5217
+            }
+          },
+          "avg3": 3.5482
+        },
+        "sub_512b": {
+          "Silesia-12": 4.3446,
+          "Modern-7": 3.5474,
+          "Orig-10": 3.5186,
+          "avg3": 3.8035
+        },
+        "sub_128b": {
+          "Silesia-12": 4.7755,
+          "Modern-7": 3.9023,
+          "Orig-10": 3.8057,
+          "avg3": 4.1612
+        },
+        "act_zeros_pct": [
+          82.5
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          17,
+          0,
+          9,
+          2,
+          30,
+          10,
+          8,
+          9,
+          52,
+          31,
+          0,
+          16,
+          16,
+          23,
+          21,
+          0,
+          14,
+          32,
+          17,
+          5,
+          9,
+          28,
+          3,
+          29,
+          0,
+          16,
+          4,
+          6,
+          4,
+          14,
+          9,
+          30
+        ],
+        "active_experts": 28
+      },
+      "elapsed_s": 253.4
+    },
+    {
+      "tag": "H1_WG_MoE16_Deep3L_100pct",
+      "tier": "100pct_HBM3E",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 12,
+        "d_nb": 16,
+        "hidden_dims": [
+          640,
+          448,
+          448
+        ],
+        "n_experts": 16,
+        "head_type": "full256"
+      },
+      "steps": 30518,
+      "train_mb": 1000.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 16,
+        "dims": [
+          192,
+          640,
+          448,
+          448,
+          288
+        ],
+        "head_type": "full256",
+        "active_ternary_params": 739328,
+        "total_ternary_params": 11829248,
+        "eff_macs_per_byte": 188625,
+        "w_zero_pct": [
+          39.3,
+          32.7,
+          46.2,
+          48.5
+        ],
+        "act_zero_pct": [
+          87.5,
+          89.6,
+          93.0
+        ],
+        "neural_3nm_w158_pj_byte": 24.027,
+        "fixed_3nm_pj_byte": 1.8,
+        "total_3nm_w158_pj_bit": 3.2284,
+        "pct_hbm3e_w158": 80.71,
+        "pct_hbm3e_dense_bound": 108.78,
+        "engine_3nm_mm2": 0.4535
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.6275,
+            "datasets": {
+              "dickens": 2.7458,
+              "mozilla": 2.384,
+              "mr": 1.6079,
+              "nci": 1.7402,
+              "ooffice": 4.9106,
+              "osdb": 6.6287,
+              "reymont": 3.8956,
+              "samba": 2.3021,
+              "sao": 7.7087,
+              "webster": 3.269,
+              "x-ray": 4.1604,
+              "xml": 2.1771
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.0327,
+            "datasets": {
+              "audio_pcm16": 4.995,
+              "elf_arm64": 2.729,
+              "elf_riscv64": 1.5238,
+              "elf_x86_64": 4.0565,
+              "highres_img": 4.6033,
+              "loghub": 0.2958,
+              "sdrbench_fp": 3.0256
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.2075,
+            "datasets": {
+              "claude_raw_jsonl": 2.6605,
+              "claude_transcript": 2.7667,
+              "agy_raw_jsonl": 3.6104,
+              "source_code": 2.8735,
+              "magnifica_humanitas": 2.3582,
+              "elf_tar": 2.5526,
+              "elf_sqlite3": 2.5682,
+              "sqlite_db": 3.0967,
+              "raw_image_512": 4.2163,
+              "raw_bf16_weights": 5.3715
+            }
+          },
+          "avg3": 3.2892
+        },
+        "sub_512b": {
+          "Silesia-12": 4.1142,
+          "Modern-7": 3.2941,
+          "Orig-10": 3.1854,
+          "avg3": 3.5312
+        },
+        "sub_128b": {
+          "Silesia-12": 4.5543,
+          "Modern-7": 3.5707,
+          "Orig-10": 3.4727,
+          "avg3": 3.8659
+        },
+        "act_zeros_pct": [
+          87.5,
+          89.6,
+          93.0
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          32,
+          51,
+          54,
+          0,
+          32,
+          89,
+          20,
+          1,
+          50,
+          36,
+          43,
+          7,
+          10,
+          24,
+          8,
+          7
+        ],
+        "active_experts": 15
+      },
+      "elapsed_s": 468.6
+    },
+    {
+      "tag": "H2_WG_MoE16_Wide2L_100pct",
+      "tier": "100pct_HBM3E",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 16,
+        "d_nb": 14,
+        "hidden_dims": [
+          640,
+          448
+        ],
+        "n_experts": 16,
+        "head_type": "full256"
+      },
+      "steps": 30518,
+      "train_mb": 1000.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 16,
+        "dims": [
+          224,
+          640,
+          448,
+          288
+        ],
+        "head_type": "full256",
+        "active_ternary_params": 559104,
+        "total_ternary_params": 8945664,
+        "eff_macs_per_byte": 193450,
+        "w_zero_pct": [
+          39.9,
+          34.8,
+          40.1
+        ],
+        "act_zero_pct": [
+          85.5,
+          93.4
+        ],
+        "neural_3nm_w158_pj_byte": 24.827,
+        "fixed_3nm_pj_byte": 1.8,
+        "total_3nm_w158_pj_bit": 3.3284,
+        "pct_hbm3e_w158": 83.21,
+        "pct_hbm3e_dense_bound": 111.42,
+        "engine_3nm_mm2": 0.3439
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.6277,
+            "datasets": {
+              "dickens": 2.7667,
+              "mozilla": 2.3456,
+              "mr": 1.6769,
+              "nci": 1.5278,
+              "ooffice": 4.8217,
+              "osdb": 6.6057,
+              "reymont": 4.2168,
+              "samba": 2.3499,
+              "sao": 7.6527,
+              "webster": 3.2959,
+              "x-ray": 4.1593,
+              "xml": 2.1138
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 2.9851,
+            "datasets": {
+              "audio_pcm16": 5.1066,
+              "elf_arm64": 2.6188,
+              "elf_riscv64": 1.285,
+              "elf_x86_64": 3.9149,
+              "highres_img": 4.6835,
+              "loghub": 0.255,
+              "sdrbench_fp": 3.0322
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.2029,
+            "datasets": {
+              "claude_raw_jsonl": 2.7195,
+              "claude_transcript": 2.8268,
+              "agy_raw_jsonl": 3.6335,
+              "source_code": 2.8751,
+              "magnifica_humanitas": 2.385,
+              "elf_tar": 2.3907,
+              "elf_sqlite3": 2.4943,
+              "sqlite_db": 3.1438,
+              "raw_image_512": 4.1764,
+              "raw_bf16_weights": 5.3844
+            }
+          },
+          "avg3": 3.2719
+        },
+        "sub_512b": {
+          "Silesia-12": 4.1022,
+          "Modern-7": 3.2517,
+          "Orig-10": 3.1675,
+          "avg3": 3.5071
+        },
+        "sub_128b": {
+          "Silesia-12": 4.5432,
+          "Modern-7": 3.5128,
+          "Orig-10": 3.4706,
+          "avg3": 3.8422
+        },
+        "act_zeros_pct": [
+          85.5,
+          93.4
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          82,
+          17,
+          58,
+          0,
+          86,
+          0,
+          6,
+          15,
+          24,
+          9,
+          16,
+          34,
+          55,
+          51,
+          0,
+          11
+        ],
+        "active_experts": 13
+      },
+      "elapsed_s": 432.8
+    },
+    {
+      "tag": "H3_HFV3_Mini1L_MoE8_100pct",
+      "tier": "100pct_HBM3E",
+      "family": "hf_mini",
+      "cfg": {
+        "d_model": 132,
+        "n_heads": 8,
+        "d_ff": 528,
+        "n_experts": 8,
+        "key_bits": 9,
+        "val_bits": 16
+      },
+      "steps": 30518,
+      "train_mb": 1000.0,
+      "hw": {
+        "family": "HashFormerV3MiniMoE",
+        "n_experts": 8,
+        "d_model": 132,
+        "d_ff": 528,
+        "n_heads": 8,
+        "active_ternary_params": 270864,
+        "total_ternary_params": 2166912,
+        "eff_macs_per_byte": 205768,
+        "w_zero_pct": [
+          38.2
+        ],
+        "act_zero_pct": [
+          93.4
+        ],
+        "neural_3nm_w158_pj_byte": 26.66,
+        "fixed_3nm_pj_byte": 2.15,
+        "total_3nm_w158_pj_bit": 3.6012,
+        "pct_hbm3e_w158": 90.03,
+        "pct_hbm3e_dense_bound": 119.25,
+        "engine_3nm_mm2": 0.0903
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.3877,
+            "datasets": {
+              "dickens": 2.7205,
+              "mozilla": 2.1664,
+              "mr": 1.6538,
+              "nci": 1.3547,
+              "ooffice": 4.488,
+              "osdb": 5.903,
+              "reymont": 3.3881,
+              "samba": 2.2722,
+              "sao": 7.2594,
+              "webster": 3.0861,
+              "x-ray": 4.3867,
+              "xml": 1.9735
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.1325,
+            "datasets": {
+              "audio_pcm16": 4.9706,
+              "elf_arm64": 2.7767,
+              "elf_riscv64": 1.3368,
+              "elf_x86_64": 3.9025,
+              "highres_img": 4.3326,
+              "loghub": 0.2474,
+              "sdrbench_fp": 4.361
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.0983,
+            "datasets": {
+              "claude_raw_jsonl": 2.6615,
+              "claude_transcript": 2.6763,
+              "agy_raw_jsonl": 3.4463,
+              "source_code": 2.7548,
+              "magnifica_humanitas": 2.3271,
+              "elf_tar": 2.5259,
+              "elf_sqlite3": 2.5186,
+              "sqlite_db": 2.7419,
+              "raw_image_512": 3.9545,
+              "raw_bf16_weights": 5.3759
+            }
+          },
+          "avg3": 3.2062
+        },
+        "sub_512b": {
+          "Silesia-12": 3.8919,
+          "Modern-7": 3.4347,
+          "Orig-10": 3.0934,
+          "avg3": 3.4733
+        },
+        "sub_128b": {
+          "Silesia-12": 4.4245,
+          "Modern-7": 3.7145,
+          "Orig-10": 3.4396,
+          "avg3": 3.8595
+        },
+        "act_zeros_pct": [
+          93.4
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          136,
+          13,
+          62,
+          23,
+          57,
+          49,
+          27,
+          97
+        ],
+        "active_experts": 8
+      },
+      "elapsed_s": 855.4
+    },
+    {
+      "tag": "H4_HFV3_Mini1L_MoE8_Stride_100pct",
+      "tier": "100pct_HBM3E",
+      "family": "hf_mini",
+      "cfg": {
+        "d_model": 132,
+        "n_heads": 8,
+        "d_ff": 528,
+        "n_experts": 8,
+        "key_bits": 9,
+        "val_bits": 16,
+        "use_stride_lut": true
+      },
+      "steps": 30518,
+      "train_mb": 1000.0,
+      "hw": {
+        "family": "HashFormerV3MiniMoE",
+        "n_experts": 8,
+        "d_model": 132,
+        "d_ff": 528,
+        "n_heads": 8,
+        "active_ternary_params": 272976,
+        "total_ternary_params": 2183808,
+        "eff_macs_per_byte": 207880,
+        "w_zero_pct": [
+          38.6
+        ],
+        "act_zero_pct": [
+          93.4
+        ],
+        "neural_3nm_w158_pj_byte": 26.784,
+        "fixed_3nm_pj_byte": 2.15,
+        "total_3nm_w158_pj_bit": 3.6168,
+        "pct_hbm3e_w158": 90.42,
+        "pct_hbm3e_dense_bound": 120.4,
+        "engine_3nm_mm2": 0.091
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.3484,
+            "datasets": {
+              "dickens": 2.6135,
+              "mozilla": 2.127,
+              "mr": 1.6152,
+              "nci": 1.3256,
+              "ooffice": 4.6262,
+              "osdb": 6.1064,
+              "reymont": 3.2552,
+              "samba": 2.251,
+              "sao": 7.1747,
+              "webster": 3.0961,
+              "x-ray": 4.1118,
+              "xml": 1.8779
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 2.8876,
+            "datasets": {
+              "audio_pcm16": 4.9341,
+              "elf_arm64": 2.531,
+              "elf_riscv64": 1.2794,
+              "elf_x86_64": 3.8905,
+              "highres_img": 4.3199,
+              "loghub": 0.2341,
+              "sdrbench_fp": 3.0243
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.0262,
+            "datasets": {
+              "claude_raw_jsonl": 2.5881,
+              "claude_transcript": 2.6174,
+              "agy_raw_jsonl": 3.4124,
+              "source_code": 2.6819,
+              "magnifica_humanitas": 2.2506,
+              "elf_tar": 2.3599,
+              "elf_sqlite3": 2.4015,
+              "sqlite_db": 2.7611,
+              "raw_image_512": 3.9221,
+              "raw_bf16_weights": 5.2665
+            }
+          },
+          "avg3": 3.0874
+        },
+        "sub_512b": {
+          "Silesia-12": 3.8265,
+          "Modern-7": 3.153,
+          "Orig-10": 3.0267,
+          "avg3": 3.3354
+        },
+        "sub_128b": {
+          "Silesia-12": 4.3425,
+          "Modern-7": 3.4602,
+          "Orig-10": 3.3351,
+          "avg3": 3.7126
+        },
+        "act_zeros_pct": [
+          93.4
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          64,
+          93,
+          58,
+          62,
+          72,
+          29,
+          74,
+          12
+        ],
+        "active_experts": 8
+      },
+      "elapsed_s": 904.9
+    }
+  ]
+}
