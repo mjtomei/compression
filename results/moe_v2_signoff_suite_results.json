@@ -1,0 +1,1161 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "results": [
+    {
+      "tag": "U2v2_WG_MoE32_96x192_2Hop_sp65_C32",
+      "tier": "Tier1_WireGather",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 8,
+        "d_nb": 12,
+        "hidden_dims": [
+          192,
+          192
+        ],
+        "n_experts": 32,
+        "head_type": "nibble",
+        "shift_only": false
+      },
+      "target_sp": 0.65,
+      "c32_lambda": 0.015,
+      "steps": 30518,
+      "train_mb": 1000.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 32,
+        "dims": [
+          96,
+          192,
+          192,
+          64
+        ],
+        "head_type": "nibble",
+        "active_ternary_params": 67584,
+        "total_ternary_params": 2162688,
+        "eff_macs_per_byte": 27058,
+        "w_zero_pct": [
+          64.6,
+          65.1,
+          65.1
+        ],
+        "act_zero_pct": [
+          81.3,
+          85.9
+        ],
+        "chunk32_zero_pct": [
+          1.0,
+          2.3
+        ],
+        "signoff_7nm_read_nj_b": 0.1795,
+        "signoff_7nm_leak_nj_b": 0.0139,
+        "signoff_3nm_est_pj_bit": 8.98,
+        "signoff_7nm_die_mm2": 1.19,
+        "signoff_3nm_die_mm2": 0.372,
+        "breakdown_7nm_nj_b": {
+          "matmul": 0.0099,
+          "row_rescale": 0.0337,
+          "norm": 0.0427,
+          "conv_mingru": 0.0,
+          "relu2": 0.0023,
+          "wires_8pct": 0.0071,
+          "fe_be": 0.07,
+          "leak_pg130x": 0.0139
+        },
+        "shift_only": false
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.7426,
+            "datasets": {
+              "dickens": 3.293,
+              "mozilla": 2.4236,
+              "mr": 1.6208,
+              "nci": 1.5948,
+              "ooffice": 4.9562,
+              "osdb": 6.8502,
+              "reymont": 4.0372,
+              "samba": 2.772,
+              "sao": 7.4635,
+              "webster": 3.6145,
+              "x-ray": 4.2692,
+              "xml": 2.0156
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.1656,
+            "datasets": {
+              "audio_pcm16": 5.1384,
+              "elf_arm64": 2.7906,
+              "elf_riscv64": 2.0076,
+              "elf_x86_64": 4.272,
+              "highres_img": 4.4415,
+              "loghub": 0.3591,
+              "sdrbench_fp": 3.1497
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.6229,
+            "datasets": {
+              "claude_raw_jsonl": 2.9757,
+              "claude_transcript": 3.208,
+              "agy_raw_jsonl": 3.8896,
+              "source_code": 3.3584,
+              "magnifica_humanitas": 2.9579,
+              "elf_tar": 2.9484,
+              "sqlite_db": 3.4677,
+              "raw_image_512": 4.4113,
+              "raw_bf16_weights": 5.3895
+            }
+          },
+          "avg3": 3.5104
+        },
+        "sub_512b": {
+          "Silesia-12": 4.3206,
+          "Modern-7": 3.491,
+          "Orig-10": 3.8289,
+          "avg3": 3.8802
+        },
+        "sub_128b": {
+          "Silesia-12": 4.7999,
+          "Modern-7": 3.8375,
+          "Orig-10": 4.1894,
+          "avg3": 4.2756
+        },
+        "act_zeros_pct": [
+          81.3,
+          85.9
+        ],
+        "chunk32_zeros_pct": [
+          1.0,
+          2.3
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          0,
+          0,
+          4,
+          46,
+          0,
+          1,
+          47,
+          2,
+          0,
+          23,
+          0,
+          12,
+          8,
+          28,
+          11,
+          0,
+          2,
+          0,
+          5,
+          15,
+          14,
+          7,
+          32,
+          21,
+          98,
+          12,
+          0,
+          5,
+          36,
+          11,
+          6,
+          2
+        ],
+        "active_experts": 24
+      },
+      "routing_modes": {
+        "router_top1_bypass": {
+          "Silesia-12": 3.7934,
+          "Modern-7": 3.3097,
+          "Orig-10": 3.4757,
+          "avg3": 3.5263
+        },
+        "write_top2_argmin": {
+          "Silesia-12": 3.6279,
+          "Modern-7": 3.2636,
+          "Orig-10": 3.3411,
+          "avg3": 3.4109
+        },
+        "write_top4_argmin": {
+          "Silesia-12": 3.5744,
+          "Modern-7": 3.2448,
+          "Orig-10": 3.2849,
+          "avg3": 3.368
+        },
+        "write_full_argmin": {
+          "Silesia-12": 3.4858,
+          "Modern-7": 3.148,
+          "Orig-10": 3.1742,
+          "avg3": 3.2693
+        },
+        "selfheal_25pct_dead_avg3": 3.3058,
+        "selfheal_25pct_dead_worst": 3.3808
+      },
+      "elapsed_s": 285.9
+    },
+    {
+      "tag": "U2v2_ShiftOnly_96x192_2Hop_sp65_C32",
+      "tier": "Tier1_WireGather_ShiftOnly",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 8,
+        "d_nb": 12,
+        "hidden_dims": [
+          192,
+          192
+        ],
+        "n_experts": 32,
+        "head_type": "nibble",
+        "shift_only": true
+      },
+      "target_sp": 0.65,
+      "c32_lambda": 0.015,
+      "steps": 30518,
+      "train_mb": 1000.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 32,
+        "dims": [
+          96,
+          192,
+          192,
+          64
+        ],
+        "head_type": "nibble",
+        "active_ternary_params": 67584,
+        "total_ternary_params": 2162688,
+        "eff_macs_per_byte": 30745,
+        "w_zero_pct": [
+          64.6,
+          65.1,
+          65.1
+        ],
+        "act_zero_pct": [
+          72.7,
+          81.7
+        ],
+        "chunk32_zero_pct": [
+          0.0,
+          0.9
+        ],
+        "signoff_7nm_read_nj_b": 0.0978,
+        "signoff_7nm_leak_nj_b": 0.0045,
+        "signoff_3nm_est_pj_bit": 4.89,
+        "signoff_7nm_die_mm2": 1.01,
+        "signoff_3nm_die_mm2": 0.316,
+        "breakdown_7nm_nj_b": {
+          "matmul": 0.01,
+          "row_rescale": 0.0036,
+          "norm": 0.0058,
+          "conv_mingru": 0.0,
+          "relu2": 0.0023,
+          "wires_8pct": 0.0017,
+          "fe_be": 0.07,
+          "leak_pg130x": 0.0045
+        },
+        "shift_only": true
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.7208,
+            "datasets": {
+              "dickens": 3.1051,
+              "mozilla": 2.4329,
+              "mr": 1.6648,
+              "nci": 1.5142,
+              "ooffice": 5.0405,
+              "osdb": 6.5623,
+              "reymont": 4.1707,
+              "samba": 2.6641,
+              "sao": 7.7448,
+              "webster": 3.3994,
+              "x-ray": 4.2594,
+              "xml": 2.0909
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.3551,
+            "datasets": {
+              "audio_pcm16": 5.3287,
+              "elf_arm64": 2.894,
+              "elf_riscv64": 1.7999,
+              "elf_x86_64": 4.3378,
+              "highres_img": 5.0488,
+              "loghub": 0.3906,
+              "sdrbench_fp": 3.6858
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.6147,
+            "datasets": {
+              "claude_raw_jsonl": 3.0287,
+              "claude_transcript": 3.0687,
+              "agy_raw_jsonl": 3.7325,
+              "source_code": 3.1378,
+              "magnifica_humanitas": 2.8744,
+              "elf_tar": 3.077,
+              "sqlite_db": 3.3203,
+              "raw_image_512": 4.7906,
+              "raw_bf16_weights": 5.5021
+            }
+          },
+          "avg3": 3.5635
+        },
+        "sub_512b": {
+          "Silesia-12": 4.262,
+          "Modern-7": 3.6368,
+          "Orig-10": 3.7659,
+          "avg3": 3.8882
+        },
+        "sub_128b": {
+          "Silesia-12": 4.7341,
+          "Modern-7": 3.9828,
+          "Orig-10": 4.0802,
+          "avg3": 4.2657
+        },
+        "act_zeros_pct": [
+          72.7,
+          81.7
+        ],
+        "chunk32_zeros_pct": [
+          0.0,
+          0.9
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          62,
+          11,
+          10,
+          0,
+          57,
+          12,
+          0,
+          5,
+          40,
+          21,
+          51,
+          0,
+          41,
+          0,
+          9,
+          1,
+          18,
+          27,
+          5,
+          1,
+          0,
+          1,
+          0,
+          3,
+          4,
+          2,
+          4,
+          8,
+          8,
+          6,
+          7,
+          34
+        ],
+        "active_experts": 26
+      },
+      "routing_modes": {
+        "router_top1_bypass": {
+          "Silesia-12": 3.7443,
+          "Modern-7": 3.5077,
+          "Orig-10": 3.5089,
+          "avg3": 3.587
+        },
+        "write_top2_argmin": {
+          "Silesia-12": 3.6671,
+          "Modern-7": 3.4736,
+          "Orig-10": 3.4093,
+          "avg3": 3.5167
+        },
+        "write_top4_argmin": {
+          "Silesia-12": 3.625,
+          "Modern-7": 3.4206,
+          "Orig-10": 3.3767,
+          "avg3": 3.4741
+        },
+        "write_full_argmin": {
+          "Silesia-12": 3.574,
+          "Modern-7": 3.3211,
+          "Orig-10": 3.3276,
+          "avg3": 3.4076
+        },
+        "selfheal_25pct_dead_avg3": 3.419,
+        "selfheal_25pct_dead_worst": 3.444
+      },
+      "elapsed_s": 290.9
+    },
+    {
+      "tag": "U5v2_WG_MoE64_64x160_2Hop_sp65_C32",
+      "tier": "Tier1_WireGather_E64",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 8,
+        "d_nb": 8,
+        "hidden_dims": [
+          160,
+          160
+        ],
+        "n_experts": 64,
+        "head_type": "nibble",
+        "shift_only": false
+      },
+      "target_sp": 0.65,
+      "c32_lambda": 0.015,
+      "steps": 30518,
+      "train_mb": 1000.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 64,
+        "dims": [
+          64,
+          160,
+          160,
+          64
+        ],
+        "head_type": "nibble",
+        "active_ternary_params": 46080,
+        "total_ternary_params": 2949120,
+        "eff_macs_per_byte": 16763,
+        "w_zero_pct": [
+          65.6,
+          65.0,
+          65.0
+        ],
+        "act_zero_pct": [
+          80.2,
+          85.8
+        ],
+        "chunk32_zero_pct": [
+          3.7,
+          2.9
+        ],
+        "signoff_7nm_read_nj_b": 0.1588,
+        "signoff_7nm_leak_nj_b": 0.0115,
+        "signoff_3nm_est_pj_bit": 7.94,
+        "signoff_7nm_die_mm2": 1.398,
+        "signoff_3nm_die_mm2": 0.437,
+        "breakdown_7nm_nj_b": {
+          "matmul": 0.0065,
+          "row_rescale": 0.0289,
+          "norm": 0.0341,
+          "conv_mingru": 0.0,
+          "relu2": 0.0019,
+          "wires_8pct": 0.0057,
+          "fe_be": 0.07,
+          "leak_pg130x": 0.0115
+        },
+        "shift_only": false
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.7199,
+            "datasets": {
+              "dickens": 3.0729,
+              "mozilla": 2.4122,
+              "mr": 1.8748,
+              "nci": 1.6643,
+              "ooffice": 5.12,
+              "osdb": 6.502,
+              "reymont": 3.8934,
+              "samba": 2.572,
+              "sao": 7.5651,
+              "webster": 3.5343,
+              "x-ray": 4.1998,
+              "xml": 2.2279
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.1987,
+            "datasets": {
+              "audio_pcm16": 5.1906,
+              "elf_arm64": 3.0037,
+              "elf_riscv64": 2.0388,
+              "elf_x86_64": 4.2631,
+              "highres_img": 4.7351,
+              "loghub": 0.381,
+              "sdrbench_fp": 2.7787
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.5661,
+            "datasets": {
+              "claude_raw_jsonl": 2.9772,
+              "claude_transcript": 3.0745,
+              "agy_raw_jsonl": 3.9016,
+              "source_code": 3.1619,
+              "magnifica_humanitas": 2.615,
+              "elf_tar": 2.9993,
+              "sqlite_db": 3.3903,
+              "raw_image_512": 4.5181,
+              "raw_bf16_weights": 5.4574
+            }
+          },
+          "avg3": 3.4949
+        },
+        "sub_512b": {
+          "Silesia-12": 4.2067,
+          "Modern-7": 3.4909,
+          "Orig-10": 3.721,
+          "avg3": 3.8062
+        },
+        "sub_128b": {
+          "Silesia-12": 4.6814,
+          "Modern-7": 3.8511,
+          "Orig-10": 4.0116,
+          "avg3": 4.1814
+        },
+        "act_zeros_pct": [
+          80.2,
+          85.8
+        ],
+        "chunk32_zeros_pct": [
+          3.7,
+          2.9
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          0,
+          2,
+          3,
+          26,
+          30,
+          31,
+          0,
+          5,
+          1,
+          0,
+          33,
+          0,
+          0,
+          4,
+          0,
+          7,
+          72,
+          3,
+          0,
+          0,
+          5,
+          0,
+          14,
+          9,
+          0,
+          16,
+          5,
+          0,
+          17,
+          16,
+          4,
+          1,
+          7,
+          5,
+          0,
+          6,
+          0,
+          1,
+          9,
+          2,
+          0,
+          0,
+          4,
+          0,
+          9,
+          0,
+          0,
+          16,
+          10,
+          6,
+          26,
+          1,
+          4,
+          23,
+          0,
+          0,
+          9,
+          1,
+          0,
+          0,
+          0,
+          3,
+          2,
+          0
+        ],
+        "active_experts": 40
+      },
+      "routing_modes": {
+        "router_top1_bypass": {
+          "Silesia-12": 3.6985,
+          "Modern-7": 3.2944,
+          "Orig-10": 3.4243,
+          "avg3": 3.4724
+        },
+        "write_top2_argmin": {
+          "Silesia-12": 3.6496,
+          "Modern-7": 3.2495,
+          "Orig-10": 3.3665,
+          "avg3": 3.4219
+        },
+        "write_top4_argmin": {
+          "Silesia-12": 3.6072,
+          "Modern-7": 3.2171,
+          "Orig-10": 3.3102,
+          "avg3": 3.3782
+        },
+        "write_full_argmin": {
+          "Silesia-12": 3.5031,
+          "Modern-7": 3.085,
+          "Orig-10": 3.1987,
+          "avg3": 3.2623
+        },
+        "selfheal_25pct_dead_avg3": 3.2907,
+        "selfheal_25pct_dead_worst": 3.3221
+      },
+      "elapsed_s": 289.9
+    },
+    {
+      "tag": "H4v2_HFV3_Mini1L_MoE16_d162_sp65_C32",
+      "tier": "Tier2_HFV3_Mini",
+      "family": "hf_mini",
+      "cfg": {
+        "d_model": 162,
+        "n_heads": 8,
+        "d_ff": 768,
+        "n_experts": 16,
+        "key_bits": 9,
+        "val_bits": 16,
+        "use_stride_lut": true,
+        "shift_only": false
+      },
+      "target_sp": 0.65,
+      "c32_lambda": 0.012,
+      "steps": 36621,
+      "train_mb": 1200.0,
+      "hw": {
+        "family": "HashFormerV3MiniMoE",
+        "n_experts": 16,
+        "d_model": 162,
+        "d_ff": 768,
+        "n_heads": 8,
+        "active_ternary_params": 427356,
+        "total_ternary_params": 6837696,
+        "eff_macs_per_byte": 307792,
+        "w_zero_pct": [
+          64.8,
+          65.0
+        ],
+        "act_zero_pct": [
+          96.1
+        ],
+        "chunk32_zero_pct": [
+          41.1
+        ],
+        "signoff_7nm_read_nj_b": 0.6343,
+        "signoff_7nm_leak_nj_b": 0.0592,
+        "signoff_3nm_est_pj_bit": 31.71,
+        "signoff_7nm_die_mm2": 3.1,
+        "signoff_3nm_die_mm2": 0.969,
+        "breakdown_7nm_nj_b": {
+          "matmul": 0.0627,
+          "row_rescale": 0.1556,
+          "norm": 0.1259,
+          "conv_mingru": 0.055,
+          "relu2": 0.0045,
+          "wires_8pct": 0.0323,
+          "fe_be": 0.139,
+          "leak_pg130x": 0.0592
+        },
+        "shift_only": false
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.3284,
+            "datasets": {
+              "dickens": 2.5645,
+              "mozilla": 2.1558,
+              "mr": 1.5399,
+              "nci": 1.3823,
+              "ooffice": 4.5402,
+              "osdb": 5.9595,
+              "reymont": 3.4171,
+              "samba": 2.2002,
+              "sao": 7.2494,
+              "webster": 3.0739,
+              "x-ray": 4.0297,
+              "xml": 1.8279
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 2.9107,
+            "datasets": {
+              "audio_pcm16": 4.9636,
+              "elf_arm64": 2.7092,
+              "elf_riscv64": 1.2385,
+              "elf_x86_64": 3.9027,
+              "highres_img": 4.3773,
+              "loghub": 0.2708,
+              "sdrbench_fp": 2.9125
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.08,
+            "datasets": {
+              "claude_raw_jsonl": 2.5221,
+              "claude_transcript": 2.5696,
+              "agy_raw_jsonl": 3.3464,
+              "source_code": 2.6567,
+              "magnifica_humanitas": 2.2043,
+              "elf_tar": 2.3153,
+              "sqlite_db": 2.9049,
+              "raw_image_512": 3.8896,
+              "raw_bf16_weights": 5.3112
+            }
+          },
+          "avg3": 3.1064
+        },
+        "sub_512b": {
+          "Silesia-12": 3.816,
+          "Modern-7": 3.1941,
+          "Orig-10": 3.183,
+          "avg3": 3.3977
+        },
+        "sub_128b": {
+          "Silesia-12": 4.3402,
+          "Modern-7": 3.5054,
+          "Orig-10": 3.5025,
+          "avg3": 3.7827
+        },
+        "act_zeros_pct": [
+          96.1
+        ],
+        "chunk32_zeros_pct": [
+          41.1
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          26,
+          34,
+          16,
+          0,
+          2,
+          23,
+          15,
+          50,
+          25,
+          68,
+          0,
+          51,
+          13,
+          0,
+          16,
+          109
+        ],
+        "active_experts": 13
+      },
+      "routing_modes": {
+        "router_top1_bypass": {
+          "Silesia-12": 3.3287,
+          "Modern-7": 3.0955,
+          "Orig-10": 2.9534,
+          "avg3": 3.1259
+        },
+        "write_top2_argmin": {
+          "Silesia-12": 3.2789,
+          "Modern-7": 3.0492,
+          "Orig-10": 2.9066,
+          "avg3": 3.0782
+        },
+        "write_top4_argmin": {
+          "Silesia-12": 3.2607,
+          "Modern-7": 3.0295,
+          "Orig-10": 2.892,
+          "avg3": 3.0607
+        },
+        "write_full_argmin": {
+          "Silesia-12": 3.2302,
+          "Modern-7": 2.9602,
+          "Orig-10": 2.8718,
+          "avg3": 3.0207
+        },
+        "selfheal_25pct_dead_avg3": 3.0402,
+        "selfheal_25pct_dead_worst": 3.0769
+      },
+      "elapsed_s": 1174.5
+    },
+    {
+      "tag": "H4v2_ShiftOnly_MoE16_d162_sp65_C32",
+      "tier": "Tier2_HFV3_Mini_ShiftOnly",
+      "family": "hf_mini",
+      "cfg": {
+        "d_model": 162,
+        "n_heads": 8,
+        "d_ff": 768,
+        "n_experts": 16,
+        "key_bits": 9,
+        "val_bits": 16,
+        "use_stride_lut": true,
+        "shift_only": true
+      },
+      "target_sp": 0.65,
+      "c32_lambda": 0.012,
+      "steps": 36621,
+      "train_mb": 1200.0,
+      "hw": {
+        "family": "HashFormerV3MiniMoE",
+        "n_experts": 16,
+        "d_model": 162,
+        "d_ff": 768,
+        "n_heads": 8,
+        "active_ternary_params": 427356,
+        "total_ternary_params": 6837696,
+        "eff_macs_per_byte": 333049,
+        "w_zero_pct": [
+          64.8,
+          65.0
+        ],
+        "act_zero_pct": [
+          75.8
+        ],
+        "chunk32_zero_pct": [
+          5.5
+        ],
+        "signoff_7nm_read_nj_b": 0.3394,
+        "signoff_7nm_leak_nj_b": 0.0255,
+        "signoff_3nm_est_pj_bit": 16.97,
+        "signoff_7nm_die_mm2": 2.92,
+        "signoff_3nm_die_mm2": 0.913,
+        "breakdown_7nm_nj_b": {
+          "matmul": 0.0689,
+          "row_rescale": 0.0165,
+          "norm": 0.017,
+          "conv_mingru": 0.055,
+          "relu2": 0.0045,
+          "wires_8pct": 0.013,
+          "fe_be": 0.139,
+          "leak_pg130x": 0.0255
+        },
+        "shift_only": true
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.4498,
+            "datasets": {
+              "dickens": 2.8788,
+              "mozilla": 2.2861,
+              "mr": 1.5924,
+              "nci": 1.3486,
+              "ooffice": 4.6425,
+              "osdb": 6.1112,
+              "reymont": 3.4427,
+              "samba": 2.4224,
+              "sao": 7.2618,
+              "webster": 3.1819,
+              "x-ray": 4.2563,
+              "xml": 1.9729
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 3.101,
+            "datasets": {
+              "audio_pcm16": 5.0627,
+              "elf_arm64": 2.7892,
+              "elf_riscv64": 1.6445,
+              "elf_x86_64": 4.2225,
+              "highres_img": 4.7473,
+              "loghub": 0.2571,
+              "sdrbench_fp": 2.9834
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.3591,
+            "datasets": {
+              "claude_raw_jsonl": 2.76,
+              "claude_transcript": 2.8701,
+              "agy_raw_jsonl": 3.5233,
+              "source_code": 2.844,
+              "magnifica_humanitas": 2.51,
+              "elf_tar": 2.7533,
+              "sqlite_db": 3.077,
+              "raw_image_512": 4.4675,
+              "raw_bf16_weights": 5.4265
+            }
+          },
+          "avg3": 3.3033
+        },
+        "sub_512b": {
+          "Silesia-12": 3.9777,
+          "Modern-7": 3.3772,
+          "Orig-10": 3.4982,
+          "avg3": 3.6177
+        },
+        "sub_128b": {
+          "Silesia-12": 4.4946,
+          "Modern-7": 3.7221,
+          "Orig-10": 3.8346,
+          "avg3": 4.0171
+        },
+        "act_zeros_pct": [
+          75.8
+        ],
+        "chunk32_zeros_pct": [
+          5.5
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          10,
+          7,
+          0,
+          14,
+          211,
+          9,
+          0,
+          49,
+          4,
+          61,
+          64,
+          0,
+          1,
+          2,
+          3,
+          13
+        ],
+        "active_experts": 13
+      },
+      "routing_modes": {
+        "router_top1_bypass": {
+          "Silesia-12": 3.4747,
+          "Modern-7": 3.2256,
+          "Orig-10": 3.2198,
+          "avg3": 3.3067
+        },
+        "write_top2_argmin": {
+          "Silesia-12": 3.4145,
+          "Modern-7": 3.1955,
+          "Orig-10": 3.1808,
+          "avg3": 3.2636
+        },
+        "write_top4_argmin": {
+          "Silesia-12": 3.3953,
+          "Modern-7": 3.1579,
+          "Orig-10": 3.1567,
+          "avg3": 3.2366
+        },
+        "write_full_argmin": {
+          "Silesia-12": 3.3687,
+          "Modern-7": 3.092,
+          "Orig-10": 3.0686,
+          "avg3": 3.1764
+        },
+        "selfheal_25pct_dead_avg3": 3.1922,
+        "selfheal_25pct_dead_worst": 3.2198
+      },
+      "elapsed_s": 1221.5
+    },
+    {
+      "tag": "H2v2_WG_MoE32_Wide2L_sp65_C32",
+      "tier": "Tier2_WireGather_Wide2L",
+      "family": "wg",
+      "cfg": {
+        "n_taps": 16,
+        "d_nb": 16,
+        "hidden_dims": [
+          960,
+          640
+        ],
+        "n_experts": 32,
+        "head_type": "full256",
+        "shift_only": false
+      },
+      "target_sp": 0.65,
+      "c32_lambda": 0.015,
+      "steps": 36621,
+      "train_mb": 1200.0,
+      "hw": {
+        "family": "WireGatherMoE",
+        "n_experts": 32,
+        "dims": [
+          256,
+          960,
+          640,
+          288
+        ],
+        "head_type": "full256",
+        "active_ternary_params": 1044480,
+        "total_ternary_params": 33423360,
+        "eff_macs_per_byte": 307139,
+        "w_zero_pct": [
+          64.8,
+          65.0,
+          65.0
+        ],
+        "act_zero_pct": [
+          91.9,
+          93.7
+        ],
+        "chunk32_zero_pct": [
+          11.2,
+          21.0
+        ],
+        "signoff_7nm_read_nj_b": 0.7014,
+        "signoff_7nm_leak_nj_b": 0.071,
+        "signoff_3nm_est_pj_bit": 35.07,
+        "signoff_7nm_die_mm2": 10.163,
+        "signoff_3nm_die_mm2": 3.176,
+        "breakdown_7nm_nj_b": {
+          "matmul": 0.1384,
+          "row_rescale": 0.1422,
+          "norm": 0.165,
+          "conv_mingru": 0.0,
+          "relu2": 0.0094,
+          "wires_8pct": 0.0364,
+          "fe_be": 0.139,
+          "leak_pg130x": 0.071
+        },
+        "shift_only": false
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.6175,
+            "datasets": {
+              "dickens": 2.7386,
+              "mozilla": 2.3192,
+              "mr": 1.5986,
+              "nci": 1.5529,
+              "ooffice": 4.8656,
+              "osdb": 6.499,
+              "reymont": 4.1851,
+              "samba": 2.2528,
+              "sao": 7.6223,
+              "webster": 3.3042,
+              "x-ray": 4.2725,
+              "xml": 2.1997
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 2.9886,
+            "datasets": {
+              "audio_pcm16": 5.1022,
+              "elf_arm64": 2.6057,
+              "elf_riscv64": 1.3043,
+              "elf_x86_64": 3.9896,
+              "highres_img": 4.7285,
+              "loghub": 0.3265,
+              "sdrbench_fp": 2.8635
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 3.243,
+            "datasets": {
+              "claude_raw_jsonl": 2.6082,
+              "claude_transcript": 2.7751,
+              "agy_raw_jsonl": 3.6246,
+              "source_code": 2.9148,
+              "magnifica_humanitas": 2.196,
+              "elf_tar": 2.394,
+              "sqlite_db": 3.0348,
+              "raw_image_512": 4.2361,
+              "raw_bf16_weights": 5.4032
+            }
+          },
+          "avg3": 3.283
+        },
+        "sub_512b": {
+          "Silesia-12": 4.1076,
+          "Modern-7": 3.2765,
+          "Orig-10": 3.3623,
+          "avg3": 3.5821
+        },
+        "sub_128b": {
+          "Silesia-12": 4.5611,
+          "Modern-7": 3.5597,
+          "Orig-10": 3.6582,
+          "avg3": 3.9263
+        },
+        "act_zeros_pct": [
+          91.9,
+          93.7
+        ],
+        "chunk32_zeros_pct": [
+          11.2,
+          21.0
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          0,
+          2,
+          7,
+          37,
+          2,
+          10,
+          12,
+          16,
+          0,
+          8,
+          0,
+          38,
+          85,
+          24,
+          17,
+          13,
+          17,
+          1,
+          1,
+          14,
+          6,
+          24,
+          36,
+          1,
+          7,
+          7,
+          0,
+          21,
+          33,
+          2,
+          6,
+          1
+        ],
+        "active_experts": 28
+      },
+      "routing_modes": {
+        "router_top1_bypass": {
+          "Silesia-12": 3.6375,
+          "Modern-7": 3.1516,
+          "Orig-10": 3.1166,
+          "avg3": 3.3019
+        },
+        "write_top2_argmin": {
+          "Silesia-12": 3.57,
+          "Modern-7": 3.1302,
+          "Orig-10": 3.0732,
+          "avg3": 3.2578
+        },
+        "write_top4_argmin": {
+          "Silesia-12": 3.527,
+          "Modern-7": 3.1025,
+          "Orig-10": 3.0468,
+          "avg3": 3.2254
+        },
+        "write_full_argmin": {
+          "Silesia-12": 3.4467,
+          "Modern-7": 3.014,
+          "Orig-10": 2.9687,
+          "avg3": 3.1431
+        },
+        "selfheal_25pct_dead_avg3": 3.168,
+        "selfheal_25pct_dead_worst": 3.1972
+      },
+      "elapsed_s": 986.3
+    }
+  ]
+}
