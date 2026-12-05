@@ -1,0 +1,18 @@
+# Intermediate Checkpoint Deliverables Plan
+
+> **NOTICE — UNREVIEWED BY HUMAN:** All deliverables listed below are AI-generated technical drafts compiled from repository artifacts and simulation logs and have **not yet been reviewed or signed off by a human**.
+
+Agreed checkpoint deliverables for the compression, silicon, vLLM, and LM/waferscale workstreams.
+
+| # | Deliverable | Target Artifact(s) | Scope & Key Contents | Release Gate / Status |
+|---|---|---|---|---|
+| **1** | **Unified Interactive HBM Pareto Architecture Explorer** | `reports/HBM_Pareto_Interactive_Architecture.html` (and v5 baseline `reports/HashFormerV3_Interactive_Architecture.html`) | Unified offline click-in/out HTML+SVG explorer across **all 6 Pure-Dense (`E=1`) Pareto points** (`L0` Pareto Frontier `7 nm ↔ 3 nm` → `L1` Model + 32-PC HBM Wrapper Blow-Up → `L2` Microarch/Pipeline → `L3` Gate/Math → `L4` Live FinFETs incl. **8T SRAM**, `FA24`, `TCFF`, `PG_HDR/LAGS`, `B4_PPGEN`). | **DRAFT COMMITTED (UNREVIEWED BY HUMAN)**; final memory-trace bpb **GATED** on cleaned 21-workload real memory-trace retraining. |
+| **2** | **HashFormerV3 / HBM Compression Report (Full PDF)** | `HashFormerV3_Architecture_Report.pdf` (`reports/HashFormerV3_Architecture_Report.tex`) | Full 15-page report covering ML v3 + Silicon v5 + **Section 4 (`v6-ECO` full-chip signoff, custom 8T SRAM, `LAGS`, `PG_HDR`, SPICE MC, Pure-Dense Pareto ladder, 32-PC HBM3E wrappers, and HBM4 base-die vs. dedicated I/O-chiplet compatibility)**. | **DRAFT COMMITTED (UNREVIEWED BY HUMAN)**; release **GATED** on cleaned 21-workload real memory-trace retraining. |
+| **3** | **Cache Compression Key Results (Concise PDF)** | `reports/Cache_Compression_Results_Report.pdf` (`.tex`) | Concise 4-page report covering key 64 B / 128 B / 256 B cache-line compression results (`cache_*` baselines, HyComp/C-Pack/BDI vs. multi-pass `W1.58×A4` neural hybrids, silicon latency/area Pareto). | **DRAFT COMMITTED (UNREVIEWED BY HUMAN)**. |
+| **4** | **vLLM Lossless Improvement (Concise PDF)** | `reports/vLLM_Lossless_MDL_Report.pdf` (`.tex`) | Concise 3-page report covering `vllm_lossless_mdl` V4.1 fused rANS10 GEMV CUDA kernels (`sm86`/`sm120`), dual-path plugin integration, 1.50× lossless VRAM savings, and live vLLM throughput/KV gains. | **DRAFT COMMITTED (UNREVIEWED BY HUMAN)**. |
+| **5** | **LM Task & Waferscale Report (Full PDF)** | `reports/LM_Waferscale_Architecture_Report.pdf` (`.tex`) | Full 10-page report covering constant-attention results + equivalence status + industry convergence, `L=1M` bounding analysis, universal Raw / Eq-FP4 / Eq-FP8 scaling, first-principles audits for all `>2×` claims, `v6-ECO 1c` + agentic TCO + 3-month churn, and mature-node (`12–130 nm`) diced-BGA economics. | **DRAFT COMMITTED (UNREVIEWED BY HUMAN)**; release **GATED** on Gate 1 (ternary distillation + 150M scale-up) & Gate 2 (updated constant-attention waferscale floorplan). |
+
+## Immediate Execution Order
+1. **Now (Ungated):** Produce Deliverable 3 (Cache Compression Results PDF) and Deliverable 4 (vLLM Improvement PDF) from verified on-disk results.
+2. **Parallel Prep (Draftable before gates clear):** Audit & stage LAGS full-chip signoff tables/diagrams (`fc_signoff/`, `results/v6_lags_*`, `results/v6_eco_*`) and current constant-attention results (`results/exp_45m_f3_131k_*`, `results/exp_45m_f3_bubble_*`) so Deliverables 1, 2, and 5 can finalize immediately once their gates land.
+3. **Final Release:** Unlock Deliverables 1 & 2 once **variation-tolerant training** finishes; unlock Deliverable 5 once **ternary distillation** and the **updated constant-attention waferscale design** finish.

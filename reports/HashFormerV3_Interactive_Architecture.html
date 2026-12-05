@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[UNREVIEWED BY HUMAN] HashFormerV3 (ML v3) &amp; Physical-GDS Silicon (HW v5) — Interactive Architecture Explorer</title>
+<style>
+  :root {
+    --navy: #1B365D;
+    --navy-dark: #0F2342;
+    --teal: #0E6B6E;
+    --teal-soft: #EBF6F6;
+    --amber: #C85A17;
+    --amber-soft: #FEF4EC;
+    --bg: #F5F7FA;
+    --panel: #FFFFFF;
+    --border: #CBD5E1;
+    --text: #1E293B;
+    --muted: #64748B;
+    --blue-soft: #EEF3FA;
+    --green: #15803D;
+    --green-soft: #DCFCE7;
+    --red: #B91C1C;
+    --red-soft: #FEE2E2;
+    --purple: #6D28D9;
+    --purple-soft: #F3E8FF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  /* Header */
+  header {
+    background: var(--navy-dark);
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .brand { display: flex; flex-direction: column; }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand span { font-size: 11px; color: #94A3B8; }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+  .btn {
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.2); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-light {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--navy);
+  }
+  .btn-light:hover:not(:disabled) { background: var(--blue-soft); border-color: var(--navy); }
+  .btn-primary {
+    border: 1px solid var(--teal);
+    background: var(--teal);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #0a5658; }
+
+  /* Breadcrumb bar */
+  .breadcrumb-bar {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 7px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12.5px; }
+  .crumb {
+    padding: 3px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    color: var(--navy);
+    background: var(--blue-soft);
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .crumb:hover { background: #DCE7F7; }
+  .crumb.active { background: var(--navy); color: #fff; cursor: default; }
+  .crumb-sep { color: var(--muted); font-weight: 700; }
+  .level-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: var(--teal-soft);
+    color: var(--teal);
+    border: 1px solid #99D5D6;
+    white-space: nowrap;
+  }
+
+  /* Main layout */
+  .main {
+    display: grid;
+    grid-template-columns: 235px 1fr 375px;
+    flex: 1;
+    min-height: 0;
+  }
+  @media (max-width: 1180px) {
+    .main { grid-template-columns: 1fr 340px; }
+    .sidebar { display: none; }
+  }
+
+  /* Left hierarchy sidebar */
+  .sidebar {
+    background: #fff;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 12px 10px;
+  }
+  .sidebar-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 4px 6px 8px;
+  }
+  .tree-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-bottom: 2px;
+    color: var(--text);
+    transition: background 0.12s;
+  }
+  .tree-item:hover { background: var(--blue-soft); }
+  .tree-item.active { background: var(--navy); color: #fff; font-weight: 600; }
+  .tree-item .tag {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 700;
+    background: rgba(0,0,0,0.06);
+    color: var(--muted);
+  }
+  .tree-item.active .tag { background: rgba(255,255,255,0.2); color: #fff; }
+  .indent-1 { padding-left: 16px; }
+  .indent-2 { padding-left: 26px; }
+  .indent-3 { padding-left: 36px; }
+
+  /* Center canvas */
+  .stage-wrap {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: #F8FAFC;
+    position: relative;
+  }
+  .stage-toolbar {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .stage-title { font-size: 14px; font-weight: 700; color: var(--navy); }
+  .stage-sub { font-size: 11.5px; color: var(--muted); }
+  .view-tabs { display: flex; gap: 5px; align-items: center; }
+  .vtab {
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .vtab.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .vtab:hover:not(.active) { background: var(--teal-soft); }
+
+  .canvas-scroll {
+    flex: 1;
+    overflow: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .svg-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 1px 4px rgba(15,35,66,0.05);
+  }
+  .svg-card svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  /* Interactive controls bar under/over SVG */
+  .sim-bar {
+    background: var(--blue-soft);
+    border: 1px solid #BFDBFE;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .sim-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .bit-btn {
+    min-width: 58px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1.5px solid var(--navy);
+    background: #fff;
+    color: var(--navy);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .bit-btn.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .bit-btn.clk { border-color: var(--amber); color: var(--amber); }
+  .bit-btn.clk.on { background: var(--amber); color: #fff; }
+  .sim-readout {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: #fff;
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 6px;
+    color: var(--navy-dark);
+  }
+
+  /* Worked example strip for bit-serial pipeline */
+  .worked-box {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .worked-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .wcell {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+  }
+  .wcell.hl { background: var(--amber-soft); border-color: var(--amber); }
+  .wcell strong { font-family: inherit; color: var(--navy); display: block; margin-bottom: 2px; }
+
+  /* Right inspector */
+  .inspector {
+    background: #fff;
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .insp-header {
+    border-bottom: 2px solid var(--navy);
+    padding-bottom: 8px;
+  }
+  .insp-header h2 { margin: 0; font-size: 15px; color: var(--navy); }
+  .insp-header .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .insp-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 11px;
+    background: #fff;
+  }
+  .insp-card.plain { background: var(--blue-soft); border-color: #C7D8EE; }
+  .insp-card.math { background: var(--teal-soft); border-color: #A7DBD9; }
+  .insp-card.logic { background: var(--amber-soft); border-color: #F5CFAF; }
+  .insp-card.hw { background: #F8FAFC; border-color: var(--border); }
+  .insp-card h3 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.55px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .insp-card.plain h3 { color: var(--navy); }
+  .insp-card.math h3 { color: var(--teal); }
+  .insp-card.logic h3 { color: var(--amber); }
+  .insp-card.hw h3 { color: var(--muted); }
+  .insp-card p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.5; }
+  .insp-card p:last-child { margin-bottom: 0; }
+  .eq-block {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.8px;
+    background: rgba(255,255,255,0.85);
+    border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 5px;
+    padding: 6px 8px;
+    margin: 5px 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.45;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .stat {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 7px;
+  }
+  .stat .k { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .stat .v { font-size: 12.5px; font-weight: 700; color: var(--navy); font-family: ui-monospace, monospace; }
+  .drill-cta {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 7px;
+    border: none;
+    background: var(--navy);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .drill-cta:hover { background: var(--teal); }
+
+  /* SVG interactive styling */
+  .node-clickable { cursor: pointer; transition: filter 0.12s; }
+  .node-clickable:hover { filter: drop-shadow(0 2px 6px rgba(27,54,93,0.28)); }
+  .node-clickable:hover rect.box-bg { stroke-width: 2.2; }
+  .node-selected rect.box-bg { stroke: #C85A17 !important; stroke-width: 2.6 !important; }
+  .hint-pill { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted); padding: 4px 2px 0; }
+  .leg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>HashFormerV3 (ML v3) &amp; Physical-GDS Silicon (HW v5) — Interactive Explorer <span style="background:#B91C1C;color:#fff;font-size:10px;padding:2px 7px;border-radius:99px;margin-left:6px;vertical-align:middle;letter-spacing:0.4px;">UNREVIEWED BY HUMAN</span></h1>
+    <span>AI-Generated Draft (Pending Human Review) · Click any highlighted block to zoom IN (Chip → Microarchitecture → Gate Logic → Live FinFET Transistors) · Press Esc or Back to zoom OUT</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn" id="btnBack" onclick="goUp()">← Zoom Out (Esc)</button>
+    <button class="btn" onclick="navigateTo('chip')">⌂ Full Chip</button>
+  </div>
+</header>
+
+<div class="breadcrumb-bar">
+  <div class="crumbs" id="breadcrumbs"></div>
+  <div class="level-badge" id="levelBadge">Level 0 · Full Chip</div>
+</div>
+
+<div class="main">
+  <!-- Left Tree -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Architecture Hierarchy</div>
+    <div id="sidebarTree"></div>
+  </aside>
+
+  <!-- Center Interactive Diagram Stage -->
+  <section class="stage-wrap">
+    <div class="stage-toolbar">
+      <div>
+        <div class="stage-title" id="stageTitle">Full Chip</div>
+        <div class="stage-sub" id="stageSub"></div>
+      </div>
+      <div class="view-tabs" id="viewTabs"></div>
+    </div>
+    <div class="canvas-scroll" id="canvasScroll"></div>
+  </section>
+
+  <!-- Right Inspector -->
+  <aside class="inspector" id="inspector"></aside>
+</div>
+
+<script>
+// ============================================================================
+// DATA MODEL: Ground-truth v5 ASAP7 7nm Physical-GDS Specs + Explanations
+// ============================================================================
+const VIEWS = {
+  chip: {
+    id: 'chip', parent: null, level: 'Level 0 · Full Chip (39 Hard Macros)',
+    title: 'chip_v5_phys_rcx_opt_2m — Full-Chip 39-Macro Unrolled Pipeline',
+    sub: 'ASAP7 7 nm · 2.242 mm² (1.675 × 1.338 mm) · 672.0 MHz (168.0 MB/s, B=8) · 4.75 nJ/B @ 0.70 V (1.96 nJ/B @ 0.45 V) · DRC=0',
+    tabs: ['Block Diagram'],
+    defaultInfo: {
+      name: 'chip_v5_phys_rcx_opt_2m (Full Unrolled ASIC)',
+      sub: 'Pure Synchronous Digital Physical-GDS v5 · Zero Weight ROM · Zero Analog/Async',
+      plain: 'Every single trained weight of the 2.03M-trit HashFormerV3 neural compressor is permanently wired into physical metal & logic gates. There is NO weight memory and NO matrix-multiply instruction fetch! Eight independent byte streams (B=8) march through the 39 physical macros simultaneously, outputting 1 compressed byte every 4 clock cycles (168 MB/s). Click any blue, amber, or teal block to zoom inside its microarchitecture, gates, and FinFET transistors.',
+      math: 'Input byte x_t ∈ {0..255} → Embedding (d=288) → 2× RecThenPar Layers:\n  Stage 1: h ← h + Rec(Norm(h))          [Conv4 + SiLU + MinGRU]\n  Stage 2: h ← h + HashAttn(Norm(h)) + FFN(Norm(h))\nOutput: P(x_{t+1} | x_{≤t}) = (1-g)·softmax(W_head·h) + g·Copy4H → AC14 bitstream',
+      logic: 'Global pipeline throughput: 1 byte / 4 clock cycles (MSB-first A4 bit-serial)\n39 Hardened Macros = 2 Input + 2×16 Unrolled Layer Macros + 5 Head/Copy/AC\n226 Matrix Tiles = 154 INT4 tiles (32×288) + 72 UINT3 w2 tiles (32×276)',
+      stats: [
+        ['Die Area', '2.242 mm²'], ['Buffered Fmax', '672.0 MHz'],
+        ['Throughput', '168.0 MB/s'], ['Energy (0.70/0.45V)', '4.75 / 1.96 nJ/B'],
+        ['Power (0.70/0.45V)', '0.80 / 0.33 W'], ['Top Routing', '0 overflow, 20% halo']
+      ]
+    }
+  },
+  tile: {
+    id: 'tile', parent: 'chip', level: 'Level 1 · Matrix Tile Microarchitecture & Pipeline',
+    title: 'Bit-Serial Matrix Tile (w1_v5_phys / w2_v5_phys) & 4-Cycle Pipeline Simulator',
+    sub: '32 rows × 288 cols = 9,216 hardwired trits/tile · 0.386 µm²/MAC · 0.892 fJ/MAC (w1) / 0.260 fJ/MAC (w2) · 0 CPAs inside tile!',
+    tabs: ['Microarchitecture + Live Cycle Stepper', 'B=8 Pipeline Gantt'],
+    defaultInfo: {
+      name: 'Unrolled Bit-Serial Matrix Tile (w1_v5_phys)',
+      sub: '226 tiles total across chip = 2,032,128 hardwired ternary weights {-1, 0, +1}',
+      plain: 'Instead of building huge multi-bit multipliers, this tile multiplies a 4-bit signed input vector x[0..287] by hardwired ternary weights {-1, 0, +1} ONE BIT-PLANE AT A TIME over 4 clock cycles (most-significant bit first). Because each input is just a single 1-bit wire per cycle, multiplying by +1 is just a wire, 0 is deleted completely (zero silicon!), and -1 is a single inverter (1\'s-complement folding). Adding all 288 products reduces to simply COUNTING HOW MANY 1s ARE ON THE WIRES (a "popcount")!',
+      math: 'For row r, weights w_{r,j} ∈ {-1, 0, +1}, negative count N_r = |{j: w_{r,j}=-1}|:\n  P_{r,b} = Σ_{w=+1} x_{j,b} + Σ_{w=-1} (~x_{j,b})    [unsigned 1-bit popcount!]\n  y_r = (-8·P_{r,3} + 4·P_{r,2} + 2·P_{r,1} + 1·P_{r,0}) + N_r   (INT4)\n  y_r = (4·P_{r,2} + 2·P_{r,1} + 1·P_{r,0}) - 7·N_r              (UINT3 w2)',
+      logic: 'Cycle 0 (b=3, sign -8): invert popcount pair (u_a, u_b) via XOR\nCycle 1..3 (b=2,1,0): shift Carry-Save state left (S<<1, C<<1) and fold (t_a, t_b)\n  (S_next, C_next) = 12× COMP42_GDS(S<<1, C<<1, t_a, t_b)  [O(1) delay, 0 CPAs!]\nLevel-3 TCFF_1F_DUAL mid-tree cut (~16b/row) caps glitch power at 1.47×.',
+      stats: [
+        ['Tile Die (w1)', '59.7 × 59.7 µm'], ['Area / MAC', '0.386 µm² (0.272 sp65)'],
+        ['3D .spef Delay', '1,108.1 ps'], ['Energy / MAC', '0.892 fJ (w2: 0.260 fJ)'],
+        ['Cells / Tile', '4,379 GDS cells'], ['Glitch Mult', '1.47× (Lvl-3 cut)']
+      ]
+    }
+  },
+  tdm_rr_rn: {
+    id: 'tdm_rr_rn', parent: 'chip', level: 'Level 1 · Pipelined TDM-4 Non-Matmul Microarchitecture',
+    title: 'TDM-4 Row Rescale (blk_row_rescale_32_v5po) & RMSNorm (blk_rmsnorm_lane32_v5po)',
+    sub: '4× hardware folding locked to the 4 bit-serial cycles (phase ∈ {0,1,2,3}) · 3-stage FA24_1F Dadda multipliers · ≤ 1,056 ps 3D .spef',
+    tabs: ['row_rescale + rmsnorm Microarch'],
+    defaultInfo: {
+      name: 'Pipelined TDM-4 Row Rescale & RMSNorm / SubLN + Quant',
+      sub: '167 row_rescale blocks (0.303 mm²) + 132 rmsnorm blocks (0.302 mm²)',
+      plain: 'Because the matrix tiles take 4 clock cycles per byte, any downstream block running every cycle would sit idle 75% of the time! TDM-4 (4-Cycle Time-Division Multiplexing) processes 32 channels using only 8 physical lanes across phases 0, 1, 2, 3 — cutting area 4×! Furthermore, trained scale weights (γ_r, rmsnorm_w) are hardwired as tiny 4-entry CSD shift-add constants, and the matrix tile\'s Carry-Save pair (S, C) is finally added together here (amortizing CPAs 4×).',
+      math: 'Row Rescale (per channel r, 8 lanes/phase):\n  y_r = S_r + C_r + bias_r             [absorbed 12-bit CPA]\n  out_r = (y_r × (γ_r · act_scale_q12)) >> shift   [BOOTH4_MUL12]\n\nRMSNorm + Quant (fused single multiply):\n  sq_sum = Σ_i x_i² (SQ12_TRANS) ,  amax = max_i |x_i · w_i|\n  fused_scale = inv_rms(sq_sum) · inv_amax(amax)\n  q_i = clamp(round((x_i · w_i) × fused_scale), -7, +7)  [INT4]',
+      logic: 'phase ∈ {0, 1, 2, 3} selects channels [8·ph .. 8·ph+7]\nSingle TCFF_1F_DUAL_CUST pipeline cut splits CPA/SQ12 from BOOTH4_MUL12:\n  row_rescale: 1,590 ps → 861.1 ps 3D .spef (0 equiv errs)\n  rmsnorm:     1,584 ps → 1,056.3 ps 3D .spef (balanced pairwise sum/max trees)',
+      stats: [
+        ['row_rescale Delay', '861.1 ps (×167)'], ['rmsnorm Delay', '1,056.3 ps (×132)'],
+        ['Combined Area', '0.605 mm² (27%)'], ['Combined Energy', '1.963 nJ/B @ 0.70V'],
+        ['Utilization', 'u = 55% (DRC=0)'], ['Equiv Errors', '0 / 2,000+ vecs']
+      ]
+    }
+  },
+  tdm_cm_r2: {
+    id: 'tdm_cm_r2', parent: 'chip', level: 'Level 1 · Pipelined TDM-4 Recurrence & FFN Microarchitecture',
+    title: 'TDM-4 Conv+MinGRU (blk_conv_mingru_ch16_v5po) & ReLU² FFN (blk_relu2_lane32_v5po)',
+    sub: '1-multiply MinGRU recurrence + 4-tap CSD depthwise Conv + zero-gated ReLU² squarer (95% exact zeros)',
+    tabs: ['conv_mingru + relu2 Microarch'],
+    defaultInfo: {
+      name: 'Pipelined TDM-4 Conv+SiLU+MinGRU & ReLU² FFN',
+      sub: '36 conv_mingru blocks (0.143 mm², 1,023.8 ps) + 70 relu2 blocks (0.044 mm², 658.3 ps)',
+      plain: 'This handles the two non-linear sequence blocks inside each HashFormerV3 layer: (1) A 4-tap causal depthwise convolution + SiLU activation + ultra-simple 1-multiply MinGRU state update that maintains short-range temporal memory in tiny SRAM_cm, and (2) the ReLU² FFN nonlinearity (max(0, x)²), which zeroes out 95.8% of channels so downstream w2 tiles burn almost zero switching energy.',
+      math: 'Conv4 + SiLU + 1-Multiply MinGRU:\n  c_t = Σ_{k=0..3} w_k · x_{t-k}  [hardwired CSD]\n  u_t = SiLU(c_t)                 [piecewise-linear LUT]\n  h_t = h_{t-1} + z_t · (v_t - h_{t-1})   [1 multiply instead of 2!]\n\nReLU² FFN:\n  a_i = (max(0, x_i))²  [SQ12_TRANS_PHYS, 95% inputs = 0 → zero toggle!]',
+      logic: 'conv_mingru: 4 ch/phase × 4 phases = 16 ch/blk (×18 blks/layer = 288 ch)\n  Stg-1 TCFF_1F_DUAL cut sits between Conv+SiLU and 4× BOOTH4_MUL12 MinGRU\nrelu2: 8 ch/phase × 4 phases = 32 ch/blk (×35 blks/layer = 1,120 FFN ch)\n  Zero extra pipeline stages needed — closes at 658.3 ps 3D .spef!',
+      stats: [
+        ['conv_mingru Delay', '1,023.8 ps (×36)'], ['relu2 Delay', '658.3 ps (×70)'],
+        ['conv_mingru Area', '0.143 mm² (u=52%)'], ['relu2 Area', '0.044 mm² (u=55%)'],
+        ['conv_mingru Energy', '596 pJ/B'], ['relu2 Energy', '59 pJ/B (5% active)']
+      ]
+    }
+  },
+  pop15: {
+    id: 'pop15', parent: 'tile', level: 'Level 2 · Fused Multi-Row GDSII Macro (Gate Level)',
+    title: 'MIRROR1F_POP15_4_GDS — 15:4 Self-Dual 1-Fin Mirror Popcount Macro',
+    sub: '4 rows × 43 CPP (2.322 × 1.08 µm = 2.508 µm²) · 282 FinFETs (252 1F + 30 2F) · 422.6 ps · 6.13 fJ · DRC=0, LVS-clean',
+    tabs: ['Gate-Level Architecture'],
+    defaultInfo: {
+      name: 'MIRROR1F_POP15_4_GDS (15-to-4 Bit-Slice Compressor)',
+      sub: 'Primary leaf reducer in every matrix tile (391/tile in w1, 326/tile in w2)',
+      plain: 'Takes 15 individual 1-bit wires (X0..X14) and counts how many of them are "1", outputting a 4-bit binary number B3 B2 B1 B0 (range 0..15). Internally, it splits the 15 bits into two 7:3 popcount sub-slices plus a 3-bit self-dual ripple merge. Because Mirror Full Adders are "self-dual" (inverting all inputs automatically inverts both outputs), stages alternate active-high and active-low to cancel inversions WITHOUT wasting inverters!',
+      math: 'Σ_{i=0..14} X_i = 8·B3 + 4·B2 + 2·B1 + 1·B0  ∈ {0, 1, ..., 15}\nSub-slice 0: Σ_{0..6}  X_i = 4·p20 + 2·p10 + p00\nSub-slice 1: Σ_{7..13} X_i = 4·p21 + 2·p11 + p01\nMerge:       B0 + 2·B1 + 4·B2 + 8·B3 = (p_0) + (p_1) + X14',
+      logic: 'Total: 11× FA24_1F/2F + 7× INV_1F/2F = 282 FinFETs across 4 abutted ASAP7 rows\n  Rows 0-1 left: 4× FA24_1F + 2× INV_1F → p00, p10, p20 (all 1-fin!)\n  Rows 2-3 left: 4× FA24_1F + 2× INV_1F → p01, p11, p21 (all 1-fin!)\n  Rows 0-3 right: m0(1F)+INV2F→B0, m1(2F)→B1, m2(1F)+2×INV2F→B2,B3',
+      stats: [
+        ['Footprint', '2.322 × 1.08 µm'], ['Area', '2.508 µm² (4R×43 CPP)'],
+        ['Transistors', '282 FinFETs'], ['PEX Delay', '422.6 ps @ 0.70V'],
+        ['PEX Energy', '6.13 fJ'], ['Instances/Tile', '391 (w1) / 326 (w2)']
+      ]
+    }
+  },
+  pop7: {
+    id: 'pop7', parent: 'tile', level: 'Level 2 · Fused Multi-Row GDSII Macro (Interactive Gate Level)',
+    title: 'MIRROR1F_POP7_3_GDS — 7:3 Self-Dual Mirror Popcount Macro (Interactive)',
+    sub: '2 rows × 28 CPP (1.512 × 0.54 µm = 0.817 µm²) · 100 FinFETs · 246.9 ps · 3.30 fJ · Toggle X0..X6 to watch self-dual polarity cancellation!',
+    tabs: ['Interactive Gate Schematic'],
+    defaultInfo: {
+      name: 'MIRROR1F_POP7_3_GDS (7-to-3 Bit-Slice Compressor)',
+      sub: 'Mid-tree reducer in every matrix tile (186/tile in w1, 153/tile in w2)',
+      plain: 'Counts how many of 7 input bits (X0..X6) are "1", outputting a 3-bit binary count C2 C1 C0 (0..7). Notice the clever circuit trick: Row 0\'s Mirror Full Adders (FA_a, FA_b) naturally output INVERTED sums & carries (san, can, sbn, cbn) using tiny 1-fin transistors. Instead of adding 4 inverters to flip them back, Row 1 feeds those inverted wires DIRECTLY into FA_s and FA_c — whose self-dual symmetry automatically flips them back to active-high outputs C0, C1, C2!',
+      math: 'Σ_{i=0..6} X_i = 4·C2 + 2·C1 + 1·C0  ∈ {0, 1, ..., 7}\nSelf-dual identity of Mirror Full Adder:\n  FA_mirror(a, b, c) = (~S, ~C_out)\n  FA_mirror(~a, ~b, ~c) = (S, C_out)   [double inversion cancels!]',
+      logic: 'Row 0 (1-fin internal):\n  FA_a(X0,X1,X2) → (san, can)   |   FA_b(X3,X4,X5) → (sbn, cbn)   |   INV_1F(X6) → x6n\nRow 1 (2-fin output drive):\n  FA_s(san, sbn, x6n) → (C0, cc)  [active-HIGH directly!]\n  INV_2F(cc) → ccn  [aligns carry polarity with can, cbn]\n  FA_c(can, cbn, ccn) → (C1, C2)  [active-HIGH directly!]',
+      stats: [
+        ['Footprint', '1.512 × 0.54 µm'], ['Area', '0.817 µm² (2R×28 CPP)'],
+        ['Transistors', '100 FinFETs'], ['PEX Delay', '246.9 ps @ 0.70V'],
+        ['PEX Energy', '3.30 fJ'], ['Instances/Tile', '186 (w1) / 153 (w2)']
+      ]
+    }
+  },
+  comp42: {
+    id: 'comp42', parent: 'tile', level: 'Level 2 · Fused Multi-Row GDSII Macro (Interactive Gate Level)',
+    title: 'MIRROR1F_COMP42_GDS — 4:2 Self-Dual Compressor (O(1) Carry Depth)',
+    sub: '2 rows × 17 CPP (0.918 × 0.54 µm = 0.496 µm²) · 54 FinFETs · 237.5 ps · 1.65 fJ · Zero horizontal carry ripple!',
+    tabs: ['Interactive Gate Schematic'],
+    defaultInfo: {
+      name: 'MIRROR1F_COMP42_GDS (4-to-2 Compressor)',
+      sub: 'Tree reduction + 12-bit Carry-Save Shift-Accumulator (633/tile in w1, 651 in w2)',
+      plain: 'Adds FOUR same-weight input bits (X0, X1, X2, X3) plus a carry-in (CI) from the neighboring column, producing Sum (S), Carry (C), and Carry-Out (CO). The magic of a 4:2 compressor is that CO depends ONLY on (X0, X1, X2) — NEVER on CI! That means carries NEVER ripple horizontally across a 12-bit accumulator: adding 12 bits takes the exact same O(1) delay as adding 1 bit!',
+      math: 'X0 + X1 + X2 + X3 + CI = S + 2·C + 2·CO   ∈ {0, 1, ..., 5}\nKey O(1) property:  CO = Majority(X0, X1, X2)  [independent of CI!]\nUsed 12× in parallel for Carry-Save Shift-Acc:\n  (S<<1) + (C<<1) + t_a + t_b → (S_next, C_next) in constant 237.5 ps!',
+      logic: 'Row 0: FA24_1F(X0, X1, X2) → (s1n, con1)\n       INV_1F(X3) → x3n   |   INV_2F(con1) → CO  [O(1) output!]\nRow 1: INV_1F(CI) → cin\n       FA24_2F(s1n, x3n, cin) → (S, C)  [self-dual cancellation → active-HIGH!]',
+      stats: [
+        ['Footprint', '0.918 × 0.54 µm'], ['Area', '0.496 µm² (2R×17 CPP)'],
+        ['Transistors', '54 FinFETs'], ['PEX Delay', '237.5 ps @ 0.70V'],
+        ['PEX Energy', '1.65 fJ'], ['Instances/Tile', '633 (w1) / 651 (w2)']
+      ]
+    }
+  },
+  booth4: {
+    id: 'booth4', parent: 'tdm_rr_rn', level: 'Level 2 · Hardened Arithmetic Macro (Gate & Tree Level)',
+    title: 'BOOTH4_MUL12_TRANS_PHYS — 12×12 Radix-4 Booth + 3-Stage FA24_1F Dadda Multiplier',
+    sub: '11.75 × 11.75 µm (47.0 µm² active, u=52%) · 448 cells · 793.6 ps 3D .spef · 44.44 fJ · DRC=0 · 0/1,000 errors',
+    tabs: ['Multiplier Architecture'],
+    defaultInfo: {
+      name: 'BOOTH4_MUL12_TRANS_PHYS (3-Stage Dadda Multiplier)',
+      sub: 'Instantiated 8× in row_rescale & rmsnorm, 4× in conv_mingru',
+      plain: 'Multiplies two signed 12-bit numbers (A × B → 24-bit product) inside the TDM-4 non-matmul blocks. Naive multiplication creates 12 partial-product rows; Radix-4 Booth encoding inspects 3 bits of B at a time to recode B into just 6 digits in {-2, -1, 0, +1, +2}, HALVING the rows from 12 → 6! Then 3 stages of 1-fin FA24_1F Dadda compression reduce 6 → 4 → 3 → 2 rows before one final 24-bit CPA.',
+      math: 'B = Σ_{k=0..5} d_k · 4^k ,  where d_k = -2·b_{2k+1} + b_{2k} + b_{2k-1} ∈ {-2,-1,0,+1,+2}\nA × B = Σ_{k=0..5} (d_k · A) · 4^k  +  24\'hAA8000  [folded sign-extension constant!]\nDadda height schedule:  6 → 4 → 3 → 2  (exactly 3 FA24_1F stages = 2.4× faster than Wallace!)',
+      logic: '6× Radix-4 Booth Encoders generate (ONE, TWO, NEG, NEGB) per row\n78× B4_PPGEN_16T_CUST custom leaf cells compute every partial-product bit\n3-stage FA24_1F_CUST Dadda tree compresses max column height 6 → 4 → 3 → 2\nFinal 24-bit Carry-Propagate Adder sums (Row_A + Row_B + 24\'hAA8000)',
+      stats: [
+        ['Die Size', '11.75 × 11.75 µm'], ['Active Area', '47.0 µm² (448 cells)'],
+        ['3D .spef Delay', '793.6 ps'], ['3D .spef Energy', '44.44 fJ'],
+        ['Leaf PPGENs', '78× B4_PPGEN_16T'], ['Verification', 'DRC=0, 0/1,000 errs']
+      ]
+    }
+  },
+  sq12: {
+    id: 'sq12', parent: 'tdm_rr_rn', level: 'Level 2 · Hardened Arithmetic Macro (Gate & Tree Level)',
+    title: 'SQ12_TRANS_PHYS — 12-Bit Folded-Symmetry 3-Stage FA24_1F Dadda Squarer',
+    sub: '8.95 × 8.95 µm (25.0 µm² active, u=56%) · 276 cells · 566.2 ps 3D .spef · 26.99 fJ · DRC=0 · 0/1,000 errors',
+    tabs: ['Squarer Architecture'],
+    defaultInfo: {
+      name: 'SQ12_TRANS_PHYS (Folded-Symmetry Dadda Squarer)',
+      sub: 'Instantiated 8× in rmsnorm_lane32_v5po & relu2_lane32_v5po',
+      plain: 'Computes x² for a 12-bit input x. Because a_i·a_j = a_j·a_i, every off-diagonal product appears TWICE! Instead of computing 144 AND gates, a folded squarer computes only the 12 diagonal bits (a_i·a_i = a_i, zero gates!) plus 66 upper-triangle pairs shifted left by 1 bit (2·a_i·a_j). That cuts partial products by >2× and shrinks area to nearly HALF a full multiplier!',
+      math: 'x² = (Σ_{i=0..11} a_i·2^i)²\n   = Σ_{i=0..11} a_i·2^{2i}  +  Σ_{0 ≤ i < j ≤ 11} (a_i · a_j) · 2^{i+j+1}\nPartial products: 12 diagonal (0 gates) + 66 AND2 = 78 bits (max column height = 6!)',
+      logic: '66× AND2 gates form upper-triangle pairs (a_i & a_j) placed at weight 2^{i+j+1}\n12× diagonal wires a_i placed directly at weight 2^{2i}\nIdentical 3-stage FA24_1F_CUST Dadda tree (6 → 4 → 3 → 2) + 24-bit CPA',
+      stats: [
+        ['Die Size', '8.95 × 8.95 µm'], ['Active Area', '25.0 µm² (276 cells)'],
+        ['3D .spef Delay', '566.2 ps'], ['3D .spef Energy', '26.99 fJ'],
+        ['PP Reduction', '144 → 66 AND2'], ['Verification', 'DRC=0, 0/1,000 errs']
+      ]
+    }
+  },
+  fa24: {
+    id: 'fa24', parent: 'pop7', level: 'Level 3 · Custom GDSII Leaf Cell (Gate + Live 24-Transistor Schematic)',
+    title: 'FA24_1F_CUST — 24-FinFET Mirror Full Adder (Zero-Break Euler Layout)',
+    sub: '1 row × 14 CPP (0.756 × 0.27 µm = 0.204 µm²) · 12 PMOS + 12 NMOS (1-fin, 71 nm) · 90.6 ps · 0.53 fJ · 48/48 KLayout DRC=0',
+    tabs: ['Transistor Schematic (Live)', 'Gate & Logic View', 'Zero-Break Euler Strip'],
+    defaultInfo: {
+      name: 'FA24_1F_CUST (24T 1-Fin Static Mirror Full Adder)',
+      sub: 'Core arithmetic leaf cell across all popcount macros & Dadda multipliers',
+      plain: 'The fundamental 1-bit adder of the entire chip. Unlike standard gate-based adders (which need 28–32 transistors and slow XOR gates), a Mirror Full Adder builds the Carry and Sum directly as two symmetric PMOS/NMOS switch networks (5P+5N for Carry, 7P+7N for Sum). Toggle A, B, and CI above to watch exact FinFETs conduct (glowing green) and pull CON and SN to VDD (1) or VSS (0)!',
+      math: 'A + B + C_i = 2·C_out + S   (active-high)\nMirror outputs are natively inverted (active-low):\n  CON = ~C_out = ~(A·B + C_i·(A + B))\n  SN  = ~S     = ~(A·B·C_i + CON·(A + B + C_i))',
+      logic: 'Carry Mirror (5P + 5N, zero-break Euler: b, a, ci, b, a):\n  Pull-down to VSS when (A&B) | (CI&(A|B)) → CON = 0\n  Pull-up to VDD when (~A&~B) | (~CI&(~A|~B)) → CON = 1\nSum Mirror (7P + 7N, zero-break Euler: a, b, ci, con, ci, b, a):\n  Pull-down to VSS when (A&B&CI) | (CON&(A|B|CI)) → SN = 0\n  Pull-up to VDD when (~A&~B&~CI) | (~CON&(~A|~B|~CI)) → SN = 1',
+      stats: [
+        ['Dimensions', '0.756 × 0.27 µm'], ['Area', '0.204 µm² (14 CPP)'],
+        ['Transistors', '24 FinFETs (12N+12P)'], ['PEX Delay', '90.6 ps @ 0.70V'],
+        ['PEX Energy', '0.53 fJ'], ['Diffusion Breaks', '0 across all 24 FETs!']
+      ]
+    }
+  },
+  tcff: {
+    id: 'tcff', parent: 'tile', level: 'Level 3 · Custom GDSII Leaf Cell (Gate + Live 34-Transistor Schematic)',
+    title: 'TCFF_1F_DUAL_CUST — 2-Bit Zero-Contention Shared-CLKB Static Flip-Flop',
+    sub: '2 rows × 13 CPP (0.702 × 0.54 µm = 0.379 µm², 0.190 µm²/bit) · 34 FinFETs · 64.0 ps t_cq · 0.91 fJ/bit · 5/5 PVT Corners',
+    tabs: ['Transistor Schematic (Live)', 'Gate-Level Dual-Bit View'],
+    defaultInfo: {
+      name: 'TCFF_1F_DUAL_CUST (2-Bit Zero-Contention Static FF)',
+      sub: 'Level-3 mid-tree cut (296/tile), Shift-Acc (384/tile), and TDM-4 pipeline registers',
+      plain: 'A flip-flop stores 1 bit of state and updates ONLY on the rising edge of the clock (CLK: 0→1). In FinFET 7 nm, ratioed pulsed latches fail at low voltage (0.45 V) because transistors fight each other ("contention"). TCFF uses clocked tristate feedback inverters (TinvM/TinvS) that turn COMPLETELY OFF whenever the input transmission gate (TG1/TG2) turns ON — zero contention at 5/5 PVT corners! Sharing ONE 2-fin CLKB inverter across 2 bits cuts clock power 4.38× vs standard DFFHQNx1.',
+      math: 'Rising-edge state equation (for both Bit 0 and Bit 1):\n  Q0(t+1) = D0(t)  on CLK ↑\n  Q1(t+1) = D1(t)  on CLK ↑\nEnergy win: 0.91 fJ/bit total PEX (4.38× lower clock energy than DFFHQNx1)',
+      logic: 'Shared clock inverter (2T, 2-fin): CLKB = ~CLK\nPer bit (16T = 14× 1-fin internal + 2× 2-fin output InvS):\n  CLK = 0 (CLKB = 1): TG1 ON, TinvM OFF → Master tracks D (m1=D, m2=~D)\n                      TG2 OFF, TinvS ON → Slave HOLDS Q!\n  CLK = 1 (CLKB = 0): TG1 OFF, TinvM ON → Master HOLDS captured bit!\n                      TG2 ON, TinvS OFF → Slave updates Q = ~m2 = D!',
+      stats: [
+        ['Dimensions', '0.702 × 0.54 µm'], ['Area / Bit', '0.190 µm² (2R×13 CPP)'],
+        ['Transistors', '34 FETs (17/bit)'], ['PEX t_cq', '64.0 ps @ 0.70V'],
+        ['PEX Energy', '0.91 fJ/bit'], ['PVT Signoff', '5/5 corners (0.45V SS!)']
+      ]
+    }
+  },
+  ppgen: {
+    id: 'ppgen', parent: 'booth4', level: 'Level 3 · Custom GDSII Leaf Cell (Gate + Live 16-Transistor Schematic)',
+    title: 'B4_PPGEN_16T_CUST — 16-FinFET Radix-4 Booth Partial-Product Bit-Cell',
+    sub: '1 row × 12 CPP (0.648 × 0.27 µm = 0.175 µm²) · 14× 1-fin + 2× 2-fin · 120.7 ps · 0.39 fJ · 78× per BOOTH4_MUL12',
+    tabs: ['Transistor Schematic (Live)', 'Gate-Level View'],
+    defaultInfo: {
+      name: 'B4_PPGEN_16T_CUST (16T Radix-4 Booth PP Cell)',
+      sub: 'Instantiated 78× per BOOTH4_MUL12_TRANS_PHYS multiplier',
+      plain: 'Computes ONE bit of a Booth-encoded partial product (digit d ∈ {-2, -1, 0, +1, +2} times multiplicand bit X_i). First, an 8-transistor AOI22 gate picks magnitude: 0 (if d=0), X_i (if |d|=1, ONE=1), or X_{i-1} (if |d|=2, shifted ×2, TWO=1). Then a 4-transistor Transmission-Gate XOR conditionally inverts the bit if NEG=1 (for -1 or -2), and a 2-fin output inverter drives the Dadda tree.',
+      math: 'mag = (ONE · X_i) ∨ (TWO · X_{i-1})    [selects 0, 1×A, or 2×A]\nPP  = mag ⊕ NEG                         [1\'s-comp negate if d ∈ {-1, -2}]\n(The +1 for 2\'s-complement negation is injected at bit 0 of the Dadda tree!)',
+      logic: '1. 8T AOI22 (1-fin, 0-break Euler: xi, one, two, xm1):\n     mag_b = ~((ONE & XI) | (TWO & XM1))\n2. 2T INV_1F:   mag = ~mag_b\n3. 4T TG-XOR:   pp_b = NEG ? mag : mag_b   [2 complementary pass gates!]\n4. 2T INV_2F:   PP = ~pp_b                 [strong 2-fin drive to Dadda]',
+      stats: [
+        ['Dimensions', '0.648 × 0.27 µm'], ['Area', '0.175 µm² (12 CPP)'],
+        ['Transistors', '16 FETs (14 1F + 2 2F)'], ['PEX Delay', '120.7 ps @ 0.70V'],
+        ['PEX Energy', '0.39 fJ'], ['Insts/Mul', '78× per BOOTH4_MUL12']
+      ]
+    }
+  },
+  inv: {
+    id: 'inv', parent: 'tile', level: 'Level 3 · Custom GDSII Leaf Cell (Gate + Live 2-Transistor Schematic)',
+    title: 'INV_1F_CUST & INV_2F_CUST — 1-Fin & 2-Fin Static CMOS FinFET Inverters',
+    sub: '1 row × 3 CPP (0.162 × 0.27 µm = 0.044 µm²) · 2 FinFETs · 18.2 ps / 12.8 ps · 0.18 fJ / 0.27 fJ',
+    tabs: ['Transistor + Gate View (Live)'],
+    defaultInfo: {
+      name: 'INV_1F_CUST (1-Fin) & INV_2F_CUST (2-Fin) Inverters',
+      sub: 'Self-dual polarity alignment inside macros & Booth control drivers',
+      plain: 'The simplest CMOS gate: 1 PMOS FinFET pulls output Y up to VDD (1) when A=0, and 1 NMOS FinFET pulls Y down to VSS (0) when A=1. Inside our custom macros, internal nodes use minimum-energy 1-fin (71 nm) FinFETs (saving ~33% switching capacitance), while cell outputs & clock drivers use 2-fin (142 nm) FinFETs to drive longer inter-cell M2/M3 wires fast.',
+      math: 'Y = ¬A = 1 - A   for A ∈ {0, 1}',
+      logic: 'A = 0 → PMOS ON (VDD→Y), NMOS OFF → Y = 1 (VDD = 0.70 V / 0.45 V)\nA = 1 → PMOS OFF, NMOS ON (Y→VSS) → Y = 0 (VSS = 0.00 V)\nZero static DC current in steady state (pure static CMOS)!',
+      stats: [
+        ['Footprint', '0.162 × 0.27 µm'], ['Area', '0.044 µm² (3 CPP)'],
+        ['1-Fin (71 nm)', '18.2 ps, 0.18 fJ'], ['2-Fin (142 nm)', '12.8 ps, 0.27 fJ'],
+        ['Leakage', '< 0.5 nW/cell'], ['DRC / LVS', '48/48 DRC=0, Clean']
+      ]
+    }
+  },
+  mem_ac: {
+    id: 'mem_ac', parent: 'chip', level: 'Level 1 · Memory, Tied-Key Hash, Copy4H & Arithmetic Coder',
+    title: 'O(1) Tied-Key Binary Hash SRAM, 2-Way LRU Copy4H, & 14-Bit Arithmetic Coder (AC14)',
+    sub: 'Zero multipliers · Zero sorting · 400 KB B=8 interleaved SRAM + 26 KB Via-ROM = 0.117 mm² (5.2% of die)',
+    tabs: ['Memory & Entropy Coder Architecture'],
+    defaultInfo: {
+      name: 'Tied-Key Hash SRAM + Copy4H LRU + AC14',
+      sub: 'HC_L0/L1, COPY_gate (+4H LRU), EXP_AC_top, SRAMs (50 KB × 8 streams)',
+      plain: 'Instead of quadratic O(L²) attention KV caches, HashFormerV3 achieves O(1) retrieval with two tiny SRAM tables: (1) 8-Head Tied-Key Binary Hash SRAM uses sign-only query/key bits (no rescale!) as a direct 9-bit SRAM address (1 read + 1 write per byte, zero dot-products!), and (2) 4-Head 2-Way LRU Copy4H caches exact recent 2..5-byte n-gram continuations and blends them into the final probabilities before 14-bit lossless Arithmetic Coding (AC14).',
+      math: 'Tied-Key Hash (head h ∈ 0..7):\n  addr_h = sign(W_qv · x_t) ∈ {0..511}   [9-bit direct SRAM index, 0 rs!]\n  read v_hat = SRAM_hash[h][addr_h];  then write SRAM_hash[h][addr_h] ← v_t\n\nCopy4H + AC14:\n  p_final(b) = (1 - g_copy)·softmax(logits) + g_copy·p_copy4h(b)\n  AC14: [lo, hi] ← [lo + ⌊range·cdf[b]/16384⌋, lo + ⌊range·cdf[b+1]/16384⌋]',
+      logic: 'SRAM_hash_L0/L1: 16 KB × 8 streams each (1R1W, 1 cycle)\nSRAM_cm_L0/L1:   8 KB × 8 streams each (Conv k=4 + MinGRU h state)\nSRAM_copy4h:     2 KB × 8 streams (4 heads, 2-way LRU tag+byte)\nEXP_AC_top:      256-entry exp LUT → 14-bit CDF → carry-free AC14 bitstream',
+      stats: [
+        ['Total SRAM (B=8)', '400 KB + 26 KB ROM'], ['Memory Area', '0.117 mm² (5.2%)'],
+        ['Ctrl Area', '0.007 mm² (0.3%)'], ['Memory Energy', '0.004 nJ/B (0.1%)'],
+        ['Complexity', 'Strict O(1) / byte'], ['Decode Diffs', '0 / 4,096 bytes']
+      ]
+    }
+  }
+};
+
+// Detailed hover/click inspector metadata for sub-blocks on Level 0 & Level 1
+const NODE_INFO = {
+  rom: {
+    name: 'ROM_emb_288 (26 KB Via-ROM)', sub: 'Input Frontend · 1 of 39 macros',
+    plain: 'Stores the frozen token + bigram embedding lookup table as metal vias (zero SRAM leakage, ultra-dense).',
+    math: 'e_t = Emb[x_t] + BiEmb[hash(x_{t-1}, x_t)]  ∈ R^{288}',
+    logic: '8-bit input byte → 26 KB Via-ROM read (320 ps) → EMB_ctrl TDM-4',
+    stats: [['ROM Size', '26 KB'], ['Delay', '320 ps'], ['Energy', '0.30 pJ/B'], ['Role', 'Byte+Bigram Emb']],
+    drill: 'mem_ac'
+  },
+  emb: {
+    name: 'EMB_ctrl (TDM-4 × 9)', sub: 'Input Frontend · 1 of 39 macros',
+    plain: 'Combines byte + bigram embeddings across 4 TDM-4 phases (72 channels/cycle) to feed Layer 0.',
+    math: 'h^{(0)}_t = Emb[x_t] + BiEmb[x_{t-1}, x_t]',
+    logic: '9 slices × 8 lanes/phase × 4 phases = 288 channels',
+    stats: [['Slices', '9 (TDM-4)'], ['Area (w/ Copy)', '0.097 mm²'], ['Energy', '0.382 nJ/B'], ['Channels', 'd = 288']],
+    drill: 'tdm_rr_rn'
+  },
+  rn: {
+    name: 'RN_* (RMSNorm / SubLN + INT4/UINT3 Quant)', sub: '9 hardened macros across L0, L1, Final',
+    plain: 'Normalizes activations using RMSNorm and quantizes them into INT4 ([-7,+7]) or UINT3 ([0..7]) using a single fused multiply.',
+    math: 'q_i = clamp(round(x_i · w_i · inv_rms · inv_amax), -7, +7)',
+    logic: 'Uses blk_rmsnorm_lane32_v5po (×132 total) + rsqrt LUT. Click to drill inside!',
+    stats: [['3D .spef Delay', '1,056.3 ps'], ['Total Area', '0.302 mm²'], ['Energy', '0.941 nJ/B'], ['Output', 'INT4 / UINT3']],
+    drill: 'tdm_rr_rn'
+  },
+  cm: {
+    name: 'CM_L0 / CM_L1 (Conv4 + SiLU + MinGRU)', sub: '2 hardened macros (18 TDM-4 blocks/layer)',
+    plain: 'Runs 4-tap depthwise causal convolution + SiLU + 1-multiply MinGRU recurrence for local sequence memory.',
+    math: 'h_t = h_{t-1} + z_t · (v_t - h_{t-1})',
+    logic: 'Uses blk_conv_mingru_ch16_v5po (×36 total) + SRAM_cm_Li. Click to drill inside!',
+    stats: [['3D .spef Delay', '1,023.8 ps'], ['Total Area', '0.143 mm²'], ['Energy', '0.596 nJ/B'], ['SRAM_cm', '8 KB × 8']],
+    drill: 'tdm_cm_r2'
+  },
+  mat: {
+    name: 'Unrolled 1-Fin Mirror Matrix + Rescale Super-Macro', sub: '15 matrix macros = 226 hardwired tiles (2,032,128 trits)',
+    plain: 'Executes ternary matrix-vector multiplication bit-serially (4 cycles INT4 / 3 cycles UINT3) using hardwired 1-fin popcount trees + Carry-Save Shift-Accumulators + absorbed TDM-4 row_rescale.',
+    math: 'y = (W · x) ⊙ γ_r,   W ∈ {-1, 0, +1}^{M×K}',
+    logic: 'Zero weight ROM, zero tile CPAs. Worst tile: M_L0_rec_k (1,108.1 ps 3D .spef). Click to drill inside!',
+    stats: [['Fabric Area', '0.779 mm²'], ['Rescale Area', '0.303 mm²'], ['Fabric Energy', '1.431 nJ/B'], ['Worst Delay', '1,108.1 ps']],
+    drill: 'tile'
+  },
+  r2: {
+    name: 'R2_L0 / R2_L1 (ReLU² FFN Nonlinearity)', sub: '2 hardened macros (35 TDM-4 blocks/layer = 1,120 ch)',
+    plain: 'Squares positive FFN activations and zeroes all negatives — creating 95.8% exact zeros that slash downstream w2 tile power to 0.260 fJ/MAC!',
+    math: 'y_i = (max(0, x_i))²  →  UINT3',
+    logic: 'Uses blk_relu2_lane32_v5po (×70 total, 8× SQ12_TRANS_PHYS). Click to drill inside!',
+    stats: [['3D .spef Delay', '658.3 ps'], ['Total Area', '0.044 mm²'], ['Energy', '59 pJ/B (5% act)'], ['Sparsity', '95.8% zeros']],
+    drill: 'tdm_cm_r2'
+  },
+  hc: {
+    name: 'HC_Li + SRAM_hash (8-Head Tied-Key Binary Hash)', sub: 'O(1) sparse associative memory (zero multipliers)',
+    plain: 'Uses sign-only projection M_qv (0 row_rescale needed!) as a 9-bit direct SRAM address to recall prior context vectors in 1 cycle.',
+    math: 'addr = sign(M_qv · x) ∈ {0..511};  read then overwrite SRAM_hash[addr]',
+    logic: '16 KB × 8 streams per layer (1R1W). Click to view Memory/Hash/AC architecture!',
+    stats: [['SRAM_hash', '16 KB × 8 / L'], ['Rescale Saved', 'M_qv uses 0 rs!'], ['Lookup Time', '420 ps (O(1))'], ['Ctrl Area', '0.007 mm²']],
+    drill: 'mem_ac'
+  },
+  ac: {
+    name: 'COPY_gate + SRAM_copy4h + EXP_AC_top', sub: 'Direct Byte Copy (4H 2-Way LRU) & 14-Bit Arithmetic Coder',
+    plain: 'Blends exact recent n-gram byte matches (Copy4H) with neural logits, converts logits via 256-entry exp LUT into 14-bit CDFs, and emits the lossless compressed bitstream.',
+    math: 'P = (1-g)·softmax(z) + g·Copy4H → AC14 lossless bitstream',
+    logic: '0 / 16,384 logit diffs & 0 / 4,096 decode diffs verified in Verilator 5.055!',
+    stats: [['SRAM_copy4h', '2 KB × 8'], ['AC Precision', '14-bit CDF'], ['Decode Diffs', '0 / 4,096 B'], ['Throughput', '168.0 MB/s']],
+    drill: 'mem_ac'
+  }
+};
+
+// ============================================================================
+// APPLICATION STATE
+// ============================================================================
+let state = {
+  view: 'chip',
+  tab: 0,
+  selectedInfo: null,
+  // Interactive simulators state:
+  tileCycle: 0,       // 0..4 for live bit-serial example
+  tdmPhase: 0,        // 0..3 for TDM-4 phase highlighter
+  faIn: { a: 1, b: 0, ci: 1 },
+  pop7In: [1, 0, 1, 1, 0, 1, 1],
+  c42In: { x0: 1, x1: 1, x2: 0, x3: 1, ci: 1 },
+  tcff: { d0: 1, d1: 0, clk: 0, m0: 1, m1: 0, q0: 0, q1: 1 },
+  ppgen: { xi: 1, xm1: 0, one: 1, two: 0, neg: 1 },
+  invIn: 1
+};
+
+// ============================================================================
+// NAVIGATION & RENDER LOOP
+// ============================================================================
+function getBreadcrumbChain(viewId) {
+  const chain = [];
+  let cur = VIEWS[viewId];
+  while (cur) {
+    chain.unshift(cur);
+    cur = cur.parent ? VIEWS[cur.parent] : null;
+  }
+  return chain;
+}
+
+function navigateTo(viewId, tabIdx = 0) {
+  if (!VIEWS[viewId]) return;
+  state.view = viewId;
+  state.tab = tabIdx;
+  state.selectedInfo = null;
+  renderAll();
+}
+
+function goUp() {
+  const cur = VIEWS[state.view];
+  if (cur && cur.parent) navigateTo(cur.parent);
+}
+
+function selectInfo(infoObj) {
+  state.selectedInfo = infoObj;
+  renderInspector();
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') goUp();
+});
+
+function renderAll() {
+  const v = VIEWS[state.view];
+  document.getElementById('btnBack').disabled = !v.parent;
+  document.getElementById('levelBadge').textContent = v.level;
+  document.getElementById('stageTitle').textContent = v.title;
+  document.getElementById('stageSub').textContent = v.sub;
+
+  // Breadcrumbs
+  const chain = getBreadcrumbChain(state.view);
+  document.getElementById('breadcrumbs').innerHTML = chain.map((c, idx) => {
+    const isLast = idx === chain.length - 1;
+    const shortName = {
+      chip: 'Full Chip (39 Macros)',
+      tile: 'Matrix Tile + Pipeline',
+      tdm_rr_rn: 'TDM-4 Rescale & RMSNorm',
+      tdm_cm_r2: 'TDM-4 Conv+MinGRU & ReLU²',
+      mem_ac: 'Hash SRAM / Copy4H / AC14',
+      pop15: 'MIRROR1F_POP15_4',
+      pop7: 'MIRROR1F_POP7_3',
+      comp42: 'MIRROR1F_COMP42',
+      booth4: 'BOOTH4_MUL12 (Dadda)',
+      sq12: 'SQ12_TRANS (Dadda)',
+      fa24: 'FA24_1F_CUST (24T)',
+      tcff: 'TCFF_1F_DUAL (34T)',
+      ppgen: 'B4_PPGEN_16T (16T)',
+      inv: 'INV_1F / 2F (2T)'
+    }[c.id] || c.id;
+    return `${idx > 0 ? '<span class="crumb-sep">›</span>' : ''}<span class="crumb ${isLast ? 'active' : ''}" onclick="${isLast ? '' : `navigateTo('${c.id}')`}">${shortName}</span>`;
+  }).join('');
+
+  // Tabs
+  const tabsEl = document.getElementById('viewTabs');
+  if (v.tabs.length > 1) {
+    tabsEl.innerHTML = v.tabs.map((t, i) =>
+      `<button class="vtab ${state.tab === i ? 'active' : ''}" onclick="state.tab=${i};renderStage();">${t}</button>`
+    ).join('');
+  } else {
+    tabsEl.innerHTML = `<span class="hint-pill">💡 Click any block with <b>↘</b> to drill down</span>`;
+  }
+
+  renderSidebar();
+  renderStage();
+  renderInspector();
+}
+
+function renderSidebar() {
+  const items = [
+    { id: 'chip', label: 'Full Chip (39 Macros)', tag: 'L0', ind: 0 },
+    { id: 'tile', label: 'Matrix Tile & Pipeline', tag: 'L1', ind: 1 },
+    { id: 'pop15', label: 'MIRROR1F_POP15_4', tag: 'Gate', ind: 2 },
+    { id: 'pop7', label: 'MIRROR1F_POP7_3', tag: 'Live', ind: 2 },
+    { id: 'comp42', label: 'MIRROR1F_COMP42', tag: 'Live', ind: 2 },
+    { id: 'fa24', label: 'FA24_1F_CUST', tag: '24T', ind: 3 },
+    { id: 'tcff', label: 'TCFF_1F_DUAL_CUST', tag: '34T', ind: 3 },
+    { id: 'inv', label: 'INV_1F / INV_2F', tag: '2T', ind: 3 },
+    { id: 'tdm_rr_rn', label: 'TDM-4 Rescale & RMSNorm', tag: 'L1', ind: 1 },
+    { id: 'booth4', label: 'BOOTH4_MUL12 (Dadda)', tag: 'L2', ind: 2 },
+    { id: 'ppgen', label: 'B4_PPGEN_16T_CUST', tag: '16T', ind: 3 },
+    { id: 'sq12', label: 'SQ12_TRANS (Dadda)', tag: 'L2', ind: 2 },
+    { id: 'tdm_cm_r2', label: 'TDM-4 Conv+MinGRU & R²', tag: 'L1', ind: 1 },
+    { id: 'mem_ac', label: 'Hash SRAM / Copy4H / AC', tag: 'L1', ind: 1 },
+  ];
+  document.getElementById('sidebarTree').innerHTML = items.map(it =>
+    `<div class="tree-item ${it.ind ? 'indent-' + it.ind : ''} ${state.view === it.id ? 'active' : ''}" onclick="navigateTo('${it.id}')">
+      <span>${it.label}</span><span class="tag">${it.tag}</span>
+    </div>`
+  ).join('');
+}
+
+function renderInspector() {
+  const info = state.selectedInfo || VIEWS[state.view].defaultInfo;
+  const el = document.getElementById('inspector');
+  const drillBtn = info.drill && info.drill !== state.view
+    ? `<button class="drill-cta" onclick="navigateTo('${info.drill}')">🔍 Drill Inside ${info.name.split(' ')[0]} →</button>`
+    : '';
+  const statsHtml = (info.stats || []).map(([k, v]) =>
+    `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`
+  ).join('');
+  el.innerHTML = `
+    <div class="insp-header">
+      <h2>${info.name}</h2>
+      <div class="sub">${info.sub}</div>
+    </div>
+    ${drillBtn}
+    <div class="insp-card plain">
+      <h3>💡 What It Does (Plain English)</h3>
+      <p>${info.plain}</p>
+    </div>
+    <div class="insp-card math">
+      <h3>∑ Mathematical Notation</h3>
+      <div class="eq-block">${info.math}</div>
+    </div>
+    <div class="insp-card logic">
+      <h3>⚡ Circuit &amp; Boolean Logic</h3>
+      <div class="eq-block">${info.logic}</div>
+    </div>
+    <div class="insp-card hw">
+      <h3>🔬 Physical Silicon Specs (v5 ASAP7 7 nm)</h3>
+      <div class="stat-grid">${statsHtml}</div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// SVG HELPER PRIMITIVES
+// ============================================================================
+const ARROW_DEFS = `
+  <defs>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1B365D"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0E6B6E"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#C85A17"/>
+    </marker>
+  </defs>
+`;
+
+function svgBox(x, y, w, h, title, sub1, sub2, theme, onClickJs, infoKey, badge = '') {
+  const pal = {
+    mat:  { fill: '#EEF3FA', stroke: '#1B365D', title: '#1B365D', sub: '#334155' },
+    nm:   { fill: '#FEF4EC', stroke: '#C85A17', title: '#9A3412', sub: '#475569' },
+    mem:  { fill: '#EBF6F6', stroke: '#0E6B6E', title: '#0E6B6E', sub: '#334155' },
+    reg:  { fill: '#FEF9C3', stroke: '#B45309', title: '#92400E', sub: '#475569' },
+    gate: { fill: '#FFFFFF', stroke: '#1B365D', title: '#1B365D', sub: '#475569' },
+    fin2: { fill: '#FEF4EC', stroke: '#C85A17', title: '#9A3412', sub: '#475569' }
+  }[theme] || { fill: '#EEF3FA', stroke: '#1B365D', title: '#1B365D', sub: '#334155' };
+  const cls = onClickJs ? 'node-clickable' : '';
+  const hoverAttr = infoKey ? `onmouseenter="hoverNode('${infoKey}')"` : '';
+  const clickAttr = onClickJs ? `onclick="${onClickJs}"` : '';
+  const cy = sub2 ? y + h * 0.31 : (sub1 ? y + h * 0.42 : y + h * 0.56);
+  return `
+    <g class="${cls}" ${clickAttr} ${hoverAttr}>
+      <rect class="box-bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${pal.fill}" stroke="${pal.stroke}" stroke-width="1.5"/>
+      <text x="${x + w/2}" y="${cy}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${pal.title}">${title}</text>
+      ${sub1 ? `<text x="${x + w/2}" y="${cy + 14}" text-anchor="middle" font-size="9.5" fill="${pal.sub}">${sub1}</text>` : ''}
+      ${sub2 ? `<text x="${x + w/2}" y="${cy + 26}" text-anchor="middle" font-size="9" fill="${pal.sub}">${sub2}</text>` : ''}
+      ${badge ? `<text x="${x + w - 5}" y="${y + 11}" text-anchor="end" font-size="9" font-weight="800" fill="${pal.stroke}">${badge}</text>` : ''}
+    </g>
+  `;
+}
+
+function hoverNode(key) {
+  if (NODE_INFO[key]) selectInfo(NODE_INFO[key]);
+}
+
+function arrow(d, color = 'navy', dashed = false) {
+  const stroke = { navy: '#1B365D', teal: '#0E6B6E', amber: '#C85A17' }[color] || color;
+  const mk = { navy: 'url(#arr-navy)', teal: 'url(#arr-teal)', amber: 'url(#arr-amber)' }[color] || 'url(#arr-navy)';
+  return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="1.5" ${dashed ? 'stroke-dasharray="4 3"' : ''} marker-end="${mk}"/>`;
+}
+
+// ============================================================================
+// STAGE RENDERERS (LEVEL 0 → LEVEL 3)
+// ============================================================================
+function renderStage() {
+  const c = document.getElementById('canvasScroll');
+  switch (state.view) {
+    case 'chip': c.innerHTML = renderChipView(); break;
+    case 'tile': c.innerHTML = state.tab === 0 ? renderTileView() : renderGanttView(); break;
+    case 'tdm_rr_rn': c.innerHTML = renderTdmRrRnView(); break;
+    case 'tdm_cm_r2': c.innerHTML = renderTdmCmR2View(); break;
+    case 'mem_ac': c.innerHTML = renderMemAcView(); break;
+    case 'pop15': c.innerHTML = renderPop15View(); break;
+    case 'pop7': c.innerHTML = renderPop7View(); break;
+    case 'comp42': c.innerHTML = renderComp42View(); break;
+    case 'booth4': c.innerHTML = renderBooth4View(); break;
+    case 'sq12': c.innerHTML = renderSq12View(); break;
+    case 'fa24': c.innerHTML = state.tab === 0 ? renderFa24TransView() : (state.tab === 1 ? renderFa24GateView() : renderFa24EulerView()); break;
+    case 'tcff': c.innerHTML = state.tab === 0 ? renderTcffTransView() : renderTcffGateView(); break;
+    case 'ppgen': c.innerHTML = state.tab === 0 ? renderPpgenTransView() : renderPpgenGateView(); break;
+    case 'inv': c.innerHTML = renderInvView(); break;
+  }
+}
+
+// --- LEVEL 0: FULL CHIP ---
+function renderChipView() {
+  const svg = `
+  <svg viewBox="0 0 1160 365">
+    ${ARROW_DEFS}
+    <!-- Background zones -->
+    <rect x="10" y="34" width="128" height="295" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-dasharray="4 3"/>
+    <text x="74" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">Input (2 Macros)</text>
+
+    <rect x="150" y="26" width="800" height="312" rx="10" fill="#F4F7FA" stroke="#1B365D" stroke-dasharray="6 4"/>
+    <text x="164" y="18" font-size="11.5" font-weight="800" fill="#1B365D">Unrolled Layer Fabric (×2: L0 + L1 = 32 Hard Macros, 218 of 226 Matrix Tiles)</text>
+
+    <rect x="962" y="34" width="194" height="295" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-dasharray="4 3"/>
+    <text x="1059" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">Head / Copy4H / AC (5 Macros)</text>
+
+    <!-- Frontend -->
+    ${svgBox(22, 92, 104, 52, 'ROM_emb_288', '26 KB Via-ROM', 'Byte + Bigram', 'mem', "navigateTo('mem_ac')", 'rom', '↘')}
+    ${svgBox(22, 174, 104, 52, 'EMB_ctrl', 'TDM-4 (×9)', 'd = 288', 'nm', "navigateTo('tdm_rr_rn')", 'emb', '↘')}
+    ${arrow('M 74 144 L 74 174', 'navy')}
+    ${arrow('M 126 200 L 164 200', 'navy')}
+
+    <!-- Stage 1: Recurrence -->
+    ${svgBox(164, 174, 76, 52, 'RN_nrec', '9 sl + rsqrt', 'INT4 quant', 'nm', "navigateTo('tdm_rr_rn')", 'rn', '↘')}
+    ${svgBox(254, 174, 92, 52, 'CM_Li', 'Conv+MinGRU', 'TDM-4 (×18)', 'nm', "navigateTo('tdm_cm_r2')", 'cm', '↘')}
+    ${svgBox(254, 88, 92, 48, 'SRAM_cm_Li', '8.0 KB × 8', 'k=4 + h_t', 'mem', "navigateTo('mem_ac')", 'cm', '↘')}
+    ${svgBox(362, 128, 88, 48, 'M_rec_k', '9 tiles + 9 rs', 'INT4 Matmul', 'mat', "navigateTo('tile')", 'mat', '↘')}
+    ${svgBox(362, 224, 88, 48, 'M_rec_v', '9 tiles + 9 rs', 'INT4 Matmul', 'mat', "navigateTo('tile')", 'mat', '↘')}
+    ${svgBox(464, 174, 82, 52, 'RN_nrecmid', 'SubLN (9 sl)', 'INT4 quant', 'nm', "navigateTo('tdm_rr_rn')", 'rn', '↘')}
+    ${svgBox(560, 174, 88, 52, 'M_rec_out', '9 tiles + 9 rs', 'INT4 Matmul', 'mat', "navigateTo('tile')", 'mat', '↘')}
+    <circle cx="666" cy="200" r="11" fill="#fff" stroke="#1B365D" stroke-width="1.6"/>
+    <text x="666" y="204" text-anchor="middle" font-size="13" font-weight="800" fill="#1B365D">+</text>
+
+    <!-- Stage 2: Parallel Hash || FFN -->
+    ${svgBox(688, 174, 72, 52, 'RN_npar', '9 sl (INT4)', 'Shared Norm', 'nm', "navigateTo('tdm_rr_rn')", 'rn', '↘')}
+
+    <!-- Upper Hash branch -->
+    ${svgBox(774, 108, 76, 46, 'M_qv', '7 tiles (0 rs!)', 'Sign-only key', 'mat', "navigateTo('tile')", 'mat', '↘')}
+    ${svgBox(858, 108, 78, 46, 'HC_Li', '8H Tied Ctrl', '9-bit addr', 'mem', "navigateTo('mem_ac')", 'hc', '↘')}
+    ${svgBox(858, 42, 78, 44, 'SRAM_hash', '16.0 KB × 8', '1R1W O(1)', 'mem', "navigateTo('mem_ac')", 'hc', '↘')}
+    ${svgBox(774, 170, 76, 42, 'M_outp', '4 tiles + 9 rs', 'Hash out', 'mat', "navigateTo('tile')", 'mat', '↘')}
+
+    <!-- Lower FFN branch -->
+    ${svgBox(774, 232, 78, 46, 'M_w1', '35 tiles+35 rs', 'd → 1120', 'mat', "navigateTo('tile')", 'mat', '↘')}
+    ${svgBox(860, 232, 76, 46, 'R2_Li', 'ReLU² (×35)', '95.8% zero', 'nm', "navigateTo('tdm_cm_r2')", 'r2', '↘')}
+    ${svgBox(774, 286, 78, 42, 'RN_nffmid', '35 sl (UINT3)', 'SubLN quant', 'nm', "navigateTo('tdm_rr_rn')", 'rn', '↘')}
+    ${svgBox(860, 286, 78, 42, 'M_w2_u3', '36 tiles+9 rs', 'UINT3 0.26 fJ', 'mat', "navigateTo('tile')", 'mat', '↘')}
+
+    <!-- Backend -->
+    ${svgBox(974, 174, 80, 52, 'RN_final', '9 sl + rsqrt', 'Final Norm', 'nm', "navigateTo('tdm_rr_rn')", 'rn', '↘')}
+    ${svgBox(974, 88, 80, 50, 'M_head', '8 tiles + 8 rs', '256 logits', 'mat', "navigateTo('tile')", 'mat', '↘')}
+    ${svgBox(974, 246, 80, 44, 'COPY_gate', 'TDM-4 + 4H', '2-Way LRU', 'nm', "navigateTo('mem_ac')", 'ac', '↘')}
+    ${svgBox(974, 296, 80, 30, 'SRAM_copy4h', '2.0 KB × 8', '', 'mem', "navigateTo('mem_ac')", 'ac', '↘')}
+    ${svgBox(1066, 174, 84, 52, 'EXP_AC_top', 'exp + AC14', 'Bitstream', 'mem', "navigateTo('mem_ac')", 'ac', '↘')}
+
+    <!-- Wires -->
+    ${arrow('M 240 200 L 254 200', 'navy')}
+    ${arrow('M 294 174 L 294 136', 'teal', true)}
+    ${arrow('M 306 136 L 306 174', 'teal', true)}
+    ${arrow('M 346 200 L 354 200 L 354 152 L 362 152', 'navy')}
+    ${arrow('M 346 200 L 354 200 L 354 248 L 362 248', 'navy')}
+    ${arrow('M 450 152 L 457 152 L 457 194 L 464 194', 'navy')}
+    ${arrow('M 450 248 L 457 248 L 457 206 L 464 206', 'navy')}
+    ${arrow('M 546 200 L 560 200', 'navy')}
+    ${arrow('M 648 200 L 655 200', 'navy')}
+    ${arrow('M 677 200 L 688 200', 'navy')}
+    ${arrow('M 760 192 L 767 192 L 767 131 L 774 131', 'navy')}
+    ${arrow('M 760 208 L 767 208 L 767 255 L 774 255', 'navy')}
+    ${arrow('M 850 131 L 858 131', 'navy')}
+    ${arrow('M 891 108 L 891 86', 'teal', true)}
+    ${arrow('M 903 86 L 903 108', 'teal', true)}
+    ${arrow('M 897 154 L 897 162 L 812 162 L 812 170', 'navy')}
+    ${arrow('M 852 255 L 860 255', 'navy')}
+    ${arrow('M 898 278 L 898 282 L 813 282 L 813 286', 'navy')}
+    ${arrow('M 852 307 L 860 307', 'navy')}
+    ${arrow('M 850 191 L 974 191', 'navy')}
+    ${arrow('M 938 307 L 956 307 L 956 207 L 974 207', 'navy')}
+    ${arrow('M 1014 174 L 1014 138', 'navy')}
+    ${arrow('M 1014 226 L 1014 246', 'navy')}
+    ${arrow('M 1014 290 L 1014 296', 'teal', true)}
+    ${arrow('M 1054 113 L 1060 113 L 1060 192 L 1066 192', 'navy')}
+    ${arrow('M 1054 268 L 1060 268 L 1060 208 L 1066 208', 'navy')}
+  </svg>`;
+
+  return `
+    <div class="svg-card">
+      ${svg}
+      <div class="legend-row">
+        <span><span class="leg-dot" style="background:#EEF3FA;border:1.5px solid #1B365D"></span>Blue = Unrolled 1-Fin Mirror Matrix Tiles (click to inspect bit-serial pipeline &amp; popcount gates)</span>
+        <span><span class="leg-dot" style="background:#FEF4EC;border:1.5px solid #C85A17"></span>Amber = Pipelined TDM-4 Non-Matmul (click to inspect Dadda multipliers &amp; CSD filters)</span>
+        <span><span class="leg-dot" style="background:#EBF6F6;border:1.5px solid #0E6B6E"></span>Teal = O(1) SRAM / Via-ROM / AC14 Entropy Coder</span>
+      </div>
+    </div>
+    <div class="worked-box">
+      <strong style="color:var(--navy)">Start Here — How to Explore This Chip:</strong>
+      <p style="margin:5px 0 0;color:var(--muted)">
+        Hover over any block to read its plain-English role and equations on the right. <b>Click any block with ↘</b> to zoom inside it!
+        Recommended path to understand the whole pipeline in 2 minutes:
+        <b>1) Click <code>M_w1</code></b> (see the live 4-cycle bit-serial simulator!) →
+        <b>2) Click <code>POP7_3</code> or <code>COMP42</code></b> (toggle live gates!) →
+        <b>3) Click <code>FA24_1F</code> or <code>TCFF_1F</code></b> (toggle live FinFET transistors!).
+      </p>
+    </div>
+  `;
+}
+
+// --- LEVEL 1A: MATRIX TILE + LIVE BIT-SERIAL SIMULATOR ---
+function renderTileView() {
+  // Worked 4-element mini example: x = [+5, -3, +2, -6], w = [+1, -1, 0, -1]
+  // Exact dot product = (+1)(+5) + (-1)(-3) + (0)(+2) + (-1)(-6) = 5 + 3 + 0 + 6 = +14
+  // 4-bit 2's comp:
+  //   +5 = 0101 (b3=0,b2=1,b1=0,b0=1)  w=+1 → keep x_b
+  //   -3 = 1101 (b3=1,b2=1,b1=0,b0=1)  w=-1 → invert ~x_b = 0010!
+  //   +2 = 0010 (b3=0,b2=0,b1=1,b0=0)  w= 0 → DELETED (0 gates!)
+  //   -6 = 1010 (b3=1,b2=0,b1=1,b0=0)  w=-1 → invert ~x_b = 0101!
+  // N_r = 2 negative weights!
+  // Bit-plane unsigned popcounts P_b = x0_b + (~x1_b) + (~x3_b):
+  //   b=3 (-8): 0 + 0 + 0 = 0   → acc = -0 = 0
+  //   b=2 (+4): 1 + 0 + 1 = 2   → acc = 0*2 + 2 = 2
+  //   b=1 (+2): 0 + 1 + 0 = 1   → acc = 2*2 + 1 = 5
+  //   b=0 (+1): 1 + 0 + 1 = 2   → acc = 5*2 + 2 = 12
+  // Final in row_rescale: y = acc + N_r = 12 + 2 = +14!! EXACT MATCH!
+  const steps = [
+    { cyc: 0, name: 'Cycle 0 · MSB Sign Plane (b = 3, weight −8)', plane: 'x_3 = [0, 1, 0, 1]', folded: '[0, ~1=0, ∅, ~1=0]', pop: 'P_3 = 0 + 0 + 0 = 0', xor: 'Sign XOR flips P_3 → −P_3 = 0', csa: 'S+C = 0', note: 'MSB carries weight −8. Negative weights invert their input bit (1\'s-comp) so the popcount tree stays 100% unsigned!' },
+    { cyc: 1, name: 'Cycle 1 · Bit Plane b = 2 (weight +4)', plane: 'x_2 = [1, 1, 0, 0]', folded: '[1, ~1=0, ∅, ~0=1]', pop: 'P_2 = 1 + 0 + 1 = 2', xor: 'No sign flip (positive plane)', csa: 'S+C = 2·(0) + 2 = 2', note: 'Carry-Save Shift-Acc shifts previous (S, C) left by 1 bit (×2) and folds P_2=2 in O(1) carry depth (0 CPAs!).' },
+    { cyc: 2, name: 'Cycle 2 · Bit Plane b = 1 (weight +2)', plane: 'x_1 = [0, 0, 1, 1]', folded: '[0, ~0=1, ∅, ~1=0]', pop: 'P_1 = 0 + 1 + 0 = 1', xor: 'No sign flip', csa: 'S+C = 2·(2) + 1 = 5', note: 'Notice weight w_2 = 0 (input +2) is physically absent — zero wires, zero gates, zero switching power!' },
+    { cyc: 3, name: 'Cycle 3 · LSB Bit Plane b = 0 (weight +1)', plane: 'x_0 = [1, 1, 0, 0]', folded: '[1, ~1=0, ∅, ~0=1]', pop: 'P_0 = 1 + 0 + 1 = 2', xor: 'No sign flip', csa: 'S+C = 2·(5) + 2 = 12', note: 'All 4 bit-planes are now accumulated as redundant Carry-Save pair (S_r, C_r) with S_r + C_r = 12.' },
+    { cyc: 4, name: 'Cycle 4 · Downstream TDM-4 row_rescale (Absorbed CPA + γ_r)', plane: 'Emit (S_r, C_r) → sum=12', folded: 'Add static offset N_r = 2', pop: 'y_r = S_r + C_r + N_r = 14', xor: 'Exact check: (+5)−(−3)+0−(−6) = +14!', csa: 'Multiply by γ_r (BOOTH4_MUL12)', note: 'The 1\'s-complement error (−1 per negative weight) equals a fixed constant +N_r added FREE inside the absorbed CPA!' }
+  ];
+  const st = steps[state.tileCycle];
+  const hl = (idx) => state.tileCycle === idx ? 'stroke="#C85A17" stroke-width="2.8"' : '';
+
+  const svg = `
+  <svg viewBox="0 0 1120 230">
+    ${ARROW_DEFS}
+    <rect x="115" y="14" width="845" height="202" rx="10" fill="#F0FAFA" stroke="#0E6B6E" stroke-dasharray="5 4"/>
+    <text x="128" y="31" font-size="11.5" font-weight="800" fill="#0E6B6E">1 of 32 Identical Rows Inside Matrix Tile w1_v5_phys (Click any green/amber block to zoom into gates &amp; transistors!)</text>
+
+    ${svgBox(10, 68, 92, 66, 'Bit-Plane Bus', 'x_b[0..287]', '4 cyc INT4', 'gate', '', '', '')}
+    ${svgBox(126, 68, 96, 66, '1\'s-Comp Fold', '+1→x, 0→∅', '−1→INVx6(~x)', 'gate', "navigateTo('inv')", '', '↘ 2T')}
+    ${svgBox(244, 68, 114, 66, 'Lvl-1 Leaf', '~11× POP15_4', '15→4 (1F/2F)', 'mem', "navigateTo('pop15')", '', '↘ 282T')}
+    ${svgBox(380, 68, 114, 66, 'Lvl-2–3 Tree', '~6× POP7_3', '+ COMP42', 'mem', "navigateTo('pop7')", '', '↘ 100T')}
+    ${svgBox(516, 56, 94, 90, 'Lvl-3 Cut', 'TCFF_1F_DUAL', '~16 bits/row', 'reg', "navigateTo('tcff')", '', '↘ 34T')}
+    ${svgBox(632, 68, 102, 66, 'Lvl-4–5 Red.', 'COMP42 +', 'FA24_1F', 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(754, 68, 74, 66, 'Sign XOR', 'b=3 only', '−8 flip', 'gate', '', '', '')}
+    ${svgBox(846, 60, 104, 82, '12b CSA Acc', '12× COMP42', '+12× TCFF', 'mem', "navigateTo('comp42')", '', '↘ 54T')}
+    ${svgBox(978, 62, 130, 78, 'TDM-4 Rescale', 'CPA: S+C+N_r', '+ BOOTH4_MUL12', 'nm', "navigateTo('tdm_rr_rn')", '', '↘ L1')}
+
+    ${arrow('M 102 101 L 126 101', 'navy')}
+    ${arrow('M 222 101 L 244 101', 'navy')}
+    ${arrow('M 358 101 L 380 101', 'navy')}
+    ${arrow('M 494 101 L 516 101', 'navy')}
+    ${arrow('M 610 101 L 632 101', 'navy')}
+    ${arrow('M 734 101 L 754 101', 'navy')}
+    ${arrow('M 828 101 L 846 101', 'navy')}
+    ${arrow('M 950 101 L 978 101', 'amber')}
+    <text x="964" y="92" text-anchor="middle" font-size="9.5" font-weight="700" fill="#C85A17">S, C</text>
+
+    <!-- CSA Shift-left Feedback loop -->
+    <path d="M 898 142 L 898 182 L 866 182 L 866 146" fill="none" stroke="#0E6B6E" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-teal)"/>
+    <text x="802" y="198" text-anchor="middle" font-size="10" font-weight="700" fill="#0E6B6E">O(1) Carry-Save Shift-Left Feedback (S≪1, C≪1) — ZERO Carry-Propagate Adders in Tile!</text>
+
+    <!-- Live active stage indicator pill -->
+    <rect x="128" y="156" width="470" height="38" rx="6" fill="#FEF4EC" stroke="#C85A17" stroke-width="1.2"/>
+    <text x="140" y="172" font-size="10.5" font-weight="800" fill="#9A3412">ACTIVE STEP: ${st.name}</text>
+    <text x="140" y="187" font-size="10" fill="#475569">${st.folded}  →  ${st.pop}  →  ${st.csa}</text>
+  </svg>`;
+
+  return `
+    <div class="svg-card">${svg}</div>
+    <div class="sim-bar">
+      <div class="sim-group">
+        <strong style="color:var(--navy)">Interactive Bit-Serial Worked Example:</strong>
+        <span style="font-family:monospace">x = [+5, −3, +2, −6], w = [+1, −1, 0, −1] (true dot = +14)</span>
+      </div>
+      <div class="sim-group">
+        <button class="btn btn-light" onclick="stepTile(-1)">◀ Prev Cycle</button>
+        ${[0,1,2,3,4].map(i => `<button class="bit-btn ${state.tileCycle===i?'on':''}" style="min-width:46px" onclick="state.tileCycle=${i};renderStage();">Cyc ${i}</button>`).join('')}
+        <button class="btn btn-primary" onclick="stepTile(1)">Next Cycle ▶</button>
+      </div>
+    </div>
+    <div class="worked-box">
+      <strong style="color:var(--amber)">${st.name}</strong>
+      <p style="margin:4px 0 8px;color:var(--text)">${st.note}</p>
+      <div class="worked-grid">
+        <div class="wcell ${state.tileCycle<4?'hl':''}"><strong>1. Bit-Plane Input</strong>${st.plane}</div>
+        <div class="wcell ${state.tileCycle<4?'hl':''}"><strong>2. 1's-Comp Fold (w=−1)</strong>${st.folded}</div>
+        <div class="wcell ${state.tileCycle<4?'hl':''}"><strong>3. 1-Fin Popcount</strong>${st.pop}</div>
+        <div class="wcell ${state.tileCycle===0||state.tileCycle===4?'hl':''}"><strong>4. Sign / Check</strong>${st.xor}</div>
+        <div class="wcell hl"><strong>5. Carry-Save Acc</strong>${st.csa}</div>
+      </div>
+    </div>
+  `;
+}
+
+function stepTile(delta) {
+  state.tileCycle = (state.tileCycle + delta + 5) % 5;
+  renderStage();
+}
+
+// --- LEVEL 1A TAB 2: B=8 PIPELINE GANTT ---
+function renderGanttView() {
+  const rows = [
+    { lbl: 'Stg 0: Tile L1–L3 Pop', cells: ['S0: b3 (−8)','S0: b2 (+4)','S0: b1 (+2)','S0: b0 (+1)','S1: b3 (−8)','S1: b2 (+4)','S1: b1 (+2)','S1: b0 (+1)','S2: b3 (−8)','S2: b2 (+4)'], cls: [0,0,0,0,1,1,1,1,0,0] },
+    { lbl: 'Stg 1: L4–L5 + CSA Acc', cells: ['S7: b0 end','S0: acc3','S0: acc2','S0: acc1','S0: acc0→SC','S1: acc3','S1: acc2','S1: acc1','S1: acc0→SC','S2: acc3'], cls: [3,0,0,0,0,1,1,1,1,0] },
+    { lbl: 'Stg 2: TDM-4 CPA + γ', cells: ['S6: ph3','S7: ph0','S7: ph1','S7: ph2','S7: ph3','S0: ph0','S0: ph1','S0: ph2','S0: ph3','S1: ph0'], cls: [3,3,3,3,3,2,2,2,2,1] },
+    { lbl: 'Stg 3: BOOTH4_MUL12', cells: ['S6: mul2','S6: mul3','S7: mul0','S7: mul1','S7: mul2','S7: mul3','S0: mul0','S0: mul1','S0: mul2','S0: mul3'], cls: [3,3,3,3,3,3,2,2,2,2] },
+    { lbl: 'Stg 4: TDM-4 Non-Matmul', cells: ['S6: nm1','S6: nm2','S6: nm3','S7: nm0','S7: nm1','S7: nm2','S7: nm3','S0: nm0','S0: nm1','S0: nm2'], cls: [3,3,3,3,3,3,3,2,2,2] }
+  ];
+  const pal = [
+    { bg: '#EEF3FA', st: '#1B365D', tx: '#1B365D' },
+    { bg: '#EBF6F6', st: '#0E6B6E', tx: '#0E6B6E' },
+    { bg: '#FEF4EC', st: '#C85A17', tx: '#9A3412' },
+    { bg: '#F1F5F9', st: '#94A3B8', tx: '#64748B' }
+  ];
+  let cellsSvg = '';
+  for (let c = 0; c < 10; c++) {
+    cellsSvg += `<text x="${222 + c * 86}" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">Cycle ${c}</text>`;
+  }
+  rows.forEach((r, ri) => {
+    const y = 42 + ri * 46;
+    cellsSvg += `<text x="172" y="${y + 23}" text-anchor="end" font-size="11.5" font-weight="700" fill="#1B365D">${r.lbl}</text>`;
+    r.cells.forEach((txt, ci) => {
+      const p = pal[r.cls[ci]];
+      const x = 182 + ci * 86;
+      cellsSvg += `
+        <rect x="${x}" y="${y}" width="80" height="34" rx="5" fill="${p.bg}" stroke="${p.st}" stroke-width="1.3"/>
+        <text x="${x+40}" y="${y+21}" text-anchor="middle" font-size="10" font-weight="700" fill="${p.tx}">${txt}</text>
+      `;
+    });
+  });
+  return `
+    <div class="svg-card">
+      <svg viewBox="0 0 1060 280">${cellsSvg}</svg>
+    </div>
+    <div class="worked-box">
+      <strong style="color:var(--navy)">Why Interleaving B = 8 Byte Streams Hits 100% Hardware Utilization:</strong>
+      <p style="margin:5px 0 0">
+        Follow stream <b>S0</b> (blue → amber): it feeds its 4 bit-planes across Cycles 0–3, finishes Carry-Save accumulation at Cycle 4, then streams its 32 output channels through <code>TDM-4 row_rescale</code> in 4 groups of 8 channels (<code>ph0..ph3</code>) across Cycles 5–8.
+        Meanwhile, Stream <b>S1</b> (teal) enters Cycle 4 right behind S0, and older streams <b>S6/S7</b> (gray) keep downstream stages 100% busy — ZERO pipeline stalls, yielding exactly <b>1 byte every 4 cycles = 672 MHz / 4 = 168.0 MB/s</b>!
+      </p>
+    </div>
+  `;
+}
+
+// --- LEVEL 1B: TDM-4 ROW_RESCALE & RMSNORM ---
+function renderTdmRrRnView() {
+  const ph = state.tdmPhase;
+  const chLo = ph * 8, chHi = ph * 8 + 7;
+  const svg = `
+  <svg viewBox="0 0 1120 320">
+    ${ARROW_DEFS}
+    <!-- Panel A: row_rescale -->
+    <rect x="10" y="22" width="510" height="284" rx="10" fill="#F8FAFC" stroke="#1B365D" stroke-dasharray="5 4"/>
+    <text x="24" y="15" font-size="11.5" font-weight="800" fill="#1B365D">(a) blk_row_rescale_32_v5po (×167 · 861.1 ps 3D .spef · phase=${ph} → ch[${chLo}..${chHi}])</text>
+
+    ${svgBox(26, 56, 122, 74, 'Absorbed CPA', 'S_r + C_r + bias_r', '8× 12b (4:1 mux)', 'mat', '', '', '')}
+    ${svgBox(26, 174, 122, 74, 'Hardwired γ_r', `phase=${ph} CSD LUT`, '× act_scale_q12', 'gate', '', '', '')}
+    ${svgBox(176, 102, 78, 104, 'Stg-1 Cut', 'TCFF_1F', '23b / lane', 'reg', "navigateTo('tcff')", '', '↘ 34T')}
+    ${svgBox(282, 92, 138, 124, '8× BOOTH4_MUL12', '78× B4_PPGEN_16T', '3-stg FA24 Dadda', 'mem', "navigateTo('booth4')", '', '↘ Dadda')}
+    ${svgBox(442, 114, 64, 80, 'Out Reg', '24b × 8', 'shift out', 'reg', "navigateTo('tcff')", '', '↘')}
+
+    ${arrow('M 148 93 L 162 93 L 162 136 L 176 136', 'navy')}
+    ${arrow('M 148 211 L 162 211 L 162 172 L 176 172', 'navy')}
+    ${arrow('M 254 154 L 282 154', 'navy')}
+    ${arrow('M 420 154 L 442 154', 'navy')}
+
+    <!-- Panel B: rmsnorm -->
+    <rect x="540" y="22" width="570" height="284" rx="10" fill="#F0FAFA" stroke="#0E6B6E" stroke-dasharray="5 4"/>
+    <text x="554" y="15" font-size="11.5" font-weight="800" fill="#0E6B6E">(b) blk_rmsnorm_lane32_v5po (×132 · 1,056.3 ps 3D .spef · phase=${ph} → ch[${chLo}..${chHi}])</text>
+
+    ${svgBox(556, 56, 134, 74, '8× SQ12_TRANS', '66 folded PPs', '3-stg Dadda → sq', 'mem', "navigateTo('sq12')", '', '↘ Dadda')}
+    ${svgBox(556, 174, 134, 74, 'Const rmsnorm_w', `phase=${ph} CSD`, '→ ax[0..7], sgn', 'gate', '', '', '')}
+    ${svgBox(714, 56, 108, 74, 'Pairwise Tree', '4 sums sq01..67', '4 max mx01..67', 'mat', '', '', '')}
+    ${svgBox(846, 106, 76, 98, 'Stg-1 Cut', 'TCFF_1F', 'pipe cut', 'reg', "navigateTo('tcff')", '', '↘ 34T')}
+    ${svgBox(948, 56, 146, 76, 'Balanced Acc', 'sq_sum_acc (26b)', 'amax_acc (16b)', 'mat', '', '', '')}
+    ${svgBox(948, 174, 146, 78, '8× BOOTH4_MUL12', '× fused_scale_q', '→ INT4 [−7, +7]', 'mem', "navigateTo('booth4')", '', '↘ Dadda')}
+
+    ${arrow('M 690 93 L 714 93', 'navy')}
+    ${arrow('M 690 205 L 768 205 L 768 130', 'navy')}
+    ${arrow('M 822 93 L 834 93 L 834 136 L 846 136', 'navy')}
+    ${arrow('M 690 220 L 834 220 L 834 176 L 846 176', 'navy')}
+    ${arrow('M 922 140 L 935 140 L 935 94 L 948 94', 'navy')}
+    ${arrow('M 922 170 L 935 170 L 935 213 L 948 213', 'navy')}
+  </svg>`;
+
+  return `
+    <div class="svg-card">${svg}</div>
+    <div class="sim-bar">
+      <div class="sim-group">
+        <strong style="color:var(--navy)">TDM-4 Phase Selector (32 channels ÷ 4 cycles = 8 physical lanes):</strong>
+        ${[0,1,2,3].map(p => `<button class="bit-btn ${ph===p?'on':''}" onclick="state.tdmPhase=${p};renderStage();">ph=${p} (ch ${p*8}..${p*8+7})</button>`).join('')}
+      </div>
+      <div class="sim-readout">Active slice: channels [${chLo}..${chHi}] · 4× smaller silicon!</div>
+    </div>
+  `;
+}
+
+// --- LEVEL 1C: TDM-4 CONV+MINGRU & RELU2 ---
+function renderTdmCmR2View() {
+  const svg = `
+  <svg viewBox="0 0 1120 310">
+    ${ARROW_DEFS}
+    <!-- Top: conv_mingru -->
+    <rect x="14" y="24" width="1092" height="128" rx="10" fill="#F8FAFC" stroke="#1B365D" stroke-dasharray="5 4"/>
+    <text x="28" y="16" font-size="11.5" font-weight="800" fill="#1B365D">(a) blk_conv_mingru_ch16_v5po (×36 blocks · u=52% · 1,023.8 ps 3D .spef · 4 ch/phase)</text>
+
+    ${svgBox(34, 52, 152, 74, '4-Tap Shift Reg', 'SRAM_cm (k=4)', 'x_t, x_{t-1}, x_{t-2}, x_{t-3}', 'mem', "navigateTo('mem_ac')", '', '↘ SRAM')}
+    ${svgBox(220, 52, 168, 74, 'Const conv_w + SiLU', '4-entry phase CSD', '+ PWL SiLU LUT', 'gate', '', '', '')}
+    ${svgBox(422, 46, 98, 86, 'Stg-1 Cut', 'TCFF_1F_DUAL', 'pipeline cut', 'reg', "navigateTo('tcff')", '', '↘ 34T')}
+    ${svgBox(554, 50, 276, 78, '1-Multiply MinGRU Update', 'h_t = h_{t−1} + z_t · (v_t − h_{t−1})', '4× BOOTH4_MUL12_TRANS (50% fewer muls!)', 'mem', "navigateTo('booth4')", '', '↘ Dadda')}
+    ${svgBox(866, 52, 214, 74, 'SRAM_cm Writeback', 'Store new h_t (B=8)', 'Feeds M_rec_k / M_rec_v', 'mem', "navigateTo('tile')", '', '↘ Tile')}
+
+    ${arrow('M 186 89 L 220 89', 'navy')}
+    ${arrow('M 388 89 L 422 89', 'navy')}
+    ${arrow('M 520 89 L 554 89', 'navy')}
+    ${arrow('M 830 89 L 866 89', 'navy')}
+
+    <!-- Bottom: relu2 -->
+    <rect x="14" y="178" width="1092" height="118" rx="10" fill="#F0FAFA" stroke="#0E6B6E" stroke-dasharray="5 4"/>
+    <text x="28" y="170" font-size="11.5" font-weight="800" fill="#0E6B6E">(b) blk_relu2_lane32_v5po (×70 blocks · u=55% · 658.3 ps 3D .spef · 0 extra pipeline stages!)</text>
+
+    ${svgBox(34, 202, 224, 74, 'ReLU Clamp (max(0, x))', '8 channels / phase', '95.8% outputs are exact 0!', 'gate', '', '', '')}
+    ${svgBox(300, 202, 340, 74, '8× SQ12_TRANS_PHYS (Zero-Gated)', '66 folded a_i·a_j PPs + 3-stage FA24_1F Dadda', '566.2 ps · only 5% lanes toggle → 59 pJ/B!', 'mem', "navigateTo('sq12')", '', '↘ Dadda')}
+    ${svgBox(684, 202, 396, 74, 'Shift & Pack → RN_nffmid (UINT3)', 'Feeds unsigned 3-bit SubLN quantizer', 'Drives w2_v5_phys (only 3 cycles/byte, 0.260 fJ/MAC!)', 'mat', "navigateTo('tile')", '', '↘ Tile')}
+
+    ${arrow('M 258 239 L 300 239', 'navy')}
+    ${arrow('M 640 239 L 684 239', 'navy')}
+  </svg>`;
+  return `<div class="svg-card">${svg}</div>`;
+}
+
+// --- LEVEL 1D: MEMORY, HASH, COPY4H, AC14 ---
+function renderMemAcView() {
+  const svg = `
+  <svg viewBox="0 0 1120 315">
+    ${ARROW_DEFS}
+    <rect x="12" y="22" width="536" height="278" rx="10" fill="#F0FAFA" stroke="#0E6B6E" stroke-dasharray="5 4"/>
+    <text x="26" y="15" font-size="11.5" font-weight="800" fill="#0E6B6E">(a) 8-Head Tied-Key Binary Hash SRAM (Strict O(1), Zero Multipliers)</text>
+
+    ${svgBox(28, 56, 152, 74, 'M_qv (7 tiles)', 'Sign-only projection', 'ZERO row_rescale!', 'mat', "navigateTo('tile')", '', '↘ Tile')}
+    ${svgBox(210, 56, 146, 74, 'Sign(q) = Sign(k)', '9-bit binary hash', 'addr ∈ {0..511}', 'gate', '', '', '')}
+    ${svgBox(386, 56, 144, 74, 'SRAM_hash_Li', '16 KB × 8 streams', '1R1W per byte', 'mem', '', '', '')}
+    ${svgBox(210, 184, 320, 86, '1-Cycle Read-Then-Overwrite (Tied Keys)', '1) Read prior value v_hat = SRAM[h][addr]', '2) Write current v_t → SRAM[h][addr]  (100% tied!)', 'nm', '', '', '')}
+
+    ${arrow('M 180 93 L 210 93', 'navy')}
+    ${arrow('M 356 93 L 386 93', 'navy')}
+    ${arrow('M 458 130 L 458 184', 'teal', true)}
+    ${arrow('M 370 184 L 370 130', 'teal', true)}
+
+    <rect x="568" y="22" width="538" height="278" rx="10" fill="#FEF4EC" stroke="#C85A17" stroke-dasharray="5 4"/>
+    <text x="582" y="15" font-size="11.5" font-weight="800" fill="#C85A17">(b) 4-Head 2-Way LRU Copy4H + 14-Bit Arithmetic Coder (AC14)</text>
+
+    ${svgBox(586, 56, 148, 74, 'M_head (8 tiles)', '256 neural logits', 'from RN_final', 'mat', "navigateTo('tile')", '', '↘ Tile')}
+    ${svgBox(586, 184, 148, 86, 'COPY_gate + 4H', '2..5-byte n-grams', 'SRAM_copy4h (2KB×8)', 'mem', '', '', '')}
+    ${svgBox(764, 114, 146, 86, 'Prob Blend + EXP', '(1−g)·softmax + g·copy', '256-entry exp LUT', 'nm', '', '', '')}
+    ${svgBox(940, 114, 148, 86, 'AC14 Range Coder', '14-bit exact CDF', '0 / 4,096 decode errs', 'mem', '', '', '')}
+
+    ${arrow('M 734 93 L 750 93 L 750 144 L 764 144', 'navy')}
+    ${arrow('M 734 227 L 750 227 L 750 172 L 764 172', 'navy')}
+    ${arrow('M 910 157 L 940 157', 'amber')}
+  </svg>`;
+  return `<div class="svg-card">${svg}</div>`;
+}
+
+// --- LEVEL 2A: MIRROR1F_POP15_4_GDS ---
+function renderPop15View() {
+  const svg = `
+  <svg viewBox="0 0 1080 340">
+    ${ARROW_DEFS}
+    <rect x="16" y="24" width="1048" height="296" rx="10" fill="#F8FAFC" stroke="#1B365D" stroke-dasharray="5 4"/>
+    <text x="30" y="16" font-size="11.5" font-weight="800" fill="#1B365D">MIRROR1F_POP15_4_GDS (4 Abutted ASAP7 Rows × 43 CPP = 2.508 µm² · 282 FinFETs · Click sub-blocks to zoom!)</text>
+
+    <!-- Sub-slice 0 (Rows 0-1) -->
+    ${svgBox(44, 52, 340, 102, 'Sub-Slice 0 (Rows 0–1, ALL 1-Fin)', 'Inputs: X0..X6  (4× FA24_1F + 2× INV_1F)', 'Outputs: p00 (wt 1), p10 (wt 2), p20 (wt 4)', 'mem', "navigateTo('pop7')", '', '↘ POP7_3')}
+    <!-- Sub-slice 1 (Rows 2-3) -->
+    ${svgBox(44, 186, 340, 102, 'Sub-Slice 1 (Rows 2–3, ALL 1-Fin)', 'Inputs: X7..X13  (4× FA24_1F + 2× INV_1F)', 'Outputs: p01 (wt 1), p11 (wt 2), p21 (wt 4)', 'mem', "navigateTo('pop7')", '', '↘ POP7_3')}
+
+    <!-- Right-side 3-bit Self-Dual Merge -->
+    ${svgBox(476, 46, 260, 74, 'Merge m0 (1-Fin FA24_1F)', 'Inputs: p00, p01, X14  (active-HIGH)', 'Outputs: b0n, cm0n (active-LOW)', 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(786, 56, 118, 54, 'INV_2F', 'b0n → B0', '(2-fin out)', 'fin2', "navigateTo('inv')", '', '↘ 2T')}
+    <text x="955" y="88" font-size="13" font-weight="800" fill="#C85A17">B0 (wt 1)</text>
+
+    ${svgBox(476, 142, 260, 74, 'Merge m1 (2-Fin FA24_2F)', 'Inputs: ~p10, ~p11, cm0n (active-LOW!)', 'Self-dual cancel → B1, cm1 (HIGH!)', 'fin2', "navigateTo('fa24')", '', '↘ 24T')}
+    <text x="955" y="184" font-size="13" font-weight="800" fill="#C85A17">B1 (wt 2)</text>
+
+    ${svgBox(476, 236, 260, 74, 'Merge m2 (1-Fin FA24_1F)', 'Inputs: p20, p21, cm1 (active-HIGH)', 'Outputs: b2n, b3n (active-LOW)', 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(786, 246, 118, 54, '2× INV_2F', 'b2n→B2, b3n→B3', '(2-fin out)', 'fin2', "navigateTo('inv')", '', '↘ 2T')}
+    <text x="955" y="278" font-size="13" font-weight="800" fill="#C85A17">B2, B3 (4, 8)</text>
+
+    ${arrow('M 384 80 L 476 80', 'navy')}
+    ${arrow('M 384 210 L 420 210 L 420 94 L 476 94', 'navy')}
+    ${arrow('M 384 106 L 442 106 L 442 170 L 476 170', 'amber', true)}
+    ${arrow('M 384 236 L 456 236 L 456 188 L 476 188', 'amber', true)}
+    ${arrow('M 384 132 L 404 132 L 404 264 L 476 264', 'navy')}
+    ${arrow('M 384 262 L 430 262 L 430 282 L 476 282', 'navy')}
+
+    ${arrow('M 736 83 L 786 83', 'amber', true)}
+    ${arrow('M 904 83 L 946 83', 'navy')}
+    ${arrow('M 606 120 L 606 142', 'amber', true)}
+    ${arrow('M 736 179 L 946 179', 'navy')}
+    ${arrow('M 606 216 L 606 236', 'navy')}
+    ${arrow('M 736 273 L 786 273', 'amber', true)}
+    ${arrow('M 904 273 L 946 273', 'navy')}
+  </svg>`;
+  return `
+    <div class="svg-card">
+      ${svg}
+      <div class="legend-row">
+        <span><span class="leg-dot" style="background:#EBF6F6;border:1.5px solid #0E6B6E"></span>Teal = 1-fin internal cells (minimum energy)</span>
+        <span><span class="leg-dot" style="background:#FEF4EC;border:1.5px solid #C85A17"></span>Amber = 2-fin output-drive cells</span>
+        <span>Solid wire = active-HIGH · Dashed amber wire = active-LOW (self-dual cancellation!)</span>
+      </div>
+    </div>`;
+}
+
+// --- LEVEL 2B: MIRROR1F_POP7_3_GDS (LIVE INTERACTIVE GATE SIM) ---
+function renderPop7View() {
+  const X = state.pop7In;
+  const sumA = X[0] + X[1] + X[2];
+  const san = (sumA & 1) ^ 1, can = ((sumA >> 1) & 1) ^ 1;
+  const sumB = X[3] + X[4] + X[5];
+  const sbn = (sumB & 1) ^ 1, cbn = ((sumB >> 1) & 1) ^ 1;
+  const x6n = X[6] ^ 1;
+  // FA_s(san, sbn, x6n) -> Mirror outputs (~sum, ~carry) = (C0, cc)!!
+  const sS = san + sbn + x6n;
+  const C0 = (sS & 1) ^ 1, cc = ((sS >> 1) & 1) ^ 1;
+  const ccn = cc ^ 1;
+  // FA_c(can, cbn, ccn) -> Mirror outputs (C1, C2)!
+  const sC = can + cbn + ccn;
+  const C1 = (sC & 1) ^ 1, C2 = ((sC >> 1) & 1) ^ 1;
+  const total = X.reduce((a, b) => a + b, 0);
+
+  const wireCol = (v) => v ? '#15803D' : '#64748B';
+  const lbl = (x, y, txt, v) => `<rect x="${x-24}" y="${y-10}" width="48" height="16" rx="3" fill="${v?'#DCFCE7':'#F1F5F9'}" stroke="${wireCol(v)}" stroke-width="0.9"/><text x="${x}" y="${y+1.5}" text-anchor="middle" font-size="9.5" font-weight="700" font-family="monospace" fill="${wireCol(v)}">${txt}=${v}</text>`;
+
+  const svg = `
+  <svg viewBox="0 0 1060 320">
+    ${ARROW_DEFS}
+    <rect x="14" y="20" width="1032" height="284" rx="10" fill="#F8FAFC" stroke="#0E6B6E" stroke-dasharray="5 4"/>
+    <text x="28" y="14" font-size="11.5" font-weight="800" fill="#0E6B6E">MIRROR1F_POP7_3_GDS (2R × 28 CPP · 100 FinFETs) — Live Self-Dual Polarity Simulator (Click any FA24/INV to see FinFETs!)</text>
+
+    ${svgBox(84, 44, 152, 68, 'FA_a (1-Fin)', `X0=${X[0]}, X1=${X[1]}, X2=${X[2]}`, `Mirror → san=${san}, can=${can}`, 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(84, 134, 152, 68, 'FA_b (1-Fin)', `X3=${X[3]}, X4=${X[4]}, X5=${X[5]}`, `Mirror → sbn=${sbn}, cbn=${cbn}`, 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(98, 226, 124, 52, 'INV_1F', `X6=${X[6]} → x6n=${x6n}`, 'Shares VDD/VSS!', 'gate', "navigateTo('inv')", '', '↘ 2T')}
+
+    ${svgBox(374, 128, 168, 80, 'FA_s (2-Fin Out)', `in: san=${san}, sbn=${sbn}, x6n=${x6n}`, `Active-HIGH: C0=${C0}, cc=${cc}`, 'fin2', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(598, 122, 92, 48, 'INV_2F', `cc=${cc} → ccn=${ccn}`, 'Align polarity', 'fin2', "navigateTo('inv')", '', '↘ 2T')}
+    ${svgBox(758, 72, 168, 86, 'FA_c (2-Fin Out)', `in: can=${can}, cbn=${cbn}, ccn=${ccn}`, `Active-HIGH: C1=${C1}, C2=${C2}`, 'fin2', "navigateTo('fa24')", '', '↘ 24T')}
+
+    <!-- Outputs -->
+    <rect x="954" y="80" width="76" height="32" rx="6" fill="${C2?'#DCFCE7':'#F1F5F9'}" stroke="${wireCol(C2)}" stroke-width="1.8"/>
+    <text x="992" y="100" text-anchor="middle" font-size="12" font-weight="800" fill="${wireCol(C2)}">C2 = ${C2}</text>
+    <rect x="954" y="122" width="76" height="32" rx="6" fill="${C1?'#DCFCE7':'#F1F5F9'}" stroke="${wireCol(C1)}" stroke-width="1.8"/>
+    <text x="992" y="142" text-anchor="middle" font-size="12" font-weight="800" fill="${wireCol(C1)}">C1 = ${C1}</text>
+    <rect x="954" y="182" width="76" height="32" rx="6" fill="${C0?'#DCFCE7':'#F1F5F9'}" stroke="${wireCol(C0)}" stroke-width="1.8"/>
+    <text x="992" y="202" text-anchor="middle" font-size="12" font-weight="800" fill="${wireCol(C0)}">C0 = ${C0}</text>
+
+    <!-- Wires -->
+    ${arrow('M 236 62 L 758 92', 'amber', true)}
+    ${arrow('M 236 94 L 306 94 L 306 146 L 374 146', 'amber', true)}
+    ${arrow('M 236 150 L 328 150 L 328 115 L 758 115', 'amber', true)}
+    ${arrow('M 236 172 L 374 172', 'amber', true)}
+    ${arrow('M 222 252 L 314 252 L 314 192 L 374 192', 'amber', true)}
+    ${arrow('M 542 146 L 598 146', 'navy')}
+    ${arrow('M 690 146 L 724 146 L 724 138 L 758 138', 'amber', true)}
+    ${arrow('M 542 198 L 954 198', 'navy')}
+    ${arrow('M 926 96 L 954 96', 'navy')}
+    ${arrow('M 926 138 L 954 138', 'navy')}
+
+    ${lbl(490, 74, 'can', can)}
+    ${lbl(490, 108, 'cbn', cbn)}
+    ${lbl(306, 128, 'san', san)}
+    ${lbl(306, 166, 'sbn', sbn)}
+    ${lbl(306, 250, 'x6n', x6n)}
+    ${lbl(724, 160, 'ccn', ccn)}
+  </svg>`;
+
+  return `
+    <div class="svg-card">${svg}</div>
+    <div class="sim-bar">
+      <div class="sim-group">
+        <strong style="color:var(--navy)">Toggle 7 Input Bits:</strong>
+        ${X.map((v, i) => `<button class="bit-btn ${v?'on':''}" onclick="state.pop7In[${i}]^=1;renderStage();">X${i}=${v}</button>`).join('')}
+      </div>
+      <div class="sim-readout">Count = <b>${total}</b> = binary <b>${C2}${C1}${C0}</b> (${4*C2}+${2*C1}+${C0})</div>
+    </div>
+  `;
+}
+
+// --- LEVEL 2C: MIRROR1F_COMP42_GDS (LIVE INTERACTIVE GATE SIM) ---
+function renderComp42View() {
+  const { x0, x1, x2, x3, ci } = state.c42In;
+  const s1 = x0 + x1 + x2;
+  const s1n = (s1 & 1) ^ 1, con1 = ((s1 >> 1) & 1) ^ 1;
+  const CO = con1 ^ 1;
+  const x3n = x3 ^ 1, cin = ci ^ 1;
+  const s2 = s1n + x3n + cin;
+  const S = (s2 & 1) ^ 1, C = ((s2 >> 1) & 1) ^ 1;
+  const wireCol = (v) => v ? '#15803D' : '#64748B';
+
+  const svg = `
+  <svg viewBox="0 0 1000 295">
+    ${ARROW_DEFS}
+    <rect x="14" y="20" width="972" height="260" rx="10" fill="#F8FAFC" stroke="#1B365D" stroke-dasharray="5 4"/>
+    <text x="28" y="14" font-size="11.5" font-weight="800" fill="#1B365D">MIRROR1F_COMP42_GDS (2R × 17 CPP · 54 FinFETs) — Notice CO NEVER depends on CI (O(1) Carry Depth!)</text>
+
+    ${svgBox(112, 46, 178, 76, 'FA24_1F (Row 0, 1F)', `X0=${x0}, X1=${x1}, X2=${x2}`, `s1n=${s1n}, con1=${con1}`, 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(410, 44, 128, 52, 'INV_2F (Row 0)', `con1=${con1} → CO=${CO}`, 'O(1) fast carry!', 'fin2', "navigateTo('inv')", '', '↘ 2T')}
+    ${svgBox(112, 166, 114, 52, 'INV_1F (Row 0)', `X3=${x3} → x3n=${x3n}`, '1-fin invert', 'gate', "navigateTo('inv')", '', '↘ 2T')}
+    ${svgBox(264, 166, 114, 52, 'INV_1F (Row 1)', `CI=${ci} → cin=${cin}`, '1-fin invert', 'gate', "navigateTo('inv')", '', '↘ 2T')}
+    ${svgBox(460, 146, 210, 82, 'FA24_2F (Row 1, 2F Out)', `in: s1n=${s1n}, x3n=${x3n}, cin=${cin}`, `Self-dual → S=${S}, C=${C}`, 'fin2', "navigateTo('fa24')", '', '↘ 24T')}
+
+    <rect x="760" y="54" width="190" height="36" rx="6" fill="${CO?'#DCFCE7':'#F1F5F9'}" stroke="${wireCol(CO)}" stroke-width="1.8"/>
+    <text x="855" y="77" text-anchor="middle" font-size="12" font-weight="800" fill="${wireCol(CO)}">CO = ${CO}  (wt 2, O(1)!)</text>
+
+    <rect x="760" y="144" width="190" height="36" rx="6" fill="${S?'#DCFCE7':'#F1F5F9'}" stroke="${wireCol(S)}" stroke-width="1.8"/>
+    <text x="855" y="167" text-anchor="middle" font-size="12" font-weight="800" fill="${wireCol(S)}">S = ${S}  (wt 1)</text>
+
+    <rect x="760" y="194" width="190" height="36" rx="6" fill="${C?'#DCFCE7':'#F1F5F9'}" stroke="${wireCol(C)}" stroke-width="1.8"/>
+    <text x="855" y="217" text-anchor="middle" font-size="12" font-weight="800" fill="${wireCol(C)}">C = ${C}  (wt 2)</text>
+
+    ${arrow('M 290 70 L 410 70', 'amber', true)}
+    ${arrow('M 538 70 L 760 70', 'navy')}
+    ${arrow('M 290 102 L 420 102 L 420 166 L 460 166', 'amber', true)}
+    ${arrow('M 169 218 L 169 246 L 430 246 L 430 188 L 460 188', 'amber', true)}
+    ${arrow('M 378 206 L 460 206', 'amber', true)}
+    ${arrow('M 670 162 L 760 162', 'navy')}
+    ${arrow('M 670 212 L 760 212', 'navy')}
+  </svg>`;
+
+  const lhs = x0 + x1 + x2 + x3 + ci;
+  const rhs = S + 2 * C + 2 * CO;
+  return `
+    <div class="svg-card">${svg}</div>
+    <div class="sim-bar">
+      <div class="sim-group">
+        <strong style="color:var(--navy)">Toggle Inputs (try flipping CI — watch CO stay unchanged!):</strong>
+        ${['x0','x1','x2','x3','ci'].map(k => `<button class="bit-btn ${state.c42In[k]?'on':''}" onclick="state.c42In.${k}^=1;renderStage();">${k.toUpperCase()}=${state.c42In[k]}</button>`).join('')}
+      </div>
+      <div class="sim-readout">Sum: ${lhs} = S(${S}) + 2·C(${C}) + 2·CO(${CO}) = <b>${rhs}</b> ✓</div>
+    </div>
+  `;
+}
+
+// --- LEVEL 2D: BOOTH4_MUL12_TRANS ---
+function renderBooth4View() {
+  const svg = `
+  <svg viewBox="0 0 1100 280">
+    ${ARROW_DEFS}
+    <rect x="14" y="24" width="1072" height="236" rx="10" fill="#F8FAFC" stroke="#0E6B6E" stroke-dasharray="5 4"/>
+    <text x="28" y="16" font-size="11.5" font-weight="800" fill="#0E6B6E">BOOTH4_MUL12_TRANS_PHYS (11.75 × 11.75 µm · 793.6 ps 3D .spef · 44.44 fJ · Click leaf cells to zoom into FinFETs!)</text>
+
+    ${svgBox(30, 62, 166, 130, '6× Booth-4 Enc', 'Recode 12b B →', '6 digits ∈ {±2,±1,0}', 'gate', '', '', '')}
+    ${svgBox(224, 62, 186, 130, '78× B4_PPGEN_16T', 'Custom 16T leaf cell', 'Generates 6 PP rows', 'fin2', "navigateTo('ppgen')", '', '↘ 16T')}
+    ${svgBox(438, 62, 134, 130, 'Dadda Stage 1', 'FA24_1F_CUST', 'Height: 6 → 4', 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(600, 62, 134, 130, 'Dadda Stage 2', 'FA24_1F_CUST', 'Height: 4 → 3', 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(762, 62, 134, 130, 'Dadda Stage 3', 'FA24_1F_CUST', 'Height: 3 → 2', 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(924, 62, 146, 130, '24-Bit CPA', '+ 24\'hAA8000', 'Final 24b Product', 'mat', '', '', '')}
+
+    ${arrow('M 196 127 L 224 127', 'navy')}
+    ${arrow('M 410 127 L 438 127', 'navy')}
+    ${arrow('M 572 127 L 600 127', 'navy')}
+    ${arrow('M 734 127 L 762 127', 'navy')}
+    ${arrow('M 896 127 L 924 127', 'amber')}
+
+    <text x="550" y="232" text-anchor="middle" font-size="11" font-weight="700" fill="#1B365D">
+      Why Dadda (6 → 4 → 3 → 2) Beats Greedy Wallace: Minimum 3 FA24_1F depth cuts multiplier delay 2.4× (1.92 ns → 793.6 ps)!
+    </text>
+  </svg>`;
+  return `<div class="svg-card">${svg}</div>`;
+}
+
+// --- LEVEL 2E: SQ12_TRANS_PHYS ---
+function renderSq12View() {
+  const svg = `
+  <svg viewBox="0 0 1100 270">
+    ${ARROW_DEFS}
+    <rect x="14" y="24" width="1072" height="226" rx="10" fill="#F0FAFA" stroke="#0E6B6E" stroke-dasharray="5 4"/>
+    <text x="28" y="16" font-size="11.5" font-weight="800" fill="#0E6B6E">SQ12_TRANS_PHYS (8.95 × 8.95 µm · 25.0 µm² active · 566.2 ps 3D .spef · 26.99 fJ)</text>
+
+    ${svgBox(34, 62, 232, 124, 'Symmetry Folding (a_i·a_j = a_j·a_i)', '12 diag wires a_i (0 gates!)', '+ 66 upper-tri AND2 (shifted ×2)', 'gate', '', '', '')}
+    ${svgBox(300, 62, 160, 124, 'Dadda Stage 1', 'FA24_1F_CUST', 'Height: 6 → 4', 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(494, 62, 160, 124, 'Dadda Stage 2', 'FA24_1F_CUST', 'Height: 4 → 3', 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(688, 62, 160, 124, 'Dadda Stage 3', 'FA24_1F_CUST', 'Height: 3 → 2', 'mem', "navigateTo('fa24')", '', '↘ 24T')}
+    ${svgBox(882, 62, 182, 124, '24-Bit Final CPA', 'Outputs x² (24b)', '566.2 ps 3D .spef', 'mat', '', '', '')}
+
+    ${arrow('M 266 124 L 300 124', 'navy')}
+    ${arrow('M 460 124 L 494 124', 'navy')}
+    ${arrow('M 654 124 L 688 124', 'navy')}
+    ${arrow('M 848 124 L 882 124', 'amber')}
+    <text x="550" y="224" text-anchor="middle" font-size="11" font-weight="700" fill="#0E6B6E">
+      144 partial products collapse to 66 AND2 gates (47% smaller than BOOTH4_MUL12!) — used 8× in rmsnorm &amp; relu2.
+    </text>
+  </svg>`;
+  return `<div class="svg-card">${svg}</div>`;
+}
+
+// ============================================================================
+// LEVEL 3: LIVE TRANSISTOR-LEVEL SCHEMATICS (PMOS & NMOS FINFETS!)
+// ============================================================================
+function fetSymbol(x, y, type, gateLabel, isOn, fins = 1) {
+  // Draws a clean vertical MOSFET schematic symbol centered at (x, y), height ~40 (top terminal y-20, bottom y+20)
+  const chCol = isOn ? '#15803D' : '#94A3B8';
+  const sw = isOn ? 2.4 : 1.5;
+  const bg = isOn ? '#DCFCE7' : '#FFFFFF';
+  const bubble = type === 'P' ? `<circle cx="${x - 10}" cy="${y}" r="3.2" fill="#fff" stroke="${chCol}" stroke-width="1.5"/>` : '';
+  const finTag = fins > 1 ? `<text x="${x + 14}" y="${y + 3}" font-size="8" font-weight="800" fill="#C85A17">${fins}F</text>` : '';
+  return `
+    <g>
+      ${isOn ? `<rect x="${x - 24}" y="${y - 16}" width="38" height="32" rx="5" fill="${bg}" opacity="0.85"/>` : ''}
+      <!-- Drain/Source vertical stubs -->
+      <line x1="${x + 6}" y1="${y - 20}" x2="${x + 6}" y2="${y - 10}" stroke="${chCol}" stroke-width="${sw}"/>
+      <line x1="${x + 6}" y1="${y + 10}" x2="${x + 6}" y2="${y + 20}" stroke="${chCol}" stroke-width="${sw}"/>
+      <!-- Channel bar -->
+      <line x1="${x + 6}" y1="${y - 10}" x2="${x - 2}" y2="${y - 10}" stroke="${chCol}" stroke-width="${sw}"/>
+      <line x1="${x - 2}" y1="${y - 12}" x2="${x - 2}" y2="${y + 12}" stroke="${chCol}" stroke-width="${sw}"/>
+      <line x1="${x - 2}" y1="${y + 10}" x2="${x + 6}" y2="${y + 10}" stroke="${chCol}" stroke-width="${sw}"/>
+      <!-- Gate bar -->
+      <line x1="${x - 6}" y1="${y - 11}" x2="${x - 6}" y2="${y + 11}" stroke="${chCol}" stroke-width="${sw}"/>
+      ${bubble}
+      <line x1="${x - (type==='P'?13:6)}" y1="${y}" x2="${x - 22}" y2="${y}" stroke="${chCol}" stroke-width="1.4"/>
+      <text x="${x - 25}" y="${y + 3.5}" text-anchor="end" font-size="10" font-weight="800" font-family="monospace" fill="${isOn?'#15803D':'#334155'}">${gateLabel}</text>
+      ${finTag}
+    </g>
+  `;
+}
+
+// --- LEVEL 3A: FA24_1F_CUST (24-TRANSISTOR MIRROR FULL ADDER!) ---
+function renderFa24TransView() {
+  const { a, b, ci } = state.faIn;
+  const s = a + b + ci;
+  const con = ((s >> 1) & 1) ^ 1; // ~C_out
+  const sn = (s & 1) ^ 1;         // ~S
+  const pOn = (g) => g === 0;
+  const nOn = (g) => g === 1;
+  const cCol = con ? '#15803D' : '#1E293B';
+  const sCol = sn ? '#15803D' : '#1E293B';
+
+  const svg = `
+  <svg viewBox="0 0 1100 440">
+    <!-- Left Box: Carry Mirror (5P + 5N = 10 FinFETs) -->
+    <rect x="14" y="14" width="472" height="412" rx="10" fill="#F8FAFC" stroke="#0E6B6E" stroke-width="1.5"/>
+    <text x="28" y="34" font-size="12" font-weight="800" fill="#0E6B6E">CARRY MIRROR (5 PMOS + 5 NMOS = 10× 1-Fin FETs) → CON = ${con}</text>
+
+    <!-- VDD / VSS rails -->
+    <line x1="40" y1="54" x2="462" y2="54" stroke="#B91C1C" stroke-width="2.6"/>
+    <text x="44" y="49" font-size="10" font-weight="800" fill="#B91C1C">VDD (0.70 V / 0.45 V)</text>
+    <line x1="40" y1="408" x2="462" y2="408" stroke="#1E293B" stroke-width="2.6"/>
+    <text x="44" y="421" font-size="10" font-weight="800" fill="#1E293B">VSS (GND)</text>
+
+    <!-- PMOS Carry Pull-up: Branch1: (A || B) in series with CI; Branch2: A in series with B -->
+    <!-- Branch 1: A(x=110), B(x=190) top -> node n1(y=124) -> CI(x=150) -> CON(y=230) -->
+    <line x1="116" y1="54" x2="116" y2="70" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="196" y1="54" x2="196" y2="70" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(110, 90, 'P', 'A', pOn(a))}
+    ${fetSymbol(190, 90, 'P', 'B', pOn(b))}
+    <line x1="116" y1="110" x2="116" y2="128" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="196" y1="110" x2="196" y2="128" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="116" y1="128" x2="196" y2="128" stroke="#94A3B8" stroke-width="1.6"/>
+    <text x="156" y="123" text-anchor="middle" font-size="9" fill="#64748B">n1</text>
+    <line x1="156" y1="128" x2="156" y2="144" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(150, 164, 'P', 'CI', pOn(ci))}
+    <line x1="156" y1="184" x2="156" y2="230" stroke="${cCol}" stroke-width="2"/>
+
+    <!-- Branch 2: A(x=320) -> n2 -> B(x=320) -> CON -->
+    <line x1="326" y1="54" x2="326" y2="70" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(320, 90, 'P', 'A', pOn(a))}
+    <line x1="326" y1="110" x2="326" y2="144" stroke="#94A3B8" stroke-width="1.6"/>
+    <text x="336" y="131" font-size="9" fill="#64748B">n2</text>
+    ${fetSymbol(320, 164, 'P', 'B', pOn(b))}
+    <line x1="326" y1="184" x2="326" y2="230" stroke="${cCol}" stroke-width="2"/>
+
+    <!-- CON output rail -->
+    <line x1="156" y1="230" x2="458" y2="230" stroke="${cCol}" stroke-width="2.4"/>
+    <rect x="382" y="216" width="88" height="28" rx="6" fill="${con?'#DCFCE7':'#FEE2E2'}" stroke="${cCol}" stroke-width="1.8"/>
+    <text x="426" y="234" text-anchor="middle" font-size="11.5" font-weight="800" fill="${cCol}">CON = ${con}</text>
+
+    <!-- NMOS Carry Pull-down (mirror!): Branch1: CI -> n3 -> (A || B) -> VSS; Branch2: B -> n4 -> A -> VSS -->
+    <line x1="156" y1="230" x2="156" y2="262" stroke="${cCol}" stroke-width="2"/>
+    ${fetSymbol(150, 282, 'N', 'CI', nOn(ci))}
+    <line x1="156" y1="302" x2="156" y2="320" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="116" y1="320" x2="196" y2="320" stroke="#94A3B8" stroke-width="1.6"/>
+    <text x="156" y="332" text-anchor="middle" font-size="9" fill="#64748B">n3</text>
+    <line x1="116" y1="320" x2="116" y2="340" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="196" y1="320" x2="196" y2="340" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(110, 360, 'N', 'A', nOn(a))}
+    ${fetSymbol(190, 360, 'N', 'B', nOn(b))}
+    <line x1="116" y1="380" x2="116" y2="408" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="196" y1="380" x2="196" y2="408" stroke="#94A3B8" stroke-width="1.6"/>
+
+    <line x1="326" y1="230" x2="326" y2="262" stroke="${cCol}" stroke-width="2"/>
+    ${fetSymbol(320, 282, 'N', 'B', nOn(b))}
+    <line x1="326" y1="302" x2="326" y2="340" stroke="#94A3B8" stroke-width="1.6"/>
+    <text x="336" y="324" font-size="9" fill="#64748B">n4</text>
+    ${fetSymbol(320, 360, 'N', 'A', nOn(a))}
+    <line x1="326" y1="380" x2="326" y2="408" stroke="#94A3B8" stroke-width="1.6"/>
+
+    <!-- Right Box: Sum Mirror (7P + 7N = 14 FinFETs) -->
+    <rect x="506" y="14" width="580" height="412" rx="10" fill="#F8FAFC" stroke="#1B365D" stroke-width="1.5"/>
+    <text x="520" y="34" font-size="12" font-weight="800" fill="#1B365D">SUM MIRROR (7 PMOS + 7 NMOS = 14× 1-Fin FETs) → SN = ${sn}</text>
+
+    <line x1="530" y1="54" x2="1064" y2="54" stroke="#B91C1C" stroke-width="2.6"/>
+    <line x1="530" y1="408" x2="1064" y2="408" stroke="#1E293B" stroke-width="2.6"/>
+
+    <!-- PMOS Sum Pull-up: Branch1: (A || B || CI) -> p1 -> CON -> SN; Branch2: A -> p2 -> B -> p3 -> CI -> SN -->
+    <line x1="576" y1="54" x2="576" y2="70" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="656" y1="54" x2="656" y2="70" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="736" y1="54" x2="736" y2="70" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(570, 90, 'P', 'A', pOn(a))}
+    ${fetSymbol(650, 90, 'P', 'B', pOn(b))}
+    ${fetSymbol(730, 90, 'P', 'CI', pOn(ci))}
+    <line x1="576" y1="110" x2="576" y2="128" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="656" y1="110" x2="656" y2="128" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="736" y1="110" x2="736" y2="128" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="576" y1="128" x2="736" y2="128" stroke="#94A3B8" stroke-width="1.6"/>
+    <text x="615" y="123" font-size="9" fill="#64748B">p1</text>
+    <line x1="656" y1="128" x2="656" y2="144" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(650, 164, 'P', 'CON', pOn(con))}
+    <line x1="656" y1="184" x2="656" y2="230" stroke="${sCol}" stroke-width="2"/>
+
+    <!-- Branch 2: 3-stack A -> B -> CI -->
+    <line x1="886" y1="54" x2="886" y2="62" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(880, 82, 'P', 'A', pOn(a))}
+    <line x1="886" y1="102" x2="886" y2="112" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(880, 132, 'P', 'B', pOn(b))}
+    <line x1="886" y1="152" x2="886" y2="162" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(880, 182, 'P', 'CI', pOn(ci))}
+    <line x1="886" y1="202" x2="886" y2="230" stroke="${sCol}" stroke-width="2"/>
+
+    <!-- SN output rail -->
+    <line x1="656" y1="230" x2="1062" y2="230" stroke="${sCol}" stroke-width="2.4"/>
+    <rect x="976" y="216" width="88" height="28" rx="6" fill="${sn?'#DCFCE7':'#FEE2E2'}" stroke="${sCol}" stroke-width="1.8"/>
+    <text x="1020" y="234" text-anchor="middle" font-size="11.5" font-weight="800" fill="${sCol}">SN = ${sn}</text>
+
+    <!-- NMOS Sum Pull-down -->
+    <line x1="656" y1="230" x2="656" y2="262" stroke="${sCol}" stroke-width="2"/>
+    ${fetSymbol(650, 282, 'N', 'CON', nOn(con))}
+    <line x1="656" y1="302" x2="656" y2="320" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="576" y1="320" x2="736" y2="320" stroke="#94A3B8" stroke-width="1.6"/>
+    <text x="615" y="332" font-size="9" fill="#64748B">q1</text>
+    <line x1="576" y1="320" x2="576" y2="340" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="656" y1="320" x2="656" y2="340" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="736" y1="320" x2="736" y2="340" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(570, 360, 'N', 'A', nOn(a))}
+    ${fetSymbol(650, 360, 'N', 'B', nOn(b))}
+    ${fetSymbol(730, 360, 'N', 'CI', nOn(ci))}
+    <line x1="576" y1="380" x2="576" y2="408" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="656" y1="380" x2="656" y2="408" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="736" y1="380" x2="736" y2="408" stroke="#94A3B8" stroke-width="1.6"/>
+
+    <!-- NMOS 3-stack CI -> B -> A -->
+    <line x1="886" y1="230" x2="886" y2="246" stroke="${sCol}" stroke-width="2"/>
+    ${fetSymbol(880, 266, 'N', 'CI', nOn(ci))}
+    <line x1="886" y1="286" x2="886" y2="296" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(880, 316, 'N', 'B', nOn(b))}
+    <line x1="886" y1="336" x2="886" y2="346" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(880, 366, 'N', 'A', nOn(a))}
+    <line x1="886" y1="386" x2="886" y2="408" stroke="#94A3B8" stroke-width="1.6"/>
+  </svg>`;
+
+  return `
+    <div class="svg-card">${svg}</div>
+    <div class="sim-bar">
+      <div class="sim-group">
+        <strong style="color:var(--navy)">Live FinFET Inputs (Green = Conducting Transistor):</strong>
+        ${['a','b','ci'].map(k => `<button class="bit-btn ${state.faIn[k]?'on':''}" onclick="state.faIn.${k}^=1;renderStage();">${k.toUpperCase()}=${state.faIn[k]}</button>`).join('')}
+      </div>
+      <div class="sim-readout">A+B+CI = <b>${s}</b> → True (C,S)=(${(s>>1)&1},${s&1}) → Mirror Outputs: <b>CON=${con}, SN=${sn}</b></div>
+    </div>
+  `;
+}
+
+function renderFa24GateView() {
+  const { a, b, ci } = state.faIn;
+  const s = a + b + ci, con = ((s>>1)&1)^1, sn = (s&1)^1;
+  const rows = [0,1,2,3,4,5,6,7].map(m => {
+    const ba=(m>>2)&1, bb=(m>>1)&1, bc=m&1, sum=ba+bb+bc, c=((sum>>1)&1)^1, sm=(sum&1)^1;
+    const act = ba===a && bb===b && bc===ci;
+    return `<tr style="${act?'background:#DCFCE7;font-weight:800':''}"><td>${ba}</td><td>${bb}</td><td>${bc}</td><td>${sum}</td><td>${c}</td><td>${sm}</td></tr>`;
+  }).join('');
+  return `
+    <div class="svg-card">
+      <svg viewBox="0 0 920 220">
+        ${ARROW_DEFS}
+        ${svgBox(140, 40, 260, 140, 'Carry Mirror Logic (10T)', 'CON = ¬(A·B + CI·(A + B))', `Active-LOW Carry = ${con}`, 'mem', '', '', '')}
+        ${svgBox(500, 40, 280, 140, 'Sum Mirror Logic (14T)', 'SN = ¬(A·B·CI + CON·(A + B + CI))', `Active-LOW Sum = ${sn}`, 'mat', '', '', '')}
+        ${arrow('M 400 110 L 500 110', 'amber', true)}
+        <text x="450" y="102" text-anchor="middle" font-size="10.5" font-weight="800" fill="#C85A17">CON=${con}</text>
+      </svg>
+    </div>
+    <div class="worked-box">
+      <strong style="color:var(--navy)">Full Truth Table (Active Row Highlighted — Toggle A, B, CI in Transistor Tab or Here):</strong>
+      <div style="margin:8px 0;display:flex;gap:8px">
+        ${['a','b','ci'].map(k => `<button class="bit-btn ${state.faIn[k]?'on':''}" onclick="state.faIn.${k}^=1;renderStage();">${k.toUpperCase()}=${state.faIn[k]}</button>`).join('')}
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-family:monospace;font-size:12px;text-align:center">
+        <thead><tr style="background:#EEF3FA"><th>A</th><th>B</th><th>CI</th><th>A+B+CI</th><th>CON (~Cout)</th><th>SN (~S)</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderFa24EulerView() {
+  const cols = [
+    { g: 'D', grp: 'D' },
+    { g: 'b', grp: 'C', p: 'n1→VDD', n: 'n3→VSS' },
+    { g: 'a', grp: 'C', p: 'VDD→n1', n: 'VSS→n3' },
+    { g: 'ci', grp: 'C', p: 'n1→con', n: 'n3→con' },
+    { g: 'b', grp: 'C', p: 'con→n2', n: 'con→n4' },
+    { g: 'a', grp: 'C', p: 'n2→VDD', n: 'n4→VSS' },
+    { g: 'a', grp: 'S', p: 'VDD→p1', n: 'VSS→q1' },
+    { g: 'b', grp: 'S', p: 'p1→VDD', n: 'q1→VSS' },
+    { g: 'ci', grp: 'S', p: 'VDD→p1', n: 'VSS→q1' },
+    { g: 'con', grp: 'S', p: 'p1→sn', n: 'q1→sn' },
+    { g: 'ci', grp: 'S', p: 'sn→p3', n: 'sn→q3' },
+    { g: 'b', grp: 'S', p: 'p3→p2', n: 'q3→q2' },
+    { g: 'a', grp: 'S', p: 'p2→VDD', n: 'q2→VSS' },
+    { g: 'D', grp: 'D' }
+  ];
+  const cells = cols.map((c, i) => {
+    const x = 18 + i * 74;
+    const fill = c.grp==='D' ? '#F1F5F9' : (c.grp==='C' ? '#EBF6F6' : '#EEF3FA');
+    const st = c.grp==='D' ? '#94A3B8' : (c.grp==='C' ? '#0E6B6E' : '#1B365D');
+    return `
+      <rect x="${x}" y="52" width="68" height="128" rx="5" fill="${fill}" stroke="${st}" stroke-width="1.5" ${c.grp==='D'?'stroke-dasharray="4 3"':''}/>
+      <text x="${x+34}" y="72" text-anchor="middle" font-size="9.5" fill="#64748B">CPP ${i}</text>
+      <text x="${x+34}" y="102" text-anchor="middle" font-size="14" font-weight="800" font-family="monospace" fill="${st}">${c.g}</text>
+      ${c.p ? `<text x="${x+34}" y="132" text-anchor="middle" font-size="9" fill="#B91C1C">P: ${c.p}</text>` : ''}
+      ${c.n ? `<text x="${x+34}" y="152" text-anchor="middle" font-size="9" fill="#1E293B">N: ${c.n}</text>` : ''}
+    `;
+  }).join('');
+  return `
+    <div class="svg-card">
+      <svg viewBox="0 0 1070 230">
+        <text x="20" y="30" font-size="12" font-weight="800" fill="#1B365D">Exact ASAP7 Physical GDSII Column Order (14 CPP = 0.756 µm · ZERO Diffusion Breaks Across All 24 FinFETs!)</text>
+        ${cells}
+        <text x="275" y="206" text-anchor="middle" font-size="11" font-weight="700" fill="#0E6B6E">Carry Euler Trail (5 cols, ends at VDD/VSS)</text>
+        <text x="720" y="206" text-anchor="middle" font-size="11" font-weight="700" fill="#1B365D">Sum Euler Trail (7 cols, starts at VDD/VSS → 0 breaks!)</text>
+      </svg>
+    </div>
+  `;
+}
+
+// --- LEVEL 3B: TCFF_1F_DUAL_CUST (LIVE CLOCKED TRANSISTOR SCHEMATIC!) ---
+function clockTcff() {
+  const t = state.tcff;
+  t.clk ^= 1;
+  if (t.clk === 0) {
+    // Master transparent, Slave holds!
+    t.m0 = t.d0;
+    t.m1 = t.d1;
+  } else {
+    // Rising edge! Master latches, Slave becomes transparent and captures!
+    t.q0 = t.m0;
+    t.q1 = t.m1;
+  }
+  renderStage();
+}
+
+function toggleTcffD(bit) {
+  const t = state.tcff;
+  if (bit === 0) { t.d0 ^= 1; if (t.clk === 0) t.m0 = t.d0; }
+  else { t.d1 ^= 1; if (t.clk === 0) t.m1 = t.d1; }
+  renderStage();
+}
+
+function renderTcffTransView() {
+  const t = state.tcff;
+  const clk = t.clk, clkb = clk ^ 1;
+  const m1 = t.m0, m2 = m1 ^ 1;
+  const s1 = t.q0 ^ 1, q0 = t.q0;
+  const tg1On = clk === 0;
+  const tinvMOn = clk === 1;
+  const tg2On = clk === 1;
+  const tinvSOn = clk === 0;
+
+  const svg = `
+  <svg viewBox="0 0 1120 390">
+    <!-- Rails -->
+    <line x1="28" y1="42" x2="1090" y2="42" stroke="#B91C1C" stroke-width="2.5"/>
+    <text x="34" y="36" font-size="10" font-weight="800" fill="#B91C1C">VDD (0.70 V / 0.45 V)</text>
+    <line x1="28" y1="354" x2="1090" y2="354" stroke="#1E293B" stroke-width="2.5"/>
+    <text x="34" y="369" font-size="10" font-weight="800" fill="#1E293B">VSS (GND)</text>
+
+    <!-- Stage framing -->
+    <rect x="34" y="54" width="142" height="288" rx="8" fill="${tg1On?'#DCFCE7':'#F8FAFC'}" stroke="#0E6B6E" stroke-dasharray="4 3"/>
+    <text x="105" y="70" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0E6B6E">TG1 (2T, 1F)</text>
+    <text x="105" y="83" text-anchor="middle" font-size="9.5" fill="#475569">${tg1On?'OPEN (Tracking D0)':'CLOSED (Isolated)'}</text>
+
+    <rect x="190" y="54" width="290" height="288" rx="8" fill="#F8FAFC" stroke="#1B365D" stroke-dasharray="4 3"/>
+    <text x="335" y="70" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1B365D">MASTER LATCH (InvM 2T + TinvM 4T, 1F)</text>
+    <text x="335" y="83" text-anchor="middle" font-size="9.5" fill="#475569">${tinvMOn?'FEEDBACK ON (Holding m1='+m1+')':'FEEDBACK OFF (Zero Contention!)'}</text>
+
+    <rect x="494" y="54" width="142" height="288" rx="8" fill="${tg2On?'#DCFCE7':'#F8FAFC'}" stroke="#0E6B6E" stroke-dasharray="4 3"/>
+    <text x="565" y="70" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0E6B6E">TG2 (2T, 1F)</text>
+    <text x="565" y="83" text-anchor="middle" font-size="9.5" fill="#475569">${tg2On?'OPEN (Capturing!)':'CLOSED (Isolated)'}</text>
+
+    <rect x="650" y="54" width="290" height="288" rx="8" fill="#FEF4EC" stroke="#C85A17" stroke-dasharray="4 3"/>
+    <text x="795" y="70" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9A3412">SLAVE LATCH (InvS 2F Out + TinvS 4T)</text>
+    <text x="795" y="83" text-anchor="middle" font-size="9.5" fill="#475569">${tinvSOn?'FEEDBACK ON (Holding Q0='+q0+')':'FEEDBACK OFF (Zero Contention!)'}</text>
+
+    <rect x="954" y="54" width="136" height="288" rx="8" fill="#FEF9C3" stroke="#B45309" stroke-dasharray="4 3"/>
+    <text x="1022" y="70" text-anchor="middle" font-size="10.5" font-weight="800" fill="#92400E">SHARED CLKB</text>
+    <text x="1022" y="83" text-anchor="middle" font-size="9.5" fill="#475569">1× INV_2F (2 bits!)</text>
+
+    <!-- TG1: PMOS(clk) + NMOS(clkb) -->
+    ${fetSymbol(110, 140, 'P', 'CLK', clk===0)}
+    ${fetSymbol(110, 250, 'N', 'CLKB', clkb===1)}
+    <text x="48" y="198" font-size="11.5" font-weight="800" fill="#1B365D">D0=${t.d0}</text>
+    <line x1="78" y1="194" x2="116" y2="194" stroke="#1B365D" stroke-width="1.8"/>
+    <line x1="116" y1="160" x2="116" y2="230" stroke="#1B365D" stroke-width="1.8"/>
+
+    <!-- InvM: m1 -> m2 -->
+    ${fetSymbol(260, 140, 'P', 'm1', m1===0)}
+    ${fetSymbol(260, 250, 'N', 'm1', m1===1)}
+    <line x1="266" y1="42" x2="266" y2="120" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="266" y1="270" x2="266" y2="354" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="266" y1="160" x2="266" y2="230" stroke="#1B365D" stroke-width="2"/>
+    <text x="274" y="199" font-size="10.5" font-weight="800" fill="#1B365D">m2=${m2}</text>
+
+    <!-- TinvM: 4T clocked feedback m2 -> m1 -->
+    ${fetSymbol(405, 110, 'P', 'm2', m2===0)}
+    ${fetSymbol(405, 168, 'P', 'CLKB', clkb===0)}
+    ${fetSymbol(405, 228, 'N', 'CLK', clk===1)}
+    ${fetSymbol(405, 286, 'N', 'm2', m2===1)}
+    <line x1="411" y1="42" x2="411" y2="90" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="411" y1="306" x2="411" y2="354" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="411" y1="188" x2="411" y2="208" stroke="#0E6B6E" stroke-width="1.8"/>
+
+    <!-- TG2: PMOS(clkb) + NMOS(clk) -->
+    ${fetSymbol(565, 140, 'P', 'CLKB', clkb===0)}
+    ${fetSymbol(565, 250, 'N', 'CLK', clk===1)}
+    <line x1="571" y1="160" x2="571" y2="230" stroke="#1B365D" stroke-width="1.8"/>
+
+    <!-- InvS (2-fin output!): s1 -> Q0 -->
+    ${fetSymbol(725, 140, 'P', 's1', s1===0, 2)}
+    ${fetSymbol(725, 250, 'N', 's1', s1===1, 2)}
+    <line x1="731" y1="42" x2="731" y2="120" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="731" y1="270" x2="731" y2="354" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="731" y1="160" x2="731" y2="230" stroke="#C85A17" stroke-width="2.4"/>
+    <rect x="742" y="182" width="54" height="24" rx="5" fill="${q0?'#DCFCE7':'#FEE2E2'}" stroke="#C85A17" stroke-width="1.5"/>
+    <text x="769" y="198" text-anchor="middle" font-size="11" font-weight="800" fill="#9A3412">Q0=${q0}</text>
+
+    <!-- TinvS: 4T clocked feedback Q0 -> s1 -->
+    ${fetSymbol(875, 110, 'P', 'Q0', q0===0)}
+    ${fetSymbol(875, 168, 'P', 'CLK', clk===0)}
+    ${fetSymbol(875, 228, 'N', 'CLKB', clkb===1)}
+    ${fetSymbol(875, 286, 'N', 'Q0', q0===1)}
+    <line x1="881" y1="42" x2="881" y2="90" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="881" y1="306" x2="881" y2="354" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="881" y1="188" x2="881" y2="208" stroke="#C85A17" stroke-width="1.8"/>
+
+    <!-- Shared CLKB inverter (2F) -->
+    ${fetSymbol(1030, 140, 'P', 'CLK', clk===0, 2)}
+    ${fetSymbol(1030, 250, 'N', 'CLK', clk===1, 2)}
+    <line x1="1036" y1="42" x2="1036" y2="120" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="1036" y1="270" x2="1036" y2="354" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="1036" y1="160" x2="1036" y2="230" stroke="#B45309" stroke-width="2.2"/>
+    <text x="1022" y="330" text-anchor="middle" font-size="10.5" font-weight="800" fill="#92400E">CLKB = ${clkb}</text>
+
+    <!-- Stage-to-stage signal wires: D0 -> TG1 -> m1 -> InvM -> m2 -> TG2 -> s1 -> InvS -> Q0 -->
+    <path d="M 116 194 L 224 194 L 224 140 L 238 140 M 224 194 L 224 250 L 238 250" fill="none" stroke="#1B365D" stroke-width="1.6"/>
+    <text x="206" y="188" font-size="9.5" font-weight="800" fill="#1B365D">m1=${m1}</text>
+    <path d="M 411 198 L 444 198 L 444 330 L 210 330 L 210 194" fill="none" stroke="#0E6B6E" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <path d="M 266 194 L 542 194" fill="none" stroke="#1B365D" stroke-width="1.6"/>
+    <path d="M 571 194 L 688 194 L 688 140 L 703 140 M 688 194 L 688 250 L 703 250" fill="none" stroke="#C85A17" stroke-width="1.6"/>
+    <text x="670" y="188" font-size="9.5" font-weight="800" fill="#C85A17">s1=${s1}</text>
+    <path d="M 881 198 L 916 198 L 916 330 L 674 330 L 674 194" fill="none" stroke="#C85A17" stroke-width="1.3" stroke-dasharray="4 3"/>
+  </svg>`;
+
+  return `
+    <div class="svg-card">${svg}</div>
+    <div class="sim-bar">
+      <div class="sim-group">
+        <strong style="color:var(--navy)">Clock the Flip-Flop Live:</strong>
+        <button class="bit-btn ${t.d0?'on':''}" onclick="toggleTcffD(0)">D0 = ${t.d0}</button>
+        <button class="bit-btn clk ${t.clk?'on':''}" onclick="clockTcff()">CLK = ${t.clk} (${t.clk?'HIGH · Pulse ↓':'LOW · Pulse ↑'})</button>
+      </div>
+      <div class="sim-readout">Master m1=<b>${m1}</b> (m2=${m2}) · Output <b>Q0=${q0}</b> · Shared CLKB=<b>${clkb}</b></div>
+    </div>
+  `;
+}
+
+function renderTcffGateView() {
+  const t = state.tcff;
+  const svg = `
+  <svg viewBox="0 0 1000 300">
+    ${ARROW_DEFS}
+    <rect x="16" y="20" width="968" height="264" rx="10" fill="#F0FAFA" stroke="#0E6B6E" stroke-dasharray="5 4"/>
+    <text x="30" y="14" font-size="11.5" font-weight="800" fill="#0E6B6E">TCFF_1F_DUAL_CUST (2 Rows × 13 CPP · 34 FinFETs Total = 16T Bit0 + 16T Bit1 + 1 Shared 2T CLKB Inv)</text>
+
+    ${svgBox(72, 42, 110, 58, 'Row 0: TG1', '2T 1-fin', `D0=${t.d0}`, 'mem', '', '', '')}
+    ${svgBox(222, 42, 180, 58, 'Master Latch (1F)', 'InvM ↔ TinvM (6T)', `m1=${t.m0}`, 'mem', '', '', '')}
+    ${svgBox(442, 42, 110, 58, 'TG2', '2T 1-fin', '', 'mem', '', '', '')}
+    ${svgBox(592, 42, 224, 58, 'Slave Latch (2F Out)', 'InvS(2F) ↔ TinvS(1F)', `Q0 = ${t.q0}`, 'fin2', '', '', '')}
+
+    ${svgBox(280, 126, 420, 44, '1 Shared INV_2F (2 FinFETs): CLK → CLKB', 'Drives BOTH Bit 0 and Bit 1 → 4.38× lower clock power!', '', 'reg', "navigateTo('inv')", '', '↘ 2T')}
+
+    ${svgBox(72, 198, 110, 58, 'Row 1: TG1', '2T 1-fin', `D1=${t.d1}`, 'mem', '', '', '')}
+    ${svgBox(222, 198, 180, 58, 'Master Latch (1F)', 'InvM ↔ TinvM (6T)', `m1=${t.m1}`, 'mem', '', '', '')}
+    ${svgBox(442, 198, 110, 58, 'TG2', '2T 1-fin', '', 'mem', '', '', '')}
+    ${svgBox(592, 198, 224, 58, 'Slave Latch (2F Out)', 'InvS(2F) ↔ TinvS(1F)', `Q1 = ${t.q1}`, 'fin2', '', '', '')}
+
+    ${arrow('M 182 71 L 222 71', 'navy')}${arrow('M 402 71 L 442 71', 'navy')}${arrow('M 552 71 L 592 71', 'navy')}
+    ${arrow('M 182 227 L 222 227', 'navy')}${arrow('M 402 227 L 442 227', 'navy')}${arrow('M 552 227 L 592 227', 'navy')}
+    ${arrow('M 490 126 L 490 100', 'amber', true)}${arrow('M 490 170 L 490 198', 'amber', true)}
+  </svg>`;
+  return `
+    <div class="svg-card">${svg}</div>
+    <div class="sim-bar">
+      <div class="sim-group">
+        <button class="bit-btn ${t.d0?'on':''}" onclick="toggleTcffD(0)">D0=${t.d0}</button>
+        <button class="bit-btn ${t.d1?'on':''}" onclick="toggleTcffD(1)">D1=${t.d1}</button>
+        <button class="bit-btn clk ${t.clk?'on':''}" onclick="clockTcff()">CLK=${t.clk} (Toggle Edge)</button>
+      </div>
+      <div class="sim-readout">Outputs: <b>Q0=${t.q0}, Q1=${t.q1}</b></div>
+    </div>
+  `;
+}
+
+// --- LEVEL 3C: B4_PPGEN_16T_CUST (LIVE 16-TRANSISTOR BOOTH-4 BIT CELL!) ---
+function setBoothPreset(d) {
+  const map = {
+    '-2': { one: 0, two: 1, neg: 1 },
+    '-1': { one: 1, two: 0, neg: 1 },
+    '0':  { one: 0, two: 0, neg: 0 },
+    '+1': { one: 1, two: 0, neg: 0 },
+    '+2': { one: 0, two: 1, neg: 0 }
+  }[d];
+  Object.assign(state.ppgen, map);
+  renderStage();
+}
+
+function renderPpgenTransView() {
+  const { xi, xm1, one, two, neg } = state.ppgen;
+  const negb = neg ^ 1;
+  const mag = (one & xi) | (two & xm1);
+  const mag_b = mag ^ 1;
+  const pp_b = neg ? mag : mag_b;
+  const pp = pp_b ^ 1;
+
+  const svg = `
+  <svg viewBox="0 0 1100 390">
+    <line x1="24" y1="42" x2="1076" y2="42" stroke="#B91C1C" stroke-width="2.5"/>
+    <text x="30" y="36" font-size="10" font-weight="800" fill="#B91C1C">VDD</text>
+    <line x1="24" y1="354" x2="1076" y2="354" stroke="#1E293B" stroke-width="2.5"/>
+    <text x="30" y="369" font-size="10" font-weight="800" fill="#1E293B">VSS</text>
+
+    <!-- 1. 8T AOI22 -->
+    <rect x="30" y="54" width="350" height="288" rx="8" fill="#F0FAFA" stroke="#0E6B6E" stroke-dasharray="4 3"/>
+    <text x="205" y="70" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0E6B6E">1. 8T AOI22 (1-Fin) → mag_b = ${mag_b}</text>
+    <text x="205" y="83" text-anchor="middle" font-size="9.5" fill="#475569">mag_b = ~((ONE·XI) | (TWO·XM1))</text>
+
+    <!-- PMOS: (XI || ONE) in series with (TWO || XM1) -->
+    ${fetSymbol(115, 114, 'P', 'XI', xi===0)}
+    ${fetSymbol(215, 114, 'P', 'ONE', one===0)}
+    <line x1="121" y1="42" x2="121" y2="94" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="221" y1="42" x2="221" y2="94" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="121" y1="134" x2="221" y2="134" stroke="#94A3B8" stroke-width="1.6"/>
+    ${fetSymbol(115, 168, 'P', 'TWO', two===0)}
+    ${fetSymbol(215, 168, 'P', 'XM1', xm1===0)}
+    <line x1="121" y1="134" x2="121" y2="148" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="221" y1="134" x2="221" y2="148" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="121" y1="188" x2="290" y2="188" stroke="#0E6B6E" stroke-width="2"/>
+    <line x1="221" y1="188" x2="221" y2="206" stroke="#0E6B6E" stroke-width="2"/>
+    <text x="330" y="192" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0E6B6E">mag_b=${mag_b}</text>
+
+    <!-- NMOS: (ONE--XI) || (TWO--XM1) -->
+    ${fetSymbol(115, 240, 'N', 'ONE', one===1)}
+    ${fetSymbol(115, 300, 'N', 'XI', xi===1)}
+    ${fetSymbol(215, 240, 'N', 'TWO', two===1)}
+    ${fetSymbol(215, 300, 'N', 'XM1', xm1===1)}
+    <line x1="121" y1="188" x2="121" y2="220" stroke="#0E6B6E" stroke-width="1.8"/>
+    <line x1="221" y1="188" x2="221" y2="220" stroke="#0E6B6E" stroke-width="1.8"/>
+    <line x1="121" y1="260" x2="121" y2="280" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="221" y1="260" x2="221" y2="280" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="121" y1="320" x2="121" y2="354" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="221" y1="320" x2="221" y2="354" stroke="#94A3B8" stroke-width="1.6"/>
+
+    <!-- 2. 2T INV_1F -->
+    <rect x="398" y="54" width="160" height="288" rx="8" fill="#F8FAFC" stroke="#1B365D" stroke-dasharray="4 3"/>
+    <text x="478" y="70" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1B365D">2. INV_1F (2T)</text>
+    <text x="478" y="83" text-anchor="middle" font-size="9.5" fill="#475569">mag = ~mag_b = ${mag}</text>
+    ${fetSymbol(480, 140, 'P', 'mag_b', mag_b===0)}
+    ${fetSymbol(480, 250, 'N', 'mag_b', mag_b===1)}
+    <line x1="486" y1="42" x2="486" y2="120" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="486" y1="270" x2="486" y2="354" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="486" y1="160" x2="486" y2="230" stroke="#1B365D" stroke-width="2"/>
+    <text x="524" y="198" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1B365D">mag=${mag}</text>
+
+    <!-- 3. 4T TG-XOR -->
+    <rect x="576" y="54" width="276" height="288" rx="8" fill="#F8FAFC" stroke="#1B365D" stroke-dasharray="4 3"/>
+    <text x="714" y="70" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1B365D">3. 4T TG-XOR (1-Fin) → pp_b = ${pp_b}</text>
+    <text x="714" y="83" text-anchor="middle" font-size="9.5" fill="#475569">${neg?'NEG=1 → pass mag':'NEG=0 → pass mag_b'}</text>
+
+    ${fetSymbol(655, 136, 'P', 'NEGB', negb===0)}
+    ${fetSymbol(655, 190, 'N', 'NEG', neg===1)}
+    <text x="655" y="106" text-anchor="middle" font-size="9" font-weight="700" fill="#0E6B6E">Pass mag (${neg?'ON':'OFF'})</text>
+
+    ${fetSymbol(775, 236, 'P', 'NEG', neg===0)}
+    ${fetSymbol(775, 290, 'N', 'NEGB', negb===1)}
+    <text x="775" y="210" text-anchor="middle" font-size="9" font-weight="700" fill="#0E6B6E">Pass mag_b (${neg?'OFF':'ON'})</text>
+
+    <!-- 4. 2T INV_2F Output -->
+    <rect x="870" y="54" width="202" height="288" rx="8" fill="#FEF4EC" stroke="#C85A17" stroke-dasharray="4 3"/>
+    <text x="971" y="70" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9A3412">4. INV_2F Out (2T, 2F)</text>
+    <text x="971" y="83" text-anchor="middle" font-size="9.5" fill="#475569">PP = ~pp_b = ${pp}</text>
+    ${fetSymbol(950, 140, 'P', 'pp_b', pp_b===0, 2)}
+    ${fetSymbol(950, 250, 'N', 'pp_b', pp_b===1, 2)}
+    <line x1="956" y1="42" x2="956" y2="120" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="956" y1="270" x2="956" y2="354" stroke="#94A3B8" stroke-width="1.6"/>
+    <line x1="956" y1="160" x2="956" y2="230" stroke="#C85A17" stroke-width="2.4"/>
+    <rect x="984" y="182" width="76" height="28" rx="6" fill="${pp?'#DCFCE7':'#FEE2E2'}" stroke="#C85A17" stroke-width="1.8"/>
+    <text x="1022" y="200" text-anchor="middle" font-size="12" font-weight="800" fill="#9A3412">PP = ${pp}</text>
+
+    <!-- Continuous inter-stage wires: mag_b -> INV_1F -> mag -> TG-XOR -> pp_b -> INV_2F -->
+    <path d="M 290 188 L 434 188 L 434 140 L 458 140 M 434 188 L 434 250 L 458 250" fill="none" stroke="#0E6B6E" stroke-width="1.5"/>
+    <path d="M 486 194 L 610 194 L 610 163 L 661 163" fill="none" stroke="#1B365D" stroke-width="1.6"/>
+    <path d="M 358 188 L 358 330 L 732 330 L 732 263 L 781 263" fill="none" stroke="#0E6B6E" stroke-width="1.3" stroke-dasharray="4 3"/>
+    <path d="M 661 163 L 822 163 L 822 194 L 910 194 L 910 140 L 928 140 M 910 194 L 910 250 L 928 250 M 781 263 L 822 263 L 822 194" fill="none" stroke="#C85A17" stroke-width="1.6"/>
+    <text x="840" y="188" font-size="9.5" font-weight="800" fill="#C85A17">pp_b=${pp_b}</text>
+  </svg>`;
+
+  return `
+    <div class="svg-card">${svg}</div>
+    <div class="sim-bar">
+      <div class="sim-group">
+        <strong style="color:var(--navy)">Booth Digit Preset:</strong>
+        ${['-2','-1','0','+1','+2'].map(d => `<button class="btn btn-light" onclick="setBoothPreset('${d}')">d=${d}</button>`).join('')}
+        <strong style="color:var(--navy);margin-left:6px">Inputs:</strong>
+        ${['xi','xm1','one','two','neg'].map(k => `<button class="bit-btn ${state.ppgen[k]?'on':''}" onclick="state.ppgen.${k}^=1;renderStage();">${k.toUpperCase()}=${state.ppgen[k]}</button>`).join('')}
+      </div>
+      <div class="sim-readout">mag=${mag} ⊕ NEG(${neg}) → <b>PP = ${pp}</b></div>
+    </div>
+  `;
+}
+
+function renderPpgenGateView() {
+  const { xi, xm1, one, two, neg } = state.ppgen;
+  const mag = (one & xi) | (two & xm1), mag_b = mag^1, pp_b = neg ? mag : mag_b, pp = pp_b^1;
+  return `
+    <div class="svg-card">
+      <svg viewBox="0 0 1000 210">
+        ${ARROW_DEFS}
+        ${svgBox(28, 56, 224, 86, '8T AOI22 (1F)', '¬((ONE·XI) | (TWO·XM1))', `mag_b = ${mag_b}`, 'mem', '', '', '')}
+        ${svgBox(294, 56, 134, 86, 'INV_1F (2T)', '¬mag_b', `mag = ${mag}`, 'mem', "navigateTo('inv')", '', '↘ 2T')}
+        ${svgBox(470, 56, 214, 86, '4T TG-XOR (1F)', 'NEG ? mag : mag_b', `pp_b = ${pp_b}`, 'mat', '', '', '')}
+        ${svgBox(726, 56, 160, 86, 'INV_2F (2T Out)', '¬pp_b (2-fin)', `PP = ${pp}`, 'fin2', "navigateTo('inv')", '', '↘ 2T')}
+        ${arrow('M 252 99 L 294 99', 'navy')}
+        ${arrow('M 428 99 L 470 99', 'navy')}
+        ${arrow('M 684 99 L 726 99', 'navy')}
+        ${arrow('M 140 142 L 140 176 L 577 176 L 577 142', 'teal', true)}
+        <text x="358" y="169" text-anchor="middle" font-size="10" font-weight="700" fill="#0E6B6E">mag_b bypass into TG-XOR</text>
+      </svg>
+    </div>`;
+}
+
+// --- LEVEL 3D: INV_1F / INV_2F ---
+function renderInvView() {
+  const a = state.invIn, y = a ^ 1;
+  const svg = `
+  <svg viewBox="0 0 880 340">
+    <!-- Left: Gate symbol -->
+    <rect x="20" y="20" width="320" height="296" rx="10" fill="#F8FAFC" stroke="#1B365D" stroke-dasharray="5 4"/>
+    <text x="180" y="44" text-anchor="middle" font-size="12" font-weight="800" fill="#1B365D">Gate-Level Symbol</text>
+    <line x1="70" y1="168" x2="132" y2="168" stroke="#1B365D" stroke-width="2.4"/>
+    <polygon points="132,126 132,210 218,168" fill="#EEF3FA" stroke="#1B365D" stroke-width="2.4"/>
+    <circle cx="226" cy="168" r="8" fill="#fff" stroke="#1B365D" stroke-width="2.4"/>
+    <line x1="234" y1="168" x2="296" y2="168" stroke="#1B365D" stroke-width="2.4"/>
+    <text x="58" y="173" text-anchor="end" font-size="14" font-weight="800" fill="#1B365D">A=${a}</text>
+    <text x="304" y="173" font-size="14" font-weight="800" fill="#C85A17">Y=${y}</text>
+    <text x="180" y="274" text-anchor="middle" font-size="11.5" font-family="monospace" fill="#475569">Boolean: Y = ¬A</text>
+
+    <!-- Right: 2-FinFET Transistor Schematic -->
+    <rect x="366" y="20" width="494" height="296" rx="10" fill="#F0FAFA" stroke="#0E6B6E" stroke-dasharray="5 4"/>
+    <text x="613" y="44" text-anchor="middle" font-size="12" font-weight="800" fill="#0E6B6E">2-FinFET Static CMOS Schematic (1F: 71 nm / 2F: 142 nm)</text>
+    <line x1="420" y1="70" x2="800" y2="70" stroke="#B91C1C" stroke-width="2.6"/>
+    <text x="424" y="64" font-size="10" font-weight="800" fill="#B91C1C">VDD (0.70 V / 0.45 V)</text>
+    <line x1="420" y1="286" x2="800" y2="286" stroke="#1E293B" stroke-width="2.6"/>
+    <text x="424" y="301" font-size="10" font-weight="800" fill="#1E293B">VSS (GND)</text>
+
+    <line x1="606" y1="70" x2="606" y2="108" stroke="${a===0?'#15803D':'#94A3B8'}" stroke-width="2"/>
+    ${fetSymbol(600, 128, 'P', 'A', a===0)}
+    <line x1="606" y1="148" x2="606" y2="208" stroke="${y?'#15803D':'#1E293B'}" stroke-width="2.4"/>
+    ${fetSymbol(600, 228, 'N', 'A', a===1)}
+    <line x1="606" y1="248" x2="606" y2="286" stroke="${a===1?'#15803D':'#94A3B8'}" stroke-width="2"/>
+
+    <line x1="606" y1="178" x2="720" y2="178" stroke="${y?'#15803D':'#1E293B'}" stroke-width="2.6"/>
+    <rect x="720" y="162" width="84" height="32" rx="6" fill="${y?'#DCFCE7':'#FEE2E2'}" stroke="${y?'#15803D':'#1E293B'}" stroke-width="1.8"/>
+    <text x="762" y="182" text-anchor="middle" font-size="12.5" font-weight="800" fill="${y?'#15803D':'#1E293B'}">Y = ${y}</text>
+  </svg>`;
+  return `
+    <div class="svg-card">${svg}</div>
+    <div class="sim-bar">
+      <div class="sim-group">
+        <strong style="color:var(--navy)">Toggle Input A:</strong>
+        <button class="bit-btn ${a?'on':''}" onclick="state.invIn^=1;renderStage();">A = ${a}</button>
+      </div>
+      <div class="sim-readout">${a===0?'PMOS ON (pulls Y up to VDD=1), NMOS OFF':'PMOS OFF, NMOS ON (pulls Y down to VSS=0)'} → <b>Y = ${y}</b></div>
+    </div>
+  `;
+}
+
+// Initial boot (supports optional #view=fa24&tab=0 deep links)
+(function bootFromHash() {
+  const h = (location.hash || '').replace(/^#/, '');
+  if (h) {
+    const p = new URLSearchParams(h);
+    const v = p.get('view');
+    const t = parseInt(p.get('tab') || '0', 10);
+    if (v && VIEWS[v]) { state.view = v; state.tab = isNaN(t) ? 0 : t; }
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>

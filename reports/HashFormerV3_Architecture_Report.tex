@@ -1,0 +1,1390 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.68in,top=0.74in,bottom=0.72in,headheight=19pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=tealdark,urlcolor=navy]{hyperref}
+
+% Palette
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{tealdark}{HTML}{0E6B6E}
+\definecolor{accent}{HTML}{C85A17}
+\definecolor{softbg}{HTML}{F4F7FA}
+\definecolor{softteal}{HTML}{EBF5F5}
+\definecolor{softamber}{HTML}{FDF5EE}
+\definecolor{gatebg}{HTML}{FFFBEB}
+\definecolor{gateborder}{HTML}{D97706}
+\definecolor{rulegray}{HTML}{CBD5E1}
+\definecolor{slate}{HTML}{475569}
+
+% Section formatting
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection.}{0.5em}{}[\vspace{-0.35em}\color{rulegray}\rule{\textwidth}{0.6pt}]
+\titleformat{\subsection}{\normalsize\bfseries\color{tealdark}}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}{\small\bfseries\color{slate}}{\thesubsubsection}{0.45em}{}
+\titlespacing*{\section}{0pt}{10pt}{5pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{5pt}{2pt}
+
+% Compact lists
+\setlist[itemize]{leftmargin=1.35em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.45em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{slate}\textsc{HashFormerV3} (ML v3) \& Physical-GDS Silicon (v5/v6-ECO + HBM Pareto Draft)}
+\fancyhead[R]{\footnotesize\color{red!75!black}\textbf{UNREVIEWED BY HUMAN} \color{slate}| Dec 2026}
+\fancyfoot[C]{\footnotesize\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+
+% Callout box
+\newtcolorbox{keybox}[1][]{
+  colback=softbg, colframe=navy, boxrule=0.6pt, arc=2pt,
+  left=7pt, right=7pt, top=5pt, bottom=5pt,
+  fonttitle=\small\bfseries\color{white}, colbacktitle=navy,
+  title=#1
+}
+
+\newtcolorbox{primerbox}[1][]{
+  colback=white, colframe=tealdark!65, leftrule=2.5pt,
+  boxrule=0.4pt, arc=1.5pt, left=6.5pt, right=6.5pt, top=3pt, bottom=3pt,
+  before skip=4pt, after skip=4pt,
+  title={\footnotesize\bfseries\color{navy}#1},
+  colbacktitle=softbg, coltitle=navy, attach title to upper={\par\vspace{1.5pt}}
+}
+
+\newtcolorbox{gatebox}[1]{
+  colback=gatebg, colframe=gateborder, arc=3pt, boxrule=1pt,
+  left=8pt, right=8pt, top=5pt, bottom=5pt,
+  title={\small\bfseries\color{white} RELEASE GATE PLACEHOLDER --- #1},
+  coltitle=white, colbacktitle=gateborder
+}
+
+\captionsetup{font=footnotesize,labelfont=bf,skip=4pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+
+\begin{document}
+
+% ==================== TITLE BANNER ====================
+\begin{center}
+  {\LARGE\bfseries\color{navy} HashFormerV3 \& Physical-GDS Unrolled Silicon (v5 / v6-ECO)}\\[4pt]
+  {\large\color{tealdark} Hardware--Software Co-Design of $O(1)$-State Zero-Multiplier Neural Compression for HBM \& Storage}\\[6pt]
+  {\small\color{slate} Technical Architecture Report (Pre-Release Update) \quad $\cdot$ \quad \textbf{ML v3 + Silicon v5/v6-ECO + HBM Base-Die / I/O-Chiplet Pareto}}\\[2pt]
+  {\footnotesize\color{slate} December 5, 2026 \quad $|$ \quad Verified via 29-file AC, Verilator RTL, KLayout DRC/LVS/PEX, \texttt{ngspice 42} MC, OpenROAD 3D \texttt{.spef}, \& 153-corner OpenSTA}
+\end{center}
+\vspace{-4pt}
+
+\begin{tcolorbox}[colback=red!5,colframe=red!65!black,arc=2pt,boxrule=0.8pt,left=8pt,right=8pt,top=3.5pt,bottom=3.5pt]
+  \centering\footnotesize\textbf{\color{red!75!black}NOTICE --- NOT YET HUMAN-REVIEWED:} \emph{AI-generated technical draft compiled from repository artifacts and simulation logs; pending human engineering review and signoff.}
+\end{tcolorbox}
+\vspace{-2pt}
+
+\begin{keybox}[Executive Summary (ML v3 + Silicon v5/v6-ECO + HBM Pareto Snapshot)]
+\small
+We present the co-designed machine learning (v3) and physical silicon (v5 / \texttt{v6-ECO}) architectures for $O(1)$-per-byte lossless neural compression, updated with our latest \textbf{Pure-Dense (\texttt{E=1}) HBM-to-Storage Pareto ladder}, \textbf{custom 8T SRAM / \texttt{LAGS} / \texttt{v6-ECO} signoff}, and \textbf{HBM3E/HBM4 base-die \& dedicated I/O-chiplet compatibility estimates} (with an explicit \textcolor{gateborder}{\textbf{Release Gate Placeholder}} in Section~\ref{sec:hbm-pareto} pending completion of the cleaned 21-workload real hardware memory-trace re-training):
+\begin{itemize}
+  \item \textbf{ML Architecture (\texttt{HashFormerV3}, v3):} A zero-multiplier $\text{W1.58}\times\text{A4}$ ($\{-1,0,+1\}\times\text{INT4}\,[-7,+7]$) autoregressive byte model combining a \texttt{RecThenPar} block (\texttt{MultiScaleCausalConv} + \texttt{MinGRU} feeding parallel \texttt{100\%} Tied-Key \texttt{1R1W} Inline Hash SRAM and $\text{ReLU}^2$ + \texttt{SubLN} FFN), multiplier-free \texttt{BigramEmb}, $N$-Way LRU Tagged \texttt{DirectByteCopy} SRAM, and zero-divider \texttt{AC14} binary arithmetic coding. Across 29 real files ($16\times 4\,\text{KB}$ cold blocks), our 4-tier universal suite (\texttt{2.1M}--\texttt{23M}, $24.5$--$145\,\text{KB}$ SRAM) achieves \textbf{3.025--2.581\,bpb} ($2.64\times$--$3.10\times$), beating \texttt{zstd -19} (\textbf{3.746\,bpb}) and \texttt{zstd -19 + 112\,KB specialist dicts} (\textbf{3.599\,bpb}) on every tier—even at $128\,\text{B}$ sub-blocks ($32\times$ parallel) for \texttt{6.7M+}.
+  \item \textbf{Silicon Architecture (v5 \& \texttt{v6-ECO} Real-Bus Full-Chip Signoff, 8T SRAM, \texttt{LAGS}, \& \texttt{PG\_HDR}):} Our 39-macro tight-abutment \texttt{ASAP7 7\,nm} unrolled ASIC hardwires all \textbf{2,032,128 real trained trits} with \textbf{zero weight ROM}, \textbf{zero analog macros}, and \textbf{zero analytical custom \texttt{.lib} models} ($2.242\,\text{mm}^2$, $168.0\,\text{MB/s}$, $4.750\,\text{nJ/B}$ @ $0.70\,\text{V}$ / $1.963\,\text{nJ/B}$ @ $0.45\,\text{V}$; \texttt{sp65}: $1.966\,\text{mm}^2$). Our latest \textbf{\texttt{v6-ECO} full-chip real-bus signoff} (\textbf{10,174 real nets}, \textbf{153/153 native multi-corner OpenSTA 0 errs}, $30.9\,\text{MB}$ 3D \texttt{.spef}, $113.26\,\text{MB}$ GDSII) closes at \textbf{4.450\,nJ/B @ 0.70\,V} (repeaters $= 0.010\%$ die) with native sub-$V_t$ $E_{\text{dyn}}$ beating ideal $V^2$ by \textbf{$-10\%$ to $-15\%$}, reconciled \textbf{custom 8T SRAM} ($0.531\,\text{mm}^2$, $+64.5\%$ headroom @ $0.40\,\text{V}$ MEP), \texttt{PG\_HDR/RVT\_OVD} ($1{,}550$--$1{,}850\times$ sleep cut), and \texttt{TCFF\_1F\_QUAD\_CUST} + wide per-PC AVFS Canary Replica.
+  \item \textbf{Latest Pure-Dense (\texttt{E=1}) HBM Pareto, Wrapper Overhead, \& Base-Die / I/O-Chiplet Compatibility (Sec.~\ref{sec:hbm-pareto}):} Pairing \textbf{\texttt{3.0$\sigma$ FT\_BootClamp}} ($Y_{\text{ft}}{=}99.95\%$) with per-PC AVFS Canary Replica saves \textbf{$-20\%$ to $-42\%$ area} vs.\ Sync $4.8\sigma$ for $<+0.007\,\text{bpb}$ loss. Hardened 32-PC HBM3E controllers (\texttt{0 DRC}, $1.03$--$1.27\,\text{GHz}$) add only \textbf{0.256\,mm$^2$/TB (Design A BW-Only)} or \textbf{0.302\,mm$^2$/TB + MTC (Design B Cap+BW)} and \textbf{2.4\%--3.0\% energy}. Scaling to \texttt{3\,nm}, \textbf{\texttt{\#1 U0}} ($3.0$--$3.4\,\text{mm}^2$/TB) and \textbf{\texttt{\#5c D2\_1L\_HFV3}} ($20$--$28\,\text{mm}^2$/TB, $14$--$17\,\text{W/TB}$, full HashAttn+minGRU) fit inside \emph{both} the $121\,\text{mm}^2$ area and $15$--$20\,\text{W}$ thermal cap of an \textbf{HBM4 logic base die}, while a \textbf{dedicated I/O chiplet} ($\sim 1+\,\text{W/mm}^2$ coldplate) runs even \textbf{\texttt{\#6a D3\_Dense\_1L}} ($427\text{K}$ params, $65$--$75\,\text{mm}^2$/TB) at full $1\,\text{TB/s}$!
+  \item \textbf{Verified FPGA Reference (\texttt{XC7Z020}):} A rolled 720-lane \texttt{INT4} RTL implementation of the exact same \texttt{2.1M\_Zybo\_V3\_A4} checkpoint fits 100\% on-chip ($132.5/140$ \texttt{RAMB36E1}, zero DDR3, zero DSPs for ternary matmuls/FFN) and passes bit-exact Verilator 4\,KB encode+decode cosimulation ($0/4{,}096$ byte diffs).
+\end{itemize}
+\end{keybox}
+
+% ==================== SECTION 1: ML ARCHITECTURE ====================
+\section{ML Architecture: \texttt{HashFormerV3}}
+\label{sec:ml}
+
+\texttt{HashFormerV3} is an $O(1)$-per-byte, zero-multiplier neural sequence predictor engineered jointly for lossless cold-block compression ($128\,\text{B}$--$4\,\text{KB}$) and ultra-dense unrolled or on-chip-BRAM hardware. Every linear projection uses BitNet b1.58 ternary weights $W_q \in \{-1, 0, +1\}^{M\times K}$ with per-output-row absmean scale $\gamma_r = \frac{1}{K}\sum_j |W_{r,j}|$ (\texttt{BitLinearA}), paired with symmetric per-token 4-bit integer activations (\texttt{A4}: $\text{INT4} \in [-7, +7]$):
+\begin{equation}
+  \hat{x} = \mathrm{clip}\!\left(\mathrm{round}\!\left(\frac{7\,x}{\max_j |x_j|}\right), -7, 7\right), \qquad
+  y_r = \left(\gamma_r \cdot \frac{\max_j |x_j|}{7}\right) \sum_{j=1}^{K} W_{q,rj}\,\hat{x}_j.
+  \label{eq:bitlinear}
+\end{equation}
+All matrix-vector products therefore reduce to signed additions/subtractions of 4-bit integers followed by a single scalar row rescale.
+
+\subsection{End-to-End Topology and \texttt{RecThenPar} Block}
+Figure~\ref{fig:ml-arch} shows the complete \texttt{HashFormerV3} dataflow. For an input byte stream $b_0, \dots, b_{L-1} \in \{0,\dots,255\}$, we form strictly causal inputs $x_0 = 256$ (\textsc{bos}) and $x_t = b_{t-1}$ ($t \ge 1$).
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=4mm and 4.5mm,
+  box/.style={draw=navy, rounded corners=2pt, fill=softbg, font=\scriptsize, align=center, inner sep=3.2pt, minimum height=6.5mm},
+  sram/.style={draw=tealdark, rounded corners=2pt, fill=softteal, font=\scriptsize, align=center, inner sep=3.2pt, minimum height=6.5mm},
+  op/.style={draw=accent, rounded corners=2pt, fill=softamber, font=\scriptsize, align=center, inner sep=3.2pt, minimum height=6.5mm},
+  sum/.style={draw=navy, circle, fill=white, inner sep=1pt, font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=2.1mm,width=1.5mm]}, line width=0.65pt, color=navy},
+  darr/.style={-{Stealth[length=2.1mm,width=1.5mm]}, line width=0.6pt, dashed, color=tealdark}
+]
+  % Input Frontend
+  \node[box, minimum width=17mm] (in) {$x_t, x_{t-1}$\\[-1pt]\tiny byte + lag-1};
+  \node[box, right=4.5mm of in, minimum width=24mm] (emb) {\textbf{Input Frontend}\\[-1pt]\tiny \texttt{emb} + \texttt{BigramEmb}\\[-1pt]\tiny \texttt{(131x+17p1)\&mask}};
+
+  % Stage 1
+  \node[box, right=5.5mm of emb, minimum width=29mm] (st1) {\textbf{Stage 1: Recurrence}\\[-1pt]\tiny \texttt{RMSNorm} $\to$ \texttt{Conv(4,8,16)}\\[-1pt]\tiny $\to$ \texttt{SiLU} $\to$ \texttt{MinGRU}\\[-1pt]\tiny $\to$ \texttt{SubLN} $\to$ \texttt{rec\_out}};
+  \node[sum, right=3.8mm of st1] (add1) {$+$};
+
+  % Stage 2 Parallel
+  \node[box, right=3.8mm of add1, minimum width=13mm] (npar) {\texttt{n\_par}\\[-1pt]\tiny \texttt{RMSNorm}\\[-1pt]\tiny \texttt{INT4}};
+  \node[sram, above right=-1mm and 5mm of npar, minimum width=33mm] (hash) {\textbf{100\% Tied Hash SRAM}\\[-1pt]\tiny \texttt{q=k} ($9\text{b}$ sign), \texttt{v} ($16/32\text{b}$)\\[-1pt]\tiny \texttt{1R1W} write $t{-}1$ / read $t$\\[-1pt]\tiny $\to$ \texttt{out\_proj} (\texttt{W1.58})};
+  \node[op, below right=-1mm and 5mm of npar, minimum width=33mm] (ffn) {\textbf{$\text{ReLU}^2$ + SubLN FFN}\\[-1pt]\tiny \texttt{w1} (\texttt{INT4}) $\to \max(\cdot,0)^2$\\[-1pt]\tiny $\to$ \texttt{SubLN} $\to$ \texttt{UINT3} ($97\%$ zero)\\[-1pt]\tiny $\to$ \texttt{w2} (\texttt{W1.58})};
+  \node[sum, right=4mm of $(hash.east)!0.5!(ffn.east)$] (add2) {$+$};
+
+  % Output & Copy
+  \node[box, right=4.5mm of add2, minimum width=21mm] (head) {\textbf{LM Head}\\[-1pt]\tiny \texttt{RMSNorm}\\[-1pt]\tiny $\to$ \texttt{head} ($d{\to}256$)};
+  \node[sum, right=3.8mm of head] (add3) {$+$};
+  \node[op, right=3.8mm of add3, minimum width=16mm] (ac) {\textbf{AC14}\\[-1pt]\tiny \texttt{exp} LUT\\[-1pt]\tiny 0-div BAC};
+  \node[sram, below=11.5mm of head, minimum width=31mm] (copy) {\textbf{$N$-Way LRU Copy4H}\\[-1pt]\tiny $n{\in}\{2,3,4,6\}$, \texttt{mix32}\\[-1pt]\tiny \texttt{Softplus(copy\_gate)}$\cdot$\texttt{hit}};
+
+  % Block border
+  \begin{scope}[on background layer]
+    \node[draw=tealdark!60, dashed, rounded corners=3pt, fill=softbg!35,
+          fit=(st1)(add1)(npar)(hash)(ffn)(add2), inner sep=4.5pt,
+          label={[font=\scriptsize\bfseries\color{tealdark}, anchor=south west]north west:\texttt{RecThenPar} Block ($\times N_L$, $N_L \in \{2, 4\}$)}] (blk) {};
+  \end{scope}
+
+  % Arrows
+  \draw[arr] (in) -- (emb);
+  \draw[arr] (emb) -- (st1);
+  \draw[arr] (st1) -- (add1);
+  \draw[arr] (emb.north) |- ([yshift=3.5mm]st1.north) -| (add1.north);
+  \draw[arr] (add1) -- (npar);
+  \draw[arr] (npar.east) -- ++(2mm,0) |- (hash.west);
+  \draw[arr] (npar.east) -- ++(2mm,0) |- (ffn.west);
+  \draw[arr] (hash.east) -- ++(2mm,0) |- (add2.west);
+  \draw[arr] (ffn.east) -- ++(2mm,0) |- (add2.west);
+  \draw[arr] (add1.south) |- ([yshift=-4.0mm]ffn.south) -| (add2.south);
+  \draw[arr] (add2) -- (head);
+  \draw[arr] (head) -- (add3);
+  \draw[arr] (add3) -- (ac);
+  % Clean non-crossing Copy4H paths below the block
+  \draw[darr] (in.south) |- ([yshift=-1.5mm]copy.west) -- ([yshift=-1.5mm]copy.west);
+  \draw[darr] (npar.south) |- ([yshift=1.8mm]copy.west) node[pos=0.78, below, font=\tiny\color{tealdark}]{last \texttt{n\_par}};
+  \draw[darr] (copy.east) -| (add3.south);
+\end{tikzpicture}%
+}
+\caption{\textbf{\texttt{HashFormerV3} end-to-end architecture.} Every matmul is multiplier-free $\text{W1.58}\times\text{A4}$ (\texttt{UINT3} at \texttt{w2} with $96.5\%$--$97.8\%$ exact zeros). Stage 1 builds contextual state before Stage 2 runs 100\% Tied-Key \texttt{1R1W} Hash SRAM and $\text{ReLU}^2$ FFN in parallel; the last block's \texttt{n\_par} drives \texttt{copy\_gate} in parallel with Stage 2 (zero extra critical-path hops).}
+\label{fig:ml-arch}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Multiplier-Free Input Frontend:} Sums a byte embedding $\mathbf{E}[x_t] \in \mathbb{R}^d$ ($257\times d$) with a hashed bigram embedding $\mathbf{B}[((131 x_t + 17 x_{t-1}) \bmod S_{\text{bi}})]$, where $131x_t = (x_t{\ll}7)+(x_t{\ll}1)+x_t$ and $17x_{t-1} = (x_{t-1}{\ll}4)+x_{t-1}$ require zero multipliers and zero extra pipeline hops.
+  \item \textbf{Stage 1 — Local Multi-Scale Recurrence:} Applies \texttt{RMSNorm} (\texttt{n\_rec}), a depthwise \texttt{MultiScaleCausalConv} splitting channels evenly into $k \in \{4, 8, 16\}$ ($d/3$ each, 16-byte shift register), \texttt{SiLU}, and a unipolar \texttt{MinGRU}:
+  \begin{equation}
+    z_t = \sigma(\texttt{rec\_k}(h_c)), \qquad \tilde{h}_t = \mathrm{softplus}(\texttt{rec\_v}(h_c)), \qquad h_t = (1-z_t)\,h_{t-1} + z_t\,\tilde{h}_t = h_{t-1} + z_t(\tilde{h}_t - h_{t-1}),
+    \label{eq:mingru}
+  \end{equation}
+  initialized with log-spaced horizons $\tau_c \in [1.5, 512]$ bytes via $\text{bias}(\texttt{rec\_k}) = \ln(z_0/(1-z_0))$, $z_0 = 1/\tau_c$. During training Eq.~\eqref{eq:mingru} runs in $O(\log L)$ parallel depth via log-space prefix scan; at inference it is a 1-multiply $O(1)$-state recurrence. A \texttt{SubLN} (\texttt{n\_rec\_mid}) precedes \texttt{rec\_out} before residual addition.
+  \item \textbf{Stage 2 — Parallel Tied-Key Hash SRAM $\parallel$ $\text{ReLU}^2$ FFN:} After shared \texttt{n\_par} \texttt{RMSNorm}:
+  \begin{itemize}
+    \item \emph{100\% Tied-Key Dense 1-Slot \texttt{1R1W} Inline Hash SRAM:} Projects $x_n$ into binary keys $q_t = \mathrm{sign}(\texttt{q\_proj}(x_n)) \in \{-1,+1\}^{H\times b_k}$ ($b_k{=}9$, $512$ slots/head) and binary values $v_t = \mathrm{sign}(\texttt{v\_proj}(x_n)) \in \{-1,+1\}^{H\times b_v}$ ($b_v \in \{16, 32\}$). Keys are 100\% tied ($k_t \equiv q_t$, deleting \texttt{k\_untied\_proj}). At step $t \ge 1$, the SRAM writes $v_t$ to address $\mathrm{addr}(q_{t-1})$ and reads $\mathrm{addr}(q_t)$ (with write-before-read forwarding), scales by learned per-head $v_{\text{scale}}$, and projects via \texttt{out\_proj}.
+    \item \emph{$\text{ReLU}^2$ + \texttt{SubLN} FFN:} Computes $a_t = \max(\texttt{w1}(x_n), 0)^2$, normalizes via \texttt{SubLN} (\texttt{n\_ff\_mid}), quantizes to non-negative \texttt{UINT3} ($[0,7]$), and projects via \texttt{w2}. Combining $\text{ReLU}^2$ with \texttt{SubLN} eliminates \texttt{SiLU} LUTs and SwiGLU gating multipliers while inducing \textbf{96.5\%--97.8\% exact activation zeros} entering \texttt{w2}.
+  \end{itemize}
+  \item \textbf{$N$-Way LRU Tagged \texttt{DirectByteCopy} SRAM \& \texttt{AC14}:} Four parallel $n$-gram hash tables ($n \in \{2,3,4,6\}$, $512$ slots $\times W \in \{2,4\}$ ways, $17\,\text{b}$/entry: $8\text{b}$ byte + $8\text{b}$ tag + $1\text{b}$ valid) indexed by multiplier-free \texttt{mix32} ($h \leftarrow h \oplus (v + \texttt{0x9e3779b9} + (h{\ll}6) + (h{\gg}2))$) store exact historical next-bytes. A tiny linear \texttt{copy\_gate} on the last block's \texttt{n\_par} passes through \texttt{Softplus} and scatter-adds $\alpha_{h,w}\cdot\mathbb{I}[\text{hit}_{h,w}]$ directly onto the 256 LM-head logits—zero extra hops and zero STE gap. Final logits feed a zero-divider 23-bit-state / 14-bit-frequency Binary Arithmetic Coder (\texttt{AC14}) via an 8-level byte-to-bit probability tree.
+\end{enumerate}
+
+\subsection{Training Schedule and Verified 4-Tier Compression Scoreboard}
+\texttt{HashFormerV3} is trained on our 22\,GB multi-domain corpus with \textbf{Pure $L{=}512$} ($32\,\text{KB}$/step), \textbf{Soft 60\% $\to$ Hard 40\%} differentiable hash attention ($\tau: 1.00 \to 0.45$ soft, then $0.45 \to 0.20$ hard STE argmax with null threshold $b_k - 0.4 = 8.6$), a key-balance regularizer $\mathcal{L}_{\text{bal}} = 0.10 \cdot 2\,\mathrm{mean}(\tanh(q_r))^2$ keeping $312$--$360/512$ buckets active, and cosine AdamW. Optional Epoch-3 hardware-aware fine-tuning (\texttt{train\_v3\_hw\_aware.py}) adds bit-flip minimization, static gain/stuck-at-trit tolerance, and dynamic near-threshold SEU resilience at $<{+}0.02\,\text{bpb}$ clean overhead.
+
+Table~\ref{tab:ml-scoreboard} reports exact $O(1)$ 1-slot 4\,KB arithmetic coding (+4\,B header) across 29 held-out real files ($16\times 4\,\text{KB}$ blocks/file: Silesia-12, Modern-7, Orig-10) and aligned $128\,\text{B}$ sub-blocks ($32\times$ parallel). Every v3 tier beats \texttt{zstd -19 + 112\,KB specialist dicts}, and \texttt{6.7M+} beats 4\,KB specialist \texttt{zstd -19} even on tiny $128\,\text{B}$ chunks.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{\texttt{HashFormerV3} Universal 4-Tier Suite} (Bit-exact $O(1)$ 1-Slot 4\,KB AC, 29 real files $\times 16$ blocks; lower bpb is better).}
+\label{tab:ml-scoreboard}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccrrrrrr@{}}
+\toprule
+\textbf{Model / Baseline} & \textbf{Config ($L/d/H/d_{\text{ff}}/v_b/W$)} & \textbf{ROM} & \textbf{SRAM} & \textbf{Silesia} & \textbf{Mod-7} & \textbf{Orig-10} & \textbf{Avg-3 (Ratio)} & \textbf{128\,B} & \textbf{FFN 0\%} \\
+\midrule
+\rowcolor{softteal}
+\texttt{23M\_4L\_vb32\_A4} & $4 / 672 / 16 / 2448 / 32 / 4$ & 4.14\,MB & 145.0\,KB & \textbf{2.875} & \textbf{2.395} & \textbf{2.474} & \textbf{2.581 (3.10$\times$)} & \textbf{3.216} & 97.6\% \\
+\texttt{8.5M\_IsoArea\_V3\_A4} & $2 / 576 / 16 / 2160 / 32 / 4$ & 1.60\,MB & 81.0\,KB & 2.949 & 2.678 & 2.586 & 2.738 (2.92$\times$) & 3.356 & 97.8\% \\
+\texttt{6.7M\_V3\_A4} & $2 / 528 / 16 / 1920 / 32 / 4$ & 1.34\,MB & 81.0\,KB & 2.975 & 2.784 & 2.614 & 2.791 (2.87$\times$) & 3.397 & 97.6\% \\
+\rowcolor{softbg}
+\texttt{2.1M\_Zybo\_V3\_A4}$^\dagger$ & $2 / 288 / 8 / 1104 / 16 / 2$ & 0.38\,MB & 24.5\,KB & 3.244 & 3.016 & 2.816 & 3.025 (2.64$\times$) & 3.583 & 96.5\% \\
+\midrule
+\texttt{zstd -19} + 112\,KB spec.\ dict & Classical LZ77+FSE & 112\,KB/dom & --- & 3.426 & 3.818 & 3.551 & 3.599 (2.22$\times$) & --- & --- \\
+\texttt{zstd -19} (cold 4\,KB, no dict) & Classical LZ77+FSE & --- & --- & 3.538 & 3.822 & 3.877 & 3.746 (2.14$\times$) & --- & --- \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\raggedright\scriptsize $^\dagger$\texttt{2.1M\_Zybo\_V3\_A4} ($2{,}032{,}128$ ternary weights, $38.9\%$ exact weight zeros) is the exact checkpoint compiled into both our \texttt{ASAP7 7\,nm} unrolled ASIC (Section~\ref{sec:chip}) and our 100\%-on-chip-BRAM \texttt{XC7Z020} FPGA (Section~\ref{sec:fpga}).
+\end{table}
+
+% ==================== SECTION 2: CHIP ARCHITECTURE (v5) ====================
+\section{Chip Architecture: Physical-GDS Pure-Digital Unrolled v5 ASIC}
+\label{sec:chip}
+
+Our latest verified silicon architecture is \textbf{Physical-GDS Pure Synchronous Digital v5} (\texttt{chip\_v5\_phys\_rcx\_opt\_2m}), a full-chip tight-abutment \texttt{ASAP7 7\,nm} unrolled ASIC that hardwires all \textbf{2,032,128 real trained ternary weights} of \texttt{2.1M\_Zybo\_V3\_A4} directly into static combinational interconnect and 1-fin Mirror CMOS compressor logic—eliminating external DRAM, weight ROM, and all analytical custom \texttt{.lib} estimates. Every custom leaf cell and fused bit-slice macro is physically compiled to true-scale \texttt{ASAP7 7.5T} GDSII ($48/48$ KLayout DRC=0, LVS-verified, 2.5D PEX post-layout \texttt{ngspice 42} across 5 PVT corners). All matrix tiles, Dadda multipliers, and pipelined \texttt{TDM-4} non-matmul blocks are detailed-routed in \textbf{TritonRoute (\texttt{DRC = 0})} and signed off with native \textbf{OpenRCX 3D \texttt{.spef}} parasitics and real \texttt{silesia/dickens} gate-level VCD power (\textbf{0 verification errors} across all blocks, \textbf{0 top-level routing overflow}). \textbf{Neither analog circuits nor asynchronous logic are used in the v5 chip.}
+
+\subsection{Bit-Serial 1's-Complement Popcount Fabric, Level-3 Pipelining, \& Carry-Save Pipeline}
+Rather than instantiating wide bit-parallel signed adder trees (which suffer severe routing congestion and ripple-tree glitching), v5 executes every matrix-vector product \textbf{MSB-first bit-serially}: 4 clock cycles/byte for signed \texttt{INT4} inputs ($b \in \{3,2,1,0\}$, cycle $b{=}3$ carrying sign weight $-8$) and 3 cycles/byte for unsigned \texttt{UINT3} \texttt{w2} inputs ($b \in \{2,1,0\}$).
+
+To eliminate signed arithmetic inside the matrix fabric, v5 applies \textbf{exact 1's-complement folding}: for any input bit $x_{j,b} \in \{0,1\}$, a negative ternary weight $w_{r,j} = -1$ contributes $-x_{j,b} = \overline{x}_{j,b} - 1$ (driven by sized \texttt{INVx6\_ASAP7\_75t\_R} leaf buffers). Denoting the per-row negative-weight count by $N_r = |\{j : w_{r,j} = -1\}|$, each bit-plane dot product becomes a purely \textbf{unsigned 1-bit popcount}:
+\begin{equation}
+  P_{r,b} = \sum_{j:\,w_{r,j}=+1} x_{j,b} \;+\; \sum_{j:\,w_{r,j}=-1} \overline{x}_{j,b}, \qquad
+  y_r = \left(-8\,P_{r,3} + \sum_{b=0}^{2} 2^b P_{r,b}\right) + N_r \quad (\text{INT4}),
+  \label{eq:popcount}
+\end{equation}
+and for unsigned \texttt{UINT3} (\texttt{w2}), $y_r = \sum_{b=0}^{2} 2^b P_{r,b} - 7 N_r$. Every zero weight ($w_{r,j}{=}0$, $38.9\%$ real / $65\%$ sparse) is pruned to zero silicon. Each row $r$ reduces its bag of $1$-bit wires \textbf{row-locally} (zero cross-row CSE; see Appendix~\ref{app:hw}, Primer~B.6) using depth-scheduled, 1-fin self-dual Mirror CMOS bit-slices: \texttt{MIRROR1F\_POP15\_4\_GDS} ($15{\to}4$), \texttt{MIRROR1F\_POP7\_3\_GDS} ($7{\to}3$), \texttt{MIRROR1F\_COMP42\_GDS} ($4{+}1{\to}3$), and \texttt{FA24\_1F\_CUST} ($3{\to}2$) remainders.
+
+Figure~\ref{fig:asic-pipe} summarizes the matrix-to-rescale datapath, while Figure~\ref{fig:tile-uarch-pipe} zooms into the exact row-local popcount microarchitecture and the cycle-by-cycle \texttt{A4} bit-serial + $B{=}8$ stream-interleaved pipeline schedule. Two key v5 tile refinements cut both delay and glitch power:
+\begin{itemize}
+  \item \textbf{Surgical Level-3 Mid-Tree Pipeline Cut:} After three reduction levels, the remaining intermediate bits ($15.9$/row in \texttt{w1}, $16.2$/row in \texttt{w2}) are registered in compact 2-bit shared-\texttt{CLKB} \texttt{TCFF\_1F\_DUAL\_CUST} flip-flops, bounding glitch multipliers to $1.40\times$--$1.50\times$ while keeping sequential area to $13.5\%$--$15.4\%$ of active tile silicon.
+  \item \textbf{Zero-CPA Carry-Save Shift-Accumulation:} Matrix tiles contain \textbf{zero carry-propagate adders (CPAs)}. On the sign cycle ($b{=}3$ for \texttt{INT4}), the reduced pair $(u_{a,r}, u_{b,r})$ is bitwise-inverted via XOR with the delayed sign bit. Twelve \texttt{MIRROR1F\_COMP42\_GDS} cells paired with 12 \texttt{TCFF\_1F\_DUAL\_CUST} dual registers fold $(S_r{\ll}1,\; C_r{\ll}1,\; t_{a,r},\; t_{b,r}) \to (S_r^{\text{next}}, C_r^{\text{next}})$ every cycle in $O(1)$ carry depth. The final carry-propagate addition $S_r + C_r + \text{bias}_r$ is absorbed into the downstream 4:1 time-multiplexed \texttt{row\_rescale\_v5po} block, amortizing CPA area by $4\times$.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw=navy, rounded corners=2pt, fill=softbg, font=\scriptsize, align=center, inner sep=3.2pt, minimum height=7mm},
+  mac/.style={draw=tealdark, rounded corners=2pt, fill=softteal, font=\scriptsize, align=center, inner sep=3.2pt, minimum height=7mm},
+  nm/.style={draw=accent, rounded corners=2pt, fill=softamber, font=\scriptsize, align=center, inner sep=3.2pt, minimum height=7mm},
+  arr/.style={-{Stealth[length=2mm,width=1.4mm]}, line width=0.65pt, color=navy}
+]
+  \node[box, minimum width=20mm] (in) {\textbf{Bit-Plane Bus}\\[-1pt]\tiny $x_{b}[0..K{-}1]$\\[-1pt]\tiny 4 cyc \texttt{INT4} / 3 \texttt{U3}};
+  \node[box, right=3.8mm of in, minimum width=19mm] (inv) {\textbf{1's-Comp Fold}\\[-1pt]\tiny $+1\to x_b$, $0\to\varnothing$\\[-1pt]\tiny $-1\to \overline{x}_b$ (\texttt{INVx6})};
+  \node[mac, right=3.8mm of inv, minimum width=31mm] (tree) {\textbf{1-Fin Mirror Popcount}\\[-1pt]\tiny \texttt{POP15\_4\_GDS} ($15{\to}4$)\\[-1pt]\tiny \texttt{POP7\_3\_GDS} ($7{\to}3$)\\[-1pt]\tiny \texttt{COMP42\_GDS} + \texttt{FA24\_1F}};
+  \node[box, right=3.8mm of tree, minimum width=18mm] (pipe) {\textbf{Lvl-3 Pipe}\\[-1pt]\tiny \texttt{TCFF\_1F\_DUAL}\\[-1pt]\tiny $\sim 16$\,b/row};
+  \node[mac, right=3.8mm of pipe, minimum width=29mm] (csa) {\textbf{Carry-Save Shift-Acc}\\[-1pt]\tiny $12{\times}$\texttt{COMP42\_GDS}\\[-1pt]\tiny $+12{\times}$\texttt{TCFF\_1F\_DUAL}\\[-1pt]\tiny \textbf{0 CPAs in tile!}};
+  \node[nm, right=4.5mm of csa, minimum width=36mm] (rs) {\textbf{Pipe \texttt{TDM-4} \texttt{row\_rescale}}\\[-1pt]\tiny $8\times$ absorbed $S{+}C{+}\text{bias}$ CPA\\[-1pt]\tiny Hardwired $\gamma_r$ + 1-stg \texttt{TCFF}\\[-1pt]\tiny $8\times$\texttt{BOOTH4\_MUL12\_TRANS}};
+
+  \begin{scope}[on background layer]
+    \node[draw=tealdark!65, dashed, rounded corners=3pt, fill=softteal!25,
+          fit=(inv)(tree)(pipe)(csa), inner sep=4.2pt,
+          label={[font=\scriptsize\bfseries\color{tealdark}, anchor=south west]north west:v5 Physical-GDS Matrix Tile (\texttt{w1\_v5\_phys}: $u{=}58$, \texttt{DRC=0}, $0.386\,\mu\text{m}^2/\text{MAC}$, $0.892\,\text{fJ}/\text{MAC}$ 3D \texttt{.spef})}] {};
+  \end{scope}
+
+  \draw[arr] (in) -- (inv);
+  \draw[arr] (inv) -- (tree);
+  \draw[arr] (tree) -- (pipe);
+  \draw[arr] (pipe) -- (csa);
+  \draw[arr] (csa) -- node[above, font=\tiny\color{navy}]{$S, C$} (rs);
+\end{tikzpicture}%
+}
+\caption{\textbf{Physical-GDS Pure Synchronous Digital v5 matrix-to-rescale datapath.} Every negative trit is inverted by \texttt{INVx6}; each row reduces unsigned bits via 1-fin self-dual Mirror CMOS GDS bit-slices (\texttt{POP15\_4}/\texttt{POP7\_3}/\texttt{COMP42}/\texttt{FA24\_1F}) with a surgical Level-3 \texttt{TCFF\_1F\_DUAL} pipeline cut into an $O(1)$ Carry-Save Shift-Accumulator. The final CPA is absorbed into pipelined \texttt{TDM-4} \texttt{row\_rescale\_v5po}.}
+\label{fig:asic-pipe}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  st/.style={draw=tealdark, rounded corners=1.8pt, fill=softteal, font=\scriptsize, align=center, inner sep=2.5pt, minimum height=7.5mm},
+  rg/.style={draw=accent, rounded corners=1.8pt, fill=softamber, font=\scriptsize, align=center, inner sep=2.5pt, minimum height=9.5mm},
+  bx/.style={draw=navy, rounded corners=1.8pt, fill=softbg, font=\scriptsize, align=center, inner sep=2.5pt, minimum height=7.5mm},
+  arr/.style={-{Stealth[length=1.8mm,width=1.2mm]}, line width=0.6pt, color=navy},
+  cell0/.style={draw=navy!60, fill=softbg, font=\tiny\bfseries, minimum width=14.4mm, minimum height=4.8mm, inner sep=0.5pt, align=center},
+  cell1/.style={draw=tealdark!70, fill=softteal, font=\tiny\bfseries, minimum width=14.4mm, minimum height=4.8mm, inner sep=0.5pt, align=center},
+  cell2/.style={draw=accent!80, fill=softamber, font=\tiny\bfseries, minimum width=14.4mm, minimum height=4.8mm, inner sep=0.5pt, align=center},
+  cell3/.style={draw=slate!60, fill=slate!15, font=\tiny, minimum width=14.4mm, minimum height=4.8mm, inner sep=0.5pt, align=center}
+]
+  % --- Panel (a): Row-Local Matrix Tile Microarchitecture ---
+  \node[bx, minimum width=17mm] (t_in) {\textbf{$x_b[0..287]$}\\[-1pt]\tiny 1-bit plane\\[-1pt]\tiny (38.9\% zeros $\varnothing$)};
+  \node[bx, right=3.5mm of t_in, minimum width=17mm] (t_inv) {\textbf{\texttt{INVx6} Fold}\\[-1pt]\tiny $w{=}-1\to\overline{x}_b$\\[-1pt]\tiny $w{=}+1\to x_b$};
+  \node[st, right=3.5mm of t_inv, minimum width=22mm] (t_l1) {\textbf{Lvl-1 Leaf}\\[-1pt]\tiny $\sim 11{\times}$\texttt{POP15\_4}\\[-1pt]\tiny (1F int / 2F out)};
+  \node[st, right=3.5mm of t_l1, minimum width=22mm] (t_l2) {\textbf{Lvl-2--3 Tree}\\[-1pt]\tiny $\sim 6{\times}$\texttt{POP7\_3}\\[-1pt]\tiny $+$\texttt{COMP42\_GDS}};
+  \node[rg, right=3.5mm of t_l2, minimum width=15mm] (t_reg) {\textbf{Lvl-3 Cut}\\[-1pt]\textbf{\texttt{TCFF\_1F}}\\[-1pt]\tiny $\sim 16$\,b/row};
+  \node[st, right=3.5mm of t_reg, minimum width=21mm] (t_l4) {\textbf{Lvl-4--5 Red.}\\[-1pt]\tiny \texttt{COMP42}+\texttt{FA24}\\[-1pt]\tiny $\to (u_a, u_b)$};
+  \node[bx, right=3.5mm of t_l4, minimum width=15mm] (t_xor) {\textbf{Sign XOR}\\[-1pt]\tiny $b{=}3$ (\texttt{INT4})\\[-1pt]\tiny $-8$ flip};
+  \node[st, right=3.5mm of t_xor, minimum width=25mm] (t_csa) {\textbf{12b CSA Shift-Acc}\\[-1pt]\tiny $12{\times}$\texttt{COMP42}+\texttt{TCFF}\\[-1pt]\tiny $(S{\ll}1,C{\ll}1,t_a,t_b)$};
+
+  \draw[arr] (t_in) -- (t_inv);
+  \draw[arr] (t_inv) -- (t_l1);
+  \draw[arr] (t_l1) -- (t_l2);
+  \draw[arr] (t_l2) -- (t_reg);
+  \draw[arr] (t_reg) -- (t_l4);
+  \draw[arr] (t_l4) -- (t_xor);
+  \draw[arr] (t_xor) -- (t_csa);
+  \draw[arr, dashed, color=tealdark] (t_csa.south) -- ++(0,-2.6mm) -| node[pos=0.25, below, font=\tiny\color{tealdark}]{$O(1)$ carry-save feedback $(S_r{\ll}1, C_r{\ll}1)$ — \textbf{0 CPAs in tile!}} ([xshift=-7mm]t_csa.south);
+
+  \begin{scope}[on background layer]
+    \node[draw=navy!50, dashed, rounded corners=3pt, fill=softbg!20,
+          fit=(t_in)(t_csa), inner sep=4.5pt, yshift=-1.8mm, minimum height=18mm,
+          label={[font=\scriptsize\bfseries\color{navy}, anchor=south west]north west:(a) Row-Local Matrix Tile Microarchitecture (1 of 32 rows in \texttt{w1\_v5\_phys}, \texttt{DRC=0}, 1.47$\times$ glitch, 1,108\,ps 3D \texttt{.spef})}] (pa_u) {};
+  \end{scope}
+
+  % --- Panel (b): Cycle-by-Cycle Bit-Serial A4 + B=8 Stream-Interleaved Pipeline Schedule ---
+  \node[font=\scriptsize\bfseries\color{tealdark}, anchor=west] (tb_hdr) at ($(pa_u.south west) + (0, -4.5mm)$)
+    {(b) Cycle-by-Cycle \texttt{A4} MSB-First Bit-Serial Pipeline \& $B{=}8$ Stream Interleaving (100\% Utilization, 1 Byte / 4 Cycles = 168.0\,MB/s @ 672\,MHz)};
+
+  % Cycle headers (Cycles 0..9)
+  \foreach \c in {0,...,9} {
+    \node[font=\tiny\bfseries\color{slate}, minimum width=14.4mm, align=center] (ch\c)
+      at ($(tb_hdr.south west) + (39mm + \c*15.2mm, -3.5mm)$) {Cyc \c};
+  }
+
+  % Stage row labels
+  \node[font=\tiny\bfseries\color{navy}, anchor=east] (r0) at ($(tb_hdr.south west) + (31mm, -9mm)$) {Stg 0: Tile L1--L3 Pop};
+  \node[font=\tiny\bfseries\color{tealdark}, anchor=east] (r1) at ($(tb_hdr.south west) + (31mm, -14.4mm)$) {Stg 1: L4--L5 + CSA Acc};
+  \node[font=\tiny\bfseries\color{accent}, anchor=east] (r2) at ($(tb_hdr.south west) + (31mm, -19.8mm)$) {Stg 2: \texttt{TDM-4} CPA + $\gamma$};
+  \node[font=\tiny\bfseries\color{accent}, anchor=east] (r3) at ($(tb_hdr.south west) + (31mm, -25.2mm)$) {Stg 3: \texttt{BOOTH4\_MUL12}};
+  \node[font=\tiny\bfseries\color{slate}, anchor=east] (r4) at ($(tb_hdr.south west) + (31mm, -30.6mm)$) {Stg 4: \texttt{TDM-4} Non-Matmul};
+
+  % Row 0 (Stg 0: Tile L1-L3)
+  \node[cell0] at (ch0 |- r0) {\texttt{S0}: b3 (-8)};
+  \node[cell0] at (ch1 |- r0) {\texttt{S0}: b2 (+4)};
+  \node[cell0] at (ch2 |- r0) {\texttt{S0}: b1 (+2)};
+  \node[cell0] at (ch3 |- r0) {\texttt{S0}: b0 (+1)};
+  \node[cell1] at (ch4 |- r0) {\texttt{S1}: b3 (-8)};
+  \node[cell1] at (ch5 |- r0) {\texttt{S1}: b2 (+4)};
+  \node[cell1] at (ch6 |- r0) {\texttt{S1}: b1 (+2)};
+  \node[cell1] at (ch7 |- r0) {\texttt{S1}: b0 (+1)};
+  \node[cell0] at (ch8 |- r0) {\texttt{S2}: b3 (-8)};
+  \node[cell0] at (ch9 |- r0) {\texttt{S2}: b2 (+4)};
+
+  % Row 1 (Stg 1: L4-L5 + CSA)
+  \node[cell3] at (ch0 |- r1) {\texttt{S7}: b0 end};
+  \node[cell0] at (ch1 |- r1) {\texttt{S0}: acc3};
+  \node[cell0] at (ch2 |- r1) {\texttt{S0}: acc2};
+  \node[cell0] at (ch3 |- r1) {\texttt{S0}: acc1};
+  \node[cell0] at (ch4 |- r1) {\texttt{S0}: acc0$\to$SC};
+  \node[cell1] at (ch5 |- r1) {\texttt{S1}: acc3};
+  \node[cell1] at (ch6 |- r1) {\texttt{S1}: acc2};
+  \node[cell1] at (ch7 |- r1) {\texttt{S1}: acc1};
+  \node[cell1] at (ch8 |- r1) {\texttt{S1}: acc0$\to$SC};
+  \node[cell0] at (ch9 |- r1) {\texttt{S2}: acc3};
+
+  % Row 2 (Stg 2: TDM-4 row_rescale Stg-1 CPA + gamma)
+  \node[cell3] at (ch0 |- r2) {\texttt{S6}: ph3};
+  \node[cell3] at (ch1 |- r2) {\texttt{S7}: ph0};
+  \node[cell3] at (ch2 |- r2) {\texttt{S7}: ph1};
+  \node[cell3] at (ch3 |- r2) {\texttt{S7}: ph2};
+  \node[cell3] at (ch4 |- r2) {\texttt{S7}: ph3};
+  \node[cell2] at (ch5 |- r2) {\texttt{S0}: ph0};
+  \node[cell2] at (ch6 |- r2) {\texttt{S0}: ph1};
+  \node[cell2] at (ch7 |- r2) {\texttt{S0}: ph2};
+  \node[cell2] at (ch8 |- r2) {\texttt{S0}: ph3};
+  \node[cell1] at (ch9 |- r2) {\texttt{S1}: ph0};
+
+  % Row 3 (Stg 3: TDM-4 BOOTH4_MUL12)
+  \node[cell3] at (ch0 |- r3) {\texttt{S6}: mul2};
+  \node[cell3] at (ch1 |- r3) {\texttt{S6}: mul3};
+  \node[cell3] at (ch2 |- r3) {\texttt{S7}: mul0};
+  \node[cell3] at (ch3 |- r3) {\texttt{S7}: mul1};
+  \node[cell3] at (ch4 |- r3) {\texttt{S7}: mul2};
+  \node[cell3] at (ch5 |- r3) {\texttt{S7}: mul3};
+  \node[cell2] at (ch6 |- r3) {\texttt{S0}: mul0};
+  \node[cell2] at (ch7 |- r3) {\texttt{S0}: mul1};
+  \node[cell2] at (ch8 |- r3) {\texttt{S0}: mul2};
+  \node[cell2] at (ch9 |- r3) {\texttt{S0}: mul3};
+
+  % Row 4 (Stg 4: TDM-4 Non-Matmul)
+  \node[cell3] at (ch0 |- r4) {\texttt{S6}: nm1};
+  \node[cell3] at (ch1 |- r4) {\texttt{S6}: nm2};
+  \node[cell3] at (ch2 |- r4) {\texttt{S6}: nm3};
+  \node[cell3] at (ch3 |- r4) {\texttt{S7}: nm0};
+  \node[cell3] at (ch4 |- r4) {\texttt{S7}: nm1};
+  \node[cell3] at (ch5 |- r4) {\texttt{S7}: nm2};
+  \node[cell3] at (ch6 |- r4) {\texttt{S7}: nm3};
+  \node[cell2] at (ch7 |- r4) {\texttt{S0}: nm0};
+  \node[cell2] at (ch8 |- r4) {\texttt{S0}: nm1};
+  \node[cell2] at (ch9 |- r4) {\texttt{S0}: nm2};
+
+  \begin{scope}[on background layer]
+    \node[draw=tealdark!50, dashed, rounded corners=3pt, fill=softteal!12,
+          fit=(tb_hdr)(r0)(r4)(ch9), inner sep=4pt] {};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{\textbf{Matrix tile microarchitecture and full-chip bit-serial pipeline timing.} (a) Every matrix row performs 1's-complement folding, 5-level 1-fin self-dual popcount reduction with a mid-tree Level-3 \texttt{TCFF\_1F\_DUAL} cut, and $O(1)$ Carry-Save Shift-Accumulation (0 CPAs). (b) Interleaving $B{=}8$ independent byte streams (\texttt{S0..S7}) fills every 4-cycle \texttt{A4} bit-serial and \texttt{TDM-4} phase slot across the entire 39-macro pipeline at 100\% utilization.}
+\label{fig:tile-uarch-pipe}
+\end{figure}
+
+\subsection{39-Macro Tight-Abutment Architecture \& Pipelined \texttt{TDM-4} Non-Matmul Co-Design}
+Figure~\ref{fig:fullchip-map} illustrates the complete 39-macro physical pipeline of \texttt{chip\_v5\_phys\_rcx\_opt\_2m} across both \texttt{RecThenPar} layers, while Figures~\ref{fig:tdm4-arch} and~\ref{fig:dadda-cm-uarch} detail all four surgically pipelined \texttt{TDM-4} non-matmul blocks and the 3-stage \texttt{FA24\_1F} Dadda multipliers. Because bit-serial \texttt{A4} takes 4 cycles/byte, all channel-parallel non-matmul units are folded $4\times$ via \textbf{4-Cycle Time-Division Multiplexing (\texttt{TDM-4})} ($\text{phase} \in \{0,1,2,3\}$) and hardened through the exact same TritonRoute (\texttt{DRC = 0}) + OpenRCX 3D \texttt{.spef} signoff flow:
+\begin{itemize}
+  \item \textbf{Hardwired Constants \& Algebraic Fusions:} Trained \texttt{gamma\_r}, \texttt{rmsnorm\_w}, \texttt{conv\_w}, and \texttt{copy\_gate\_w} are synthesized as 4-entry phase-muxed CSD constants; \texttt{rmsnorm} fuses $\text{inv\_rms}\times\text{inv\_amax}$ into one scalar multiply/channel; \texttt{conv\_mingru} uses 1-multiply $h + z(v-h)$; sign-only \texttt{qv} omits rescale ($180 \to 167$ slices).
+  \item \textbf{3-Stage Dadda Multipliers + Surgical Non-Matmul Pipelining:} Upgrading \texttt{SQ12\_TRANS\_PHYS} and \texttt{BOOTH4\_\allowbreak MUL12\_TRANS\_PHYS} to true 3-stage Dadda reduction ($6{\to}4{\to}3{\to}2$, $2.3\times$--$2.7\times$ faster than greedy Wallace), inserting a single \texttt{TCFF\_1F\_DUAL\_CUST} pipeline stage + balanced adder/max trees into \texttt{row\_rescale}, \texttt{rmsnorm}, and \texttt{conv\_mingru} (verified $0$ equivalence errors across 200 random cycles vs.\ unpipelined RTL), and running OpenROAD \texttt{repair\_design} and \texttt{repair\_timing} ($900\,\text{ps}$ target) closes every non-matmul block at $\le 1{,}056\,\text{ps}$ under real 3D \texttt{.spef}—matching full matrix-tile clock speed ($672$--$696\,\text{MHz}$ buffered).
+  \item \textbf{Utilization Density Recovery \& Tight-Abutment 39-Macro Assembly ($B{=}8$):} Downward utilization sweeps find the tightest \texttt{TritonRoute DRC = 0} layout for every block ($u{=}58\%$ on \texttt{w1}/\texttt{w2}/\texttt{w2\_sp65}; $u{=}55\%$ on \texttt{w1\_sp65}/\texttt{row\_rescale}/\texttt{rmsnorm}/\texttt{relu2}; $u{=}52\%$ on \texttt{conv\_mingru}), and tight-abutment top-level floorplanning (\texttt{pack\_mult = 1.18}) shrinks inter-macro halo overhead to \textbf{20.0\%} with \textbf{0 top-level M4--M7 overflow} across all 39 physical macros ($B{=}8$ interleaved streams hide pipeline latency at 100\% utilization).
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  mat/.style={draw=navy, rounded corners=1.8pt, fill=softbg, font=\scriptsize, align=center, inner sep=2.6pt, minimum height=7.2mm},
+  nm/.style={draw=accent, rounded corners=1.8pt, fill=softamber, font=\scriptsize, align=center, inner sep=2.6pt, minimum height=6.8mm},
+  mem/.style={draw=tealdark, rounded corners=1.8pt, fill=softteal, font=\scriptsize, align=center, inner sep=2.6pt, minimum height=6.6mm},
+  sum/.style={draw=navy, circle, fill=white, inner sep=0.8pt, font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=1.9mm,width=1.3mm]}, line width=0.6pt, color=navy},
+  darr/.style={-{Stealth[length=1.9mm,width=1.3mm]}, line width=0.55pt, dashed, color=tealdark}
+]
+  % Frontend column (2 macros)
+  \node[mem, minimum width=22mm] (rom) {\textbf{\texttt{ROM\_emb\_288}}\\[-1pt]\tiny 26\,KB Via-ROM};
+  \node[nm, below=4mm of rom, minimum width=22mm] (emb) {\textbf{\texttt{EMB\_ctrl}}\\[-1pt]\tiny \texttt{TDM-4} ($\times 9$)};
+
+  % Stage 1 (Recurrence) inside Layer box (16 macros per layer x 2 = 32 macros)
+  \node[nm, right=6.5mm of emb, minimum width=18mm] (rn1) {\textbf{\texttt{RN\_nrec}}\\[-1pt]\tiny 9 sl + \texttt{rsqrt}};
+  \node[nm, right=4mm of rn1, minimum width=22mm] (cm) {\textbf{\texttt{CM\_L$i$}}\\[-1pt]\tiny \texttt{Conv+MinGRU}\\[-1pt]\tiny \texttt{TDM-4} ($\times 18$)};
+  \node[mem, above=3.5mm of cm, minimum width=22mm] (scm) {\textbf{\texttt{SRAM\_cm\_L$i$}}\\[-1pt]\tiny $8.0\,\text{KB}\times 8$};
+  \node[mat, above right=0.5mm and 4.5mm of cm, minimum width=21mm] (mrk) {\textbf{\texttt{M\_rec\_k}}\\[-1pt]\tiny 9 tiles + 9 rs};
+  \node[mat, below right=0.5mm and 4.5mm of cm, minimum width=21mm] (mrv) {\textbf{\texttt{M\_rec\_v}}\\[-1pt]\tiny 9 tiles + 9 rs};
+  \node[nm, right=4mm of $(mrk.east)!0.5!(mrv.east)$, minimum width=19mm] (rn2) {\textbf{\texttt{RN\_nrecmid}}\\[-1pt]\tiny \texttt{SubLN} (9 sl)};
+  \node[mat, right=4mm of rn2, minimum width=21mm] (mro) {\textbf{\texttt{M\_rec\_out}}\\[-1pt]\tiny 9 tiles + 9 rs};
+  \node[sum, right=3.2mm of mro] (s1) {$+$};
+
+  % Stage 2 (Parallel Hash || FFN)
+  \node[nm, right=3.2mm of s1, minimum width=17mm] (rn3) {\textbf{\texttt{RN\_npar}}\\[-1pt]\tiny 9 sl (\texttt{INT4})};
+  % Upper branch: Hash SRAM
+  \node[mat, above right=2mm and 4.5mm of rn3, minimum width=21mm] (mqv) {\textbf{\texttt{M\_qv}}\\[-1pt]\tiny 7 tiles (\textbf{0 rs!})};
+  \node[mem, right=4mm of mqv, minimum width=21mm] (hc) {\textbf{\texttt{HC\_L$i$}}\\[-1pt]\tiny 8H Tied Ctrl};
+  \node[mem, above=3mm of hc, minimum width=21mm] (sh) {\textbf{\texttt{SRAM\_hash}}\\[-1pt]\tiny $16.0\,\text{KB}\times 8$};
+  \node[mat, right=4mm of hc, minimum width=20mm] (mop) {\textbf{\texttt{M\_outp}}\\[-1pt]\tiny 4 tiles + 9 rs};
+
+  % Lower branch: ReLU^2 FFN
+  \node[mat, below right=2mm and 4.5mm of rn3, minimum width=21mm] (mw1) {\textbf{\texttt{M\_w1}}\\[-1pt]\tiny 35 tiles + 35 rs};
+  \node[nm, right=4mm of mw1, minimum width=18mm] (r2) {\textbf{\texttt{R2\_L$i$}}\\[-1pt]\tiny $\text{ReLU}^2$ ($\times 35$)};
+  \node[nm, right=4mm of r2, minimum width=20mm] (rn4) {\textbf{\texttt{RN\_nffmid}}\\[-1pt]\tiny 35 sl (\texttt{UINT3})};
+  \node[mat, right=4mm of rn4, minimum width=22mm] (mw2) {\textbf{\texttt{M\_w2\_u3}}\\[-1pt]\tiny 36 tiles + 9 rs};
+  \node[sum, right=4mm of $(mop.east)!0.5!(mw2.east)$] (s2) {$+$};
+
+  % Backend column (5 macros)
+  \node[nm, right=6mm of s2, minimum width=21mm] (rnf) {\textbf{\texttt{RN\_final}}\\[-1pt]\tiny 9 sl + \texttt{rsqrt}};
+  \node[mat, above=4mm of rnf, minimum width=21mm] (mhd) {\textbf{\texttt{M\_head}}\\[-1pt]\tiny 8 tiles + 8 rs};
+  \node[nm, below=4mm of rnf, minimum width=21mm] (cg) {\textbf{\texttt{COPY\_gate}}\\[-1pt]\tiny \texttt{TDM-4}+4H LRU};
+  \node[mem, below=3.5mm of cg, minimum width=21mm] (sc4) {\textbf{\texttt{SRAM\_copy4h}}\\[-1pt]\tiny $2.0\,\text{KB}\times 8$};
+  \node[mem, right=5mm of rnf, minimum width=20mm] (ac) {\textbf{\texttt{EXP\_AC\_top}}\\[-1pt]\tiny \texttt{exp} + \texttt{AC14}};
+
+  % Background grouping
+  \begin{scope}[on background layer]
+    \node[draw=navy!60, dashed, rounded corners=3pt, fill=softbg!30,
+          fit=(rn1)(cm)(scm)(mrk)(mrv)(rn2)(mro)(s1)(rn3)(mqv)(hc)(sh)(mop)(mw1)(r2)(rn4)(mw2)(s2), inner sep=5pt,
+          label={[font=\scriptsize\bfseries\color{navy}, anchor=south west]north west:Unrolled Layer Macro Fabric ($\times 2$: \texttt{L0} + \texttt{L1} = 32 Hard Macros, 218 of 226 Matrix Tiles)}] (lay) {};
+    \node[draw=slate!60, dotted, rounded corners=3pt, fit=(rom)(emb), inner sep=3.5pt,
+          label={[font=\tiny\bfseries\color{slate}]north:Input (2 Macros)}] {};
+    \node[draw=slate!60, dotted, rounded corners=3pt, fit=(rnf)(mhd)(cg)(sc4)(ac), inner sep=3.5pt,
+          label={[font=\tiny\bfseries\color{slate}]north:Head / Copy4H / AC (5 Macros)}] {};
+  \end{scope}
+
+  % Connections
+  \draw[arr] (rom) -- (emb);
+  \draw[arr] (emb) -- (rn1);
+  \draw[arr] (rn1) -- (cm);
+  \draw[darr] (cm) -- (scm); \draw[darr] (scm) -- (cm);
+  \draw[arr] (cm.east) -- ++(2mm,0) |- (mrk.west);
+  \draw[arr] (cm.east) -- ++(2mm,0) |- (mrv.west);
+  \draw[arr] (mrk.east) -- ++(1.8mm,0) |- (rn2.west);
+  \draw[arr] (mrv.east) -- ++(1.8mm,0) |- (rn2.west);
+  \draw[arr] (rn2) -- (mro);
+  \draw[arr] (mro) -- (s1);
+  \draw[arr] (s1) -- (rn3);
+  \draw[arr] (rn3.east) -- ++(2mm,0) |- (mqv.west);
+  \draw[arr] (rn3.east) -- ++(2mm,0) |- (mw1.west);
+  \draw[arr] (mqv) -- (hc);
+  \draw[darr] (hc) -- (sh); \draw[darr] (sh) -- (hc);
+  \draw[arr] (hc) -- (mop);
+  \draw[arr] (mw1) -- (r2);
+  \draw[arr] (r2) -- (rn4);
+  \draw[arr] (rn4) -- (mw2);
+  \draw[arr] (mop.east) -- ++(2mm,0) |- (s2.west);
+  \draw[arr] (mw2.east) -- ++(2mm,0) |- (s2.west);
+  \draw[arr] (s2) -- (rnf);
+  \draw[arr] (rnf) -- (mhd);
+  \draw[arr] (rnf) -- (cg);
+  \draw[darr] (cg) -- (sc4); \draw[darr] (sc4) -- (cg);
+  \draw[arr] (mhd.east) -- ++(2.2mm,0) |- ([yshift=2mm]ac.west);
+  \draw[arr] (cg.east) -- ++(2.2mm,0) |- ([yshift=-2mm]ac.west);
+\end{tikzpicture}%
+}
+\caption{\textbf{Complete 39-macro physical architecture of \texttt{chip\_v5\_phys\_rcx\_opt\_2m} ($1.675 \times 1.338\,\text{mm} = 2.242\,\text{mm}^2$, $20.0\%$ tight-abutment halo, 0 M4--M7 overflow).} Blue blocks are unrolled 1-fin Mirror matrix+rescale super-macros (226 tiles = $2{,}032{,}128$ hardwired trits, zero weight ROM); amber blocks are pipelined \texttt{TDM-4} non-matmul macros; teal blocks are $B{=}8$ interleaved SRAMs, Via-ROM, and controllers ($2 + 32 + 5 = 39$ hardened macros total).}
+\label{fig:fullchip-map}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  blk/.style={draw=navy, rounded corners=1.8pt, fill=softbg, font=\scriptsize, align=center, inner sep=2.8pt, minimum height=7mm},
+  mul/.style={draw=tealdark, rounded corners=1.8pt, fill=softteal, font=\scriptsize, align=center, inner sep=2.8pt, minimum height=7mm},
+  reg/.style={draw=accent, rounded corners=1.8pt, fill=softamber, font=\scriptsize, align=center, inner sep=2.6pt, minimum height=11mm},
+  arr/.style={-{Stealth[length=1.9mm,width=1.3mm]}, line width=0.6pt, color=navy}
+]
+  % Panel (a): blk_row_rescale_32_v5po
+  \node[blk, minimum width=25mm] (rr_cpa) {\textbf{Absorbed CPA}\\[-1pt]\tiny $S_r + C_r + \text{bias}_r$\\[-1pt]\tiny (12b, 4:1 shared)};
+  \node[blk, below=3.5mm of rr_cpa, minimum width=25mm] (rr_gam) {\textbf{Hardwired $\gamma_r$}\\[-1pt]\tiny 4-entry \texttt{phase} mux\\[-1pt]\tiny $\times\,\texttt{act\_scale\_q12}$};
+  \node[reg, right=5mm of $(rr_cpa.east)!0.5!(rr_gam.east)$, minimum width=14mm] (rr_p) {\textbf{Stg-1}\\[-1pt]\textbf{\texttt{TCFF}}\\[-1pt]\tiny 23b/lane};
+  \node[mul, right=5mm of rr_p, minimum width=36mm] (rr_b4) {\textbf{\texttt{BOOTH4\_MUL12\_TRANS}}\\[-1pt]\tiny $78{\times}$\texttt{B4\_PPGEN\_16T\_CUST}\\[-1pt]\tiny 3-stg \texttt{FA24\_1F} Dadda ($6{\to}4{\to}3{\to}2$)\\[-1pt]\tiny + static \texttt{24'hAA8000} CPA};
+  \node[reg, right=5mm of rr_b4, minimum width=12mm] (rr_o) {\textbf{Out}\\[-1pt]\textbf{Reg}\\[-1pt]\tiny 24b};
+
+  \begin{scope}[on background layer]
+    \node[draw=navy!50, dashed, rounded corners=3pt, fill=softbg!25,
+          fit=(rr_cpa)(rr_gam)(rr_p)(rr_b4)(rr_o), inner sep=4.5pt,
+          label={[font=\scriptsize\bfseries\color{navy}, anchor=south west]north west:(a) \texttt{blk\_row\_rescale\_32\_v5po} ($\times 167$, 8 lanes/blk, $u{=}55\%$, \textbf{861.1\,ps} 3D \texttt{.spef})}] (box_a) {};
+  \end{scope}
+
+  \draw[arr] (rr_cpa.east) -- ++(2mm,0) |- ([yshift=2.5mm]rr_p.west);
+  \draw[arr] (rr_gam.east) -- ++(2mm,0) |- ([yshift=-2.5mm]rr_p.west);
+  \draw[arr] (rr_p) -- (rr_b4);
+  \draw[arr] (rr_b4) -- (rr_o);
+
+  % Panel (b): blk_rmsnorm_lane32_v5po
+  \node[mul, right=11mm of rr_o, yshift=5.5mm, minimum width=30mm] (rn_sq) {\textbf{\texttt{SQ12\_TRANS\_PHYS}}\\[-1pt]\tiny 66 folded PPs ($a_ia_j$)\\[-1pt]\tiny 3-stg Dadda $\to \text{sq}[0..7]$};
+  \node[blk, below=4mm of rn_sq, minimum width=30mm] (rn_xw) {\textbf{Const \texttt{rmsnorm\_w}}\\[-1pt]\tiny 4-entry \texttt{phase} CSD\\[-1pt]\tiny $\to \text{ax}[0..7], \text{sgn}$};
+  \node[blk, right=4.5mm of rn_sq, minimum width=21mm] (rn_p1) {\textbf{Pairwise}\\[-1pt]\tiny 4 sums \texttt{sq01..67}\\[-1pt]\tiny 4 max \texttt{mx01..67}};
+  \node[reg, right=5mm of rn_p1, yshift=-6.5mm, minimum width=13mm] (rn_reg) {\textbf{Stg-1}\\[-1pt]\textbf{\texttt{TCFF}}\\[-1pt]\tiny pipe cut};
+  \node[blk, above right=-0.5mm and 5mm of rn_reg, minimum width=25mm] (rn_t2) {\textbf{Balanced Trees}\\[-1pt]\tiny \texttt{sq\_sum\_acc} (26b)\\[-1pt]\tiny \texttt{amax\_acc} (16b)};
+  \node[mul, below right=-0.5mm and 5mm of rn_reg, minimum width=25mm] (rn_b4) {\textbf{$8{\times}$\texttt{BOOTH4\_MUL12}}\\[-1pt]\tiny $\times\,\texttt{fused\_scale\_q}$\\[-1pt]\tiny $\to$ \texttt{INT4} ($[-7,+7]$)};
+
+  \begin{scope}[on background layer]
+    \node[draw=tealdark!55, dashed, rounded corners=3pt, fill=softteal!20,
+          fit=(rn_sq)(rn_xw)(rn_p1)(rn_reg)(rn_t2)(rn_b4), inner sep=4.5pt,
+          label={[font=\scriptsize\bfseries\color{tealdark}, anchor=south west]north west:(b) \texttt{blk\_rmsnorm\_lane32\_v5po} ($\times 132$, 8 lanes/blk, $u{=}55\%$, \textbf{1,056.3\,ps} 3D \texttt{.spef})}] (box_b) {};
+  \end{scope}
+
+  \draw[arr] (rn_sq) -- (rn_p1);
+  \draw[arr] (rn_xw.east) -| (rn_p1.south);
+  \draw[arr] (rn_p1.east) -- ++(2mm,0) |- ([yshift=2.8mm]rn_reg.west);
+  \draw[arr] (rn_xw.east) -- ++(26mm,0) |- ([yshift=-2.8mm]rn_reg.west);
+  \draw[arr] (rn_reg.east) -- ++(2mm,0) |- (rn_t2.west);
+  \draw[arr] (rn_reg.east) -- ++(2mm,0) |- (rn_b4.west);
+\end{tikzpicture}%
+}
+\caption{\textbf{Surgically pipelined \texttt{TDM-4} non-matmul blocks (3D \texttt{.spef} timing closure $\le 1{,}056\,\text{ps}$, 0 equivalence errors).} Replacing greedy Wallace multipliers with true 3-stage \texttt{FA24\_1F} Dadda trees and inserting a single \texttt{TCFF\_1F\_DUAL\_CUST} pipeline cut + balanced pairwise reduction trees matches non-matmul clock speed to the matrix tiles.}
+\label{fig:tdm4-arch}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  blk/.style={draw=navy, rounded corners=1.8pt, fill=softbg, font=\scriptsize, align=center, inner sep=2.5pt, minimum height=7mm},
+  mul/.style={draw=tealdark, rounded corners=1.8pt, fill=softteal, font=\scriptsize, align=center, inner sep=2.5pt, minimum height=7mm},
+  reg/.style={draw=accent, rounded corners=1.8pt, fill=softamber, font=\scriptsize, align=center, inner sep=2.5pt, minimum height=10mm},
+  arr/.style={-{Stealth[length=1.8mm,width=1.2mm]}, line width=0.6pt, color=navy}
+]
+  % --- Panel (a): blk_conv_mingru_ch16_v5po + blk_relu2_ffn_v5po ---
+  \node[blk, minimum width=20mm] (cm_sr) {\textbf{4-Tap Shift}\\[-1pt]\tiny \texttt{SRAM\_cm} ($k{=}4$)\\[-1pt]\tiny 4 ch / phase};
+  \node[blk, right=3.8mm of cm_sr, minimum width=22mm] (cm_cw) {\textbf{Const \texttt{conv\_w}}\\[-1pt]\tiny 4-entry CSD\\[-1pt]\tiny + \texttt{SiLU} PWL};
+  \node[reg, right=3.8mm of cm_cw, minimum width=12mm] (cm_p) {\textbf{Stg-1}\\[-1pt]\textbf{\texttt{TCFF}}\\[-1pt]\tiny cut};
+  \node[mul, right=3.8mm of cm_p, minimum width=28mm] (cm_mg) {\textbf{1-Mul \texttt{MinGRU}}\\[-1pt]\tiny $h_t = h_{t{-}1} + z_t(v_t{-}h_{t{-}1})$\\[-1pt]\tiny $4{\times}$\texttt{BOOTH4\_MUL12}};
+  \node[blk, right=3.8mm of cm_mg, minimum width=14mm] (cm_wb) {\textbf{\texttt{SRAM}}\\[-1pt]\tiny $h_t$ WB};
+
+  \draw[arr] (cm_sr) -- (cm_cw);
+  \draw[arr] (cm_cw) -- (cm_p);
+  \draw[arr] (cm_p) -- (cm_mg);
+  \draw[arr] (cm_mg) -- (cm_wb);
+
+  % Compact ReLU^2 FFN row directly underneath inside Panel (a)
+  \node[blk, below=5.5mm of cm_sr, minimum width=20mm] (r2_cl) {\textbf{Clamp $\ge 0$}\\[-1pt]\tiny 8 ch / phase\\[-1pt]\tiny (95\% exact 0)};
+  \node[mul, right=3.8mm of r2_cl, minimum width=36mm] (r2_sq) {\textbf{$8{\times}$\texttt{SQ12\_TRANS\_PHYS}}\\[-1pt]\tiny 0-gated 66-PP Dadda\\[-1pt]\tiny (\textbf{566.2\,ps}, 0 extra pipe)};
+  \node[blk, right=3.8mm of r2_sq, minimum width=22mm] (r2_q) {\textbf{Shift $\to$ \texttt{UINT3}}\\[-1pt]\tiny to \texttt{RN\_nffmid}\\[-1pt]\tiny (\textbf{658.3\,ps} \texttt{.spef})};
+  \draw[arr] (r2_cl) -- (r2_sq);
+  \draw[arr] (r2_sq) -- (r2_q);
+
+  \begin{scope}[on background layer]
+    \node[draw=navy!50, dashed, rounded corners=3pt, fill=softbg!22,
+          fit=(cm_sr)(cm_wb)(r2_cl)(r2_q), inner sep=4.5pt,
+          label={[font=\scriptsize\bfseries\color{navy}, anchor=south west]north west:(a) \texttt{conv\_mingru\_v5po} ($\times 36$, \textbf{1,023.8\,ps}) \& \texttt{relu2\_v5po} ($\times 70$, \textbf{658.3\,ps})}] (box_cm) {};
+  \end{scope}
+
+  % --- Panel (b): 3-Stage FA24_1F Dadda Multiplier Microarchitecture ---
+  \node[blk, right=14mm of cm_wb, yshift=1mm, minimum width=24mm] (d_enc) {\textbf{Booth-4 PPGEN}\\[-1pt]\tiny $6{\times}$ Enc + $78{\times}$\texttt{B4\_16T}\\[-1pt]\tiny \textbf{Height = 6 rows}};
+  \node[mul, right=4mm of d_enc, minimum width=18mm] (d_s1) {\textbf{Dadda S1}\\[-1pt]\tiny \texttt{FA24\_1F}\\[-1pt]\tiny $6 \to 4$ rows};
+  \node[mul, right=4mm of d_s1, minimum width=18mm] (d_s2) {\textbf{Dadda S2}\\[-1pt]\tiny \texttt{FA24\_1F}\\[-1pt]\tiny $4 \to 3$ rows};
+  \node[mul, right=4mm of d_s2, minimum width=18mm] (d_s3) {\textbf{Dadda S3}\\[-1pt]\tiny \texttt{FA24\_1F}\\[-1pt]\tiny $3 \to 2$ rows};
+  \node[reg, right=4mm of d_s3, minimum width=21mm, minimum height=8mm] (d_cpa) {\textbf{24b Final CPA}\\[-1pt]\tiny + \texttt{24'hAA8000}\\[-1pt]\tiny (\textbf{793.6\,ps})};
+
+  \draw[arr] (d_enc) -- (d_s1);
+  \draw[arr] (d_s1) -- (d_s2);
+  \draw[arr] (d_s2) -- (d_s3);
+  \draw[arr] (d_s3) -- (d_cpa);
+
+  % Comparison strip for SQ12_TRANS_PHYS underneath
+  \node[mul, below=5.5mm of $(d_enc.south)!0.5!(d_cpa.south)$, minimum width=96mm, minimum height=6.5mm] (d_sq)
+    {\textbf{\texttt{SQ12\_TRANS\_PHYS} ($8.95{\times}8.95\,\mu\text{m}$, \textbf{566.2\,ps}, 27.0\,fJ):} 66 folded $a_ia_j$ PPs (max height 6) $\to$ identical 3-stage \texttt{FA24\_1F} Dadda ($6{\to}4{\to}3{\to}2$) $\to$ 24b CPA};
+
+  \begin{scope}[on background layer]
+    \node[draw=tealdark!55, dashed, rounded corners=3pt, fill=softteal!18,
+          fit=(d_enc)(d_cpa)(d_sq), inner sep=4.5pt,
+          label={[font=\scriptsize\bfseries\color{tealdark}, anchor=south west]north west:(b) True 3-Stage \texttt{FA24\_1F} Dadda Multipliers (\texttt{BOOTH4\_MUL12\_TRANS} \& \texttt{SQ12\_TRANS\_PHYS}, \texttt{DRC=0}, 0/1000 errs)}] (box_d) {};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{\textbf{Microarchitecture of remaining \texttt{TDM-4} non-matmul blocks and 3-stage \texttt{FA24\_1F} Dadda multipliers.} (a) \texttt{blk\_conv\_mingru\_v5po} pairs 4-phase CSD convolution and 1-multiply \texttt{MinGRU} across a single \texttt{TCFF} pipeline cut, while \texttt{blk\_relu2\_ffn\_v5po} closes at $658.3\,\text{ps}$ without extra pipelining. (b) Exact $6{\to}4{\to}3{\to}2$ Dadda reduction replaces greedy Wallace trees ($2.3\times$--$2.7\times$ faster under 3D \texttt{.spef}).}
+\label{fig:dadda-cm-uarch}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Verified Full-Chip \texttt{ASAP7 7\,nm} 3D \texttt{.spef} Signoff Results (Physical-GDS v5, 39 Macros, $B{=}8$, \texttt{DRC = 0}, \texttt{ovf = 0}, \texttt{err = 0}).}}
+\label{tab:fullchip-v3}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Full-Chip Component / Metric} & \multicolumn{2}{c}{\textbf{\texttt{chip\_v5\_phys\_rcx\_opt\_2m} (Exact Weights)}} & \multicolumn{2}{c}{\textbf{\texttt{chip\_v5\_phys\_rcx\_opt\_sp65\_2m} (65\% Sparse)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & \textbf{Area (mm$^2$)} & \textbf{Energy (nJ/B, 0.70\,V)} & \textbf{Area (mm$^2$)} & \textbf{Energy (nJ/B, 0.70\,V)} \\
+\midrule
+Unrolled 1-Fin Mirror Fabric ($2.032\text{M}$ trits, 3D \texttt{.spef}) & 0.779 (34.7\%) & 1.431 (30.1\%) & 0.550 (28.0\%) & 1.012 (23.4\%) \\
+Row Rescale \texttt{v5po} (\texttt{TDM-4} $\times 167$, absorbed CPAs) & 0.303 (13.5\%) & 1.022 (21.5\%) & 0.303 (15.4\%) & 1.022 (23.6\%) \\
+RMSNorm / SubLN + Quant \texttt{v5po} (\texttt{TDM-4}, 9 blocks) & 0.302 (13.5\%) & 0.941 (19.8\%) & 0.302 (15.4\%) & 0.941 (21.7\%) \\
+Conv + SiLU + MinGRU \texttt{v5po} (\texttt{TDM-4} $\times 36$) & 0.143 (6.4\%) & 0.596 (12.5\%) & 0.143 (7.3\%) & 0.596 (13.7\%) \\
+BigramEmb + CopyGate (\texttt{TDM-4}) & 0.097 (4.3\%) & 0.382 (8.0\%) & 0.097 (4.9\%) & 0.382 (8.8\%) \\
+$\text{ReLU}^2$ FFN \texttt{v5po} (\texttt{TDM-4} $\times 70$, 5\% active) & 0.044 (2.0\%) & 0.059 (1.2\%) & 0.044 (2.2\%) & 0.059 (1.4\%) \\
+Hash / Copy4H / Exp+AC Controllers & 0.007 (0.3\%) & 0.007 (0.1\%) & 0.007 (0.4\%) & 0.007 (0.1\%) \\
+SRAM ($B{=}8$ streams, $400\,\text{KB}$) + Emb Via-ROM ($26\,\text{KB}$) & 0.117 (5.2\%) & 0.004 (0.1\%) & 0.117 (6.0\%) & 0.004 (0.1\%) \\
+Top-Level Tight-Abutment Halos \& M4--M7 Wires & 0.449 (20.0\%) & 0.310 (6.5\%) & 0.402 (20.4\%) & 0.312 (7.2\%) \\
+\midrule
+\rowcolor{softteal}
+\textbf{FULL-CHIP TOTAL (\texttt{ASAP7 7\,nm}, \texttt{DRC = 0}, \texttt{ovf = 0})} & \textbf{2.242\,mm$^2$} & \textbf{4.750\,nJ/B} & \textbf{1.966\,mm$^2$} & \textbf{4.334\,nJ/B} \\
+\midrule
+Die Dimensions ($W \times H$) / Top M4--M7 Wirelength & \multicolumn{2}{r}{$1.675 \times 1.338\,\text{mm}$ \quad/\quad $338.1\,\text{mm}$} & \multicolumn{2}{r}{$1.569 \times 1.253\,\text{mm}$ \quad/\quad $340.5\,\text{mm}$} \\
+Worst Macro 3D \texttt{.spef} $\to$ Buffered $F_{\max}$ / Throughput & \multicolumn{2}{r}{$1{,}108\,\text{ps}$ $\to$ \textbf{672.0\,MHz / 168.0\,MB/s}} & \multicolumn{2}{r}{$1{,}056\,\text{ps}$ $\to$ \textbf{696.2\,MHz / 174.1\,MB/s}} \\
+Energy Scaled to $0.45\,\text{V}$ ($\times 0.413$) / Leakage ($0.70\,\text{V}$) & \multicolumn{2}{r}{\textbf{1.963\,nJ/B} \quad/\quad $0.48\,\text{mW}$} & \multicolumn{2}{r}{\textbf{1.791\,nJ/B} \quad/\quad $0.45\,\text{mW}$} \\
+Total Power @ Buffered $F_{\max}$ ($0.70\,\text{V}$ / $0.45\,\text{V}$) & \multicolumn{2}{r}{\textbf{0.80\,W / 0.33\,W}} & \multicolumn{2}{r}{\textbf{0.75\,W / 0.31\,W}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=6.5pt, width=\linewidth, height=4.5cm,
+  ymin=1.8, ymax=4.15,
+  ylabel={Bits per byte (bpb, $\downarrow$ better)},
+  ylabel style={font=\scriptsize, yshift=-3pt},
+  symbolic x coords={Silesia-12, Modern-7, Orig-10, Avg-3},
+  xtick=data, xticklabel style={font=\scriptsize},
+  yticklabel style={font=\scriptsize},
+  ymajorgrids=true, grid style={dashed, rulegray},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=3, font=\tiny, draw=none, column sep=3pt},
+  enlarge x limits=0.16,
+]
+  \addplot[fill=navy, draw=navy] coordinates {(Silesia-12,2.875) (Modern-7,2.395) (Orig-10,2.474) (Avg-3,2.581)};
+  \addplot[fill=tealdark, draw=tealdark] coordinates {(Silesia-12,2.975) (Modern-7,2.784) (Orig-10,2.614) (Avg-3,2.791)};
+  \addplot[fill=tealdark!45, draw=tealdark] coordinates {(Silesia-12,3.244) (Modern-7,3.016) (Orig-10,2.816) (Avg-3,3.025)};
+  \addplot[fill=accent!80, draw=accent] coordinates {(Silesia-12,3.426) (Modern-7,3.818) (Orig-10,3.551) (Avg-3,3.599)};
+  \addplot[fill=slate!45, draw=slate] coordinates {(Silesia-12,3.538) (Modern-7,3.822) (Orig-10,3.877) (Avg-3,3.746)};
+  \legend{\texttt{23M V3}, \texttt{6.7M V3}, \texttt{2.1M V3}, \texttt{zstd+dict}, \texttt{zstd-19}}
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar stacked, bar width=11pt, width=0.95\linewidth, height=4.5cm,
+  xmin=0, xmax=100,
+  xlabel={Share of Full-Chip Total (\%)},
+  xlabel style={font=\scriptsize, yshift=2pt},
+  symbolic y coords={E sp65, E Exact, Area sp65, Area Exact},
+  ytick=data, yticklabel style={font=\scriptsize},
+  xticklabel style={font=\scriptsize},
+  xmajorgrids=true, grid style={dashed, rulegray},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=2, font=\tiny, draw=none, column sep=4pt},
+  enlarge y limits=0.22,
+]
+  % Matrix
+  \addplot[fill=navy, draw=white] coordinates {(34.7,Area Exact) (28.0,Area sp65) (30.1,E Exact) (23.4,E sp65)};
+  % Non-matmul
+  \addplot[fill=tealdark, draw=white] coordinates {(40.0,Area Exact) (45.6,Area sp65) (63.3,E Exact) (69.4,E sp65)};
+  % SRAM/ROM
+  \addplot[fill=accent, draw=white] coordinates {(5.2,Area Exact) (6.0,Area sp65) (0.1,E Exact) (0.1,E sp65)};
+  % Top routing / channels
+  \addplot[fill=slate!35, draw=white] coordinates {(20.0,Area Exact) (20.4,Area sp65) (6.5,E Exact) (7.2,E sp65)};
+  \legend{Unrolled Matrix, TDM-4 Non-Matmul, SRAM+ROM, Top Halos/M4--M7}
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\caption{\textbf{Left:} Cold 4\,KB compression across 29 real files (\texttt{HashFormerV3} vs.\ \texttt{zstd -19} with/without 112\,KB specialist dicts). \textbf{Right:} Physical-GDS v5 full-chip 3D \texttt{.spef} area and energy breakdown (\texttt{chip\_v5\_phys\_rcx\_opt\_2m}: $2.242\,\text{mm}^2$, $4.75\,\text{nJ/B}$; \texttt{sp65}: $1.966\,\text{mm}^2$, $4.33\,\text{nJ/B}$ at $0.70\,\text{V}$). All 2.03M hardwired MACs now burn only 30.1\% (23.4\% sparse) of chip energy.}
+\label{fig:charts}
+\end{figure}
+
+\subsection{Full-Reticle Scaling Envelope (Physical-GDS v5 3D \texttt{.spef} Ground Truth)}
+Scaling our directly measured \texttt{ASAP7 7\,nm} \texttt{TritonRoute DRC=0} + \texttt{OpenRCX} matrix densities ($0.383\,\mu\text{m}^2/\text{MAC}$ chip-weighted exact real weights; $0.271\,\mu\text{m}^2/\text{MAC}$ at $65\%$ sparsity) under conservative logic shrinks ($2.4\times$ to $3\,\text{nm}$, $3.4\times$ to $2\,\text{nm}$ GAA) with $70\%$ usable reticle matrix area ($600\,\text{mm}^2$ single-reticle / $1{,}200\,\text{mm}^2$ dual-reticle) yields 100\% physical-GDS-anchored zero-ROM capacities of \textbf{1.57B / 3.13B} (exact) and \textbf{2.21B / 4.43B} ($65\%$ sparse) at $7\,\text{nm}$; \textbf{3.8B / 7.5B} (exact) and \textbf{5.3B / 10.6B} (sparse) at $3\,\text{nm}$; and \textbf{5.3B / 10.6B} (exact) and \textbf{7.5B / 15.1B} (sparse) at $2\,\text{nm}$—all with zero analytical cell assumptions.
+
+\subsection{Reference Rolled FPGA Architecture (\texttt{XC7Z020} Zybo Z7-20)}
+\label{sec:fpga}
+To validate real-time reconfigurable deployment of the exact same \texttt{2.1M\_Zybo\_V3\_A4} checkpoint (\texttt{rtl\_zybo\_v3/}), we synthesized a rolled 720-lane ($16 \times 72\text{b}$ BRAM banks, 5 trits/byte via \texttt{trit5\_unpack\_lut}) fixed-point architecture targeting a Digilent Zybo Z7-20 (\texttt{XC7Z020}: 53.2K LUT6, 140 \texttt{RAMB36E1}, 220 \texttt{DSP48E1}). Quantizing \texttt{emb} to \texttt{INT6} ($12$ BRAM36) and \texttt{bi\_emb} to \texttt{INT4} ($8$ BRAM36) fits the entire model 100\% on-chip with \textbf{zero DDR3} and $+0.0000\,\text{bpb}$ AC drift vs.\ FP32 ($2.2516$ vs.\ $2.2516\,\text{bpb}$ on 12 validation blocks): $96$ BRAM36 for weights, $20$ for \texttt{emb+bi\_emb}, $4$ for $16\,\text{KB}$ Tied Hash SRAM, $4$ for $8.5\,\text{KB}$ 2-Way LRU Copy4H, and $8.5$ for Conv/MinGRU/LUTs/scalars = \textbf{132.5 / 140 \texttt{RAMB36E1} (94.6\%)}, \textbf{29 / 220 \texttt{DSP48E1} (13.2\%, zero DSPs for ternary matmuls or FFN)}, and \textbf{29.5K LUT6 (55.5\%)} with BRAM-parity valid-bit clearing. End-to-end Verilator 5.055 cosimulation on a 4,096\,B \texttt{silesia/dickens} block verified \textbf{0 / 16,384} logit errors, \textbf{0 / 1,313} compressed byte diffs ($2.5723\,\text{bpb}$), and \textbf{0 / 4,096} lossless autoregressive decode diffs.
+
+% ==================== SECTION 3: CUSTOM MACROS IN V5 ====================
+\section{Custom Physical-GDS Macros Included in v5}
+\label{sec:macros}
+
+Every custom cell and macro in \texttt{chip\_v5\_phys\_rcx\_opt\_2m} is a \textbf{100\% pure synchronous static-CMOS FinFET GDSII layout} (native \texttt{asap7sc7p5t} 7.5-track grid, $H{=}270\,\text{nm}$, $\text{CPP}{=}54\,\text{nm}$, $\text{dbu}{=}0.25\,\text{nm}$, zero analog or asynchronous circuits). Rather than using analytical abstracts, our GDS compiler (\texttt{gds\_v5\_leaf\_cells.py}, \texttt{gds\_v5\_bitslice\_macros.py}) lays out individual 1-fin ($71\,\text{nm}$) and 2-fin ($142\,\text{nm}$) FinFETs, Active, Gate, GCut, SDT, LISD/LIG, V0--V4, and M1--M4 routing; passes \textbf{48/48 KLayout \texttt{ASAP7} DRC rules (\texttt{0} violations)}; passes \textbf{KLayout \texttt{LayoutToNetlist} LVS}; extracts 2.5D geometry parasitics (\texttt{*\_pex.sp}); and verifies full truth-table operation in \texttt{ngspice 42} at both $0.70\,\text{V}$ and $0.45\,\text{V}$ (\texttt{0} errors) with conservative $1.05\times$ combinational / $1.30\times$ sequential 2-point PDK calibration against \texttt{FAx1\_ASAP7\_75t\_R.lib} and \texttt{DFFHQNx1\_ASAP7\_75t\_R.lib}.
+
+Table~\ref{tab:macros-v3} lists all custom physical-GDS cells, fused bit-slice macros, and TritonRoute/OpenRCX Dadda arithmetic macros integrated into v5. Figures~\ref{fig:bitslice-macros} and~\ref{fig:leaf-cells} detail the exact internal self-dual fin-sizing topologies of the multi-row bit-slice compressors and the zero-break Euler diffusion structures of the three core leaf cells.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  fa1/.style={draw=tealdark, rounded corners=1.8pt, fill=softteal, font=\scriptsize, align=center, inner sep=2.4pt, minimum height=7mm},
+  fa2/.style={draw=accent, rounded corners=1.8pt, fill=softamber, font=\scriptsize, align=center, inner sep=2.4pt, minimum height=7mm},
+  inv1/.style={draw=tealdark, rounded corners=1.5pt, fill=white, font=\tiny, align=center, inner sep=1.8pt, minimum height=5mm},
+  inv2/.style={draw=accent, rounded corners=1.5pt, fill=softamber!60, font=\tiny, align=center, inner sep=1.8pt, minimum height=5mm},
+  arr/.style={-{Stealth[length=1.7mm,width=1.2mm]}, line width=0.55pt, color=navy},
+  narr/.style={-{Stealth[length=1.7mm,width=1.2mm]}, line width=0.55pt, dashed, color=accent}
+]
+  % --- Panel (a): MIRROR1F_COMP42_GDS (2 rows x 17 CPP, 54 FETs) ---
+  \node[fa1, minimum width=22mm] (c_fa1) {\textbf{\texttt{FA24\_1F}}\\[-1pt]\tiny Row 0 (1-fin)};
+  \node[inv2, right=4.5mm of c_fa1, yshift=2.6mm] (c_ico) {\texttt{INV\_2F}};
+  \node[inv1, below=4.5mm of c_fa1, xshift=-5mm] (c_ix3) {\texttt{INV\_1F}};
+  \node[inv1, right=2.5mm of c_ix3] (c_ici) {\texttt{INV\_1F}};
+  \node[fa2, right=4.5mm of c_ici, minimum width=22mm] (c_fa2) {\textbf{\texttt{FA24\_2F}}\\[-1pt]\tiny Row 1 (2-fin out)};
+
+  \node[left=4.5mm of c_fa1, font=\tiny, align=right] (c_in0) {\texttt{X0,X1,X2}};
+  \node[left=3.5mm of c_ix3, font=\tiny] (c_in3) {\texttt{X3}};
+  \node[below=2.5mm of c_ici, font=\tiny] (c_inci) {\texttt{CI}};
+  \node[right=4mm of c_ico, font=\tiny\bfseries\color{accent}] (c_oco) {\texttt{CO} ($O(1)$)};
+  \node[right=4mm of c_fa2, font=\tiny\bfseries\color{accent}, align=left] (c_osc) {\texttt{S}\\\texttt{C}};
+
+  \draw[arr] (c_in0) -- (c_fa1);
+  \draw[narr] ([yshift=2mm]c_fa1.east) -- node[above, font=\tiny\color{accent}]{\texttt{con1}} (c_ico.west);
+  \draw[arr] (c_ico) -- (c_oco);
+  \draw[narr] ([yshift=-2mm]c_fa1.east) -- ++(2mm,0) |- node[pos=0.25, right, font=\tiny\color{accent}]{\texttt{s1n}} ([yshift=2mm]c_fa2.west);
+  \draw[arr] (c_in3) -- (c_ix3);
+  \draw[narr] (c_ix3.south) -- ++(0,-1.8mm) -| ([xshift=-3mm]c_fa2.west) -- ([yshift=-2mm]c_fa2.west);
+  \draw[arr] (c_inci) -- (c_ici);
+  \draw[narr] (c_ici) -- node[above, font=\tiny\color{accent}]{\texttt{cin}} (c_fa2);
+  \draw[arr] (c_fa2) -- (c_osc);
+
+  \begin{scope}[on background layer]
+    \node[draw=navy!50, dashed, rounded corners=3pt, fill=softbg!25,
+          fit=(c_fa1)(c_ico)(c_ix3)(c_ici)(c_fa2)(c_in0)(c_in3)(c_inci)(c_oco)(c_osc), inner sep=4pt,
+          label={[font=\scriptsize\bfseries\color{navy}, anchor=south west]north west:(a) \texttt{MIRROR1F\_COMP42\_GDS} (2R$\times$17\,CPP, 54\,FETs)}] (pa) {};
+  \end{scope}
+
+  % --- Panel (b): MIRROR1F_POP7_3_GDS (2 rows x 28 CPP, 100 FETs) ---
+  \node[fa1, right=14mm of c_oco, yshift=3.5mm, minimum width=21mm] (p7_a) {\textbf{\texttt{FA\_a (1F)}}\\[-1pt]\tiny \texttt{X0,X1,X2}};
+  \node[fa1, below=3.5mm of p7_a, minimum width=21mm] (p7_b) {\textbf{\texttt{FA\_b (1F)}}\\[-1pt]\tiny \texttt{X3,X4,X5}};
+  \node[inv1, below=2.8mm of p7_b] (p7_i6) {\texttt{INV\_1F} (\texttt{X6})};
+  \node[fa2, right=8mm of p7_b, yshift=1.5mm, minimum width=21mm] (p7_s) {\textbf{\texttt{FA\_s (2F)}}\\[-1pt]\tiny Row 1 sum};
+  \node[inv2, right=5mm of p7_s, yshift=2.6mm] (p7_icc) {\texttt{INV\_2F}};
+  \node[fa2, right=7mm of p7_icc, yshift=4.5mm, minimum width=21mm] (p7_c) {\textbf{\texttt{FA\_c (2F)}}\\[-1pt]\tiny Row 1 carry};
+
+  \node[right=4mm of p7_s, yshift=-2.6mm, font=\tiny\bfseries\color{accent}] (p7_c0) {\texttt{C0}};
+  \node[right=3.5mm of p7_c, font=\tiny\bfseries\color{accent}, align=left] (p7_c12) {\texttt{C1}\\\texttt{C2}};
+
+  \draw[narr] ([yshift=-2mm]p7_a.east) -- ++(2.5mm,0) |- node[pos=0.25, right, font=\tiny\color{accent}]{\texttt{san}} ([yshift=2mm]p7_s.west);
+  \draw[narr] ([yshift=-1.5mm]p7_b.east) -- node[below, font=\tiny\color{accent}]{\texttt{sbn}} ([yshift=-0.5mm]p7_s.west);
+  \draw[narr] (p7_i6.east) -| ([xshift=-3mm]p7_s.west) -- ([yshift=-2.3mm]p7_s.west);
+  \draw[arr] ([yshift=2.4mm]p7_s.east) -- node[above, font=\tiny\color{navy}]{\texttt{cc}} (p7_icc.west);
+  \draw[arr] ([yshift=-2.4mm]p7_s.east) -- (p7_c0.west);
+  \draw[narr] ([yshift=2mm]p7_a.east) -| node[pos=0.22, above, font=\tiny\color{accent}]{\texttt{can}} ([xshift=-4.5mm]p7_c.west) |- ([yshift=2.2mm]p7_c.west);
+  \draw[narr] ([yshift=2.2mm]p7_b.east) -- ++(5mm,0) |- node[pos=0.68, above, font=\tiny\color{accent}]{\texttt{cbn}} ([yshift=0mm]p7_c.west);
+  \draw[narr] (p7_icc.east) -- ++(2.5mm,0) |- ([yshift=-2.2mm]p7_c.west);
+  \draw[arr] (p7_c) -- (p7_c12);
+
+  \begin{scope}[on background layer]
+    \node[draw=tealdark!55, dashed, rounded corners=3pt, fill=softteal!18,
+          fit=(p7_a)(p7_b)(p7_i6)(p7_s)(p7_icc)(p7_c)(p7_c0)(p7_c12), inner sep=4.5pt,
+          label={[font=\scriptsize\bfseries\color{tealdark}, anchor=south west]north west:(b) \texttt{MIRROR1F\_POP7\_3\_GDS} (2R$\times$28\,CPP, 100\,FETs)}] (pb) {};
+  \end{scope}
+
+  % --- Panel (c): MIRROR1F_POP15_4_GDS (4 rows x 43 CPP, 282 FETs) ---
+  \node[fa1, right=14mm of p7_c12, yshift=2mm, minimum width=24mm] (p15_0) {\textbf{Sub-Slice 0 (1F)}\\[-1pt]\tiny Rows 0--1: \texttt{X0..X6}\\[-1pt]\tiny $4{\times}$\texttt{FA24\_1F} $\to p_{20},p_{10},p_{00}$};
+  \node[fa1, below=5mm of p15_0, minimum width=24mm] (p15_1) {\textbf{Sub-Slice 1 (1F)}\\[-1pt]\tiny Rows 2--3: \texttt{X7..X13}\\[-1pt]\tiny $4{\times}$\texttt{FA24\_1F} $\to p_{21},p_{11},p_{01}$};
+  \node[fa1, right=8mm of p15_0, yshift=3mm, minimum width=22mm] (p15_m0) {\textbf{\texttt{m0 (1F)+INV2F}}\\[-1pt]\tiny $p_{00},p_{01},\texttt{X14}\to\texttt{B0}$};
+  \node[fa2, below=3mm of p15_m0, minimum width=22mm] (p15_m1) {\textbf{\texttt{m1 (2F)}}\\[-1pt]\tiny $\bar{p}_{10},\bar{p}_{11},\overline{\text{cm}}_0\to\texttt{B1}$};
+  \node[fa1, below=3mm of p15_m1, minimum width=22mm] (p15_m2) {\textbf{\texttt{m2 (1F)+INV2F}}\\[-1pt]\tiny $p_{20},p_{21},\text{cm}_1\to\texttt{B2,B3}$};
+
+  \draw[arr] ([yshift=2mm]p15_0.east) -- ++(2mm,0) |- ([yshift=1.5mm]p15_m0.west);
+  \draw[arr] ([yshift=2mm]p15_1.east) -- ++(3.5mm,0) |- ([yshift=-1.5mm]p15_m0.west);
+  \draw[narr] ([yshift=0mm]p15_0.east) -- ++(4.8mm,0) |- ([yshift=1.5mm]p15_m1.west);
+  \draw[narr] ([yshift=0mm]p15_1.east) -- ++(6.0mm,0) |- ([yshift=-1.5mm]p15_m1.west);
+  \draw[arr] ([yshift=-2mm]p15_0.east) -- ++(1.5mm,0) |- ([yshift=1.5mm]p15_m2.west);
+  \draw[arr] ([yshift=-2mm]p15_1.east) -- ++(2.5mm,0) |- ([yshift=-1.5mm]p15_m2.west);
+  \draw[narr] (p15_m0.south) -- (p15_m1.north);
+  \draw[arr] (p15_m1.south) -- (p15_m2.north);
+
+  \begin{scope}[on background layer]
+    \node[draw=accent!60, dashed, rounded corners=3pt, fill=softamber!22,
+          fit=(p15_0)(p15_1)(p15_m0)(p15_m1)(p15_m2), inner sep=4.5pt,
+          label={[font=\scriptsize\bfseries\color{accent}, anchor=south west]north west:(c) \texttt{MIRROR1F\_POP15\_4\_GDS} (4R$\times$43\,CPP, 282\,FETs)}] (pc) {};
+  \end{scope}
+
+  % Legend bar
+  \node[below=3mm of pb, font=\tiny\color{slate}] {Legend: \textcolor{tealdark}{\textbf{Teal boxes}} = 1-fin ($71\,\text{nm}$) internal stages \quad $|$ \quad \textcolor{accent}{\textbf{Amber boxes}} = 2-fin ($142\,\text{nm}$) output stages \quad $|$ \quad \textcolor{navy}{\textbf{Solid arrows}} = active-high \quad $|$ \quad \textcolor{accent}{\textbf{Dashed arrows}} = active-low (self-dual cancellation, 0 extra inverters)};
+\end{tikzpicture}%
+}
+\caption{\textbf{Internal self-dual fin-sizing schematics of the three fused multi-row GDSII popcount macros.} Alternating active-high (solid) and active-low (dashed) Mirror Full Adders cancel stage inversions without internal inverters; internal nodes use minimum-energy 1-fin FinFETs while cell outputs use 2-fin drive.}
+\label{fig:bitslice-macros}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  col/.style={draw=navy, fill=softbg, font=\tiny\bfseries, minimum width=6.2mm, minimum height=5.5mm, inner sep=1pt, align=center},
+  col2/.style={draw=accent, fill=softamber, font=\tiny\bfseries, minimum width=6.2mm, minimum height=5.5mm, inner sep=1pt, align=center},
+  brk/.style={draw=slate!55, dashed, fill=white, font=\tiny\color{slate}, minimum width=3.8mm, minimum height=5.5mm, inner sep=0.5pt, align=center},
+  blk/.style={draw=tealdark, rounded corners=1.5pt, fill=softteal, font=\scriptsize, align=center, inner sep=2.5pt, minimum height=6.5mm},
+  blk2/.style={draw=accent, rounded corners=1.5pt, fill=softamber, font=\scriptsize, align=center, inner sep=2.5pt, minimum height=6.5mm},
+  arr/.style={-{Stealth[length=1.7mm,width=1.2mm]}, line width=0.55pt, color=navy}
+]
+  % --- Panel (a): FA24_1F_CUST Zero-Break 12-Col Euler Path ---
+  \node[font=\scriptsize\bfseries\color{navy}, anchor=west] (t_a) at (-0.15, 0) {(a) \texttt{FA24\_1F\_CUST}: Zero-Break 12-Col Euler Path (24T, 14\,CPP)};
+  \foreach \i/\g/\grp in {0/b/C, 1/a/C, 2/ci/C, 3/b/C, 4/a/C, 5/a/S, 6/b/S, 7/ci/S, 8/con/S, 9/ci/S, 10/b/S, 11/a/S} {
+    \ifnum\i<5
+      \node[col, fill=softteal, draw=tealdark] (e\i) at (\i*0.64+0.55, -0.62) {\texttt{\g}};
+    \else
+      \node[col, fill=softbg, draw=navy] (e\i) at (\i*0.64+0.55, -0.62) {\texttt{\g}};
+    \fi
+  }
+  \node[brk] (el) at (0.0, -0.62) {D};
+  \node[brk] (er) at (12*0.64+0.47, -0.62) {D};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, color=tealdark, line width=0.6pt]
+    (e0.south west) -- (e4.south east) node[midway, below=3pt, font=\tiny\color{tealdark}, align=center] (b_l) {Carry Mirror (5N+5P $\to$ \texttt{CON})\\ends at \texttt{VDD/VSS}};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}, color=navy, line width=0.6pt]
+    (e5.south west) -- (e11.south east) node[midway, below=3pt, font=\tiny\color{navy}, align=center] (b_r) {Sum Mirror (7N+7P $\to$ \texttt{SN})\\starts at \texttt{VDD/VSS} $\Rightarrow$ \textbf{0 breaks!}};
+
+  % --- Panel (c) below (a): B4_PPGEN_16T_CUST ---
+  \node[font=\scriptsize\bfseries\color{navy}, anchor=west] (t_c) at (-0.15, -2.35) {(c) \texttt{B4\_PPGEN\_16T\_CUST}: 16T Booth-4 Bit-Cell (12\,CPP, $0.175\,\mu\text{m}^2$)};
+  \node[blk, minimum width=22mm, anchor=west] (b_aoi) at (0.0, -3.05) {\textbf{8T \texttt{AOI22} (1F)}\\[-1pt]\tiny $\overline{(\text{ONE}\!\cdot\!\text{XI})|(\text{TWO}\!\cdot\!\text{XM1})}$};
+  \node[blk, right=4.5mm of b_aoi, minimum width=12mm] (b_inv1) {\textbf{\texttt{INV}}\\[-1pt]\tiny 2T (1F)};
+  \node[blk, right=4.5mm of b_inv1, minimum width=18mm] (b_tgx) {\textbf{4T \texttt{TG-XOR}}\\[-1pt]\tiny \texttt{NEG/NEGB} (1F)};
+  \node[blk2, right=4.5mm of b_tgx, minimum width=13mm] (b_inv2) {\textbf{\texttt{INV}}\\[-1pt]\tiny 2T (2F)};
+  \node[right=2.2mm of b_inv2, font=\tiny\bfseries\color{accent}] (b_pp) {\texttt{PP}};
+  \draw[arr] (b_aoi) -- node[above, font=\tiny]{\texttt{mag\_b}} (b_inv1);
+  \draw[arr] (b_inv1) -- node[above, font=\tiny]{\texttt{mag}} (b_tgx);
+  \draw[arr] (b_aoi.south) -- ++(0,-2mm) -| (b_tgx.south);
+  \draw[arr] (b_tgx) -- node[above, font=\tiny]{\texttt{pp\_b}} (b_inv2);
+  \draw[arr] (b_inv2) -- (b_pp);
+
+  % --- Panel (b) on right: TCFF_1F_DUAL_CUST (2 rows x 13 CPP, 34 FETs) ---
+  \node[font=\scriptsize\bfseries\color{tealdark}, anchor=west] (t_b) at (9.65, 0) {(b) \texttt{TCFF\_1F\_DUAL\_CUST}: 2-Bit Shared-\texttt{CLKB} Static FF (34T, 2R$\times$13\,CPP)};
+  % Row 0 (Bit 0)
+  \node[blk, anchor=west, minimum width=10mm] (m0_tg) at (10.35, -0.85) {\textbf{\texttt{TG1}}\\[-1pt]\tiny 2T 1F};
+  \node[blk, right=3.5mm of m0_tg, minimum width=18mm] (m0_lat) {\textbf{Master (1F)}\\[-1pt]\tiny \texttt{InvM}$\leftrightarrow$\texttt{TinvM} (6T)};
+  \node[blk, right=3.5mm of m0_lat, minimum width=10mm] (s0_tg) {\textbf{\texttt{TG2}}\\[-1pt]\tiny 2T 1F};
+  \node[blk2, right=3.5mm of s0_tg, minimum width=22mm] (s0_lat) {\textbf{Slave (1F/2F out)}\\[-1pt]\tiny \texttt{InvS(2F)}$\leftrightarrow$\texttt{TinvS}};
+  \node[right=2.5mm of s0_lat, font=\tiny\bfseries\color{accent}] (q0) {\texttt{Q0}};
+  \node[left=3.5mm of m0_tg, font=\tiny] (d0) {\texttt{D0}};
+  \draw[arr] (d0) -- (m0_tg.west);
+  \draw[arr] (m0_tg) -- (m0_lat); \draw[arr] (m0_lat) -- (s0_tg); \draw[arr] (s0_tg) -- (s0_lat); \draw[arr] (s0_lat) -- (q0);
+
+  % Shared CLKB inverter in middle!
+  \node[blk2, minimum width=36mm, minimum height=5.5mm] (clkb) at (13.8, -1.95) {\textbf{1 Shared \texttt{INV\_2F}}: \texttt{CLK} $\to$ \texttt{CLKB} ($4.38\times$ lower $E_{\text{clk}}$!)};
+
+  % Row 1 (Bit 1)
+  \node[blk, anchor=west, minimum width=10mm] (m1_tg) at (10.35, -3.05) {\textbf{\texttt{TG1}}\\[-1pt]\tiny 2T 1F};
+  \node[blk, right=3.5mm of m1_tg, minimum width=18mm] (m1_lat) {\textbf{Master (1F)}\\[-1pt]\tiny \texttt{InvM}$\leftrightarrow$\texttt{TinvM} (6T)};
+  \node[blk, right=3.5mm of m1_lat, minimum width=10mm] (s1_tg) {\textbf{\texttt{TG2}}\\[-1pt]\tiny 2T 1F};
+  \node[blk2, right=3.5mm of s1_tg, minimum width=22mm] (s1_lat) {\textbf{Slave (1F/2F out)}\\[-1pt]\tiny \texttt{InvS(2F)}$\leftrightarrow$\texttt{TinvS}};
+  \node[right=2.5mm of s1_lat, font=\tiny\bfseries\color{accent}] (q1) {\texttt{Q1}};
+  \node[left=3.5mm of m1_tg, font=\tiny] (d1) {\texttt{D1}};
+  \draw[arr] (d1) -- (m1_tg.west);
+  \draw[arr] (m1_tg) -- (m1_lat); \draw[arr] (m1_lat) -- (s1_tg); \draw[arr] (s1_tg) -- (s1_lat); \draw[arr] (s1_lat) -- (q1);
+
+  \draw[arr, dashed, color=accent] (clkb.north) -- ++(0,1.8mm) -| (m0_tg.south);
+  \draw[arr, dashed, color=accent] (clkb.north) -- ++(0,1.8mm) -| (s0_tg.south);
+  \draw[arr, dashed, color=accent] (clkb.south) -- ++(0,-1.8mm) -| (m1_tg.north);
+  \draw[arr, dashed, color=accent] (clkb.south) -- ++(0,-1.8mm) -| (s1_tg.north);
+
+  \begin{scope}[on background layer]
+    \node[draw=navy!45, dashed, rounded corners=3pt, fill=softbg!20, fit=(t_a)(el)(er)(b_l)(b_r), inner sep=4.5pt] {};
+    \node[draw=navy!45, dashed, rounded corners=3pt, fill=softbg!20, fit=(t_c)(b_aoi)(b_inv2)(b_pp), inner sep=4.5pt, yshift=-0.5mm] {};
+    \node[draw=tealdark!50, dashed, rounded corners=3pt, fill=softteal!15, fit=(t_b)(d0)(d1)(s0_lat)(q0)(clkb)(s1_lat)(q1), inner sep=4.5pt] {};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{\textbf{Transistor-level architecture of the three core v5 GDSII leaf cells (all 48/48 KLayout DRC=0, LVS-clean, 5/5 PVT corners).} (a) \texttt{FA24\_1F\_CUST} joins Carry and Sum mirrors at \texttt{VDD/VSS} with zero diffusion breaks across all 24 FinFETs (14\,CPP, matching hand-crafted PDK \texttt{FAx1}). (b) \texttt{TCFF\_1F\_DUAL\_CUST} eliminates ratioed FinFET contention via tristate feedback (\texttt{TinvM/S}) and amortizes one 2-fin \texttt{CLKB} inverter across 2 bits. (c) \texttt{B4\_PPGEN\_16T\_CUST} packs Booth-4 magnitude selection and sign XOR into 12\,CPPs.}
+\label{fig:leaf-cells}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Custom Physical-GDS Cells \& Hardened Macros Included in \texttt{chip\_v5\_phys\_rcx\_opt\_2m} (v5)} — KLayout DRC=0, LVS-clean, post-layout PEX \texttt{ngspice 42} / OpenRCX 3D \texttt{.spef} ($0.70\,\text{V}$).}
+\label{tab:macros-v3}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}lrrrrrY@{}}
+\toprule
+\textbf{GDS Cell / Macro} & \textbf{Size ($\mu\text{m}$)} & \textbf{Area ($\mu\text{m}^2$)} & \textbf{FETs} & \textbf{Delay (ps)} & \textbf{$E$ (fJ)} & \textbf{Topology \& Role in v5 Chip} \\
+\midrule
+\rowcolor{softteal}
+\texttt{MIRROR1F\_POP15\_4\_GDS} & $2.322{\times}1.08$ (4R) & 2.508 & 282 & 422.6 & 6.13 & 15:4 1-fin self-dual Mirror CMOS bit-slice ($11{\times}$\texttt{FA24} + 7 \texttt{INV}; 252 1F + 30 2F). Primary leaf reducer in matrix tiles ($391$/tile in \texttt{w1}, $326$ in \texttt{w2}). \\
+\rowcolor{softteal}
+\texttt{MIRROR1F\_POP7\_3\_GDS} & $1.512{\times}0.54$ (2R) & 0.817 & 100 & 246.9 & 3.30 & 7:3 1-fin/2-fin self-dual Mirror CMOS popcount ($4{\times}$\texttt{FA24} + 2 \texttt{INV}). Mid-tree reducer ($186$/tile in \texttt{w1}, $153$ in \texttt{w2}). \\
+\rowcolor{softteal}
+\texttt{MIRROR1F\_COMP42\_GDS} & $0.918{\times}0.54$ (2R) & 0.496 & 54 & 237.5 & 1.65 & 4:2 self-dual Mirror compressor ($O(1)$ carry; $2{\times}$\texttt{FA24} + 3 \texttt{INV}). Tree reduction + 12-bit Carry-Save Shift-Acc ($633$/tile in \texttt{w1}, $651$ in \texttt{w2}). \\
+\rowcolor{softbg}
+\texttt{TCFF\_1F\_DUAL\_CUST} & $0.702{\times}0.54$ (2R) & 0.379 & 34 & 64.0 & 1.82$^*$ & 2-bit static zero-contention FF sharing one \texttt{CLKB} inverter (1F int / 2F out; 5/5 PVT corners). Level-3 pipe cut ($296$/tile), Shift-Acc ($384$/tile), and non-matmul pipeline regs. \\
+\texttt{FA24\_1F\_CUST} & $0.756{\times}0.27$ (1R) & 0.204 & 24 & 90.6 & 0.53 & 24T 1-fin Euler-path Mirror FA (12N+12P). Matrix 3-bit remainders ($152$/\texttt{w1}, $192$/\texttt{w2}) and Dadda multiplier trees. \\
+\texttt{B4\_PPGEN\_16T\_CUST} & $0.648{\times}0.27$ (1R) & 0.175 & 16 & 120.7 & 0.39 & 16T Radix-4 Booth PP bit-cell (8T AOI22 + TG-XOR + inv; 14 1F + 2 2F). Instantiated $78{\times}$ per \texttt{BOOTH4\_MUL12\_TRANS\_PHYS}. \\
+\texttt{INV\_1F\_CUST} / \texttt{INV\_2F} & $0.162{\times}0.27$ (1R) & 0.044 & 2 & 18.2/12.8 & 0.18/0.27 & 1-fin polarity restoration inside self-dual trees; 2-fin Booth control drivers. \\
+\midrule
+\texttt{SQ12\_TRANS\_PHYS} \emph{(Dadda)} & $8.95{\times}8.95$ ($u{=}56$) & 25.0$^\dagger$ & 276\,c & 566.2 & 26.99 & 66 folded PPs + 3-stage \texttt{FA24\_1F} Dadda (\texttt{DRC=0}, 3D \texttt{.spef}, 0/1000 errs). $8{\times}$ in \texttt{relu2\_v5po} \& \texttt{rmsnorm\_v5po}. \\
+\texttt{BOOTH4\_MUL12\_TRANS} & $11.75{\times}11.75$ ($u{=}52$) & 47.0$^\dagger$ & 448\,c & 793.6 & 44.44 & $78{\times}$\texttt{B4\_PPGEN\_16T} + 3-stage \texttt{FA24\_1F} Dadda (\texttt{DRC=0}, 3D \texttt{.spef}, 0/1000 errs). $8{\times}$ in \texttt{row\_rescale}/\texttt{rmsnorm}, $4{\times}$ in \texttt{conv\_mingru}. \\
+\bottomrule
+\end{tabularx}
+\vspace{1pt}
+\raggedright\scriptsize $^*$Per 2-bit pair ($0.91\,\text{fJ/bit}$ total post-layout PEX; $4.38\times$ lower clock power than \texttt{DFFHQNx1}). $^\dagger$Active cell area ($80.05$ / $138.16\,\mu\text{m}^2$ placed die). Library also includes GDS-verified \texttt{FA24\_2F\_CUST} ($58.3\,\text{ps}$, $0.65\,\text{fJ}$, PEX calibration anchor) and fused \texttt{CSA\_ACC\_1F\_TCFF\_GDS} (76 FETs, $0.729\,\mu\text{m}^2$, $60.9\,\text{ps}$).
+\end{table}
+
+\paragraph{Circuit-Physics Selection (Why 1-Fin Mirror CMOS + \texttt{TCFF\_1F\_DUAL} Won; Zero Analog/Async).}
+Five-corner \texttt{ngspice 42} verification (\texttt{0.70\,V TT/SS/FF} + \texttt{0.45\,V TT/SS}) eliminated four competing circuit families on physical grounds: (1) \textbf{18T TG-FA} burned $1.94\times$ \emph{more} internal energy than static CMOS Mirror FA due to 6 internal inverters and pass-gate crowbar current; (2) \textbf{Dual-Rail Footed Domino} eliminated glitching ($1.00\times$) but unconditional precharge of 16 rails burned $4.4\times$ more energy at \texttt{w2} and failed $0.45\,\text{V}$ stack margin; (3) \textbf{Ratioed 10T pulsed latches} failed FinFET quantized-width contention at \texttt{SS}/$0.45\,\text{V}$; and (4) \textbf{Track 2 Analog \texttt{CAP\_POP8\_SAR3}} suffered $0.85\%$--$9.2\%$ integer bit errors under $10$--$15\,\text{mV}$ mismatch at $0.45\,\text{V}$—unacceptable for bit-exact lossless arithmetic decode. Conversely, 1-fin self-dual Mirror CMOS + zero-contention shared-\texttt{CLKB} \texttt{TCFF\_1F\_DUAL} passed \textbf{5/5 corners} with $0.000\%$ error and $2.4\times$--$6\times$ lower energy.
+
+\paragraph{Hardened v5 Block-Level 3D \texttt{.spef} Signoff (\texttt{DRC = 0}, \texttt{err = 0}).}
+Table~\ref{tab:v3-blocks} reports TritonRoute + OpenRCX 3D \texttt{.spef} signoff across all 8 v5 blocks: \texttt{w1\_v5\_phys} reaches $0.386\,\mu\text{m}^2/\text{MAC}$ and \textbf{0.892\,fJ/MAC} ($0.70\,\text{V}$), while $95.8\%$-zero \texttt{UINT3} \texttt{w2\_v5\_phys} reaches $0.362\,\mu\text{m}^2/\text{MAC}$ and \textbf{0.260\,fJ/MAC} (\textbf{0.107\,fJ/MAC} at $0.45\,\text{V}$!). At $65\%$ sparsity, \texttt{w1}/\texttt{w2} drop to $0.272$/$0.258\,\mu\text{m}^2/\text{MAC}$ and $0.628$/\textbf{0.191\,fJ/MAC} (\textbf{0.079\,fJ/MAC} at $0.45\,\text{V}$ in 100\% deterministic digital CMOS!).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Hardened v5 Blocks (\texttt{ASAP7 7\,nm} TritonRoute \texttt{DRC = 0} + OpenRCX 3D \texttt{.spef} + Real \texttt{dickens} VCD Power, \texttt{err = 0}).}}
+\label{tab:v3-blocks}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\textbf{Hardened v5 Block} & \textbf{Insts} & \textbf{Util} & \textbf{Cells} & \textbf{Die ($\mu\text{m}^2$)} & \textbf{Chip Area} & \textbf{3D \texttt{.spef} Delay} & \textbf{3D \texttt{.spef} $E$ ($0.70\,\text{V}$)} & \textbf{Signoff / Notes} \\
+\midrule
+\texttt{w1\_v5\_phys} ($32{\times}288$, \texttt{INT4}) & 154$^*$ & 58\% & 4,379 & 3,560.3 & 0.548\,mm$^2$ & 1,108.1\,ps & \textbf{0.892\,fJ/MAC} & $0.386\,\mu\text{m}^2/\text{MAC}$, $1.47\times$ glitch \\
+\texttt{w2\_v5\_phys} ($32{\times}276$, \texttt{UINT3}) & 72 & 58\% & 4,075 & 3,199.2 & 0.230\,mm$^2$ & 1,042.5\,ps & \textbf{0.260\,fJ/MAC} & $0.362\,\mu\text{m}^2/\text{MAC}$, 95.8\% zero \\
+\texttt{w1\_v5\_phys\_sp65} (65\% sparse) & 154$^*$ & 55\% & 3,740 & 2,506.5 & 0.386\,mm$^2$ & 980.1\,ps & \textbf{0.628\,fJ/MAC} & $0.272\,\mu\text{m}^2/\text{MAC}$, 8.2\,MB \texttt{.spef} \\
+\texttt{w2\_v5\_phys\_sp65} (65\% sparse) & 72 & 58\% & 3,449 & 2,279.6 & 0.164\,mm$^2$ & 984.5\,ps & \textbf{0.191\,fJ/MAC} & $0.258\,\mu\text{m}^2/\text{MAC}$, 7.9\,MB \texttt{.spef} \\
+\midrule
+\texttt{blk\_row\_rescale\_32\_v5po} (\texttt{TDM-4}) & 167 & 55\% & 9,416 & 1,805.2 & 0.302\,mm$^2$ & 861.1\,ps & 1,015.6\,pJ/B & $8{\times}$\texttt{BOOTH4} + 1-stg \texttt{TCFF} + CPAs \\
+\texttt{blk\_rmsnorm\_lane32\_v5po} (\texttt{TDM-4}) & 132 & 55\% & 12,356 & 2,197.4 & 0.290\,mm$^2$ & 1,056.3\,ps & 926.3\,pJ/B & $8{\times}$\texttt{SQ12} + $8{\times}$\texttt{BOOTH4} + 1-stg \texttt{TCFF} \\
+\texttt{blk\_conv\_mingru\_ch16\_v5po} (\texttt{TDM-4}) & 36 & 52\% & 24,321 & 3,965.2 & 0.143\,mm$^2$ & 1,023.8\,ps & 595.9\,pJ/B & $4{\times}$\texttt{BOOTH4} + const Conv + 1-stg \texttt{TCFF} \\
+\texttt{blk\_relu2\_lane32\_v5po} (\texttt{TDM-4}) & 70 & 55\% & 2,939 & 634.1 & 0.044\,mm$^2$ & 658.3\,ps & 58.7\,pJ/B & $8{\times}$\texttt{SQ12} (5\% active, 0 extra lat) \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\raggedright\scriptsize $^*$154 \texttt{INT4} tiles across \texttt{rec\_k/v/out}, \texttt{qv}, \texttt{outp}, \texttt{w1}, \texttt{head} + 72 \texttt{UINT3} \texttt{w2} tiles = 226 tiles ($2{,}032{,}128$ trits). Every block has \texttt{TritonRoute DRC = 0} and \texttt{equiv\_errs = 0}.
+\end{table}
+
+% ==================== SECTION 4: V6-ECO, 8T SRAM, HBM PARETO & BASE-DIE / IO-CHIPLET ====================
+\FloatBarrier
+\section{\texttt{v6-ECO} Signoff, Custom 8T SRAM / \texttt{LAGS}, Latest HBM Pareto, \& Base-Die / I/O-Chiplet Compatibility}
+\label{sec:hbm-pareto}
+
+Building directly on the v5 foundation in Sections~1--3, our Dec 4--5 signoff cycle closed full-chip real-bus \texttt{v6-ECO} verification, integrated custom \textbf{8T SRAM} and \textbf{\texttt{LAGS}} macros, ran 5-macro shallow-stage \texttt{ngspice 42} Monte Carlo signoff, hardened both 32-PC HBM3E wrappers, and mapped the complete Pure-Dense (\texttt{E=1}) Pareto ladder onto \textbf{HBM3E host PHYs}, \textbf{HBM4 foundry-logic base dies}, and \textbf{dedicated I/O / memory-controller chiplets}.
+
+\subsection{\texttt{v6-ECO} Full-Chip Real-Bus Signoff, Custom 8T SRAM, \texttt{LAGS}, \& SPICE MC Verdicts}
+\begin{itemize}
+  \item \textbf{\texttt{v6-ECO} Full-Chip Real-Bus Signoff (\texttt{FULLCHIP\_SIGNOFF\_REPORT\_v6\_eco.md}):} Closed all \textbf{39 macros} and \textbf{10,174 real top-level nets} across \textbf{153/153 native multi-corner OpenSTA corners} (\texttt{0 errs}, $30.9\,\text{MB}$ 3D \texttt{.spef}, $113.26\,\text{MB}$ KLayout GDSII). Total chip energy beat our v5 target at \textbf{4.450\,nJ/B @ 0.70\,V} (top-level wire cap $= 787.8\,\text{pF} \to 0.193\,\text{nJ/B}$ @ $0.70\,\text{V}$ / $0.063\,\text{nJ/B}$ @ $0.40\,\text{V}$; all $1{,}127$ repeaters add only $472\,\mu\text{m}^2 = 0.010\%$ die!). Crucially, native sub-$V_t$ OpenSTA $E_{\text{dyn}}$ beats ideal $V^2$ scaling by \textbf{$-10\%$ to $-15\%$} across all 9 \texttt{v6-ECO} blocks ($0.419$--$0.482\times$ @ $0.50\,\text{V}$ vs.\ $0.510\times$ ideal; $0.253$--$0.293\times$ @ $0.40\,\text{V}$ vs.\ $0.327\times$ ideal).
+  \item \textbf{Custom 8T SRAM (\texttt{SRAM8T\_1F\_BIT\_CUST}, \texttt{v1.1} Reconciliation) \& \texttt{LAGS} / \texttt{PG\_HDR} Macros:} Hardened per-head 8T SRAM banks (\texttt{SRAM8T\_HASH\_BANK\_8H} $27.41\,\text{ns}$, \texttt{SRAM8T\_CM\_BANK} $27.85\,\text{ns}$, \texttt{SRAM8T\_COPY4H\_BANK\_4H} $29.05\,\text{ns}$, \texttt{ROM\_EMB\_288} $10.64\,\text{ns}$ at $0.40\,\text{V}$, $55^\circ\text{C}$, $\text{WLB}{+}50\,\text{mV}$) total \textbf{0.5313\,mm$^2$} ($16.46\,\mu\text{W}$ leakage @ $0.40\,\text{V}$), delivering \textbf{27.54\,MB/s} SRAM ceiling vs.\ $16.74\,\text{MB/s}$ \texttt{LAGS} $0.40\,\text{V}$ MEP (\textbf{+64.5\% SRAM headroom, zero bottleneck!}). For the HBM-PHY ladder, we use push-rule $7\,\text{nm}$ \textbf{6T HD SRAM} ($0.036\,\mu\text{m}^2/\text{b}$ at $V_{\text{DD}} \ge 0.55\,\text{V}$) and \textbf{8T SRAM} ($0.048\,\mu\text{m}^2/\text{b}$ at $0.45\,\text{V}$). Full-chip \texttt{LAGS} (\texttt{LAGS\_CELEM\_1F} + \texttt{CCA\_BIT\_1F}) and \texttt{PG\_HDR/RVT\_OVD} sleep headers ($1{,}550$--$1{,}850\times$ standby cut, p99 rail droop $\le 1.63\%$) are closed through OpenROAD signoff.
+  \item \textbf{5-Macro Shallow-Stage HBM3E PHY SPICE MC Signoff ($200/200$ trials, 20 setup corners + 200 hold-race):} Three decisive circuit verdicts locked the HBM-PHY architecture: (1) \textbf{Keep \texttt{TCFF\_1F\_QUAD\_CUST}, drop \texttt{LAT2P}} (\texttt{TCFF} delivers $1.17$--$1.31\times$ tighter $\sigma_{\text{loc}}$, higher $F_{\max}$, zero $50$--$80\,\text{ps}$ $2t_{\text{nov}}$ deadtime, and $100\%$ hold pass at $40\,\text{ps}$ skew via $+1\times$ \texttt{HB4xp67} on 0-gate bypasses); (2) \textbf{Use Wide/Averaged Per-PC AVFS Canary Replica} ($\rho_{\text{res}} \le 0.02$--$0.05$, 1 canary per $344\,\mu\text{m}$ PC)---uncalibrated Sync fails variable-$\sigma$ ($82.9$--$99.4\%$ clamped rows at $2.5\sigma$) and $1\times$ per-lane \texttt{LAGS} spikes worst-lane to $85.5\%$, whereas per-PC AVFS at $k{=}3.0\sigma$ holds $Y_{\text{ft}}{=}99.95\%$ ($\le 1.01\times$ HBM package fail rate) to just \textbf{0.20\%--1.03\%} aggregate clamped rows; and (3) \textbf{All 5 \texttt{\#1 U0\_K2\_1L} Pass-1 leaf macros} (\texttt{wg\_w1}, \texttt{wg\_head}, \texttt{blk\_exactnorm\_96\_p6}, \texttt{blk\_nibble\_softmax\_p10}, \texttt{blk\_tans4b\_p7}) are physically closed at $u{=}58$--$60\%$, \texttt{0 DRC}, \textbf{2.18--2.62\,GHz @ 0.70\,V SLVT} ($11.2\,\text{mm}^2$/TB @ $0.70\,\text{V}$ / $4.43\,\text{pJ/b}$; \textbf{27.1\,mm$^2$/TB \& 1.90\,pJ/b @ 0.50\,V}, below HBM3E break-even; $41.0\,\text{mm}^2$/TB \& $1.52\,\text{pJ/b}$ @ $0.45\,\text{V}$), while Pass-2 \texttt{BitSer\_TDM4} CSE macros are landing (\texttt{d2\_w2\_c32} Chunk32 skip: $0.375\,\mu\text{m}^2/\text{wt}$, $0.73\,\text{fJ/wt}$ @ $0.40\,\text{V}$).
+\end{itemize}
+
+\subsection{Latest Pure-Dense (\texttt{E=1}) HBM-to-Storage Pareto Ladder \& Memory-Trace Release Gate}
+Eliminating Multi-Stream MoE keeps the entire HBM-to-storage Pareto frontier \textbf{100\% Pure In-Order Dense (\texttt{E=1}, zero queues/reordering)}. Table~\ref{tab:hbm-pareto-gen} summarizes the locked 29-file general-corpus + 10-seed \texttt{FT\_BootClamp} ($k{=}3.0\sigma$, $Y_{\text{ft}}{=}99.95\%$) silicon ladder (pre-HBM-I/O wrapper), demonstrating \textbf{$-19.7\%$ to $-42.1\%$ area savings} vs.\ standard Sync $4.8\sigma$ for $<+0.007\,\text{bpb}$ compression loss!
+
+\begin{table}[h!]
+\centering
+\caption{\textbf{Verified Real-7\,nm Pure-Dense (\texttt{E=1}) Bare-Codec Pareto Ladder (29-File Corpus + 10-Seed $3.0\sigma$ \texttt{FT\_BootClamp}, $Y_{\text{ft}}{=}99.95\%$)} — Format per $V_{\text{DD}}$: \texttt{Area\_FT (Rep 4.8$\sigma$ / Sync 4.8$\sigma$) mm$^2$/TB $\cdot$ Energy\_FT pJ/b} (push-rule 6T SRAM $\ge 0.55\,\text{V}$, 8T @ $0.45\,\text{V}$; $1.20\times$ halo; placeholder for cleaned real memory-trace bpb in Gate Box below).}
+\label{tab:hbm-pareto-gen}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Model (\texttt{E=1} Pure Dense / Ref)} & \textbf{4\,KB (Mod-7)} & \textbf{4\,KB @ $3.0\sigma$ FT} & \textbf{512\,B bpb} & \textbf{@ 0.70\,V FT (R4.8/S4.8) $\cdot$ pJ/b} & \textbf{@ 0.62\,V FT (R4.8/S4.8) $\cdot$ pJ/b} & \textbf{@ 0.55\,V FT (R4.8/S4.8) $\cdot$ pJ/b} & \textbf{@ 0.45\,V FT (R4.8/S4.8) $\cdot$ pJ/b} \\
+\midrule
+Ref: \texttt{zstd -3} (HW ASIC) & 4.001 (4.16) & N/A ($4.8\sigma$ req) & 4.983 & $\sim$3--6 $\cdot$ $\sim$0.3--0.6 & $\sim$4--8 $\cdot$ $\sim$0.25--0.5 & $\sim$5--10 $\cdot$ $\sim$0.2--0.4 & --- \\
+Ref: \texttt{zstd -19 / -19+D} (SW) & 3.738 / 3.599 & N/A (SW) & 4.716 & (SW-only ref) & --- & --- & --- \\
+\midrule
+\rowcolor{softteal}
+\textbf{\#1 \texttt{U0\_K2\_1L}} (BitPar, 14.6K, 1.5KB) & 4.191 (3.726) & 4.192 (+0.0018) & 4.346 & \textbf{8.5} (9.1 / 10.6) $\cdot$ 2.22$^*$ & 11.4 (12.3 / 14.7) $\cdot$ 1.72 & 16.2 (17.4 / 23.3) $\cdot$ \textbf{1.34} & 45.1 (51.9 / 77.9) $\cdot$ 0.94 \\
+\rowcolor{softteal}
+\textbf{\#5a \texttt{D1\_K2\_2L}} (BitSer, 76.8K, 6KB) & 3.938 (3.465) & 3.941 (+0.0029) & 4.174 & \textbf{25.8} (27.4 / 31.4) $\cdot$ 3.16 & 34.1 (36.4 / 45.0) $\cdot$ 2.45 & 49.6 (54.1 / 68.0) $\cdot$ \textbf{1.94} & 145.6 (170.2 / 262.4) $\cdot$ 1.42 \\
+\#5b \texttt{D1\_K2\_2L} (BitSer, 76.8K, 12KB) & 3.839 (3.486) & 3.842 (+0.0029) & 4.137 & 36.9 (39.2 / 45.0) $\cdot$ 3.24 & 48.8 (52.2 / 64.4) $\cdot$ 2.52 & 71.0 (77.5 / 97.3) $\cdot$ 1.99 & 218.9 (255.9 / 394.5) $\cdot$ 1.46 \\
+\rowcolor{softbg}
+\textbf{\#6a \texttt{D3\_Dense\_1L}} (BitSer, 427K, d162) & 3.124 (2.945) & 3.130 (+0.0062) & 3.427 & \textbf{227.6} (241.4 / 277.4) $\cdot$ 21.99 & 300.9 (321.5 / 396.7) $\cdot$ 17.12 & 437.5 (477.5 / 599.9) $\cdot$ 13.61 & 1,278 (1,494 / 2,303) $\cdot$ 10.28 \\
+\#7 \texttt{D5\_Dense\_1L} (BitSer, 1.86M, d384) & 2.934 (2.838) & 2.940 (+0.0065) & 3.219 & 676.0 (717.0 / 823.9) $\cdot$ 72.08 & 893.9 (955.0 / 1,178) $\cdot$ 56.36 & 1,299 (1,418 / 1,782) $\cdot$ 45.17 & 3,524 (4,119 / 6,351) $\cdot$ 35.40 \\
+Ref: \texttt{6.7M\_V3\_A4} (BitSer, best) & 2.791 (2.960) & 2.797 (est) & 2.990 & 2,175 (2,307 / 2,651) $\cdot$ 250.4 & 2,876 (3,073 / 3,791) $\cdot$ 195.9 & 4,181 (4,564 / 5,733) $\cdot$ 157.2 & 11,037 (12,903 / 19,895) $\cdot$ 123.8 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\raggedright\scriptsize $^*$With all 5 Pass-1 \texttt{\#1 U0} macros 100\% real-SPEF closed (including hardened \texttt{ExactNorm\_p6} + 4$\times$\texttt{softmax\_p10} + \texttt{tans\_p7} clock-tree power), \texttt{\#1 U0} lands at $11.2\,\text{mm}^2$/TB $\cdot$ $4.43\,\text{pJ/b}$ @ $0.70\,\text{V}$ and \textbf{27.1\,mm$^2$/TB $\cdot$ 1.90\,pJ/b @ 0.50\,V} (below HBM3E energy break-even). New midpoint \textbf{\#5c \texttt{D2\_Dense\_1L\_HFV3}} ($d{=}78$, $105.6\text{K}$ params, HashAttn+Conv1D+minGRU, $\sim 65$--$85\,\text{mm}^2$/TB @ $7\,\text{nm}$) bridges the $0.71\,\text{bpb}$ gap between \texttt{\#5b D1} and \texttt{\#6a D3}.
+\end{table}
+
+\begin{gatebox}{HBM Memory Compression Release Gate: Cleaned 21-Workload Real Hardware Memory-Trace Retraining}
+\small\textbf{Status:} \emph{Actively re-training on RTX 3080 --- gates final HBM compression release.} A forensic audit of our initial raw DynamoRIO LLC trace extraction caught two data-hygiene artifacts: (1) $10$--$100\%$ trivial zero/constant-fill pages in 7 workloads (which hardware handles in 1 cycle via a 1-bit bypass tag), and (2) byte-identical pages shared across multiple addresses leaking across the 80/20 split. We dropped dead \texttt{npb\_mg}, stripped all trivial pages, and content-deduplicated (\texttt{np.unique}) across all \textbf{21 real workloads} (20 compressible + \texttt{crypto\_aes\_sha256}, \textbf{$\sim 51.7\text{K}$ unique non-trivial 4\,KB pages = 212\,MB}) \emph{before} random page-disjoint 80/20 Intra-Workload and Option C Inter-Workload CV (21-fold LOO on \texttt{U0}/\texttt{D1}/\texttt{D2}; 5-fold Stratified on \texttt{D3}/\texttt{D5}):
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Model / Classical Baseline (Clean Non-Trivial 4\,KB)} & \textbf{Params} & \textbf{Clean Intra 4\,KB} & \textbf{Clean Inter (LOO/5F)} & \textbf{Clean 512\,B} & \textbf{$3.0\sigma$ \texttt{FT} ($\Delta$bpb)} & \textbf{Llama-3 VRAM (W | KV)} \\
+\midrule
+\texttt{LZ4} / \texttt{zstd -3} / \texttt{zstd -19} (Clean NT avg20, \textbf{Verified}) & --- & 5.167 / 3.725 / 3.496 & (same; AES = 8.008) & \texttt{[TBD]} & --- & 8.01 / 6.42 / 6.44 \\
+\textbf{\#1 \texttt{U0\_K2\_1L}} ($1.5\,\text{KB}$ Copy, $8.5$--$11.2\,\text{mm}^2$/TB @ 7nm) & 14.6K & \texttt{[TBD]} & \texttt{[TBD: 21-fold LOO]} & \texttt{[TBD]} & \texttt{[TBD]} & \texttt{[TBD]} \\
+\textbf{\#5a \texttt{D1\_K2\_2L\_6KB}} ($6\,\text{KB}$ Copy, $25.8\,\text{mm}^2$/TB @ 7nm) & 76.8K & \texttt{[TBD]} & \texttt{[TBD: 21-fold LOO]} & \texttt{[TBD]} & \texttt{[TBD]} & \texttt{[TBD]} \\
+\textbf{\#5c \texttt{D2\_Dense\_1L\_HFV3}} (HashAttn+minGRU, $\sim 65$--$85\,\text{mm}^2$/TB) & 105.6K & \texttt{[TBD]} & \texttt{[TBD: 21-fold LOO]} & \texttt{[TBD]} & \texttt{[TBD]} & \texttt{[TBD]} \\
+\textbf{\#6a \texttt{D3\_Dense\_1L\_d162}} (HashAttn+minGRU, $228\,\text{mm}^2$/TB @ 7nm) & 427.4K & \texttt{[TBD]} & \texttt{[TBD: 5-fold CV]} & \texttt{[TBD]} & \texttt{[TBD]} & \texttt{[TBD]} \\
+\textbf{\#7 \texttt{D5\_Dense\_1L\_d384}} (Storage tier, $676\,\text{mm}^2$/TB @ 7nm) & 1.86M & \texttt{[TBD]} & \texttt{[TBD: 5-fold CV]} & \texttt{[TBD]} & \texttt{[TBD]} & \texttt{[TBD]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{center}
+\vspace{1pt}
+\raggedright\scriptsize Clean non-trivial ratios verified on classical baselines: \texttt{LZ4} $= 1.55\times$, \texttt{zstd -3} $= 2.15\times$, \texttt{zstd -19} $= 2.29\times$, and \texttt{crypto\_aes\_sha256} $= 8.008\,\text{bpb}$ ($1.00\times$ exact). Trivial zero/const page percentages ($9.5\%$--$80.8\%$ across workloads) are reported separately and bypassed in 1 cycle.
+\end{gatebox}
+
+\subsection{HBM3E Wrapper Overhead \& Compatibility on HBM4 Base Die vs.\ Dedicated I/O Chiplet}
+To convert bare-codec silicon into real system-level HBM deployment numbers, we hardened \emph{both} separate JEDEC HBM3E 32-Pseudo-Channel ($344\,\mu\text{m}$ pitch, $32\,\text{B}$ BL8 bursts, $38.4\,\text{GB/s/PC}$, dual $4\,\text{KB}/512\,\text{B}$ mode with $\sim 113\,\text{ns}$ $512\,\text{B}$ decode) controller wrappers in OpenROAD (\texttt{0 DRC}, \texttt{0} gate-sim errs, \texttt{0} stack-4, \texttt{0} \texttt{HB*} leaks; Table~\ref{tab:hbm-wrapper}), and projected our real-7\,nm anchor onto \textbf{3\,nm / 2\,nm} ($\sim 3.0$--$3.5\times$ logic area shrink, $\sim 2.5\times$ SRAM-heavy shrink, $\sim 1.8$--$2.2\times$ energy cut; Table~\ref{tab:hbm-compat} and Figure~\ref{fig:hbm-compat}).
+
+\begin{table}[h!]
+\centering
+\caption{\textbf{Hardened JEDEC HBM3E 32-Pseudo-Channel Controller Wrapper Overhead (\texttt{ASAP7 7\,nm}, \texttt{0 DRC}, \texttt{0 errs})} — Both variants easily exceed the $1.0$--$1.2\,\text{GHz}$ ($38.4\,\text{GB/s/PC}$) HBM3E beat rate even on low-leakage LVT! (Full routed $344\,\mu\text{m}$-pitch 32-PC banks are completing OpenROAD routing.)}
+\label{tab:hbm-wrapper}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+\textbf{Hardened PC Controller (Dual 4\,KB / 512\,B)} & \textbf{Area/PC ($\mu\text{m}^2$)} & \textbf{$\times 32$ PCs (mm$^2$/TB)} & \textbf{$F_{\max}$ (SLVT/LVT)} & \textbf{Energy Adder (0.70/0.55/0.45\,V)} & \textbf{Architecture \& Overhead Share} \\
+\midrule
+\rowcolor{softteal}
+\textbf{Design A: Tier-A BW-Only} (\texttt{pc\_hbm3e\_ctrl\_bw\_only}) & 7,508 (+500 AVFS) & \textbf{0.256\,mm$^2$/TB} & 1.27 / 1.07\,GHz & \textbf{0.054 / 0.035 / 0.025\,pJ/b} & Direct-mapped 1\,B/blk size+bypass tag cache; 0 slab GC ($\sim 2.4\%$ E) \\
+\rowcolor{softbg}
+\textbf{Design B: Tier-B Cap+BW} (\texttt{pc\_hbm3e\_ctrl\_cap\_bw}) & 8,930 (+500 AVFS) & \textbf{0.302} (+0.04--0.08 MTC) & 1.23 / 1.03\,GHz & \textbf{0.066 / 0.044 / 0.033\,pJ/b} & 64\,KB slabs + BTT + 4-way MTC + dead-byte GC + bypass ($\sim 3.0\%$ E) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{\textbf{Deployment Compatibility Matrix: HBM3E Host PHY ($\sim 16\,\text{mm}^2$) vs.\ HBM4 Logic Base Die ($\sim 121\,\text{mm}^2$, $15$--$20\,\text{W}$ DRAM Thermal Cap @ $<85^\circ\text{C}$) vs.\ Dedicated I/O Chiplet ($\sim 1{+}\,\text{W/mm}^2$ Coldplate)} — Anchored to real 7\,nm signoff, scaled to 3\,nm/2\,nm.}
+\label{tab:hbm-compat}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Pareto Model (\texttt{E=1})} & \textbf{7\,nm Area/TB} & \textbf{3\,nm Area/TB} & \textbf{3\,nm Energy/Power (1\,TB/s)} & \textbf{HBM3E PHY (16\,mm$^2$)} & \textbf{HBM4 Base Die (121\,mm$^2$, $\le$20\,W)} & \textbf{Dedicated I/O Chiplet ($\sim$1\,W/mm$^2$)} \\
+\midrule
+\rowcolor{softteal}
+\textbf{\#1 \texttt{U0\_K2\_1L}} (14.6K) & 8.5--11.2\,mm$^2$ & \textbf{3.0--3.4\,mm$^2$} ($<$3\%) & $\sim$1.1\,pJ/b ($\sim$\textbf{8.8\,W}) & \textbf{YES} (7\,nm \& 3\,nm) & \textbf{YES} (invisible area \& thermal) & \textbf{YES} (trivial overhead) \\
+\textbf{\#5a \texttt{D1\_K2\_2L}} (76.8K) & 25.8\,mm$^2$ & \textbf{9--10\,mm$^2$} ($\sim$8\%) & $\sim$1.2--1.5\,pJ/b ($\sim$\textbf{10--12\,W}) & YES at 3\,nm & \textbf{YES} (fits area \& $\le$20\,W cap) & \textbf{YES} (trivial overhead) \\
+\rowcolor{softteal}
+\textbf{\#5c \texttt{D2\_1L\_HFV3}} (105.6K) & $\sim$65--85\,mm$^2$ & \textbf{20--28\,mm$^2$} ($<$25\%) & $\sim$1.8--2.2\,pJ/b ($\sim$\textbf{14--17\,W}) & No & \textbf{YES — Sweet Spot} (HashAttn+minGRU!) & \textbf{YES} ($<$0.7\,W/mm$^2$, cool) \\
+\rowcolor{softbg}
+\textbf{\#6a \texttt{D3\_Dense\_1L}} (427K) & 228\,mm$^2$ & \textbf{65--75\,mm$^2$} (2nm: 45--50) & $\sim$4.5--6.0\,pJ/b ($\sim$\textbf{35--48\,W}) & No & \textbf{Partial} ($\sim$400--500\,GB/s or 2nm 0.45V) & \textbf{YES — Full 1\,TB/s} ($\sim$0.55\,W/mm$^2$!) \\
+\#7 \texttt{D5} / \texttt{6.7M\_V3} (1.86--6.7M) & 676 / 2,175\,mm$^2$ & $\sim$210 / 680\,mm$^2$ & 16--60\,pJ/b (Storage/CXL) & No & No (CXL / DDR5 / NVMe tier) & CXL / NVMe / Storage controller \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.92\textwidth, height=4.4cm,
+  xmode=log, ymode=log,
+  xmin=2, xmax=350, ymin=4, ymax=160,
+  xlabel={3\,nm Projected Area per 1\,TB/s (mm$^2$/TB, log scale)},
+  ylabel={3\,nm Sustained Power @ 1\,TB/s (W, log scale)},
+  xlabel style={font=\scriptsize}, ylabel style={font=\scriptsize},
+  xtick={3,10,25,70,121,210}, xticklabels={3,10,25,70,121,210},
+  ytick={5,10,20,40,80,150}, yticklabels={5,10,20,40,80,150},
+  xticklabel style={font=\scriptsize}, yticklabel style={font=\scriptsize},
+  grid=both, grid style={dashed, rulegray!70},
+  legend style={at={(0.02,0.97)}, anchor=north west, font=\tiny, draw=rulegray, fill=white}
+]
+  % HBM4 Base-Die feasible region (<= 121 mm2, <= 20 W)
+  \addplot[fill=softteal, draw=tealdark, dashed, thick] coordinates {(2,4) (121,4) (121,20) (2,20)} \closedcycle;
+  \addlegendentry{HBM4 Logic Base-Die Envelope ($\le 121\,\text{mm}^2$, $\le 20\,\text{W}$ DRAM $<85^\circ$C cap)}
+  % Dedicated I/O Chiplet region (up to ~1 W/mm2 coldplate)
+  \addplot[color=accent, dotted, line width=1.1pt, domain=4:160] {x};
+  \addlegendentry{Dedicated I/O Chiplet Coldplate Limit ($\sim 1.0\,\text{W/mm}^2$)}
+  % Pareto points
+  \addplot[only marks, mark=*, mark size=3pt, color=navy] coordinates {
+    (3.2, 8.8)
+    (9.5, 11.0)
+    (24.0, 15.5)
+    (70.0, 41.0)
+    (210.0, 128.0)
+  };
+  \addlegendentry{Pure-Dense (\texttt{E=1}) Pareto Models (3\,nm proj.\ from Real 7\,nm Signoff)}
+  \node[font=\tiny\bfseries\color{navy}, anchor=south west] at (axis cs:3.0,9.8) {\#1 U0 (3.2\,mm$^2$, 8.8\,W)};
+  \node[font=\tiny\bfseries\color{navy}, anchor=north west] at (axis cs:9.5,9.5) {\#5a D1 (9.5\,mm$^2$, 11\,W)};
+  \node[font=\tiny\bfseries\color{tealdark}, anchor=north west] at (axis cs:26,15.2) {\#5c D2\_HFV3 (24\,mm$^2$, 15.5\,W) $\star$};
+  \node[font=\tiny\bfseries\color{accent}, anchor=north west] at (axis cs:68,35) {\#6a D3 (70\,mm$^2$, 41\,W: I/O Chiplet!)};
+  \node[font=\tiny\color{slate}, anchor=north east] at (axis cs:200,115) {\#7 D5 (CXL/SSD)};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{3\,nm Area vs.\ Sustained Power Compatibility for 1\,TB/s HBM Compression} (projected from real 7\,nm signoff). \textbf{\#1 U0}, \textbf{\#5a D1}, and \textbf{\#5c D2\_1L\_HFV3} (full HashAttn+minGRU) sit cleanly inside \emph{both} the $121\,\text{mm}^2$ footprint and $15$--$20\,\text{W}$ DRAM thermal cap of an \textbf{HBM4 logic base die}, while a \textbf{Dedicated I/O / Memory-Controller Chiplet} sits directly under the coldplate ($\sim 1\,\text{W/mm}^2$, zero compute-die tax, standard HBM stacks), letting \textbf{\#6a D3\_Dense\_1L} ($427\text{K}$ params) run at full $1\,\text{TB/s}$ ($\sim 0.55\,\text{W/mm}^2$) completely cool.}
+\label{fig:hbm-compat}
+\end{figure}
+
+\noindent\textbf{Why a Dedicated I/O Chiplet Is the Ultimate Packaging Sweet Spot:} While \textbf{\#5c \texttt{D2\_1L\_HFV3}} ($20$--$28\,\text{mm}^2$, $14$--$17\,\text{W/TB}$ at $3\,\text{nm}$) brings full online HashAttn+minGRU adaptation directly onto an \textbf{HBM4 logic base die}, placing the compressor inside a \textbf{dedicated I/O / memory-controller chiplet} (or active silicon bridge) removes every remaining system constraint at once: (1) \textbf{No DRAM $<85^\circ\text{C}$ thermal ceiling} (direct coldplate cooling supports $\sim 1{+}\,\text{W/mm}^2$, easily running \textbf{\#6a \texttt{D3}} at full $1\,\text{TB/s}$); (2) \textbf{Zero compute-die reticle tax} and \textbf{zero custom DRAM base-die NRE} (uses 100\% standard HBM stacks); and (3) \textbf{Natural home for the translation layer}---Design A/B's pitch-matched $344\,\mu\text{m}$ 32-PC controller ($0.26$--$0.38\,\text{mm}^2$/TB) drops directly inline between the existing HBM memory controller and HBM PHY!
+
+% ==================== SECTION 5: RELATED WORK & CONTRIBUTIONS ====================
+\FloatBarrier
+\section{Related Work and Positioning of Contributions}
+\label{sec:related}
+
+Our work sits at the intersection of six research domains. Below we synthesize the state of the art and clarify the exact contributions of \texttt{HashFormerV3} (ML v3) and Physical-GDS Pure-Digital v5 silicon.
+
+\subsection{Neural Lossless Data Compression and Hardware Compressors}
+Shannon's source coding theorem~\cite{shannon1948} establishes that lossless compression reduces to next-symbol probability estimation coupled with entropy coding. Classical industrial codecs such as \textbf{Zstandard (\texttt{zstd})}~\cite{collet2021zstd} pair LZ77 dictionary matching with Huffman and Finite State Entropy (FSE/tANS), achieving multi-GB/s throughput in software and custom FPGA/ASIC engines~\cite{chen2022zstdhw} but degrading sharply on cold $128\,\text{B}$--$4\,\text{KB}$ blocks and non-textual binary/floating-point payloads.
+
+Modern neural compressors close this statistical gap. \textbf{NNCP}~\cite{bellard2021nncp} (LSTM and Transformer backbones) and \textbf{DZip}~\cite{goyal2020dzip} established strong general-purpose ratios via online-adapted neural arithmetic coding, while \textbf{TRACE}~\cite{mao2022trace} introduced byte-grouping and single-layer Transformers for $3\times$ speedup. \textbf{Del\'etang et al.}~\cite{deletang2024lmic} demonstrated that frontier LLMs (Chinchilla 70B) act as universal compressors beating PNG and FLAC, and \textbf{FineZip}~\cite{mittu2024finezip} accelerated LLM compression $54\times$ via LoRA memorization and batched dynamic context. However, all of these systems rely on floating-point GPUs, multi-second-to-hour runtimes per megabyte, and quadratic attention or large online state—precluding low-power, fixed-latency, cold-block hardware deployment.
+
+\subsection{Ternary Quantization, \texorpdfstring{$\text{ReLU}^2$}{ReLU2} Sparsity, and \texttt{SubLN}}
+\textbf{BitNet b1.58}~\cite{ma2024bitnet158} showed that training LLMs natively with ternary weights $\{-1,0,+1\}$ (absmean Straight-Through Estimator~\cite{bengio2013ste}) matches FP16 perplexity while replacing multiplications with additions, building on \textbf{SubLN} stability from \textbf{MAGNETO}~\cite{wang2022magneto} and \textbf{RMSNorm}~\cite{zhang2019rmsnorm}. \textbf{BitNet a4.8}~\cite{wang2024bitneta48} introduced hybrid 4-bit activations and $\text{ReLU}^2$~\cite{so2021primer} sparsification ($\sim 55\%$ active parameters) for GPU/CPU inference. In contrast, \texttt{HashFormerV3} enforces \textbf{uniform \texttt{A4} (\texttt{INT4})} on \emph{every} linear layer with \textbf{unsigned \texttt{UINT3}} ($96.5\%$--$97.8\%$ exact zeros) after $\text{ReLU}^2$+\texttt{SubLN}, eliminating mixed-precision hardware datapaths entirely.
+
+\subsection{\texorpdfstring{$O(1)$}{O(1)}-State Sequence Models, Hash Attention, and Copy Mechanisms}
+Replacing $O(L^2)$ KV-cache attention with $O(1)$ state has been driven by state-space models (\textbf{Mamba}~\cite{gu2023mamba}), minimal parallel-scan RNNs (\textbf{minGRU}~\cite{feng2024mingru}), and linear delta-rule attention (\textbf{Gated DeltaNet}~\cite{yang2025gdn}). Memory-augmented mechanisms such as \textbf{Reformer} (LSH attention)~\cite{kitaev2020reformer}, \textbf{Product-Key Memory}~\cite{lample2019pkm}, \textbf{Pointer Sentinel}~\cite{merity2017pointer}, and \textbf{kNN-LM}~\cite{khandelwal2020knnlm} demonstrated sparse retrieval and direct copying, yet still require floating-point inner products, large external datastores, or sorting. \texttt{HashFormerV3} unifies \texttt{MinGRU} with a \textbf{100\% tied-key 1-slot \texttt{1R1W} binary Hash SRAM} and an exact \textbf{$N$-way LRU \texttt{DirectByteCopy} SRAM} ($24.5$--$145\,\text{KB}$ total, zero multipliers, zero sorting) and empirically outperforms iso-state zero-multiplier \texttt{HW-GatedDeltaNet} by $-0.138\,\text{bpb}$ on Silesia-12.
+
+\subsection{Hardwired Silicon, Ternary Accelerators, and Bit-Serial VLSI Arithmetic}
+Compiling weights into fixed logic has been explored for tiny MLPs via FPGA LUTs (\textbf{LogicNets}~\cite{umuroglu2020logicnets}), differentiable logic gates (\textbf{DiffLogic}~\cite{petersen2022difflogic}), and \textbf{Differentiable Weightless Networks}~\cite{bacellar2024dwn}—all of which we benchmarked and found $0.8$--$3.7\,\text{bpb}$ worse than \texttt{HashFormer} on real byte streams. At LLM scale, \textbf{T-MAC}~\cite{wei2025tmac} accelerates low-bit GEMM via CPU lookup tables; \textbf{TerEffic}~\cite{yin2025tereffic} (5-trit/byte packing, TMUs) and \textbf{TeLLMe}~\cite{qiao2025tellme} (table-lookup matmul on edge FPGAs) target rolled ternary FPGA inference; and commercial hardwired silicon efforts such as \textbf{Taalas (HC1)} etch model weights into custom mask-ROM ASIC fabrics~\cite{taalas2025hc1}. On the VLSI arithmetic axis, bit-serial accelerators (\textbf{Stripes}~\cite{judd2016stripes}, \textbf{Loom}~\cite{sharify2018loom}, \textbf{BitFusion}~\cite{sharma2018bitfusion}) exploit activation precision scaling, while classic arithmetic literature established Wallace/Dadda reduction~\cite{wallace1964,dadda1965}, 4:2 compressors~\cite{weinberger1981,chang2004comp42}, Radix-4 Booth encoding~\cite{booth1951,macsorley1961}, folded squarers~\cite{strollo2003squarer}, and Mailman/CSE matrix factoring~\cite{liberty2009mailman}—all evaluated here via open-source \textbf{ASAP7 7\,nm}~\cite{clark2016asap7} and \textbf{OpenROAD}~\cite{kahng2019openroad} alongside near-threshold CMOS principles~\cite{dreslinski2010ntc} and fault-tolerant QAT~\cite{reagen2018ares}.
+
+\subsection{Clarification of Our Contributions}
+Table~\ref{tab:contrib} positions our ML v3 + Silicon v5 system directly against prior art. Specifically, we make four distinct contributions:
+\begin{enumerate}
+  \item \textbf{Cold-Block $O(1)$ Neural Compressor Beating \texttt{zstd -19 + dict} in 24.5--145\,KB SRAM:} \texttt{HashFormerV3} is the first multiplier-free $\text{W1.58}\times\text{A4}+\text{ReLU}^2$ architecture that beats \texttt{zstd -19} with $112\,\text{KB}$ per-domain specialist dictionaries across 29 diverse real files on cold 4\,KB blocks (and down to 128\,B blocks), while maintaining strictly $O(1)$ per-byte compute and tiny on-chip SRAM.
+  \item \textbf{Full-Chip Physical-GDS + 3D \texttt{.spef} Unrolled Silicon Beyond Matmul-Only Models:} Unlike matmul-only papers, analytical cell estimates, or LUT-only tiny networks, we compile and physically harden an \emph{entire} 2.03M-trit sequence model + \texttt{AC14} entropy coder (39 macros, zero weight ROM) in \texttt{ASAP7 7\,nm} from real DRC/LVS/PEX-verified GDSII leaf/bit-slice cells through TritonRoute (\texttt{DRC = 0}) and OpenRCX 3D \texttt{.spef} signoff ($2.242\,\text{mm}^2$, $168\,\text{MB/s}$, $1.96\,\text{nJ/B}$ at $0.45\,\text{V}$). Full-chip P\&R exposed that naive non-matmul multipliers were $2.3\times$--$4.3\times$ larger than the ternary fabric—resolved via pipelined \texttt{TDM-4} + constant hardwiring + 3-stage Dadda multipliers ($14.8\times$ non-matmul area reduction).
+  \item \textbf{1's-Complement Popcount Folding + 1-Fin Self-Dual Mirror CMOS Bit-Slices:} Folding signed ternary weights into unsigned 1-bit popcounts mapped onto custom GDSII \texttt{POP15\_4}/\texttt{POP7\_3}/\texttt{COMP42} bit-slices, Level-3 \texttt{TCFF\_1F\_DUAL} mid-tree pipelining, and zero-CPA Carry-Save Shift-Accumulators achieves $0.36$--$0.39\,\mu\text{m}^2/\text{MAC}$ and \textbf{0.26--0.89\,fJ/MAC} ($0.70\,\text{V}$; down to \textbf{0.079\,fJ/MAC} sparse at $0.45\,\text{V}$) under real 3D \texttt{.spef} in 100\% deterministic digital CMOS.
+  \item \textbf{Empirical Physical-Design \& FinFET Circuit-Physics Refutations:} Post-P\&R VCD and 5-corner \texttt{ngspice 42} prove that: (a) \emph{Rent's-Rule reversal}~\cite{landman1971rent}—once 1-bit popcount folding removes multi-bit adder bloat, row-local zero-CSE beats cross-row CSE ($k{=}2,3,4$) on delay, wirelength, and energy; and (b) 1-fin static Mirror CMOS + shared-\texttt{CLKB} \texttt{TCFF\_1F\_DUAL} beats TG-FA ($1.94\times$ energy), Dual-Rail Domino ($4.4\times$ energy \& $0.45\,\text{V}$ fail), ratioed FinFET pulsed latches ($0.45\,\text{V}$/\texttt{SS} fail), and analog \texttt{CAP\_POP8\_SAR3} ($0.85\%$--$9.2\%$ bit error at $0.45\,\text{V}$).
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{\textbf{Positioning vs.\ Prior Art Across Compression, Quantized Models, and Hardwired Silicon.}}
+\label{tab:contrib}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}lcccccY@{}}
+\toprule
+\textbf{System / Paradigm} & \textbf{Precision} & \textbf{State} & \textbf{Weights} & \textbf{Target} & \textbf{4\,KB bpb} & \textbf{Key Limitation Addressed by Ours} \\
+\midrule
+\texttt{zstd -19} / HW Zstd~\cite{collet2021zstd,chen2022zstdhw} & Bytes & $O(1)$ win & Dict & ASIC/FPGA & 3.60--3.75 & Weak on cold 128\,B--4\,KB \& binary/FP data \\
+NNCP / TRACE / FineZip~\cite{bellard2021nncp,mao2022trace,mittu2024finezip} & FP16/32 & $O(L)$--$L^2$ & DRAM & GPU/CPU & High ratio & Multi-sec/MB, GPU-bound, no ASIC flow \\
+BitNet b1.58 / a4.8~\cite{ma2024bitnet158,wang2024bitneta48} & W1.58$\times$A4.8 & $O(L)$ KV & HBM & GPU/CPU & N/A & Mixed A4/A8, quadratic KV, no silicon P\&R \\
+LogicNets / DWN~\cite{umuroglu2020logicnets,bacellar2024dwn} & LUT bin & Feedfwd & Hardwired & FPGA & 3.50--6.46$^*$ & Cannot scale to sequence modeling / 2M+ params \\
+TerEffic / TeLLMe~\cite{yin2025tereffic,qiao2025tellme} & W1.58$\times$A8 & $O(L)$ KV & BRAM/HBM & FPGA & N/A & Rolled A8/KV datapath; no unrolled ASIC or AC \\
+Taalas HC1~\cite{taalas2025hc1} & Low-bit & KV cache & Mask-ROM & ASIC & N/A & Generative LLM focus; proprietary non-open flow \\
+\rowcolor{softteal}
+\textbf{Ours (\texttt{HashFormerV3} + v5)} & \textbf{W1.58$\times$A4/U3} & \textbf{$O(1)$ SRAM} & \textbf{0-ROM/BRAM} & \textbf{7nm/FPGA} & \textbf{2.58--3.03} & \textbf{DRC=0 GDSII + 3D \texttt{.spef} 0-ROM digital ASIC + 100\%-BRAM FPGA, bit-exact 29-file AC} \\
+\bottomrule
+\end{tabularx}
+\vspace{1pt}
+\raggedright\scriptsize $^*$Measured in our own head-to-head byte-compression ablation (\texttt{DiffLogic} 5.09--6.46, \texttt{DWN LUT-6} 3.50--3.95 vs.\ \texttt{HashFormer} 2.74\,bpb).
+\end{table}
+
+\FloatBarrier
+% ==================== REFERENCES ====================
+\begingroup
+\section*{References}
+\vspace{-4pt}
+\scriptsize
+\makeatletter
+\renewcommand{\section}[2]{}% suppress duplicate bibliography heading inside multicols
+\makeatother
+\begin{multicols}{2}
+\begin{thebibliography}{44}
+\setlength{\itemsep}{0.6pt}
+\setlength{\parskip}{0pt}
+\bibitem{shannon1948} C.~E.~Shannon, ``A Mathematical Theory of Communication,'' \emph{Bell Syst.\ Tech.\ J.}, 27(3):379--423, 1948.
+\bibitem{collet2021zstd} Y.~Collet and M.~Kucherawy, ``Zstandard Compression and the `application/zstd' Media Type,'' IETF RFC 8878, 2021.
+\bibitem{chen2022zstdhw} J.~Chen et al., ``High-Throughput Hardware Acceleration of Zstandard Compression/Decompression on FPGA/ASIC,'' \emph{IEEE Trans.\ Computers / FCCM}, 2022--2024.
+\bibitem{bellard2021nncp} F.~Bellard, ``NNCP v2: Lossless Data Compression with Transformer,'' Technical Report, 2021.
+\bibitem{goyal2020dzip} M.~Goyal, K.~Tatwawadi, S.~Chandak, and I.~Ochoa, ``DZip: Improved General-Purpose Lossless Compression Based on Novel Neural Network Modeling,'' \emph{DCC}, 2020.
+\bibitem{mao2022trace} Y.~Mao, Y.~Cui, T.-W.~Kuo, and C.~J.~Xue, ``TRACE: A Fast Transformer-Based General-Purpose Lossless Compressor,'' \emph{ACM Web Conf.\ (WWW)}, 2022.
+\bibitem{deletang2024lmic} G.~Del\'etang et al., ``Language Modeling Is Compression,'' \emph{ICLR}, 2024.
+\bibitem{mittu2024finezip} F.~Mittu, Y.~Bu, A.~Gupta, et al., ``FineZip: Pushing the Limits of Large Language Models for Practical Lossless Text Compression,'' \emph{arXiv:2409.17141}, 2024.
+\bibitem{bengio2013ste} Y.~Bengio, N.~L\'eonard, and A.~Courville, ``Estimating or Propagating Gradients Through Stochastic Neurons for Conditional Computation,'' \emph{arXiv:1308.3432}, 2013.
+\bibitem{zhang2019rmsnorm} B.~Zhang and R.~Sennrich, ``Root Mean Square Layer Normalization,'' \emph{NeurIPS}, 2019.
+\bibitem{so2021primer} D.~R.~So et al., ``Primer: Searching for Efficient Transformers for Language Modeling,'' \emph{NeurIPS}, 2021.
+\bibitem{wang2022magneto} H.~Wang et al., ``Foundation Transformers (MAGNETO / SubLN),'' \emph{arXiv:2210.06423}, 2022.
+\bibitem{ma2024bitnet158} S.~Ma, H.~Wang, L.~Ma, et al., ``The Era of 1-bit LLMs: All Large Language Models are in 1.58 Bits,'' \emph{arXiv:2402.17764}, 2024.
+\bibitem{wang2024bitneta48} H.~Wang, S.~Ma, and F.~Wei, ``BitNet a4.8: 4-bit Activations for 1-bit LLMs,'' \emph{arXiv:2411.04965}, 2024.
+\bibitem{gu2023mamba} A.~Gu and T.~Dao, ``Mamba: Linear-Time Sequence Modeling with Selective State Spaces,'' \emph{COLM}, 2024.
+\bibitem{feng2024mingru} L.~Feng, F.~Tung, M.~O.~Ahmed, Y.~Bengio, and H.~Hajimirsadegh, ``Were RNNs All We Needed?'' \emph{arXiv:2410.01201}, 2024.
+\bibitem{yang2025gdn} S.~Yang, J.~Kautz, and A.~Hatamizadeh, ``Gated Delta Networks: Improving Mamba2 with Delta Rule,'' \emph{ICLR}, 2025.
+\bibitem{kitaev2020reformer} N.~Kitaev, \L.~Kaiser, and A.~Levskaya, ``Reformer: The Efficient Transformer,'' \emph{ICLR}, 2020.
+\bibitem{lample2019pkm} G.~Lample et al., ``Large Memory Layers with Product Keys,'' \emph{NeurIPS}, 2019.
+\bibitem{merity2017pointer} S.~Merity, C.~Xiong, J.~Bradbury, and R.~Socher, ``Pointer Sentinel Mixture Models,'' \emph{ICLR}, 2017.
+\bibitem{khandelwal2020knnlm} U.~Khandelwal, O.~Levy, D.~Jurafsky, L.~Zettlemoyer, and M.~Lewis, ``Generalization through Memorization: Nearest Neighbor Language Models,'' \emph{ICLR}, 2020.
+\bibitem{umuroglu2020logicnets} Y.~Umuroglu, Y.~Akhauri, N.~J.~Fraser, and M.~Blott, ``LogicNets: Co-Designed Neural Networks and Circuits for Extreme-Throughput Applications,'' \emph{FPL}, 2020.
+\bibitem{petersen2022difflogic} F.~Petersen, C.~Borgelt, H.~Kuehne, and O.~Deussen, ``Deep Differentiable Logic Gate Networks,'' \emph{NeurIPS}, 2022.
+\bibitem{bacellar2024dwn} A.~T.~L.~Bacellar et al., ``Differentiable Weightless Neural Networks,'' \emph{ICML/NeurIPS}, 2024.
+\bibitem{wei2025tmac} J.~Wei, S.~Cao, T.~Cao, et al., ``T-MAC: CPU Renaissance via Table Lookup for Low-Bit LLM Deployment on Edge,'' \emph{EuroSys}, 2025.
+\bibitem{yin2025tereffic} C.~Yin, Z.~Bai, P.~Venkatram, et al., ``TerEffic: Highly Efficient Ternary LLM Inference on FPGA,'' \emph{arXiv:2502.16473}, 2025.
+\bibitem{qiao2025tellme} Y.~Qiao, Z.~Chen, Y.~Zhang, Y.~Wang, and S.~Huang, ``TeLLMe: An Energy-Efficient Ternary LLM Accelerator for Prefilling and Decoding on Edge FPGAs,'' \emph{arXiv:2504.16266}, 2025.
+\bibitem{taalas2025hc1} Taalas Inc., ``The Path to Ubiquitous AI (HC1 Hardwired Silicon Architecture),'' Official Launch Blog, Feb.\ 2026.
+\bibitem{judd2016stripes} P.~Judd, J.~Albericio, T.~Hetherington, T.~M.~Aamodt, and A.~Moshovos, ``Stripes: Bit-Serial Deep Neural Network Computing,'' \emph{MICRO}, 2016.
+\bibitem{sharify2018loom} S.~Sharify et al., ``Loom: Exploiting Weight and Activation Precisions to Accelerate Convolutional Neural Networks,'' \emph{DAC}, 2018.
+\bibitem{sharma2018bitfusion} H.~Sharma et al., ``Bit Fusion: Bit-Level Dynamically Composable Architecture for Accelerating Deep Neural Networks,'' \emph{ISCA}, 2018.
+\bibitem{wallace1964} C.~S.~Wallace, ``A Suggestion for a Fast Multiplier,'' \emph{IEEE Trans.\ Electron.\ Comput.}, EC-13(1):14--17, 1964.
+\bibitem{dadda1965} L.~Dadda, ``Some Schemes for Parallel Multipliers,'' \emph{Alta Frequenza}, 34:349--356, 1965.
+\bibitem{booth1951} A.~D.~Booth, ``A Signed Binary Multiplication Technique,'' \emph{Q.\ J.\ Mech.\ Appl.\ Math.}, 4(2):236--240, 1951.
+\bibitem{macsorley1961} O.~L.~MacSorley, ``High-Speed Arithmetic in Binary Computers,'' \emph{Proc.\ IRE}, 49(1):67--91, 1961.
+\bibitem{weinberger1981} A.~Weinberger, ``4-2 Carry-Save Adder Module,'' \emph{IBM Tech.\ Disclosure Bull.}, 23(8):3811--3814, 1981.
+\bibitem{chang2004comp42} C.-H.~Chang, J.~Gu, and M.~Zhang, ``Ultra Low-Voltage Low-Power CMOS 4-2 and 5-2 Compressors for Fast Arithmetic Circuits,'' \emph{IEEE Trans.\ Circuits Syst.\ I}, 51(10):1985--1997, 2004.
+\bibitem{strollo2003squarer} A.~G.~M.~Strollo and D.~De~Caro, ``Booth Folding Encoding for High Performance Squarer Circuits,'' \emph{IEEE Trans.\ Circuits Syst.\ II}, 50(5):250--254, 2003.
+\bibitem{liberty2009mailman} E.~Liberty and S.~W.~Zucker, ``The Mailman Algorithm: A Note on Matrix--Vector Multiplication,'' \emph{Inf.\ Process.\ Lett.}, 109(3):179--182, 2009.
+\bibitem{landman1971rent} B.~S.~Landman and R.~L.~Russo, ``On a Pin Versus Block Relationship for Partitions of Logic Graphs,'' \emph{IEEE Trans.\ Comput.}, C-20(12):1469--1479, 1971.
+\bibitem{clark2016asap7} L.~T.~Clark et al., ``ASAP7: A 7-nm FinFET Predictive Process Design Kit,'' \emph{Microelectronics Journal}, 53:105--115, 2016.
+\bibitem{kahng2019openroad} T.~Ajayi, A.~B.~Kahng, et al., ``Toward an Open-Source Digital Flow: First Learnings from the OpenROAD Project,'' \emph{DAC}, 2019.
+\bibitem{dreslinski2010ntc} R.~G.~Dreslinski et al., ``Near-Threshold Computing: Reclaiming Moore's Law Through Energy Efficient Integrated Circuits,'' \emph{Proc.\ IEEE}, 98(2):253--266, 2010.
+\bibitem{reagen2018ares} B.~Reagen et al., ``Ares: A Framework for Quantifying the Resilience of Deep Neural Networks,'' \emph{DAC}, 2018.
+\end{thebibliography}
+\end{multicols}
+\endgroup
+
+% ==================== APPENDIX: PRIMERS ====================
+\clearpage
+\appendix
+\section{Appendix: Technical Primers on Iterative ML Co-Design Techniques}
+\label{app:ml}
+
+This appendix provides concise, self-contained primers on each ML technique adopted during our iterative progression to \texttt{HashFormerV3}.
+
+\begin{primerbox}[A.1 \quad Ternary Weight Quantization (\texttt{W1.58} AbsMean STE) \& Per-Token \texttt{INT4} (\texttt{A4}) Activations]
+\footnotesize
+\textbf{Mechanism:} Each weight matrix $W \in \mathbb{R}^{M\times K}$ is quantized row-wise to $W_q = \mathrm{clip}(\mathrm{round}(W/\gamma), -1, +1)$ with $\gamma_r = \mathrm{mean}_j(|W_{r,j}|)$, carrying $\log_2 3 \approx 1.585$ bits/weight. Activations are quantized symmetrically per token to $\text{INT4}$ ($q_{\max}{=}7$, range $[-7,+7]$): $\hat{x} = \mathrm{clip}(\mathrm{round}(7x/\max|x|), -7, 7)$. Because $\mathrm{round}(\cdot)$ has zero gradient almost everywhere, training applies the \textbf{Straight-Through Estimator (STE)}: $w_{\text{eff}} = w + \mathrm{stopgrad}(w_q\gamma - w)$, passing upstream gradients straight to latent FP32 master weights.\\
+\textbf{Why It Mattered:} Moving from \texttt{A8}/\texttt{A5} to \texttt{A4} cost only $+0.024\,\text{bpb}$ ($0.86\%$) once paired with \texttt{SubLN} and $\text{ReLU}^2$, while cutting activation wires $20\%$--$50\%$ and enabling a 4-cycle bit-serial silicon datapath.
+\end{primerbox}
+
+\begin{primerbox}[A.2 \quad Squared ReLU ($\text{ReLU}^2$) Sparsity \& Unsigned \texttt{UINT3} Collapse]
+\footnotesize
+\textbf{Mechanism:} Standard gated FFNs (\texttt{SwiGLU}: $\mathrm{SiLU}(W_1 x)\odot W_g x$) require both transcendental LUTs and elementwise multipliers, and produce dense signed activations. Replacing \texttt{SwiGLU} with $f(u) = \max(u, 0)^2$ eliminates the gate projection and LUTs, sharpens the distribution tail, and guarantees non-negative outputs.\\
+\textbf{Why It Mattered:} Following $\text{ReLU}^2$ with \texttt{SubLN} and \texttt{A4} symmetric quantization maps every non-negative value into \textbf{unsigned \texttt{UINT3} ($[0,7]$)}, collapsing \textbf{96.5\%--97.8\%} of \texttt{w2} inputs to exact integer zero! In silicon, \texttt{w2} drops from 4 to 3 bit-serial cycles and reaches $0.64\,\text{fJ/MAC}$ ($0.70\,\text{V}$) / $0.26\,\text{fJ/MAC}$ ($0.45\,\text{V}$).
+\end{primerbox}
+
+\begin{primerbox}[A.3 \quad Sub-Layer Normalization (\texttt{SubLN}) for Ultra-Low-Bit Outlier Control]
+\footnotesize
+\textbf{Mechanism:} \texttt{SubLN} inserts an extra \texttt{RMSNorm} immediately before the output projection of each sub-layer (\texttt{n\_rec\_mid} before \texttt{rec\_out}, \texttt{n\_ff\_mid} before \texttt{w2}). \texttt{RMSNorm} rescales $x$ by $g \odot x / \sqrt{\mathrm{mean}(x^2) + \epsilon}$ without mean subtraction.\\
+\textbf{Why It Mattered:} Under \texttt{A4}/\texttt{A5} absmax quantization, a single channel outlier ($>2{,}000\times$ typical magnitude after $\text{ReLU}^2$ or gating) forces $\max|x|$ upward and crushes all other channels to zero. \texttt{SubLN} equalizes per-channel variance immediately before quantization, preventing outlier collapse (delivering $-0.061\,\text{bpb}$ on \texttt{2.1M} and allowing $6.7\text{M}$ to beat unnormalized $23\text{M}$).
+\end{primerbox}
+
+\begin{primerbox}[A.4 \quad \texttt{RecThenPar} Shallow-Wide Block Topology]
+\footnotesize
+\textbf{Mechanism:} Deep serial stacks incur high autoregressive decode latency (many sequential matmul hops per byte). Conversely, pure parallel blocks (\texttt{MinGRU} $\parallel$ \texttt{HashAttn} $\parallel$ \texttt{FFN}) force hash keys to be computed from uncontextualized raw embeddings on layer 0. \texttt{RecThenPar} splits each layer into two stages: \textbf{Stage 1} (\texttt{Conv+MinGRU}) builds local sequential context, and \textbf{Stage 2} runs \texttt{HashAttn} and \texttt{FFN} in parallel off the same normalized state.\\
+\textbf{Why It Mattered:} Matches the minimal critical-path depth of parallel blocks while giving 100\% of hash heads contextual keys (boosting active hash buckets by $+60\%$), reducing recurrent state SRAM by $\sim 30\%$, and improving compression by $-0.045\,\text{bpb}$.
+\end{primerbox}
+
+\begin{primerbox}[A.5 \quad Parallel-Scan Unipolar \texttt{MinGRU} \& Log-Spaced Chrono-Initialization]
+\footnotesize
+\textbf{Mechanism:} Stripping hidden-state feedback from the forget gate yields a linear first-order recurrence $h_t = (1-z_t)h_{t-1} + z_t\tilde{h}_t$ with $z_t = \sigma(k_t)$ and strictly positive $\tilde{h}_t = \mathrm{softplus}(v_t)$. Because the transition is associative, GPU training evaluates all $L$ steps in parallel via log-space cumulative sum-exp (\texttt{cumsum} + \texttt{logcumsumexp}), while hardware executes $h_t = h_{t-1} + z_t(\tilde{h}_t - h_{t-1})$ with one scalar multiply per channel. Initializing forget-gate biases to log-spaced horizons $\tau_c \in [1.5, 512]$ bytes gives every layer immediate multi-timescale memory at zero hardware cost.
+\end{primerbox}
+
+\begin{primerbox}[A.6 \quad Multi-Scale Depthwise Causal Convolution \& Multiplier-Free \texttt{BigramEmb}]
+\footnotesize
+\textbf{Mechanism:} \texttt{MultiScaleCausalConv} partitions the $d$ channels into three equal groups ($d/3$ each) with depthwise causal kernels $k \in \{4, 8, 16\}$, capturing byte, DWORD, and 16-byte record boundaries within a single 16-byte shift register and zero channel-mixing overhead. At the input, \texttt{BigramEmb} hashes $(x_t, x_{t-1})$ via shifts and adds—$((131x_t + 17x_{t-1}) \bmod S_{\text{bi}})$—injecting exact 2-byte Markov statistics in parallel with the unigram embedding at zero latency cost.
+\end{primerbox}
+
+\begin{primerbox}[A.7 \quad 100\% Tied-Key Dense 1-Slot \texttt{1R1W} Hash SRAM \& \texttt{Soft 60\%$\to$Hard 40\%} Schedule]
+\footnotesize
+\textbf{Mechanism:} Instead of quadratic attention over an $O(L)$ KV cache, each head projects a $b_k{=}9$-bit binary address $q_t = \mathrm{sign}(\texttt{q\_proj}(x))$ and a $b_v$-bit binary value $v_t = \mathrm{sign}(\texttt{v\_proj}(x))$, writing $v_t$ to slot $q_{t-1}$ and reading slot $q_t$ in one \texttt{1R1W} SRAM cycle (latest-write-wins overwrite, $100\%$ tied keys $k \equiv q$). During GPU training, exact SRAM lookup is relaxed as causal softmax over Hamming similarity $q_t \cdot k_s$ plus a monotonic recency bias $+1.20\,s/(L{-}1)$ and a null-miss slot at $b_k - 0.4$. Training runs \textbf{Soft} attention for the first $60\%$ of steps ($\tau: 1.0{\to}0.45$) to populate all 512 buckets cleanly, then switches to \textbf{Hard STE argmax} for the final $40\%$ ($\tau: 0.45{\to}0.20$) so inference matches exact hardware SRAM with zero gap. A balance loss $\mathcal{L}_{\text{bal}}$ prevents bit-sign collapse. Also, at iso-SRAM, wider values ($b_v{=}32, S{=}512$) outperformed deeper tables ($b_v{=}16, S{=}1024$).
+\end{primerbox}
+
+\begin{primerbox}[A.8 \quad $N$-Way LRU Tagged \texttt{DirectByteCopy} SRAM (Zero-STE-Gap Residual Copy)]
+\footnotesize
+\textbf{Mechanism:} Neural models struggle to memorize exact rare multi-byte literals (e.g., ELF addresses, XML tags) inside compact weights. \texttt{DirectByteCopy} runs 4 deterministic $n$-gram hash tables ($n \in \{2,3,4,6\}$, $512$ sets $\times W$ LRU ways) directly on raw input bytes using shift/add/XOR \texttt{mix32}. On a tag match, each hitting way outputs its stored next-byte candidate $b^*$; a lightweight \texttt{Softplus(copy\_gate)} scalar computed from the final block's \texttt{n\_par} is scatter-added directly to $\mathrm{logit}[b^*]$.\\
+\textbf{Why It Mattered:} Because the hash table is deterministic on raw bytes, training uses the \emph{exact} C/RTL LRU simulation with zero STE approximation gap, while latching the prior cycle's read ways enables single-cycle \texttt{1R1W} LRU updates without read-modify-write stalls.
+\end{primerbox}
+
+\begin{primerbox}[A.9 \quad Zero-Divider Fixed-Point Binary Arithmetic Coding (\texttt{AC14})]
+\footnotesize
+\textbf{Mechanism:} Converting 256 byte probabilities into 8 sequential binary decisions (MSB-to-LSB binary probability tree) reduces arithmetic coding from a 256-way CDF search to 8 binary range splits per byte. Using a 23-bit range state $R$ and 14-bit probability $p \in [1, 16383]$, the split point is $\text{mid} = (R \cdot p) \gg 14$—requiring \textbf{zero hardware dividers} in both encoder and decoder (a single $24{\times}14$ multiply, 1 \texttt{DSP48E1} on FPGA, and $0.003\,\text{mm}^2$ on $7\,\text{nm}$ ASIC), while achieving $+0.0000\,\text{bpb}$ coding loss vs.\ 28-bit software AC.
+\end{primerbox}
+
+\begin{primerbox}[A.10 \quad Epoch-3 Hardware-Aware \& Fault-Tolerant Fine-Tuning]
+\footnotesize
+\textbf{Mechanism:} A factored two-stage post-training flow (\texttt{train\_v3\_hw\_aware.py}) shapes weights into a flat, low-toggle basin: (1) \textbf{Switching minimization} penalizes consecutive activation bit-flips (Two's-Complement / Gray4) and encourages exact-zero spatial sparsity on non-key tensors (explicitly protecting hash keys so bucket utilization stays high); (2) \textbf{Static defect injection} samples per-row multiplicative gain mismatch ($\sigma_g \le 20\%$) and random stuck-at-trit faults via STE; (3) \textbf{Dynamic SEU injection} flips bits of Gray/sign-magnitude \texttt{A4} activations and Hash SRAM words during forward passes. Stage 3a ($50\%$ clean / $25\%$ static / $25\%$ dynamic) builds resilience; Stage 3b ($75\%$ clean polish) restores $<{+}0.02\,\text{bpb}$ clean overhead.
+\end{primerbox}
+
+\section{Appendix: Technical Primers on Iterative Hardware \& VLSI Techniques}
+\label{app:hw}
+
+This appendix provides concise primers on each hardware, circuit, and physical-design technique that drove our progression from naive unrolled RTL ($15.48\,\text{mm}^2$, $85.7\,\text{nJ/B}$) through pure-cell ground truth (v4: $3.46\,\text{mm}^2$, $10.51\,\text{nJ/B}$) to Physical-GDS v5 ($2.24\,\text{mm}^2$, $4.75\,\text{nJ/B}$ at $0.70\,\text{V}$ / $1.96\,\text{nJ/B}$ at $0.45\,\text{V}$, \texttt{DRC=0}, 3D \texttt{.spef}).
+
+\begin{primerbox}[B.1 \quad Unrolled Zero-ROM Silicon vs.\ Rolled \texttt{5-Trit/Byte} FPGA Datapath]
+\footnotesize
+\textbf{Mechanism:} Conventional accelerators store weights in DRAM/SRAM/BRAM and stream them into reusable MAC arrays, paying memory area, fetch energy, and bandwidth bottlenecks. \textbf{Fully unrolled ASIC silicon} compiles every trained weight directly into fixed physical wires and adders: zero weights vanish completely, $+1$ and $-1$ become hardwired polarities, and weight-fetch energy is strictly zero. Conversely, for reconfigurable FPGAs (\texttt{XC7Z020}), our \textbf{rolled \texttt{5-trit/byte}} datapath packs $3^5 = 243 \le 256$ ternary weights into every byte ($1.60\,\text{b/trit}$), unpacked on the fly by a 256-entry LUT (\texttt{trit5\_unpack\_lut}) into 720 parallel \texttt{INT4} add/sub lanes using zero DSPs.
+\end{primerbox}
+
+\begin{primerbox}[B.2 \quad MSB-First Bit-Serial \texttt{A4}/\texttt{UINT3} Execution \& Glitch Elimination]
+\footnotesize
+\textbf{Mechanism:} Instead of feeding all 4 bits of every \texttt{INT4} activation in parallel into multi-bit adder trees, bit-serial execution streams one bit-plane per clock cycle (MSB-first: $b=3,2,1,0$, shifting the accumulator left by 1 each cycle).\\
+\textbf{Why It Mattered:} Post-P\&R gate-level VCD proved bit-serial is not merely a $4\times$ wire-count savings: bit-parallel multi-bit ripple trees suffered massive spurious switching ($\alpha = 3.92$ on \texttt{w1}, $1.00$ on \texttt{w2}) due to unequal path delays across carries. Converting to 1-bit bit-planes slashed switching activity by an order of magnitude ($\alpha \to 0.32$ / $0.028$) and cut matrix energy by $7\times$--$23.6\times$ while halving tile area and maintaining the same throughput at $4\times$ higher clock frequency.
+\end{primerbox}
+
+\begin{primerbox}[B.3 \quad 1's-Complement Sign-Bias Folding (Signed Ternary $\to$ Unsigned 1-Bit Popcount)]
+\footnotesize
+\textbf{Mechanism:} Directly subtracting negative-weighted 1-bit inputs requires signed multi-bit adders with sign extension at every tree level ($5\times$ cell bloat). Using the exact binary identity $-x = \overline{x} - 1$ for $x \in \{0,1\}$, every $-1$ weight simply taps the inverted bit $\overline{x}_{j,b}$, and the constant offset $-N_r$ per bit-plane sums across all cycles into a single static per-row constant ($+N_r$ for signed \texttt{INT4}, $-7N_r$ for unsigned \texttt{UINT3}). Every matrix dot product thus becomes a \textbf{pure unsigned 1-bit popcount}, cutting standard-cell counts per tile from $85{,}585$ down to $12{,}781$ ($6.7\times$ fewer cells!) before custom macros.
+\end{primerbox}
+
+\begin{primerbox}[B.4 \quad 1-Fin Self-Dual Fused Mirror CMOS Bit-Slices (\texttt{POP15\_4}, \texttt{POP7\_3}, \texttt{COMP42}) vs.\ TG-FA \& Domino]
+\footnotesize
+\textbf{Mechanism:} Discrete std-cell Wallace trees expose every intermediate net as M1--M3 pins with $50\%$ placement whitespace. Fusing multi-stage counters into multi-row GDSII bit-slices absorbs all internal nets onto short $0.4$--$0.9\,\mu\text{m}$ local M1--M3 wires ($0.07$--$0.16\,\text{fF}$), allowing internal 24T Euler-path Mirror Full Adders (\texttt{FA24\_1F\_CUST}) to be sized down to \textbf{1-fin ($71\,\text{nm}$)} with \textbf{self-dual alternating polarity} (eliminating internal inverters between stages; 2-fin drive only on outputs).\\
+\textbf{Why It Won in 5-Corner SPICE:} 18T TG-FAs burned $1.94\times$ more energy due to pass-gate crowbar current and 6 internal inverters; dual-rail Domino burned $4.4\times$ more energy on sparse \texttt{w2} (unconditional precharge) and failed $0.45\,\text{V}$. Fused 1-fin Mirror CMOS (\texttt{MIRROR1F\_POP15\_4\_GDS}, \texttt{POP7\_3\_GDS}, \texttt{COMP42\_GDS}) passed 5/5 PVT corners and cut tile energy $3.6\times$--$4.9\times$ below v4 standard cells.
+\end{primerbox}
+
+\begin{primerbox}[B.5 \quad Level-3 Mid-Tree Pipelining, Shared-\texttt{CLKB} \texttt{TCFF\_1F\_DUAL}, \& Carry-Save Shift-Accumulation]
+\footnotesize
+\textbf{Mechanism:} Deep unpipelined compressor trees accumulate unequal arrival times that multiply glitch switching ($1.88\times$--$2.34\times$). Inserting a surgical \textbf{Level-3 mid-tree pipeline cut} ($\sim 16$ bits/row) caps glitch multipliers at $1.40\times$--$1.50\times$. In v4, standard \texttt{DFFHQNx1} registers inflated sequential area to $25\%$--$34\%$ and $40\%$ of tile energy; ratioed 10T pulsed latches failed FinFET \texttt{SS}/$0.45\,\text{V}$. Designing a 2-bit static zero-contention flip-flop sharing one \texttt{CLKB} inverter (\texttt{TCFF\_1F\_DUAL\_CUST}, $0.190\,\mu\text{m}^2/\text{bit}$) passed 5/5 corners with $4.38\times$ lower clock power. At the output of each row, 12 \texttt{MIRROR1F\_COMP42\_GDS} + 12 \texttt{TCFF\_1F\_DUAL\_CUST} cells maintain a redundant Carry-Save pair $(S_r, C_r)$ in $O(1)$ carry depth, pushing the final CPA $S_r + C_r + \text{bias}_r$ into the 4:1 shared \texttt{row\_rescale} block (deleting $75\%$ of chip CPAs).
+\end{primerbox}
+
+\begin{primerbox}[B.6 \quad Common Subexpression Elimination (CSE), Column Clustering, \& Rent's Rule]
+\footnotesize
+\textbf{Mechanism:} Two rows sharing the same weight pair on columns $(j_1, j_2)$ can share a pre-summed term $x_{j_1} \pm x_{j_2}$ (\texttt{PreSum2}/\texttt{PreSum3}/Mailman factoring), and permuting hidden columns (an exact mathematical isomorphism with $0.000\,\text{bpb}$ loss) clusters correlated columns to maximize reuse.\\
+\textbf{Key Iterative Discovery (Rent's-Rule Reversal):} In multi-bit adder trees (v1), \texttt{PreSum2} + column clustering saved $8.3\%$ real post-route energy. However, once 1's-complement folding reduced every leaf to a 1-bit unsigned wire, systematic OpenROAD sweeps of \texttt{PreSum2/3/4} vs.\ row-local zero-CSE (\texttt{nocse}) revealed that \textbf{row-local compression wins on speed ($369$ vs.\ $555\,\text{ps}$), wirelength ($108$ vs.\ $130\,\text{mm}$), AND energy ($6.04$ vs.\ $9.88\,\text{fJ/MAC}$)} within $3\%$ area—because cross-row CSE increases high-fanout broadcast nets (Rent's Rule wire congestion) and unequal-arrival glitching, which outweigh saving a single 1-bit FA. Hence v5 uses purely row-local 1-fin Mirror popcount trees.
+\end{primerbox}
+
+\begin{primerbox}[B.7 \quad 4-Cycle Time-Division Multiplexing (\texttt{TDM-4}) \& Constant Hardwiring of Non-Matmul Blocks]
+\footnotesize
+\textbf{Mechanism:} Full-chip P\&R exposed that naive unrolled non-matmul blocks (\texttt{RMSNorm}, \texttt{row\_rescale}, \texttt{Conv+MinGRU}, \texttt{CopyGate}) consumed $13.27\,\text{mm}^2$—$2.3\times$--$4.3\times$ larger than all 2.03M ternary MACs—due to programmable 16-bit per-channel multipliers sitting $75\%$ idle during 4-cycle bit-serial matmuls. Applying three co-design transforms slashed physical 3D \texttt{.spef} non-matmul silicon \textbf{$14.8\times$} ($13.27 \to 0.896\,\text{mm}^2$):
+\begin{enumerate}
+  \item \textbf{\texttt{TDM-4} folding:} Instantiate $1/4$ of lanes and step through $\text{phase} \in \{0,1,2,3\}$ in lockstep with the 4 bit-serial cycles.
+  \item \textbf{Constant hardwiring:} Replace programmable scale/filter SRAM and generic multipliers with 4-entry phase-muxed checkpoint constants (\texttt{gamma\_r}, \texttt{rmsnorm\_w}, \texttt{conv\_w}, \texttt{copy\_gate\_w}) synthesized via CSD shift-add.
+  \item \textbf{Algebraic reduction:} Fuse $\text{inv\_rms}\cdot\text{inv\_amax}$ into one scalar per token, use 1-multiply MinGRU $h + z(v-h)$, and omit \texttt{row\_rescale} on sign-only \texttt{qv} projections.
+\end{enumerate}
+\end{primerbox}
+
+\begin{primerbox}[B.8 \quad 3-Stage Dadda Multipliers (\texttt{SQ12\_TRANS}, \texttt{BOOTH4\_MUL12\_TRANS}) \& Non-Matmul Timing Closure]
+\footnotesize
+\textbf{Mechanism:} Standard synthesis maps $a^2$ and $12{\times}12$ multiplies to deep carry-ripple arrays (up to $7.3\,\text{ns}$ in unpipelined \texttt{TDM-4} blocks). \textbf{\texttt{SQ12\_TRANS\_PHYS}} exploits product symmetry $a_i a_j = a_j a_i$ to fold $144 \to 66$ partial products; \textbf{\texttt{BOOTH4\_MUL12\_TRANS\_PHYS}} uses $78\times$ custom 16T \texttt{B4\_PPGEN\_16T\_CUST} cells to halve partial-product rows ($12 \to 6$) while folding all Booth sign-extension constants into one static \texttt{24'hAA8000} term. Upgrading both from greedy Wallace to \textbf{true 3-stage Dadda reduction ($6{\to}4{\to}3{\to}2$)} using self-dual \texttt{FA24\_1F\_CUST} cut multiplier delay $2.3\times$--$2.7\times$ ($1.92\,\text{ns} \to 794\,\text{ps}$). Adding 1 surgical \texttt{TCFF\_1F\_DUAL\_CUST} pipeline stage, balanced adder/max trees, and OpenROAD \texttt{repair\_design}/\texttt{repair\_timing} ($900\,\text{ps}$ target) closed every non-matmul block $\le 1{,}056\,\text{ps}$ under real 3D \texttt{.spef}.
+\end{primerbox}
+
+\begin{primerbox}[B.9 \quad Physical GDSII Signoff (KLayout DRC/LVS/PEX $\to$ TritonRoute \texttt{DRC=0} $\to$ OpenRCX 3D \texttt{.spef})]
+\footnotesize
+\textbf{Mechanism:} Earlier v3 analytical cell models underestimated placed multiplier footprints by $4\times$. In v5, \emph{zero} analytical custom \texttt{.lib} files remain: every custom cell is compiled directly to true-scale \texttt{ASAP7} GDSII, verified with 48/48 KLayout DRC rules (\texttt{0} errs), LVS-extracted, and simulated in \texttt{ngspice 42} directly on 2.5D PEX netlists (\texttt{*\_pex.sp}) with conservative $1.05\times$/$1.30\times$ 2-point PDK calibration. Every matrix tile and non-matmul block then undergoes downward utilization sweeping ($u \in [58..46]\%$), \textbf{TritonRoute detailed routing (\texttt{DRC=0})}, and native \textbf{OpenRCX 3D \texttt{.spef}} extraction (\texttt{rcx\_patterns.rules})—which consistently proved $4\%$--$16\%$ faster and $3\%$--$8\%$ lower energy than conservative global-route RC models—before tight-abutment 39-macro top-level assembly ($20.0\%$ halo, \texttt{ovf=0}).
+\end{primerbox}
+
+\begin{primerbox}[B.10 \quad Near-Threshold Voltage Scaling ($0.70\,\text{V}\to 0.45\,\text{V}$) \& Structured Weight Sparsity]
+\footnotesize
+\textbf{Mechanism:} Dynamic CMOS switching energy scales quadratically with supply voltage ($E_{\text{dyn}} \propto C V_{DD}^2$). Scaling our 5-corner-verified static 1-fin Mirror CMOS + \texttt{TCFF\_1F\_DUAL} logic from $0.70\,\text{V}$ to $0.45\,\text{V}$ cuts switching energy by $(0.45/0.70)^2 = 0.413\times$ ($2.42\times$ reduction: $4.75 \to \mathbf{1.96\,\text{nJ/B}}$ full-chip, \textbf{0.33\,W}) while preserving 100\% deterministic bit-exact logic. Orthogonally, raising ternary zero-weight sparsity from $38.9\%$ to $65\%$ structured zeros prunes $42\%$ of popcount tree inputs, shrinking matrix area $29\%$ ($0.779 \to 0.550\,\text{mm}^2$), total die to \textbf{1.966\,mm$^2$}, and full-chip energy to \textbf{1.79\,nJ/B} ($0.45\,\text{V}$, \textbf{0.079\,fJ/MAC} on \texttt{w2}).
+\end{primerbox}
+
+\end{document}
