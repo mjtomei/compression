@@ -65,6 +65,8 @@ class LeanWireGatherDense(nn.Module):
         copy_key_bits: int = 5,
         copy_ways: int = 2,
         shift_only: bool = True,
+        shift_norm: bool | None = None,
+        shift_rescale: bool | None = None,
     ):
         super().__init__()
         assert k_bytes in (1, 2)
@@ -80,27 +82,27 @@ class LeanWireGatherDense(nn.Module):
         self.copy_key_bits = copy_key_bits
         self.copy_ways = copy_ways
         self.n_copy_preds = (len(self.copy_ngrams) * copy_ways) if use_tiny_copy else 0
-        self.shift_only = shift_only
-        self.shift_norm = shift_only
-        self.shift_rescale = shift_only
+        self.shift_norm = shift_only if shift_norm is None else bool(shift_norm)
+        self.shift_rescale = shift_only if shift_rescale is None else bool(shift_rescale)
+        self.shift_only = bool(self.shift_norm and self.shift_rescale)
 
-        # Lean ROM #1: ONLY `nb_emb` (257 x d_nb -> ~0.77-1.03 KB @ 4-bit! ZERO wide bi/tri/wd ROMs!)
+        # Lean ROM #1: ONLY `nb_emb` (257 x d_nb -> ~0.77-1.54 KB @ 4-bit! ZERO wide bi/tri/wd ROMs!)
         self.nb_emb = nn.Embedding(257, d_nb)
         nn.init.normal_(self.nb_emb.weight, std=0.05)
 
-        self.n_in = make_norm(self.d_in, shift_only=shift_only)
+        self.n_in = make_norm(self.d_in, shift_only=self.shift_norm)
         self.layers = nn.ModuleList()
         self.norms = nn.ModuleList()
         prev_d = self.d_in
         for hd in self.hidden_dims:
-            self.layers.append(StackedBitLinearMoE(1, prev_d, hd, act_bits=4, shift_only=shift_only))
-            self.norms.append(make_norm(hd, shift_only=shift_only))
+            self.layers.append(StackedBitLinearMoE(1, prev_d, hd, act_bits=4, shift_only=self.shift_rescale))
+            self.norms.append(make_norm(hd, shift_only=self.shift_norm))
             prev_d = hd
 
         # Per-byte head dim: 16 (hi) + 16 (lo) + 16 (g_loc) + n_copy_preds (0 or 4) = 48 or 52!
         self.per_byte_out = 48 + self.n_copy_preds
         self.out_dim = self.per_byte_out * k_bytes
-        self.head = StackedBitLinearMoE(1, prev_d, self.out_dim, act_bits=4, shift_only=shift_only)
+        self.head = StackedBitLinearMoE(1, prev_d, self.out_dim, act_bits=4, shift_only=self.shift_rescale)
 
         # Lean ROM #2: FACTORED 256x16 `hi_to_lo_lut` indexed by `(prev_hi_nibble << 4) | cur_hi_nibble`
         # (~2.0 KB total @ 4-bit instead of 96 KB!)
