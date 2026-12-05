@@ -1,6 +1,11 @@
-# Real-7nm Pure In-Order Dense (`E=1`, `sp65`) HBM3E PHY Pareto on 100% Real Hardware Memory Traces
+# Real-7nm Pure In-Order Dense (`E=1`, `sp65`) HBM3E PHY Pareto on Clean 100% Real Hardware Memory Traces
 
-**Scope:** 100% real DynamoRIO LLC memory traces (`22` workloads, `104,477` complete `4 KB` physical pages = `427.9 MB`: `342.4 MB` train / `85.6 MB` test via deterministic `np.random.default_rng(42)` strictly page-disjoint `80/20` split; ZERO general-file corpus mixing). Companion zero-shot GPU-VRAM eval on `Llama-3` BF16 weights & KV cache.
+**Clean Data-Hygiene Dataset (Locked by Matt):** 100% real DynamoRIO LLC memory traces with all 3 mandatory hygiene filters applied before splitting:
+1. **Filter A:** Dropped dead 100%-zero `npb_mg` → **`20` clean compressible workloads + `crypto_aes_sha256` = `21` clean workloads**.
+2. **Filter B:** Stripped all trivial zero / constant-`uint32` / `≥95%`-single-byte pages (`27,683 / 95,071 = 29.1%` handled in 1 cycle by hardware 1-bit bypass; per-workload `trivial_page_pct` logged in `data/hbm_real_mem_pages/manifest.json`).
+3. **Filter C:** Exact content deduplication (`np.unique(nt, axis=0)`) BEFORE deterministic `np.random.default_rng(42)` `80/20` split → **`54,727` content-unique non-trivial `4 KB` pages (`224.2 MB`: `179.3 MB` train / `44.8 MB` test)** with **0% SHA-256 content-hash overlap** between train & test.
+
+Companion zero-shot GPU-VRAM eval on `Llama-3` BF16 weights & KV cache.
 
 - **Extractor & Classical Baselines:** [`build_hbm_real_mem_pages.py`](build_hbm_real_mem_pages.py)
 - **Neural Stage 1 & Stage 2 Runner:** [`train_hbm_phy_7nm_memtrace_pareto.py`](train_hbm_phy_7nm_memtrace_pareto.py)
@@ -9,39 +14,39 @@
 
 ---
 
-## 1. Stage 1 — Intra-Workload Pareto (`100%` Real Memory Traces) + `Y_ft = 99.95%` `FT_BootClamp`
+## 1. Stage 1 — Clean Intra-Workload Pareto (`21` Clean Workloads) + `Y_ft = 99.95%` `FT_BootClamp`
 
-All metrics are **bit-exact Binary AC** (`4 KB` with bypass + `4 B` hdr on `64` strided test pages/workload; `512 B` with bypass + `2 B` hdr on `256` slices/workload) and **10-seed permanent fault-map evals** at `f = 1.2%` (`3.0σ @ Y_ft = 99.95%`) and `f = 4.0%` (`2.5σ @ Y_ft = 99.95%`).
+All metrics are **bit-exact Binary AC** (`4 KB` with bypass + `4 B` hdr on up to `64` strided test pages/workload; `512 B` with bypass + `2 B` hdr on up to `256` slices/workload) and **10-seed permanent fault-map evals** at `f = 1.2%` (`3.0σ @ Y_ft = 99.95%`) and `f = 4.0%` (`2.5σ @ Y_ft = 99.95%`).
 
-| Model / Codec | Active Params (`sp65`) | **4 KB `avg21`** (`Ratio`) | 4 KB `avg22` | **512 B `avg21`** (`Ratio`) | `3.0σ (1.2%)` `Δ4KB` (`Δmax`) | `2.5σ (4.0%)` `Δ4KB` | `act_z` / `c32_z` | **Llama-3 VRAM (`4 KB`, zero-shot)** (`W` \| `KV`) |
+| Model / Codec | Active Params (`sp65`) | **4 KB `avg20`** (`Ratio`) | 4 KB `avg21` | **512 B `avg20`** (`Ratio`) | `3.0σ (1.2%)` `Δ4KB` (`Δmax`) | `2.5σ (4.0%)` `Δ4KB` | `act_z` / `c32_z` | **Llama-3 VRAM (`4 KB`, zero-shot)** (`W` \| `KV`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `LZ4` (raw + hdr) | — | `3.6334` (`2.20×`) | `3.7128` | `4.1471` (`1.93×`) | — | — | — | `8.008` \| `8.008` |
-| `zstd -3` | — | `2.5298` (`3.16×`) | `2.6589` | `3.4594` (`2.31×`) | — | — | — | `6.422` \| `6.406` |
-| `zstd -19` | — | `2.3376` (`3.42×`) | `2.4754` | `3.2022` (`2.50×`) | — | — | — | `6.437` \| `6.425` |
-| `zstd -19+D` (intra / LOO) | `112 KB` dict | `2.3807` / `2.3854` (`3.36×`) | `2.5166` / `2.5211` | `3.2100` / `3.2236` (`2.49×`) | — | — | — | `6.431` \| `6.422` |
-| **`#1 U0_K2_1L`** *(K=2, 1.5KB Copy)* | `14,592` (`7.3K/B`) | **`2.3750`** (`3.37×`) | `2.5113` | **`2.5452`** (`3.14×`) | **`+0.0038`** (`+0.0122`) | `+0.0102` | `85.8%` / — | `5.806` \| `6.910` |
-| **`#5a D1_K2_2L_6KB`** *(K=2, 6KB Copy)* | `76,800` (`38.4K/B`) | **`2.1502`** (`3.72×`) | `2.2967` | **`2.3366`** (`3.42×`) | **`+0.0035`** (`+0.0078`) | `+0.0175` | `84.8, 92.6%` / — | `5.868` \| `6.995` |
-| **`#5c D2_Dense_1L_HFV3`** *(d=78, kb=8)* | `105,612` | **`1.7815`** (`4.49×`) | `1.9443` | **`1.9370`** (`4.13×`) | **`+0.0067`** (`+0.0150`) | `+0.0158` | `96.3%` / **`43.5%`** | `5.543` \| `6.380` |
-| **`#6a D3_Dense_1L_d162`** *(d=162, kb=9)* | `427,356` | **`1.5951`** (`5.01×`) | `1.7663` | **`1.7378`** (`4.60×`) | **`+0.0066`** (`+0.0128`) | `+0.0232` | `98.9%` / **`75.4%`** | **`5.501`** \| **`5.955`** |
-| **`#7 D5_Dense_1L_d384`** *(d=384, kb=10)* | `1,861,632` | **`1.4691`** (`5.45×`) | `1.6461` | **`1.6060`** (`4.98×`) | **`+0.0060`** (`+0.0092`) | `+0.0257` | `99.5%` / **`87.3%`** | `5.526` \| `6.199` |
+| `LZ4` (raw + hdr) | — | `5.2449` (`1.52×`) *(ALL `5.206`)* | `5.3737` | `5.7075` (`1.40×`) | — | — | — | `8.008` \| `8.008` |
+| `zstd -3` | — | `3.7917` (`2.11×`) *(ALL `3.746`)* | `3.9894` | `4.7827` (`1.67×`) | — | — | — | `6.422` \| `6.406` |
+| `zstd -19` | — | `3.5407` (`2.26×`) *(ALL `3.503`)* | `3.7503` | `4.4490` (`1.80×`) | — | — | — | `6.437` \| `6.425` |
+| `zstd -19+D` (intra / 21-LOO) | `112 KB` dict | `3.5368` / `3.5905` (`2.26×`) | `3.7466` / `3.7977` | `4.2855` / `4.4587` (`1.87×`) | — | — | — | `6.431` \| `6.422` |
+| **`#1 U0_K2_1L`** *(K=2, 1.5KB Copy)* | `14,592` (`7.3K/B`) | **`3.5557`** (`2.25×`) | `3.7656` | **`3.6620`** (`2.19×`) | **`+0.0054`** (`+0.0142`) | `+0.0124` | `86.7%` / — | `5.840` \| `6.693` |
+| **`#5a D1_K2_2L_6KB`** *(K=2, 6KB Copy)* | `76,800` (`38.4K/B`) | **`3.2596`** (`2.45×`) | `3.4835` | **`3.3757`** (`2.37×`) | **`+0.0040`** (`+0.0180`) | `+0.0188` | `86.6, 92.0%` / — | `5.919` \| `6.690` |
+| **`#5c D2_Dense_1L_HFV3`** *(d=78, kb=8)* | `105,612` | **`2.7846`** (`2.87×`) | `3.0303` | **`2.8371`** (`2.82×`) | **`+0.0075`** (`+0.0133`) | `+0.0273` | `96.3%` / **`37.9%`** | `5.530` \| `6.200` |
+| **`#6a D3_Dense_1L_d162`** *(d=162, kb=9)* | `427,356` | **`2.4905`** (`3.21×`) | `2.7503` | **`2.5330`** (`3.16×`) | **`+0.0102`** (`+0.0228`) | `+0.0335` | `98.7%` / **`71.0%`** | **`5.461`** \| `5.990` |
+| **`#7 D5_Dense_1L_d384`** *(d=384, kb=10)* | `1,861,632` | **`2.3228`** (`3.44×`) | `2.5905` | **`2.3508`** (`3.40×`) | **`+0.0084`** (`+0.0103`) | `+0.0320` | `99.4%` / **`84.8%`** | `5.464` \| **`5.976`** |
 
-*(Note: `#5c D2_Dense_1L_HFV3` uses `d_model=78, d_ff=256, n_heads=8, key_bits=8, copy_key_bits=8, copy_ways=4` — `d_model=78` is the nearest multiple of 3 to `80` for the 3-branch `MultiScaleCausalConv` [`k=3,7,15`], giving `105,612` active ternary params and `43.5%` Chunk32 zeros.)*
+*(Note: `#5c D2_Dense_1L_HFV3` uses `d_model=78, d_ff=256, n_heads=8, key_bits=8, copy_key_bits=8, copy_ways=4` — `d_model=78` is the nearest multiple of 3 to `80` for the 3-branch `MultiScaleCausalConv` [`k=3,7,15`], giving `105,612` active ternary params and `37.9%` Chunk32 zeros.)*
 
-### Per-Category Breakdown (`4 KB` Binary AC, `bpb`)
+### Clean Per-Category Breakdown (`4 KB` Binary AC, `bpb`)
 
-| Model / Codec | `modern_ai` (4) | `modern_db_cloud` (5) | `modern_media_bio` (5) | `classic_graph` (3) | `classic_fp` (2) | `classic_int` (2) | `adversarial_crypto` (1) |
+| Model / Codec | `modern_ai` (4) | `modern_db_cloud` (5) | `modern_media_bio` (5) | `classic_graph` (3) | `classic_fp` (1: `npb_cg`) | `classic_int` (2) | `adversarial_crypto` (1) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `LZ4` | `4.8180` | `3.7145` | `2.9065` | `5.3182` | `0.6146` | `3.3702` | `5.3800` |
-| `zstd -3` | `3.5356` | `2.5240` | `2.1784` | `3.3705` | `0.4127` | `2.2670` | `5.3700` |
-| `zstd -19` | `3.3746` | `2.3377` | `1.9684` | `3.0234` | `0.4091` | `2.0858` | `5.3690` |
-| **`#1 U0_K2_1L`** | `3.0794` | `2.7101` | `1.9922` | `2.4178` | `0.3598` | `3.0360` | `5.3732` |
-| **`#5a D1_K2_2L_6KB`** | `2.9594` | `2.2056` | `1.9080` | `2.3102` | `0.3525` | `2.5565` | `5.3725` |
-| **`#5c D2_Dense_1L_HFV3`** | `2.6187` | `1.6206` | `1.6235` | `2.1274` | `0.3302` | `1.8368` | `5.3632` |
-| **`#6a D3_Dense_1L_d162`** | `2.4960` | `1.3295` | `1.4932` | `1.9167` | `0.3188` | `1.5059` | `5.3623` |
-| **`#7 D5_Dense_1L_d384`** | **`2.4118`** | **`1.1427`** | **`1.4204`** | **`1.7435`** | **`0.3118`** | **`1.2668`** | **`5.3623`** |
+| `LZ4` | `6.7479` | `3.8887` | `5.5119` | `5.4787` | `7.9798` | `3.2440` | `7.9495` |
+| `zstd -3` | `5.1644` | `2.5900` | `4.3763` | `3.5222` | `5.4216` | `2.1786` | `7.9420` |
+| `zstd -19` | `4.9872` | `2.4021` | `4.0054` | `3.1624` | `5.3434` | `1.9987` | `7.9417` |
+| **`#1 U0_K2_1L`** | `4.6351` | `2.8472` | `4.0304` | `2.5481` | `4.5102` | `3.0159` | `7.9640` |
+| **`#5a D1_K2_2L_6KB`** | `4.5268` | `2.3517` | `3.6959` | `2.4358` | `4.3984` | `2.5700` | `7.9614` |
+| **`#5c D2_Dense_1L_HFV3`** | `4.0583` | `1.7279` | `3.1721` | `2.2821` | `4.2975` | `1.9070` | `7.9451` |
+| **`#6a D3_Dense_1L_d162`** | `3.9041` | `1.3630` | `2.8093` | `2.0473` | `4.0976` | `1.5468` | `7.9453` |
+| **`#7 D5_Dense_1L_d384`** | **`3.8292`** | **`1.1599`** | **`2.6245`** | **`1.8679`** | **`4.0429`** | **`1.2855`** | **`7.9437`** |
 
 ---
 
-## 2. Stage 2 — Inter-Workload CV (Option C: 22-Fold LOO on `U0/D1/D2` + 5-Fold on `D3/D5`)
+## 2. Stage 2 — Clean Inter-Workload CV (Option C: 21-Fold LOO on `U0/D1/D2` + 5-Fold on `D3/D5`)
 
-*In progress on `legion-wsl` RTX 3080 — will be populated incrementally upon completion of Batch 1 (`U0` 22-fold LOO + `U0` 5-fold sanity + `D1` 22-fold LOO + `D2` 22-fold LOO) and Batch 2 (`D3` + `D5` Domain-Stratified 5-Fold).*
+*In progress on `legion-wsl` RTX 3080 — will be populated incrementally upon completion of Batch 1 (`U0` 21-fold LOO + `U0` 5-fold sanity + `D1` 21-fold LOO + `D2` 21-fold LOO) and Batch 2 (`D3` + `D5` Domain-Stratified 5-Fold).*

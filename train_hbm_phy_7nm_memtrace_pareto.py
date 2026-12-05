@@ -124,13 +124,13 @@ FAULT_SPECS = [
     ("f4p0pct_2p5s_Y9995", "row_clamp", 0.040, 10, 2000),
 ]
 
-# Domain-Stratified 5-Fold partition of all 22 workloads (every workload 100% unseen, balanced across all 6 categories!)
+# Domain-Stratified 5-Fold partition of all 21 clean workloads (npb_mg dropped; balanced across all 6 categories!)
 STRATIFIED_5_FOLDS = [
     ["llm_bf16_infer", "sqlite_olap", "media_img_proc", "gapbs_bfs", "npb_cg"],
-    ["llm_fp32_infer", "columnar_duckdb", "video_x264_yuv", "gapbs_cc", "gcc_compile"],
-    ["llm_q4km_llamacpp", "json_kv_parse", "audio_whisper_cpp", "gapbs_pr", "npb_mg"],
-    ["vector_hnsw_rag", "rpc_protobuf_lpm", "graphics_bvh_raytrace", "zstd_compress"],
-    ["runtime_py_gc_heap", "genomics_minimap2", "crypto_aes_sha256"],
+    ["llm_fp32_infer", "columnar_duckdb", "video_x264_yuv", "gapbs_cc"],
+    ["llm_q4km_llamacpp", "json_kv_parse", "audio_whisper_cpp", "gapbs_pr"],
+    ["vector_hnsw_rag", "rpc_protobuf_lpm", "graphics_bvh_raytrace", "gcc_compile"],
+    ["runtime_py_gc_heap", "genomics_minimap2", "zstd_compress", "crypto_aes_sha256"],
 ]
 
 
@@ -566,15 +566,15 @@ def eval_10seed_fault_grid_memtrace(label: str, model, spec: dict, eval4: dict, 
         out[fname] = {
             "n_seeds": n_seeds,
             "clamped_rows_pct_mean": round(float(np.mean(cl)), 3),
-            "avg21_4kb_mean": round(m4, 4), "avg21_4kb_std": round(s4, 4), "avg21_4kb_max": round(mx4, 4),
-            "avg21_4kb_delta_mean": round(m4 - c4, 4), "avg21_4kb_delta_max": round(mx4 - c4, 4),
-            "avg21_512b_mean": round(m5, 4), "avg21_512b_std": round(s5, 4), "avg21_512b_max": round(mx5, 4),
-            "avg21_512b_delta_mean": round(m5 - c5, 4), "avg21_512b_delta_max": round(mx5 - c5, 4),
+            "avg20_4kb_mean": round(m4, 4), "avg20_4kb_std": round(s4, 4), "avg20_4kb_max": round(mx4, 4),
+            "avg20_4kb_delta_mean": round(m4 - c4, 4), "avg20_4kb_delta_max": round(mx4 - c4, 4),
+            "avg20_512b_mean": round(m5, 4), "avg20_512b_std": round(s5, 4), "avg20_512b_max": round(mx5, 4),
+            "avg20_512b_delta_mean": round(m5 - c5, 4), "avg20_512b_delta_max": round(mx5 - c5, 4),
         }
         print(
             f"  [FT:{label:18s} | {fname:18s}] cl={np.mean(cl):.2f}% | "
-            f"4KB avg21={m4:.4f}+/-{s4:.4f} (dM={m4-c4:+.4f}, dMx={mx4-c4:+.4f}) | "
-            f"512B avg21={m5:.4f} (dM={m5-c5:+.4f}, dMx={mx5-c5:+.4f})",
+            f"4KB avg20={m4:.4f}+/-{s4:.4f} (dM={m4-c4:+.4f}, dMx={mx4-c4:+.4f}) | "
+            f"512B avg20={m5:.4f} (dM={m5-c5:+.4f}, dMx={mx5-c5:+.4f})",
             flush=True,
         )
     set_ft_bootclamp_eval(model, "clean", 0.0)
@@ -647,8 +647,9 @@ def run_stage1(args):
         agg4 = aggregate_metrics(r4)
         agg5 = aggregate_metrics(r5)
         print(
-            f"==> [S1:{tag}] 4KB: avg21={agg4['avg_21_non_crypto_bpb']:.4f} ({agg4['avg_21_non_crypto_ratio']:.2f}x) "
-            f"avg22={agg4['avg_22_all_bpb']:.4f} | 512B: avg21={agg5['avg_21_non_crypto_bpb']:.4f} ({agg5['avg_21_non_crypto_ratio']:.2f}x) | "
+            f"==> [S1:{tag}] 4KB: avg20={agg4['avg_20_non_crypto_bpb']:.4f} ({agg4['avg_20_non_crypto_ratio']:.2f}x) "
+            f"avg21={agg4['avg_21_all_bpb']:.4f} crypto={agg4['per_workload_bpb']['crypto_aes_sha256']:.4f} | "
+            f"512B: avg20={agg5['avg_20_non_crypto_bpb']:.4f} ({agg5['avg_20_non_crypto_ratio']:.2f}x) | "
             f"VRAM_W={vram_res.get('llama3_weights_bf16',{}).get('bpb_4kb')} KV={vram_res.get('llama3_kv_bf16',{}).get('bpb_4kb')} | "
             f"act_z={mean_z} c32_z={mean_c32} | tr={tr_s}s",
             flush=True,
@@ -679,6 +680,7 @@ def run_stage1(args):
         del model
         gc.collect()
         torch.cuda.empty_cache()
+        torch._dynamo.reset()
 
     print("\n=== STAGE 1 COMPLETE ===", flush=True)
 
@@ -687,19 +689,19 @@ def run_stage2(args):
     tag = args.model
     assert tag in SPEC_BY_TAG, f"Unknown model: {tag}"
     spec = SPEC_BY_TAG[tag]
-    if args.mode in ("loo22", "strat5"):
+    if args.mode in ("loo21", "strat5"):
         mode = args.mode
     else:
-        # Option C default: 22-fold LOO on U0/D1/D2; Domain-Stratified 5-Fold on D3/D5
-        mode = "strat5" if tag in ("D3_Dense_1L_d162", "D5_Dense_1L_d384") else "loo22"
+        # Option C default: 21-fold LOO on U0/D1/D2; Domain-Stratified 5-Fold on D3/D5
+        mode = "strat5" if tag in ("D3_Dense_1L_d162", "D5_Dense_1L_d384") else "loo21"
     out_path = RESULTS_DIR / f"hbm_phy_7nm_memtrace_{mode}_{tag}.json"
 
-    # Preload ALL 22 train pools + eval sets ONCE into RAM
+    # Preload ALL 21 clean train pools + eval sets ONCE into RAM
     all_train = {w: np.fromfile(PAGES_DIR / f"{w}_train_4kb.bin", dtype=np.uint8).reshape(-1, 4096) for w in WORKLOADS}
     eval4, eval512, _ = load_eval_pages(64, 32)
 
     state = {
-        "schema": f"hbm_phy_7nm_memtrace_{mode}_1.0",
+        "schema": f"hbm_phy_7nm_memtrace_{mode}_clean_2.0",
         "tag": tag, "slot": spec["slot"], "mode": mode,
         "gpu": torch.cuda.get_device_name(0),
         "loo_mb": spec["loo_mb"],
@@ -713,7 +715,7 @@ def run_stage2(args):
 
     folds = [(f"fold{i}", grp) for i, grp in enumerate(STRATIFIED_5_FOLDS)] if mode == "strat5" else [(w, [w]) for w in WORKLOADS]
 
-    # Build & compile model ONCE; reinit in-place per fold (zero Dynamo recompile penalty across 22 folds!)
+    # Build & compile model ONCE; reinit in-place per fold (zero Dynamo recompile penalty across 21 folds!)
     model = build_model(spec)
     compiled_fns = make_compiled_wrappers(model, spec, args.compile)
 
@@ -753,9 +755,9 @@ def run_stage2(args):
             state["inter_eval_512b"] = aggregate_metrics(r5_all)
             state["total_elapsed_s"] = round(time.perf_counter() - t_all, 1)
             print(
-                f"\n*** [{tag} {mode.upper()} COMPLETE] UNSEEN 4KB: avg21={state['inter_eval_4kb']['avg_21_non_crypto_bpb']:.4f} "
-                f"({state['inter_eval_4kb']['avg_21_non_crypto_ratio']:.2f}x) avg22={state['inter_eval_4kb']['avg_22_all_bpb']:.4f} | "
-                f"512B: avg21={state['inter_eval_512b']['avg_21_non_crypto_bpb']:.4f} ({state['inter_eval_512b']['avg_21_non_crypto_ratio']:.2f}x) ***",
+                f"\n*** [{tag} {mode.upper()} COMPLETE] UNSEEN 4KB: avg20={state['inter_eval_4kb']['avg_20_non_crypto_bpb']:.4f} "
+                f"({state['inter_eval_4kb']['avg_20_non_crypto_ratio']:.2f}x) avg21={state['inter_eval_4kb']['avg_21_all_bpb']:.4f} | "
+                f"512B: avg20={state['inter_eval_512b']['avg_20_non_crypto_bpb']:.4f} ({state['inter_eval_512b']['avg_20_non_crypto_ratio']:.2f}x) ***",
                 flush=True,
             )
         out_path.write_text(json.dumps(state, indent=2))
@@ -763,12 +765,14 @@ def run_stage2(args):
     del model, compiled_fns
     gc.collect()
     torch.cuda.empty_cache()
+    torch._dynamo.reset()
 
 
 def merge_all():
     out_path = RESULTS_DIR / "hbm_phy_7nm_memtrace_pareto_results.json"
     merged = {
-        "schema": "hbm_phy_7nm_memtrace_pareto_1.0",
+        "schema": "hbm_phy_7nm_memtrace_pareto_clean_2.0",
+        "manifest": json.loads((PAGES_DIR / "manifest.json").read_text()) if (PAGES_DIR / "manifest.json").exists() else None,
         "classical": None,
         "stage1_intra_and_ft": None,
         "stage2_inter_cv": {},
@@ -781,20 +785,20 @@ def merge_all():
         merged["stage1_intra_and_ft"] = json.loads(s1.read_text())
     for spec in MODELS_SPEC:
         tag = spec["tag"]
-        for mode in ("loo22", "strat5"):
+        for mode in ("loo21", "strat5"):
             p = RESULTS_DIR / f"hbm_phy_7nm_memtrace_{mode}_{tag}.json"
             if p.exists():
                 key = tag if tag not in merged["stage2_inter_cv"] else f"{tag}_{mode}"
                 merged["stage2_inter_cv"][key] = json.loads(p.read_text())
     out_path.write_text(json.dumps(merged, indent=2))
-    print(f"MERGED master memtrace Pareto JSON -> {out_path} (stage2 keys: {list(merged['stage2_inter_cv'].keys())})", flush=True)
+    print(f"MERGED master clean memtrace Pareto JSON -> {out_path} (stage2 keys: {list(merged['stage2_inter_cv'].keys())})", flush=True)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", type=int, choices=[1, 2], default=None)
     ap.add_argument("--model", type=str, default="")
-    ap.add_argument("--mode", type=str, choices=["auto", "loo22", "strat5"], default="auto")
+    ap.add_argument("--mode", type=str, choices=["auto", "loo21", "strat5"], default="auto")
     ap.add_argument("--only", type=str, default="")
     ap.add_argument("--compile", action="store_true")
     ap.add_argument("--steps", type=int, default=None)
