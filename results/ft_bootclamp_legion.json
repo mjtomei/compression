@@ -1,0 +1,297 @@
+{
+  "schema_version": "ft_bootclamp_v6_eco_1.0",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "ft_arms": [
+    {
+      "tag": "D5_Dense_HFV3_1L_d384_FT_BootClamp",
+      "family": "hf_mini",
+      "cfg": {
+        "d_model": 384,
+        "n_heads": 8,
+        "d_ff": 1536,
+        "n_experts": 1,
+        "key_bits": 9,
+        "val_bits": 16,
+        "use_stride_lut": true,
+        "shift_norm": false,
+        "shift_rescale": false
+      },
+      "target_sp": 0.65,
+      "c32_lambda": 0.012,
+      "ft_row_p_max": 0.055,
+      "ft_tile32_prob": 0.25,
+      "steps": 36621,
+      "train_mb": 1200.0,
+      "hw_v6_eco": {
+        "family": "HashFormerV3MiniMoE",
+        "n_experts": 1,
+        "d_model": 384,
+        "d_ff": 1536,
+        "n_heads": 8,
+        "active_ternary_params": 1858560,
+        "total_ternary_params": 1858560,
+        "eff_macs_per_byte": 1280532,
+        "w_zero_pct": [
+          65.1,
+          65.0
+        ],
+        "act_zero_pct": [
+          98.4
+        ],
+        "chunk32_zero_pct": [
+          64.2
+        ],
+        "v6_eco_4p8s_040v_raw_pj_b": 1138.1,
+        "v6_eco_4p8s_040v_adj_pj_b": 1138.1,
+        "v6_eco_2p5s_mep_adj_pj_b": 990.6,
+        "v6_eco_2p0s_mep_adj_pj_b": 967.9,
+        "v6_eco_4p8s_3nm_pj_bit": 56.9,
+        "v6_eco_2p0s_3nm_pj_bit": 48.4,
+        "pg_route_mult": 1.0,
+        "breakdown_v6_eco_7nm_pj_b": {
+          "matmul": 273.5,
+          "row_rescale": 237.3,
+          "norm": 240.9,
+          "conv_mingru": 99.7,
+          "relu2": 5.9,
+          "wires_8pct": 68.6,
+          "fe_be": 36.0,
+          "leak_v6_ovd": 176.2
+        },
+        "signoff_7nm_read_nj_b": 1.1381,
+        "signoff_7nm_leak_nj_b": 0.1762,
+        "signoff_3nm_est_pj_bit": 56.9,
+        "v5_legacy_7nm_raw_pj_b": 1311.4,
+        "signoff_7nm_die_mm2": 1.7,
+        "signoff_3nm_die_mm2": 0.531,
+        "breakdown_7nm_nj_b": {
+          "matmul": 0.2735,
+          "row_rescale": 0.2373,
+          "norm": 0.2409,
+          "conv_mingru": 0.0997,
+          "relu2": 0.0059,
+          "wires_8pct": 0.0686,
+          "fe_be": 0.036,
+          "leak_pg130x": 0.1762
+        },
+        "shift_only": false,
+        "shift_norm": false,
+        "shift_rescale": false
+      },
+      "eval_clean_ac": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 3.1863,
+            "datasets": {
+              "dickens": 2.4321,
+              "mozilla": 2.0071,
+              "mr": 1.5486,
+              "nci": 1.2416,
+              "ooffice": 4.3035,
+              "osdb": 5.819,
+              "reymont": 3.2106,
+              "samba": 2.0389,
+              "sao": 7.0931,
+              "webster": 2.8372,
+              "x-ray": 3.9384,
+              "xml": 1.7653
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 2.7331,
+            "datasets": {
+              "audio_pcm16": 4.8032,
+              "elf_arm64": 2.4824,
+              "elf_riscv64": 1.1812,
+              "elf_x86_64": 3.7827,
+              "highres_img": 4.1736,
+              "loghub": 0.219,
+              "sdrbench_fp": 2.4896
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 2.8822,
+            "datasets": {
+              "claude_raw_jsonl": 2.3099,
+              "claude_transcript": 2.4061,
+              "agy_raw_jsonl": 3.0786,
+              "source_code": 2.3795,
+              "magnifica_humanitas": 2.0067,
+              "elf_tar": 2.0975,
+              "sqlite_db": 2.6276,
+              "raw_image_512": 3.7771,
+              "raw_bf16_weights": 5.2572
+            }
+          },
+          "avg3": 2.9339
+        },
+        "sub_512b": {
+          "Silesia-12": 3.6513,
+          "Modern-7": 3.0086,
+          "Orig-10": 2.9994,
+          "avg3": 3.2198
+        },
+        "sub_128b": {
+          "Silesia-12": 4.1619,
+          "Modern-7": 3.2878,
+          "Orig-10": 3.3026,
+          "avg3": 3.5841
+        },
+        "act_zeros_pct": [
+          98.4
+        ],
+        "chunk32_zeros_pct": [
+          64.2
+        ],
+        "copy_hit_pct": 73.9,
+        "expert_usage": [
+          448
+        ],
+        "active_experts": 1
+      },
+      "routing_modes_clean_8blk": null,
+      "fault_grid": {
+        "clean_0pct": {
+          "fault_type": "clean",
+          "severity": 0.0,
+          "n_seeds": 1,
+          "mean_clamped_rows_pct": 0.0,
+          "one_pass_raw": {
+            "mean": 2.8502,
+            "std": 0.0,
+            "worst": 2.8502,
+            "best": 2.8502
+          },
+          "one_pass_bypass": {
+            "mean": 2.8502,
+            "std": 0.0,
+            "worst": 2.8502,
+            "best": 2.8502
+          },
+          "one_pass_suites": {
+            "Silesia-12": 3.0353,
+            "Modern-7": 2.8837,
+            "Orig-10": 2.6316
+          }
+        },
+        "sigma2p5_0p62pct_rows": {
+          "fault_type": "row_clamp",
+          "severity": 0.0062,
+          "n_seeds": 5,
+          "mean_clamped_rows_pct": 0.673,
+          "one_pass_raw": {
+            "mean": 2.8536,
+            "std": 0.0013,
+            "worst": 2.856,
+            "best": 2.8521
+          },
+          "one_pass_bypass": {
+            "mean": 2.8536,
+            "std": 0.0013,
+            "worst": 2.856,
+            "best": 2.8521
+          },
+          "one_pass_suites": {
+            "Silesia-12": 3.0395,
+            "Modern-7": 2.8841,
+            "Orig-10": 2.6373
+          }
+        },
+        "sigma2p0_2p27pct_rows": {
+          "fault_type": "row_clamp",
+          "severity": 0.0227,
+          "n_seeds": 5,
+          "mean_clamped_rows_pct": 2.215,
+          "one_pass_raw": {
+            "mean": 2.8628,
+            "std": 0.0055,
+            "worst": 2.8706,
+            "best": 2.8544
+          },
+          "one_pass_bypass": {
+            "mean": 2.8628,
+            "std": 0.0055,
+            "worst": 2.8706,
+            "best": 2.8544
+          },
+          "one_pass_suites": {
+            "Silesia-12": 3.0501,
+            "Modern-7": 2.8932,
+            "Orig-10": 2.645
+          }
+        },
+        "rows_5p0pct": {
+          "fault_type": "row_clamp",
+          "severity": 0.05,
+          "n_seeds": 5,
+          "mean_clamped_rows_pct": 4.71,
+          "one_pass_raw": {
+            "mean": 2.8809,
+            "std": 0.0078,
+            "worst": 2.8954,
+            "best": 2.8735
+          },
+          "one_pass_bypass": {
+            "mean": 2.8809,
+            "std": 0.0078,
+            "worst": 2.8954,
+            "best": 2.8735
+          },
+          "one_pass_suites": {
+            "Silesia-12": 3.0709,
+            "Modern-7": 2.9032,
+            "Orig-10": 2.6686
+          }
+        },
+        "tile32_2": {
+          "fault_type": "tile32_clamp",
+          "severity": 2.0,
+          "n_seeds": 5,
+          "mean_clamped_rows_pct": 1.751,
+          "one_pass_raw": {
+            "mean": 2.8624,
+            "std": 0.0048,
+            "worst": 2.8696,
+            "best": 2.8554
+          },
+          "one_pass_bypass": {
+            "mean": 2.8624,
+            "std": 0.0048,
+            "worst": 2.8696,
+            "best": 2.8554
+          },
+          "one_pass_suites": {
+            "Silesia-12": 3.0488,
+            "Modern-7": 2.8929,
+            "Orig-10": 2.6453
+          }
+        },
+        "tile32_4": {
+          "fault_type": "tile32_clamp",
+          "severity": 4.0,
+          "n_seeds": 5,
+          "mean_clamped_rows_pct": 3.501,
+          "one_pass_raw": {
+            "mean": 2.8794,
+            "std": 0.0123,
+            "worst": 2.895,
+            "best": 2.8656
+          },
+          "one_pass_bypass": {
+            "mean": 2.8794,
+            "std": 0.0123,
+            "worst": 2.895,
+            "best": 2.8656
+          },
+          "one_pass_suites": {
+            "Silesia-12": 3.0766,
+            "Modern-7": 2.9018,
+            "Orig-10": 2.6598
+          }
+        }
+      },
+      "elapsed_s": 1887.7
+    }
+  ],
+  "zero_shot_clean_baselines": []
+}

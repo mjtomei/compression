@@ -142,6 +142,12 @@ class StackedBitLinearMoE(nn.Module):
         self.qmax = float((1 << (act_bits - 1)) - 1)
         self.shift_only = shift_only
         self.cur_zero_frac = 0.0  # updated dynamically by trainer for sp65 ramp (0.35 -> 0.65)
+        # Variation-tolerant FT_BootClamp training & permanent per-chip eval masks (zero compile graph breaks!)
+        self.ft_train_enabled = False
+        self.ft_row_p_max = 0.05
+        self.ft_tile32_prob = 0.25
+        self.ft_clean_prob = 0.20
+        self.eval_static_mask: torch.Tensor | None = None  # [n_experts, out_f] float32 in {0, 1}
         self.weight = nn.Parameter(torch.empty(n_experts, out_f, in_f))
         nn.init.kaiming_uniform_(self.weight, a=math.sqrt(5))
         self.bias = nn.Parameter(torch.zeros(n_experts, out_f)) if bias else None
@@ -187,6 +193,31 @@ class StackedBitLinearMoE(nn.Module):
         y = torch.bmm(x_ste, w_ste.transpose(1, 2))  # [B, L, out_f]
         if self.bias is not None:
             y = y + self.bias[exp_idx].unsqueeze(1)
+
+        # Variation-tolerant BootClamp: static-across-L row & 32-row tile clamping -> deterministic 0.0
+        if self.training and self.ft_train_enabled:
+            B = y.shape[0]
+            dev = y.device
+            # Per-batch-item random chip fault rate p ~ Uniform(0, ft_row_p_max), with ft_clean_prob clean chips
+            p_chip = torch.rand((B, 1, 1), device=dev, dtype=torch.float32) * self.ft_row_p_max
+            is_faulty = (torch.rand((B, 1, 1), device=dev, dtype=torch.float32) >= self.ft_clean_prob).float()
+            p_chip = p_chip * is_faulty
+            row_alive = (torch.rand((B, 1, self.out_f), device=dev, dtype=torch.float32) >= p_chip).to(y.dtype)
+            if self.ft_tile32_prob > 0.0 and self.out_f >= 64:
+                n_t = self.out_f // 32
+                do_tile = (torch.rand((B, 1, 1), device=dev, dtype=torch.float32) < self.ft_tile32_prob)
+                t_idx = torch.randint(0, n_t, (B, 1, 1), device=dev)
+                t_grid = torch.arange(n_t, device=dev).view(1, 1, n_t)
+                t_kill = do_tile & (t_grid == t_idx)  # [B, 1, n_t]
+                t_alive_full = (~t_kill).repeat_interleave(32, dim=-1)
+                if self.out_f > n_t * 32:
+                    pad = torch.ones((B, 1, self.out_f - n_t * 32), device=dev, dtype=torch.bool)
+                    t_alive_full = torch.cat([t_alive_full, pad], dim=-1)
+                row_alive = row_alive * t_alive_full.to(y.dtype)
+            y = y * row_alive
+        elif (not self.training) and (self.eval_static_mask is not None):
+            # Permanent per-chip, per-expert static silicon defect map held fixed across all tokens L!
+            y = y * self.eval_static_mask[exp_idx].unsqueeze(1).to(y.dtype)
         return y
 
 
@@ -262,6 +293,106 @@ def set_weight_sparsity(model: nn.Module, zero_frac: float):
             m.cur_zero_frac = float(zero_frac)
 
 
+def get_faultable_moe_layers(model: nn.Module, include_head: bool = False) -> list[tuple[str, StackedBitLinearMoE]]:
+    """Return all internal StackedBitLinearMoE layers subject to boot-BIST static clamping."""
+    layers = []
+    for name, mod in model.named_modules():
+        if isinstance(mod, StackedBitLinearMoE):
+            if (not include_head) and (name == "head" or name.endswith(".head")):
+                continue
+            layers.append((name, mod))
+    return layers
+
+
+def set_ft_bootclamp_train(
+    model: nn.Module,
+    enabled: bool = True,
+    row_p_max: float = 0.05,
+    tile32_prob: float = 0.25,
+    clean_prob: float = 0.20,
+    include_head: bool = False,
+):
+    """Enable/disable compile-friendly FT_BootClamp variation-tolerant training masks."""
+    for _, mod in get_faultable_moe_layers(model, include_head=include_head):
+        mod.ft_train_enabled = bool(enabled)
+        mod.ft_row_p_max = float(row_p_max)
+        mod.ft_tile32_prob = float(tile32_prob)
+        mod.ft_clean_prob = float(clean_prob)
+        mod.eval_static_mask = None
+
+
+def set_ft_bootclamp_eval(
+    model: nn.Module,
+    fault_type: str = "clean",
+    severity: float = 0.0,
+    seed: int = 0,
+    device: str | torch.device = "cuda",
+    include_head: bool = False,
+) -> dict:
+    """Install one permanent per-chip, per-expert static BootClamp defect map across all faultable layers.
+
+    Supported `fault_type`:
+      - `"clean"`: clear all eval masks
+      - `"row_clamp"`: independent Bernoulli(severity) dead rows per expert & layer (permanent across all blocks!)
+      - `"tile32_clamp"`: kill exactly `int(severity)` random 32-row tiles per expert across faultable layers
+    """
+    layers = get_faultable_moe_layers(model, include_head=include_head)
+    for _, mod in layers:
+        mod.eval_static_mask = None
+    if fault_type == "clean" or severity <= 0:
+        return {"fault_type": "clean", "severity": 0.0, "clamped_rows_pct": 0.0}
+
+    rng = np.random.default_rng(seed)
+    tot_rows = 0
+    dead_rows = 0
+
+    if fault_type == "row_clamp":
+        for _, mod in layers:
+            alive = (rng.random((mod.n_experts, mod.out_f)) >= float(severity)).astype(np.float32)
+            mod.eval_static_mask = torch.from_numpy(alive).to(device)
+            tot_rows += alive.size
+            dead_rows += int((alive < 0.5).sum())
+    elif fault_type == "tile32_clamp":
+        k_tiles = int(round(severity))
+        # Build tile catalog per expert (all separate PG_HDR experts have independent physical silicon!)
+        n_exp = layers[0][1].n_experts
+        masks = {nm: np.ones((mod.n_experts, mod.out_f), dtype=np.float32) for nm, mod in layers}
+        tile_cat = []
+        for nm, mod in layers:
+            n_t = max(1, mod.out_f // 32)
+            for ti in range(n_t):
+                tile_cat.append((nm, ti * 32, min(mod.out_f, (ti + 1) * 32)))
+        k_eff = min(k_tiles, len(tile_cat))
+        for e in range(n_exp):
+            chosen = rng.choice(len(tile_cat), size=k_eff, replace=False)
+            for idx in chosen:
+                nm, r0, r1 = tile_cat[idx]
+                masks[nm][e, r0:r1] = 0.0
+        for nm, mod in layers:
+            arr = masks[nm]
+            mod.eval_static_mask = torch.from_numpy(arr).to(device)
+            tot_rows += arr.size
+            dead_rows += int((arr < 0.5).sum())
+    else:
+        raise ValueError(f"Unknown fault_type: {fault_type}")
+
+    return {
+        "fault_type": fault_type,
+        "severity": float(severity),
+        "clamped_rows_pct": round(100.0 * dead_rows / max(1, tot_rows), 3),
+    }
+
+
+def _pg_route_mult(n_experts: int) -> float:
+    if n_experts <= 1:
+        return 1.00
+    if n_experts <= 16:
+        return 1.08
+    if n_experts <= 32:
+        return 1.12
+    return 1.15
+
+
 def _signoff_7nm_energy_and_area(
     dense_macs: int,
     sparse_mac_layers: list[tuple[int, float, float]],  # (nom_macs, w_zero_pct, chunk32_zero_pct)
@@ -273,49 +404,71 @@ def _signoff_7nm_energy_and_area(
     n_mingru_ch: int,
     is_nibble: bool,
     shift_only: bool,
+    shift_norm: bool | None = None,
+    shift_rescale: bool | None = None,
+    is_hfv3: bool = False,
 ) -> dict:
-    """EXACT Signoff-Calibrated 7nm ASAP7 (0.40V LAGS + PG_HDR_16F_CUST 130.1x LVT cut, 55C, 4.8s)
-    & 3nm (0.40x) full-chip energy/area calculator matching MOE_V2_SIGNOFF_TRAINING_HANDOFF.md!"""
-    def _mac_fj(wz_pct: float) -> float:
-        # Exact linear anchor: 0.245 fJ/MAC @ 38%z (nz=0.62), 0.173 fJ/MAC @ 65%z (nz=0.35)
+    """EXACT Signoff-Calibrated 7nm ASAP7 v6-ECO (0.40V 4.8s -> 0.38V 2.0s FT_BootClamp MEP, 55C)
+    & v5 legacy reference + 3nm (0.40x) full-chip energy/area calculator!
+
+    Anchored directly to `FT_BOOTCLAMP_V6_ECO_TRAINING_HANDOFF.md` & `asap7_v6_eco_signoff_pareto.json`:
+      - v6-ECO matmul: 1.10x v5 (0.270 / 0.190 fJ/MAC @ 38%z / sp65)
+      - v6-ECO row_rescale: 60.2 fJ/row (0.799x v5) or 8.0 fJ/row (`shift_rescale=True`)
+      - v6-ECO rmsnorm: 78.4 fJ/lane (0.882x v5) or 12.0 fJ/lane (`shift_norm=True`)
+      - v6-ECO conv_mingru: 259.7 fJ/ch (0.765x v5); relu2: 3.9 fJ/ch (0.656x v5)
+      - v6-ECO HFV3 fe_be: 36 pJ/B (-92.4% copy_gate!); WireGather nibble fe_be: 70 pJ/B; full256 WG: 139 pJ/B
+      - v6-ECO logic leak: 1.28x v5 (RVT_OVD 130.1x sleep cut)
+      - 2.0-sigma FT_BootClamp MEP (0.38V): 0.851x of 4.8-sigma @ 0.40V (-14.9% energy, +75% speed!)
+    """
+    use_shift_norm = shift_only if shift_norm is None else bool(shift_norm)
+    use_shift_rescale = shift_only if shift_rescale is None else bool(shift_rescale)
+
+    def _mac_fj_v5(wz_pct: float) -> float:
         nz = max(0.10, 1.0 - wz_pct / 100.0)
         return 0.080 + 0.266 * nz
 
-    e_mm_dense_nj = dense_macs * _mac_fj(dense_w_zero_pct) * 1e-6
-    e_mm_sparse_nj = 0.0
+    e_mm_dense_v5 = dense_macs * _mac_fj_v5(dense_w_zero_pct) * 1e-6
+    e_mm_sparse_v5 = 0.0
     tot_sparse_nom = 0
     for nom, wz, c32z in sparse_mac_layers:
         tot_sparse_nom += nom
-        # Anchored to measured w2_chunk32_skip: 0.05 fJ/MAC @ sp65 (0.173) & 64% chunk32 zeros!
         skip_factor = max(0.06, 0.80 * (1.0 - c32z / 100.0))
-        e_mm_sparse_nj += nom * _mac_fj(wz) * skip_factor * 1e-6
-    e_matmul_nj = e_mm_dense_nj + e_mm_sparse_nj
+        e_mm_sparse_v5 += nom * _mac_fj_v5(wz) * skip_factor * 1e-6
+    e_matmul_v5 = e_mm_dense_v5 + e_mm_sparse_v5
 
-    # Non-matmul blocks (7nm @ 0.40V LAGS)
-    rescale_fj = 8.0 if shift_only else 75.3     # BOOTH4_MUL12 (75.3) -> barrel shift (~8.0)
-    norm_fj = 12.0 if shift_only else 88.9       # SQ12+BOOTH4_MUL12 (88.9) -> shift L1 norm (~12.0)
-    e_rescale_nj = n_rescale_rows * rescale_fj * 1e-6
-    e_norm_nj = n_norm_lanes * norm_fj * 1e-6
-    e_mingru_nj = n_mingru_ch * 339.5 * 1e-6
-    e_relu2_nj = n_relu2_ch * 5.9 * 1e-6
-    e_nonmm_nj = e_rescale_nj + e_norm_nj + e_mingru_nj + e_relu2_nj
+    # v5 baseline non-matmul & leakage (kept for continuity + exact lk_mult_v6_eco=1.28 anchor)
+    rs_v5 = n_rescale_rows * (8.0 if use_shift_rescale else 75.3) * 1e-6
+    rn_v5 = n_norm_lanes * (12.0 if use_shift_norm else 88.9) * 1e-6
+    cm_v5 = n_mingru_ch * 339.5 * 1e-6
+    r2_v5 = n_relu2_ch * 5.9 * 1e-6
+    nonmm_v5 = rs_v5 + rn_v5 + cm_v5 + r2_v5
+    wire_v5 = 0.08 * (e_matmul_v5 + nonmm_v5)
+    febe_v5 = 0.070 if is_nibble else 0.139
+    act_mm_lk_v5 = 0.15 * e_matmul_v5
+    sleep_mm_lk_v5 = act_mm_lk_v5 * (max(0, n_experts - 1) / 130.1)
+    act_nm_lk_v5 = 0.14 * nonmm_v5
+    lk_v5 = act_mm_lk_v5 + sleep_mm_lk_v5 + act_nm_lk_v5 + 0.001
+    tot_v5_raw = e_matmul_v5 + nonmm_v5 + wire_v5 + febe_v5 + lk_v5
 
-    # Top-level M4-M7 wires (~8% of logic E_dyn)
-    e_logic_dyn_nj = e_matmul_nj + e_nonmm_nj
-    e_wire_nj = 0.08 * e_logic_dyn_nj
+    # Frozen v6-ECO physical macro signoff (matches asap7_v6_eco_signoff_pareto.json!)
+    e_matmul_v6 = e_matmul_v5 * 1.10
+    rs_v6 = n_rescale_rows * (8.0 if use_shift_rescale else 60.16) * 1e-6   # 0.799x of 75.3
+    rn_v6 = n_norm_lanes * (12.0 if use_shift_norm else 78.42) * 1e-6      # 0.8821x of 88.9
+    cm_v6 = n_mingru_ch * 259.65 * 1e-6                                    # 0.7648x of 339.5
+    r2_v6 = n_relu2_ch * 3.87 * 1e-6                                       # 0.6564x of 5.9
+    nonmm_v6 = rs_v6 + rn_v6 + cm_v6 + r2_v6
+    wire_v6 = 0.08 * (e_matmul_v6 + nonmm_v6)
+    febe_v6 = 0.036 if is_hfv3 else (0.070 if is_nibble else 0.139)
+    lk_v6_ovd = lk_v5 * 1.28
 
-    # Frontend / Backend (256-sym + Copy4H + SRAM8T = 0.139 nJ/B; Nibble = 0.070 nJ/B)
-    e_febe_nj = 0.070 if is_nibble else 0.139
+    pm = _pg_route_mult(n_experts)
+    tot_v6_raw = e_matmul_v6 + nonmm_v6 + wire_v6 + febe_v6 + lk_v6_ovd
+    tot_v6_adj_4p8s = tot_v6_raw * pm
+    tot_v6_adj_2p5s = tot_v6_adj_4p8s * 0.8704  # 2.5-sigma MEP vs 4.8-sigma @ 0.40V
+    tot_v6_adj_2p0s = tot_v6_adj_4p8s * 0.8505  # 2.0-sigma FT_BootClamp MEP (0.38V) vs 4.8-sigma @ 0.40V
 
-    # Leakage @ 0.40V, 55C, Mix_SLVT15_LVT85, PG_HDR_16F_CUST (130.1x LVT sleep cut)
-    # Active logic leak ~= 15% of active logic dyn + SRAM8T 0.001 nJ/B; sleeping (E-1) experts = (E-1)/130.1 of active matmul leak
-    active_mm_leak_nj = 0.15 * e_matmul_nj
-    sleep_mm_leak_nj = active_mm_leak_nj * (max(0, n_experts - 1) / 130.1)
-    active_nonmm_leak_nj = 0.14 * e_nonmm_nj
-    e_leak_nj = active_mm_leak_nj + sleep_mm_leak_nj + active_nonmm_leak_nj + 0.001
-
-    tot_7nm_read_nj = e_matmul_nj + e_nonmm_nj + e_wire_nj + e_febe_nj + e_leak_nj
-    est_3nm_pj_bit = tot_7nm_read_nj * 0.40 * 1000.0 / 8.0  # 0.40x 3nm scale, nJ/B -> pJ/bit
+    est_3nm_v6_4p8s = tot_v6_adj_4p8s * 0.40 * 1000.0 / 8.0
+    est_3nm_v6_2p0s = tot_v6_adj_2p0s * 0.40 * 1000.0 / 8.0
 
     # 7nm Die Area (anchored to Table 1: 0.40 um^2/MAC @ 38%z, 0.28 um^2/MAC @ sp65 + non-matmul/SRAM/halo)
     tot_active_params = dense_macs + tot_sparse_nom
@@ -323,27 +476,50 @@ def _signoff_7nm_energy_and_area(
     avg_nz = max(0.15, 1.0 - dense_w_zero_pct / 100.0)
     um2_per_mac_7nm = 0.125 + 0.443 * avg_nz  # 0.400 @ nz=0.62, 0.280 @ nz=0.35!
     mm_area_7nm_mm2 = tot_params * um2_per_mac_7nm * 1e-6
-    nonmm_area_7nm_mm2 = (0.35 if is_nibble else 0.55) + (0.45 if n_mingru_ch > 0 else 0.05) + (0.0 if shift_only else 0.18)
+    norm_rs_area = (0.0 if use_shift_norm else 0.09) + (0.0 if use_shift_rescale else 0.09)
+    nonmm_area_7nm_mm2 = (0.35 if is_nibble else 0.55) + (0.45 if n_mingru_ch > 0 else 0.05) + norm_rs_area
     die_7nm_mm2 = mm_area_7nm_mm2 + nonmm_area_7nm_mm2
     die_3nm_mm2 = die_7nm_mm2 * 0.3125  # 1/3.2x N3E scaling
 
     return {
-        "signoff_7nm_read_nj_b": round(tot_7nm_read_nj, 4),
-        "signoff_7nm_leak_nj_b": round(e_leak_nj, 4),
-        "signoff_3nm_est_pj_bit": round(est_3nm_pj_bit, 2),
+        # Primary v6-ECO 7nm signoff metrics (including top-level PG/routing mult!)
+        "v6_eco_4p8s_040v_raw_pj_b": round(tot_v6_raw * 1000.0, 1),
+        "v6_eco_4p8s_040v_adj_pj_b": round(tot_v6_adj_4p8s * 1000.0, 1),
+        "v6_eco_2p5s_mep_adj_pj_b": round(tot_v6_adj_2p5s * 1000.0, 1),
+        "v6_eco_2p0s_mep_adj_pj_b": round(tot_v6_adj_2p0s * 1000.0, 1),
+        "v6_eco_4p8s_3nm_pj_bit": round(est_3nm_v6_4p8s, 2),
+        "v6_eco_2p0s_3nm_pj_bit": round(est_3nm_v6_2p0s, 2),
+        "pg_route_mult": pm,
+        "breakdown_v6_eco_7nm_pj_b": {
+            "matmul": round(e_matmul_v6 * 1000.0, 1),
+            "row_rescale": round(rs_v6 * 1000.0, 1),
+            "norm": round(rn_v6 * 1000.0, 1),
+            "conv_mingru": round(cm_v6 * 1000.0, 1),
+            "relu2": round(r2_v6 * 1000.0, 1),
+            "wires_8pct": round(wire_v6 * 1000.0, 1),
+            "fe_be": round(febe_v6 * 1000.0, 1),
+            "leak_v6_ovd": round(lk_v6_ovd * 1000.0, 1),
+        },
+        # Backwards-compatible v6-ECO fields (primary `signoff_7nm_read_nj_b` now reflects v6-ECO 4.8s raw)
+        "signoff_7nm_read_nj_b": round(tot_v6_raw, 4),
+        "signoff_7nm_leak_nj_b": round(lk_v6_ovd, 4),
+        "signoff_3nm_est_pj_bit": round(est_3nm_v6_4p8s, 2),
+        "v5_legacy_7nm_raw_pj_b": round(tot_v5_raw * 1000.0, 1),
         "signoff_7nm_die_mm2": round(die_7nm_mm2, 3),
         "signoff_3nm_die_mm2": round(die_3nm_mm2, 3),
         "breakdown_7nm_nj_b": {
-            "matmul": round(e_matmul_nj, 4),
-            "row_rescale": round(e_rescale_nj, 4),
-            "norm": round(e_norm_nj, 4),
-            "conv_mingru": round(e_mingru_nj, 4),
-            "relu2": round(e_relu2_nj, 4),
-            "wires_8pct": round(e_wire_nj, 4),
-            "fe_be": round(e_febe_nj, 4),
-            "leak_pg130x": round(e_leak_nj, 4),
+            "matmul": round(e_matmul_v6, 4),
+            "row_rescale": round(rs_v6, 4),
+            "norm": round(rn_v6, 4),
+            "conv_mingru": round(cm_v6, 4),
+            "relu2": round(r2_v6, 4),
+            "wires_8pct": round(wire_v6, 4),
+            "fe_be": round(febe_v6, 4),
+            "leak_pg130x": round(lk_v6_ovd, 4),
         },
-        "shift_only": shift_only,
+        "shift_only": bool(use_shift_norm and use_shift_rescale),
+        "shift_norm": use_shift_norm,
+        "shift_rescale": use_shift_rescale,
     }
 
 
@@ -365,6 +541,8 @@ class WireGatherMoE(nn.Module):
         copy_key_bits: int = 9,
         copy_ways: int = 4,
         shift_only: bool = False,
+        shift_norm: bool | None = None,
+        shift_rescale: bool | None = None,
     ):
         super().__init__()
         self.taps = self.TAPS_8 if n_taps == 8 else (self.TAPS_12 if n_taps == 12 else self.TAPS_16)
@@ -376,7 +554,9 @@ class WireGatherMoE(nn.Module):
         self.head_type = head_type
         self.copy_key_bits = copy_key_bits
         self.copy_ways = copy_ways
-        self.shift_only = shift_only
+        self.shift_norm = shift_only if shift_norm is None else bool(shift_norm)
+        self.shift_rescale = shift_only if shift_rescale is None else bool(shift_rescale)
+        self.shift_only = bool(self.shift_norm and self.shift_rescale)
 
         self.nb_emb = nn.Embedding(257, d_nb)
         # 5 Zero-MAC hardware lookup tables (pure index -> add, 0 ternary MACs!)
@@ -389,19 +569,19 @@ class WireGatherMoE(nn.Module):
             nn.init.normal_(e.weight, std=0.02)
 
         self.router = BlockHistogramRouterV2(n_experts=n_experts)
-        self.n_in = make_norm(self.d_in, shift_only=shift_only)
+        self.n_in = make_norm(self.d_in, shift_only=self.shift_norm)
 
         # Stacked W1.58 x A4 expert MLP layers with ReLU^2 + SubLN (or ShiftNorm!)
         self.layers = nn.ModuleList()
         self.norms = nn.ModuleList()
         prev_d = self.d_in
         for hd in self.hidden_dims:
-            self.layers.append(StackedBitLinearMoE(n_experts, prev_d, hd, act_bits=4, shift_only=shift_only))
-            self.norms.append(make_norm(hd, shift_only=shift_only))
+            self.layers.append(StackedBitLinearMoE(n_experts, prev_d, hd, act_bits=4, shift_only=self.shift_rescale))
+            self.norms.append(make_norm(hd, shift_only=self.shift_norm))
             prev_d = hd
 
         out_dim = 64 if head_type == "nibble" else 288  # 256 byte logits + 16 loc + 16 lru
-        self.head = StackedBitLinearMoE(n_experts, prev_d, out_dim, act_bits=4, shift_only=shift_only)
+        self.head = StackedBitLinearMoE(n_experts, prev_d, out_dim, act_bits=4, shift_only=self.shift_rescale)
 
         if head_type == "nibble":
             self.hi_to_lo_lut = nn.Embedding(256 * 16, 16)
@@ -557,6 +737,9 @@ class WireGatherMoE(nn.Module):
             n_mingru_ch=0,
             is_nibble=(self.head_type == "nibble"),
             shift_only=self.shift_only,
+            shift_norm=self.shift_norm,
+            shift_rescale=self.shift_rescale,
+            is_hfv3=False,
         )
         return {
             "family": "WireGatherMoE",
@@ -603,6 +786,8 @@ class HashFormerV3MiniMoE(nn.Module):
         copy_ways: int = 4,
         use_stride_lut: bool = False,
         shift_only: bool = False,
+        shift_norm: bool | None = None,
+        shift_rescale: bool | None = None,
     ):
         super().__init__()
         self.d_model = d_model
@@ -614,7 +799,9 @@ class HashFormerV3MiniMoE(nn.Module):
         self.copy_key_bits = copy_key_bits
         self.copy_ways = copy_ways
         self.use_stride_lut = use_stride_lut
-        self.shift_only = shift_only
+        self.shift_norm = shift_only if shift_norm is None else bool(shift_norm)
+        self.shift_rescale = shift_only if shift_rescale is None else bool(shift_rescale)
+        self.shift_only = bool(self.shift_norm and self.shift_rescale)
         self.head_type = "full256"
 
         self.emb = nn.Embedding(257, d_model)
@@ -632,31 +819,31 @@ class HashFormerV3MiniMoE(nn.Module):
         self.router = BlockHistogramRouterV2(n_experts=n_experts)
 
         # Stage 1: MultiScaleCausalConv + Block-Routed MinGRU (SubLN or ShiftNorm)
-        self.n_rec = make_norm(d_model, shift_only=shift_only)
+        self.n_rec = make_norm(d_model, shift_only=self.shift_norm)
         self.dw_conv = MultiScaleCausalConv(d_model)
-        self.rec_k = StackedBitLinearMoE(n_experts, d_model, d_model, act_bits=4, bias=True, shift_only=shift_only)
-        self.rec_v = StackedBitLinearMoE(n_experts, d_model, d_model, act_bits=4, shift_only=shift_only)
+        self.rec_k = StackedBitLinearMoE(n_experts, d_model, d_model, act_bits=4, bias=True, shift_only=self.shift_rescale)
+        self.rec_v = StackedBitLinearMoE(n_experts, d_model, d_model, act_bits=4, shift_only=self.shift_rescale)
         hor = torch.exp(torch.linspace(math.log(1.5), math.log(512.0), d_model))
         z = 1.0 / hor
         with torch.no_grad():
             self.rec_k.bias.copy_(torch.log(z / (1.0 - z)).unsqueeze(0).expand(n_experts, -1))
-        self.n_rec_sub = make_norm(d_model, shift_only=shift_only)
-        self.rec_out = StackedBitLinearMoE(n_experts, d_model, d_model, act_bits=4, shift_only=shift_only)
+        self.n_rec_sub = make_norm(d_model, shift_only=self.shift_norm)
+        self.rec_out = StackedBitLinearMoE(n_experts, d_model, d_model, act_bits=4, shift_only=self.shift_rescale)
 
         # Stage 2: 100%-Tied Hash SRAM || ReLU^2 FFN (SubLN or ShiftNorm)
-        self.n_par = make_norm(d_model, shift_only=shift_only)
-        self.q_proj = StackedBitLinearMoE(n_experts, d_model, n_heads * key_bits, act_bits=4, bias=True, shift_only=shift_only)
-        self.v_proj = StackedBitLinearMoE(n_experts, d_model, n_heads * val_bits, act_bits=4, shift_only=shift_only)
+        self.n_par = make_norm(d_model, shift_only=self.shift_norm)
+        self.q_proj = StackedBitLinearMoE(n_experts, d_model, n_heads * key_bits, act_bits=4, bias=True, shift_only=self.shift_rescale)
+        self.v_proj = StackedBitLinearMoE(n_experts, d_model, n_heads * val_bits, act_bits=4, shift_only=self.shift_rescale)
         self.v_scale = nn.Parameter(torch.full((1, 1, n_heads, 1), 0.35))
-        self.h_out = StackedBitLinearMoE(n_experts, n_heads * val_bits, d_model, act_bits=4, shift_only=shift_only)
+        self.h_out = StackedBitLinearMoE(n_experts, n_heads * val_bits, d_model, act_bits=4, shift_only=self.shift_rescale)
 
-        self.w1 = StackedBitLinearMoE(n_experts, d_model, d_ff, act_bits=4, shift_only=shift_only)
-        self.n_ff_sub = make_norm(d_ff, shift_only=shift_only)
-        self.w2 = StackedBitLinearMoE(n_experts, d_ff, d_model, act_bits=4, shift_only=shift_only)
+        self.w1 = StackedBitLinearMoE(n_experts, d_model, d_ff, act_bits=4, shift_only=self.shift_rescale)
+        self.n_ff_sub = make_norm(d_ff, shift_only=self.shift_norm)
+        self.w2 = StackedBitLinearMoE(n_experts, d_ff, d_model, act_bits=4, shift_only=self.shift_rescale)
 
-        self.norm = make_norm(d_model, shift_only=shift_only)
+        self.norm = make_norm(d_model, shift_only=self.shift_norm)
         head_out = 256 + 32 if use_stride_lut else 256 + 16
-        self.head = StackedBitLinearMoE(n_experts, d_model, head_out, act_bits=4, shift_only=shift_only)
+        self.head = StackedBitLinearMoE(n_experts, d_model, head_out, act_bits=4, shift_only=self.shift_rescale)
 
     def _hash_train(self, ha, exp_idx, tau, null_thresh, hard_select: bool):
         B, L, _ = ha.shape
@@ -675,7 +862,10 @@ class HashFormerV3MiniMoE(nn.Module):
         s_idx = torch.arange(L, device=ha.device)[None, :]
         t_idx = torch.arange(L, device=ha.device)[:, None]
         scores = scores.masked_fill(((s_idx == 0) | (s_idx > t_idx))[None, None, :, :], float("-inf"))
-        nl = torch.as_tensor(null_thresh / tau, device=ha.device, dtype=torch.float32).reshape(1, 1, 1, 1)
+        if isinstance(null_thresh, torch.Tensor):
+            nl = (null_thresh / tau).to(device=ha.device, dtype=torch.float32).reshape(1, 1, 1, 1)
+        else:
+            nl = torch.as_tensor(null_thresh / tau, device=ha.device, dtype=torch.float32).reshape(1, 1, 1, 1)
         cat = torch.cat([scores, nl.expand(B, self.n_heads, L, 1)], dim=-1)
         a_soft = torch.softmax(cat, dim=-1)
         if hard_select:
@@ -827,6 +1017,9 @@ class HashFormerV3MiniMoE(nn.Module):
             n_mingru_ch=d,
             is_nibble=False,
             shift_only=self.shift_only,
+            shift_norm=self.shift_norm,
+            shift_rescale=self.shift_rescale,
+            is_hfv3=True,
         )
         return {
             "family": "HashFormerV3MiniMoE",
