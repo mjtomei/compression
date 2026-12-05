@@ -44,6 +44,7 @@ from hbm_moe_models import (
 )
 from run_nand_evo import binary_ac_encode_block
 from train_hbm_phy_7nm_u0_vs_u1k2 import compute_copy_lru_k2
+from train_v3_canonical import compute_copy_lru
 
 
 class LeanWireGatherDense(nn.Module):
@@ -197,11 +198,25 @@ class LeanWireGatherDense(nn.Module):
         lc0_byte, lc0_val = torch.stack(lc0_b, dim=-1), torch.stack(lc0_v, dim=-1)
 
         if S == 1:
+            cp0_b = cp0_h = None
+            if self.use_tiny_copy:
+                if copy_precomp is None:
+                    x_in = torch.empty((B, L), dtype=torch.long, device=raw_bytes.device)
+                    x_in[:, 0] = 256
+                    x_in[:, 1:] = raw_bytes[:, :-1]
+                    cp0_b, cp0_h = compute_copy_lru(
+                        x_in, ngrams=self.copy_ngrams, copy_key_bits=self.copy_key_bits, copy_ways=self.copy_ways,
+                    )
+                else:
+                    cp0_b, cp0_h = copy_precomp
             l_hi, l_lo = self._apply_nibble_head(
-                out, raw_bytes, prev_hi, lc0_byte, lc0_val, self.hi_to_lo_lut0,
+                out, raw_bytes, prev_hi, lc0_byte, lc0_val, self.hi_to_lo_lut0, cp0_b, cp0_h,
             )
             preds = (l_hi, l_lo)
-            copy_hit_pct = 0.0
+            if collect_stats and self.use_tiny_copy and cp0_h is not None:
+                copy_hit_pct = float((cp0_h.sum(dim=-1) > 0).float().mean().item() * 100.0)
+            else:
+                copy_hit_pct = 0.0
         else:
             cp0_b = cp0_h = cp1_b = cp1_h = None
             if self.use_tiny_copy:
@@ -255,7 +270,8 @@ class LeanWireGatherDense(nn.Module):
         h2l_rom_bytes_4b = int(math.ceil(256 * 16 * 0.5)) * self.k_bytes
         tot_rom_kb_4b = round((nb_rom_bytes_4b + h2l_rom_bytes_4b) / 1024.0, 3)
         if self.use_tiny_copy:
-            tiny_copy_bytes = len(self.copy_ngrams) * (1 << self.copy_key_bits) * self.copy_ways * 3
+            bytes_per_entry = 2 if self.k_bytes == 1 else 3  # K=1: 1B data+1B tag; K=2: 2B pair+1B tag
+            tiny_copy_bytes = len(self.copy_ngrams) * (1 << self.copy_key_bits) * self.copy_ways * bytes_per_entry
         else:
             tiny_copy_bytes = 0
 
