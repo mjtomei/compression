@@ -43,7 +43,7 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\color{slate}\textsc{Constant-Attention Ternary LMs \& Hardwired Waferscale Silicon (PRE-RELEASE DRAFT)}}
+\fancyhead[L]{\footnotesize\color{slate}\textsc{Constant-Attention LMs \& Waferscale Silicon (Draft)}}
 \fancyhead[R]{\footnotesize\color{red!75!black}\textbf{UNREVIEWED BY HUMAN} \color{slate}| Dec 2026}
 \fancyfoot[C]{\footnotesize\color{slate}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -324,12 +324,65 @@ Full-Custom Unrolled ASIC & 65 & 3,510 & \$298.4\,M & 16 wks & No pre-stock; req
 \label{fig:ws-charts}
 \end{figure}
 
-\subsection{Yield Recovery, 2D Thermal Uniformity, \& Hardened Attention/\texttt{GDN}/\texttt{LAGS} Silicon Primitives}
+\subsection{Wafer-Scale Thermal Stress, Power/PDN Envelopes, Full-Wafer Yield, \& Hardened Attention IPs}
+
+Deploying a full $300\,\text{mm}$ ($462.25\,\text{cm}^2$) stitched wafer introduces three physical failure modes that do not appear at single-reticle scale: \textbf{(1) lateral thermo-mechanical stress \& package CTE warpage}, \textbf{(2) multi-kiloamp near-$V_t$ vertical power delivery (PDN) \& cooling ceilings}, and \textbf{(3) catastrophic multi-defect wafer yield loss}. Tables~\ref{tab:ws-thermal-power} and~\ref{tab:ws-yield} consolidate our verified 2D finite-element thermal/stress, cooling-envelope, and Poisson/clustered-NegBin yield results from \texttt{asap7\_v5\_waferscale\_metalmask\_results.json} and \texttt{asap7\_v5\_via\_waferscale\_system\_comparison.json}.
+
+\begin{table}[h!]
+\centering
+\caption{\textbf{300\,mm Wafer ($462.25\,\text{cm}^2$) 2D Thermal Stress, Cooling Envelopes, \& Near-$V_t$ PDN Current Limits} — Comparing naive $40\,\text{mm}$ clustered macro zones (macro power flux spans $0.01\times$ SRAM to $2.32\times$ \texttt{conv\_mingru}) against $2$--$3\,\text{mm}$ interleaved supertiles.}
+\label{tab:ws-thermal-power}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Cooling / Operating Regime} & \textbf{Flux ($\text{W/cm}^2$)} & \textbf{Wafer Pwr} & \textbf{PDN $I{=}P/V$} & \textbf{Naive 40\,mm ($\Delta T$ / Stress)} & \textbf{Interleaved ($\Delta T$ / Stress)} & \textbf{Stress Cut} & \textbf{PDN / Packaging Implication} \\
+\midrule
+\rowcolor{softteal}
+\texttt{V4 E=4 MixVT} 0.40\,V Air & 1.44 & \textbf{0.67\,kW} & 1.68\,kA & 3.84$^\circ$C / 2.34\,MPa & \textbf{0.023$^\circ$C / 0.014\,MPa} & \textbf{167$\times$} & Trivial air + standard VRM ($\sim$35\,A/die) \\
+\texttt{LVT} 0.50\,V MEP Air & 2.65 & 1.22\,kW & 2.44\,kA & 7.04$^\circ$C / 4.30\,MPa & \textbf{0.028$^\circ$C / 0.020\,MPa} & 251$\times$ & Wall-outlet air cooling; $\Delta T_{\text{rise}}{=}8.8^\circ$C \\
+\rowcolor{softbg}
+\texttt{LVT} 0.63\,V Forced-Air & 17.60 & 8.13\,kW & 12.9\,kA & 43.04$^\circ$C / \textbf{26.26\,MPa} & \textbf{0.184$^\circ$C / 0.110\,MPa} & 234$\times$ & Naive peaks at $+71.7^\circ$C; needs vertical PDN \\
+\texttt{V4 E=4} 0.63\,V Cold-Plate & 32.17 & 14.87\,kW & 23.6\,kA & 29.38$^\circ$C / 17.92\,MPa & \textbf{0.500$^\circ$C / 0.305\,MPa} & 59$\times$ & Requires backside/top-side multi-kA VRM \\
+\texttt{SLVT} 0.70\,V Micro-Chan. & 48.40 & 22.36\,kW & 31.9\,kA & 29.27$^\circ$C / 17.86\,MPa & \textbf{0.499$^\circ$C / 0.300\,MPa} & 59$\times$ & Max 30.68\,kW (39.8\,kA @ 0.77\,V); 3.91\,TB/s \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\raggedright\scriptsize \textbf{Power Delivery \& Package CTE Stress Takeaway:} Interleaving supertiles eliminates on-silicon lateral thermo-mechanical stress ($26.3 \to 0.11\,\text{MPa}$ under forced air), leaving \emph{global} Si-to-PCB CTE warpage and vertical current delivery ($I{=}P/V_{\text{DD}} = 13$--$40\,\text{kA}$ above $8\,\text{kW}$) as the true monolithic wafer limits. Running near-MEP air-cooled ($0.67$--$2.0\,\text{kW}$) or dicing into 48 flip-chip BGA reticles (Sec.~5.2: $\sim 30$--$80\,\text{A/die}$, zero wafer-scale elastomeric interposer) removes both bottlenecks entirely!
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{\textbf{300\,mm Full-Wafer Defect Recovery \& Sub-1\% SRAM Spare-Row Yield Sweep} across $D_0 \in \{0.05, 0.10, 0.20, 0.50\}/\text{cm}^2$ ($19.6$--$196.5$ defects/wafer) — Poisson / Clustered Negative Binomial ($\alpha{=}2$) full-wafer yield with 100\% bit-exact weights and 0 extra masks.}
+\label{tab:ws-yield}
+\scriptsize
+\setlength{\tabcolsep}{3.1pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Redundancy / Repair Configuration} & \textbf{Area Ovhd} & \textbf{Extra Msk} & \textbf{$D_0{=}0.05$ (19.6 def)} & \textbf{$D_0{=}0.10$ (39.3 def)} & \textbf{$D_0{=}0.20$ (78.6 def)} & \textbf{$D_0{=}0.50$ (196.5 def)} \\
+\midrule
+No Repair (Monolithic Wafer) & 0.000\% & 0 & 0.00\% ($e^{-19.6}$) & 0.00\% ($e^{-39.3}$) & 0.00\% ($e^{-78.6}$) & 0.00\% ($10^{-85}$) \\
+\texttt{V4 E=1} (1 spare / 4 tiles, 576b) & 0.656\% & 0 & 99.98\% / 99.97\% & 99.93\% / 99.89\% & 99.70\% / 99.56\% & 98.16\% / 97.26\% \\
+\texttt{V4 E=4} (1 spare / 4 tiles, 2,304b) & 0.691\% & 0 & 99.97\% / 99.96\% & 99.90\% / 99.85\% & 99.59\% / 99.39\% & 97.47\% / 96.22\% \\
+\rowcolor{softteal}
+\textbf{\texttt{V4 E=4} (2 spares / 8 tiles, 2,304b)} & \textbf{0.691\%} & \textbf{0} & \textbf{100.0\% / 100.0\%} & \textbf{100.0\% / 100.0\%} & \textbf{99.9999\% / 99.9998\%} & \textbf{99.999\% / 99.997\%} \\
+\rowcolor{softbg}
+\texttt{V4 E=1} (3 spares / 16 tiles, 576b) & \textbf{0.492\%} & 0 & 100.0\% / 100.0\% & 100.0\% / 100.0\% & 100.0\% / 100.0\% & 100.0\% / 100.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\raggedright\scriptsize Format: \texttt{Poisson / Clustered NegBin ($\alpha{=}2$)}. For \texttt{M4--M7}, physical defect-bypass routing on frozen FEOL (\texttt{6048/6048} cells matched, 4 defective cells bypassed) verified at \texttt{DRC=0}, \texttt{err=0} ($+1.7\%$ delay / $+4.4\%$ energy). Non-matrix killer shorts/stitch faults are mitigated via fuse-isolated \texttt{PG\_HDR} power domains + redundant stitch lanes (or avoided entirely by dicing into 48 known-good BGA dies!).
+\end{table}
+
 \begin{itemize}
-  \item \textbf{Sub-1\% SRAM Spare Rows $\to$ 99.98\%--99.997\% Full-Wafer Yield:} Attaching 1 programmable 576-bit SRAM spare row per 4-tile cluster (128 logical rows) adds only \textbf{0.656\% area overhead} and \textbf{0 extra masks}, lifting 300\,mm wafer yield to \textbf{99.98\% / 99.93\%} Poisson (\textbf{99.97\% / 99.89\%} clustered NegBin) at $D_0 = 0.05$--$0.10/\text{cm}^2$. Upgrading \texttt{V4 E=4} to \textbf{2 spare rows per 8-tile cluster} (\textbf{0.69\% area}) pushes yield to \textbf{99.999\% Poisson / 99.997\% clustered NegBin} even at worst-case $D_0 = 0.50/\text{cm}^2$ (196 defects/wafer) with 100\% bit-exact weights!
-  \item \textbf{2D Thermal Uniformity ($\Delta T = 0.014$--$0.023^\circ$C):} Interleaving supertiles across the 300\,mm wafer eliminates naive 40\,mm clustering hot-spots ($3.84^\circ\text{C}$, $2.34\,\text{MPa}$ stress) down to \textbf{0.023$^\circ$C} ($\sigma{=}0.014\,\text{MPa}$) at $0.40\,\text{V}$ Mixed-VT (\texttt{Mix\_SLVT15\_LVT85}, $0.67\,\text{kW}$ air-cooled \texttt{V4 E=4}) and just \textbf{0.50$^\circ$C} even at $14.87\,\text{kW}$ ($32.2\,\text{W/cm}^2$) cold-plate liquid cooling!
+  \item \textbf{Negligible Non-Matrix \& Stitch Redundancy ($< 0.8\%$ Total Wafer Area):} Because non-matrix blocks (\texttt{RMSNorm}, \texttt{RowRescale}, \texttt{ReLU$^2$}, \texttt{GDN} controllers, stitch routers) scale as $O(d \cdot L)$ versus $O(d^2 \cdot L)$ matrix tiles, they shrink to only \textbf{$\sim 1.5\%$--$3.0\%$ of 300\,mm wafer area} at $30\text{B}$--$400\text{B}$ scale (consistent with our hardened $1.5\%$ \texttt{GDN-4c+TCAM} overhead at $10\text{B}$). Without repair, $10\,\text{cm}^2$ of non-matrix logic yields just $e^{-5}{=}0.67\%$ at $D_0{=}0.50/\text{cm}^2$; adding \textbf{2-for-8 spare non-matrix slices} + redundant stitch lanes costs only \textbf{+0.4\%--0.75\% total wafer area} (even brute-force $2\times$ duplication adds only $\sim 2\%$) while lifting non-matrix yield to \textbf{$>99.99\%$}. Combined with $0.69\%$ matrix spare rows and $\sim 0.2\%$ SRAM row/col redundancy, total full-wafer repair overhead stays \textbf{$<2\%$ of wafer area}!
+  \item \textbf{Wafer-Scale Packaging, CTE, \& PDN Related Work (\texttt{Si-IF}, \texttt{InFO\_SoW}/Dojo, Cerebras \texttt{WSE}):} Prior wafer-scale platforms address CTE warpage, vertical PDN, and yield via three proven paradigms: (1)~\textbf{UCLA Silicon Interconnect Fabric (\texttt{Si-IF})} (Pal, Jangam, Gupta, \& Iyer, \emph{ISCA 2019} / \emph{IEEE T-CPMT}) bonds known-good bare dielets face-down onto a passive silicon wafer via $2$--$8\,\mu\text{m}$ solderless Cu--Cu thermocompression (\texttt{SuperCHIPS}), matching Si-on-Si CTE with zero organic interposer warpage and KGD yield; (2)~\textbf{TSMC \texttt{InFO\_SoW} / Tesla Dojo Training Tile} (Talpes et al., \emph{Hot Chips 2022} / \emph{IEEE Micro 2023}) integrates 25 known-good reticle dies on a fan-out RDL wafer with vertical backside power delivery; and (3)~\textbf{Cerebras \texttt{WSE-1/2/3}} (Lie, \emph{Hot Chips 2019/2022} / \emph{IEEE Micro 2023}) bridges monolithic 300\,mm Si-to-PCB CTE mismatch via a custom compliant elastomeric interposer, vertical PDN, and redundant core routing. Running our near-$V_t$ \texttt{W1.58$\times$A4} fabric at just $0.67$--$2.0\,\text{kW}$ ($10\times$--$30\times$ lower heat flux than $23\,\text{kW}$ \texttt{WSE}/Dojo) makes \emph{both} monolithic air-cooled deployment and KGD multi-reticle assembly (UCLA \texttt{Si-IF} / \texttt{InFO\_SoW} at $3\,\text{nm}$, or commodity 48-die BGA blades on mature $12$--$45\,\text{nm}$ nodes) dramatically simpler!
   \item \textbf{Hardened Attention, \texttt{GDN}, \& \texttt{LAGS} IP Building Blocks (\texttt{v5\_attn\_lags\_hardened\_ips.json}, \texttt{DRC=0}, \texttt{err=0}):} Three key attention/recurrence primitives are already hardened in \texttt{ASAP7 7\,nm}: \textbf{\texttt{IP1\_GDN\_4a\_\allowbreak Lat2P\_BS1b}} ($328.9\,\mu\text{m}^2$, $1{,}858\,\text{ps}$, $0.058\,\text{pJ}$ @ $0.40\,\text{V}$, 2-phase latch GDN core), \textbf{\texttt{IP2\_GDN\_4c\_Lazy4Tile\_Ctrl}} ($401.2\,\mu\text{m}^2$, $2{,}500\,\text{ps}$, $0.076\,\text{pJ}$ @ $0.40\,\text{V}$, integrating \textbf{16$\times$ \texttt{SRAM8T\_1F\_BIT\_CUST}}!), and \textbf{\texttt{IP3\_LAGS\_SelfTimed\_CCA12}} ($56.8\,\mu\text{m}^2$, $957.8\,\text{ps}$, $0.014\,\text{pJ}$, 11$\times$ \texttt{LAGS\_CELEM\_1F} + 12$\times$ \texttt{CCA\_BIT\_1F}).
-  \item \textbf{Sub-Row Fault Tolerance Baseline (\texttt{SmallTernaryLM}):} Unhardened ternary LMs survive $2\%$ 1$\times$15 sub-row chunk faults with only $+1.0\%$ PPL drift, but collapse at $20\%$ row faults ($+4{,}972\%$ PPL)---motivating our ongoing variation-tolerant training and sub-1\% SRAM spare-row repair.
+  \item \textbf{Sub-Row Fault Tolerance Baseline (\texttt{SmallTernaryLM}):} Unhardened ternary LMs survive $2\%$ 1$\times$15 sub-row chunk faults with only $+1.0\%$ PPL drift, but collapse at $20\%$ row faults ($+4{,}972\%$ PPL)---motivating our ongoing variation-tolerant training alongside sub-1\% SRAM spare-row repair.
 \end{itemize}
 
 \subsection{Hardened Attention Hardware Overhead \& $L{=}1\text{M}$-Context System Bounding Analysis}
