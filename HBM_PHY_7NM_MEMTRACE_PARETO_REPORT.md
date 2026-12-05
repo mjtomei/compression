@@ -49,4 +49,22 @@ All metrics are **bit-exact Binary AC** (`4 KB` with bypass + `4 B` hdr on up to
 
 ## 2. Stage 2 — Clean Inter-Workload CV (Option C: 21-Fold LOO on `U0/D1/D2` + 5-Fold on `D3/D5`)
 
-*In progress on `legion-wsl` RTX 3080 — will be populated incrementally upon completion of Batch 1 (`U0` 21-fold LOO + `U0` 5-fold sanity + `D1` 21-fold LOO + `D2` 21-fold LOO) and Batch 2 (`D3` + `D5` Domain-Stratified 5-Fold).*
+Zero data leakage: each fold trains from scratch strictly on the other workloads' `train_4kb.bin` splits and evaluates bit-exact `4 KB` & `512 B` Binary AC on the held-out workload(s)' `20%` test pages.
+
+| Model / Codec | CV Mode | **Unseen 4 KB `avg20`** (`Ratio`) | Unseen 4 KB `avg21` | **Unseen 512 B `avg20`** (`Ratio`) | Intra → Inter `Δ4KB` | `modern_ai` | `modern_db` | `modern_med` | `graph` | `fp` | `int` | `crypto` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `LZ4` | — | `5.2449` (`1.52×`) | `5.3737` | `5.7075` (`1.40×`) | — | `6.748` | `3.889` | `5.512` | `5.479` | `7.980` | `3.244` | `7.950` |
+| `zstd -3` | — | `3.7917` (`2.11×`) | `3.9894` | `4.7827` (`1.67×`) | — | `5.164` | `2.590` | `4.376` | `3.522` | `5.422` | `2.179` | `7.942` |
+| `zstd -19` | — | `3.5407` (`2.26×`) | `3.7503` | `4.4490` (`1.80×`) | — | `4.987` | `2.402` | `4.005` | `3.162` | `5.343` | `1.999` | `7.942` |
+| `zstd -19+D_loo` | 21-LOO | `3.5905` (`2.23×`) | `3.7977` | `4.4587` (`1.79×`) | `+0.054` | — | — | — | — | — | — | — |
+| **`#1 U0_K2_1L`** | **21-LOO** | **`4.2841`** (`1.87×`) | `4.4598` | **`4.4451`** (`1.80×`) | `+0.728` | `5.417` | `3.680` | `4.973` | **`3.000`** | **`4.924`** | `3.414` | `7.973` |
+| *`#1 U0_K2_1L` (sanity)* | *5-Fold* | *`4.3132`* (`1.85×`) | *`4.4876`* | *`4.4767`* (`1.79×`) | *`+0.029 vs LOO`* | *`5.467`* | *`3.682`* | *`5.038`* | *`2.996`* | *`4.933`* | *`3.437`* | *`7.977`* |
+| **`#5a D1_K2_2L_6KB`** | **21-LOO** | **`4.2072`** (`1.90×`) | `4.3866` | **`4.4157`** (`1.81×`) | `+0.948` | `5.436` | `3.612` | `4.830` | **`2.917`** | **`4.905`** | `3.268` | `7.975` |
+| **`#5c D2_Dense_1L_HFV3`** | **21-LOO** | **`3.6876`** (`2.17×`) | `3.8906` | **`3.9543`** (`2.02×`) | `+0.903` | **`4.767`** | `3.108` | `4.207` | **`2.830`** | **`4.596`** | `2.509` | `7.950` |
+| `#6a D3_Dense_1L_d162` | 5-Fold | *running* | — | *running* | — | — | — | — | — | — | — | — |
+| `#7 D5_Dense_1L_d384` | 5-Fold | *running* | — | *running* | — | — | — | — | — | — | — | — |
+
+**Batch 1 Key Insights:**
+1. **`U0` 21-Fold LOO vs 5-Fold Sanity Check:** `4.284` vs `4.313` (`+0.029 bpb` conservative on 5-fold due to 16–17 vs 20 train workloads), confirming Option C's 5-fold CV is an accurate, slightly conservative estimator for `D3`/`D5`.
+2. **Online Adaptation (`HashAttn + minGRU`) Shines on 100% Unseen Workloads (`-0.520 bpb` jump!):** Adding online state in `#5c D2_Dense_1L_HFV3` (`105.6K`) drops unseen `4 KB` from `4.207 (D1) → 3.688 (D2)` (**beating `zstd -3` `3.792` zero-shot!**) and unseen `512 B` from `4.416 → 3.954` (**crushing `zstd -19` `4.449` by `-0.495 bpb` zero-shot!**), while beating `zstd -19` outright on unseen `modern_ai`, `classic_graph`, and `classic_fp`.
+3. **All 3 models beat `zstd -19` (`4.449`) on 100% unseen `512 B` workloads** (`U0 = 4.445`, `D1 = 4.416`, `D2 = 3.954`).
