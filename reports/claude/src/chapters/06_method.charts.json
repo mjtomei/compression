@@ -1,0 +1,2046 @@
+{
+ "testsets": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Test set"
+   },
+   {
+    "label": "Contents"
+   },
+   {
+    "label": "Size after cleaning"
+   },
+   {
+    "label": "Mean printed"
+   },
+   {
+    "label": "Used for"
+   }
+  ],
+  "rows": [
+   [
+    "General file corpus<small>29 files</small>",
+    "The 12 files of the Silesia corpus (202&nbsp;MB), seven 2&nbsp;MB sets (PCM audio, a high-resolution image, scientific floating point, executables for three instruction sets, system logs) and ten sets of text and binary data",
+    "16 blocks of 4&nbsp;KB per file",
+    "Mean of the three suite means",
+    "Design exploration only ({ref:ml-origin} to {ref:ml-ladder}). No headline number."
+   ],
+   [
+    "CPU memory corpus<small>21 workloads</small>",
+    "4&nbsp;KB pages rebuilt from cache-miss records of 21 single-threaded programs",
+    "54,727 pages (224.16&nbsp;MB): 43,781 for training, 10,946 for testing",
+    "Mean of 20 workloads; the encryption control is listed apart",
+    "Every CPU compression ratio; the memory-system and CPU simulators"
+   ],
+   [
+    "GPU memory corpus<small>19 workloads</small>",
+    "4&nbsp;KB pages cut from tensors and device buffers of 19 GPU workloads",
+    "154,514 pages (632.89&nbsp;MB): 123,618 for training, 30,896 for testing",
+    "Mean of 18 workloads; the random-number control is listed apart",
+    "Every GPU compression ratio; the GPU kernel simulator and the cluster model"
+   ],
+   [
+    "Companion set<small>never trained on</small>",
+    "BF16 weights (296&nbsp;MiB) of a Llama-3 model and its key-value cache for layer 0 of one 2,048-token sequence (8.0&nbsp;MiB)",
+    "320 weight pages and 256 KV pages sampled from the dumps; the codec tables score 64 of each, the baseline study all of them",
+    "One value per tensor type",
+    "Transfer check of the CPU-trained models; baseline ratios in the cluster model ({ref:meth-baselines}); first-pass GPU system runs, since superseded"
+   ]
+  ],
+  "foot": "MB is 10<sup>6</sup> bytes and MiB is 2<sup>20</sup> bytes. BF16 is the 16-bit floating-point format with an 8-bit exponent that language models commonly use for weights. The key-value (KV) cache holds the attention keys and values of the tokens a language model has already processed."
+ },
+ "funnel": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Step"
+   },
+   {
+    "label": "CPU corpus"
+   },
+   {
+    "label": "GPU corpus"
+   }
+  ],
+  "rows": [
+   [
+    "Pages extracted",
+    "104,477 (427.9&nbsp;MB) from 22 traces",
+    "183,595 (752.0&nbsp;MB) from 19 workloads"
+   ],
+   [
+    "After empty workloads are dropped",
+    "95,071 from 21 workloads",
+    "183,595; none dropped"
+   ],
+   [
+    "Trivial pages removed",
+    "27,683 (29.12%)",
+    "48 (0.03%), all in one graph workload"
+   ],
+   [
+    "Duplicate pages removed",
+    "12,661 (18.79% of the non-trivial pages)",
+    "2,485 (1.4%)"
+   ],
+   [
+    "Removed by the per-workload cap",
+    "no cap applied",
+    "26,548"
+   ],
+   [
+    "Unique non-trivial pages kept",
+    "54,727 (224.16&nbsp;MB)",
+    "154,514 (632.89&nbsp;MB)"
+   ],
+   [
+    "Training split, 80%",
+    "43,781 (179.33&nbsp;MB)",
+    "123,618 (506.34&nbsp;MB)"
+   ],
+   [
+    "Test split, 20%",
+    "10,946 (44.83&nbsp;MB)",
+    "30,896 (126.55&nbsp;MB)"
+   ],
+   [
+    "Pages scored at 4&nbsp;KB",
+    "1,306: 64 per workload, 39 and 51 for the two smallest",
+    "1,216: 64 per workload"
+   ],
+   [
+    "Blocks scored at 512&nbsp;B",
+    "256 per workload, from 32 pages",
+    "256 per workload, from 32 pages"
+   ]
+  ]
+ },
+ "cpu-wl": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Workload"
+   },
+   {
+    "label": "What ran"
+   },
+   {
+    "label": "Complete pages",
+    "num": true
+   },
+   {
+    "label": "Trivial",
+    "num": true,
+    "sub": "% of complete"
+   },
+   {
+    "label": "Duplicate",
+    "num": true,
+    "sub": "% of non-trivial"
+   },
+   {
+    "label": "Kept",
+    "num": true,
+    "sub": "unique pages"
+   },
+   {
+    "label": "Train / test",
+    "num": true,
+    "sub": "pages"
+   }
+  ],
+  "rows": [
+   {
+    "group": "AI inference and vector search"
+   },
+   [
+    "<code>llm_bf16_infer</code>",
+    "A 6-layer Llama-style Transformer on the CPU with BF16 weights: prompt processing, then decoding with a KV cache",
+    "4,070",
+    "9.48",
+    "94.71",
+    "195",
+    "156 / 39"
+   ],
+   [
+    "<code>llm_fp32_infer</code>",
+    "The same 6-layer Llama-style Transformer in FP32: prompt processing, then decoding with a KV cache",
+    "4,544",
+    "11.73",
+    "90.78",
+    "370",
+    "296 / 74"
+   ],
+   [
+    "<code>llm_q4km_llamacpp</code>",
+    "A 135&nbsp;M-parameter language model quantised to 4 bits, run under llama.cpp",
+    "4,511",
+    "11.55",
+    "0.03",
+    "3,989",
+    "3,191 / 798"
+   ],
+   [
+    "<code>vector_hnsw_rag</code>",
+    "Nearest-neighbour queries on an hnswlib graph index of 384-dimension embeddings",
+    "830",
+    "69.28",
+    "0.00",
+    "255",
+    "204 / 51"
+   ],
+   {
+    "group": "Databases, services and language runtimes"
+   },
+   [
+    "<code>columnar_duckdb</code>",
+    "Analytical queries in the DuckDB columnar database",
+    "2,370",
+    "13.54",
+    "30.65",
+    "1,421",
+    "1,137 / 284"
+   ],
+   [
+    "<code>json_kv_parse</code>",
+    "JSON-lines ingestion and parsing into an in-memory key-value store",
+    "4,672",
+    "0.02",
+    "0.00",
+    "4,671",
+    "3,737 / 934"
+   ],
+   [
+    "<code>rpc_protobuf_lpm</code>",
+    "Protobuf varint encoding and decoding, with longest-prefix-match lookups in a radix trie",
+    "2,899",
+    "0.07",
+    "0.00",
+    "2,897",
+    "2,318 / 579"
+   ],
+   [
+    "<code>runtime_py_gc_heap</code>",
+    "A CPython object graph of about 70&nbsp;MB: traversal, dictionary lookups, mutation, garbage collection",
+    "2,810",
+    "0.00",
+    "0.00",
+    "2,810",
+    "2,248 / 562"
+   ],
+   [
+    "<code>sqlite_olap</code>",
+    "Analytical and B-tree queries on a multi-table SQLite database of about 35&nbsp;MB",
+    "1,691",
+    "0.00",
+    "0.00",
+    "1,691",
+    "1,353 / 338"
+   ],
+   {
+    "group": "Media, genomics and graphics"
+   },
+   [
+    "<code>audio_whisper_cpp</code>",
+    "Speech recognition with whisper.cpp, smallest English model",
+    "7,416",
+    "79.67",
+    "0.00",
+    "1,508",
+    "1,206 / 302"
+   ],
+   [
+    "<code>genomics_minimap2</code>",
+    "Sequence alignment with minimap2",
+    "9,497",
+    "0.00",
+    "7.70",
+    "8,766",
+    "7,013 / 1,753"
+   ],
+   [
+    "<code>graphics_bvh_raytrace</code>",
+    "Ray tracing of a 135,200-triangle scene through a bounding-volume hierarchy, with 8-bit colour and FP32 depth buffers",
+    "6,948",
+    "58.26",
+    "73.14",
+    "779",
+    "623 / 156"
+   ],
+   [
+    "<code>media_img_proc</code>",
+    "Blur, edge detection and colour conversion of a 4K image, and a filter over 16-bit audio",
+    "9,076",
+    "76.17",
+    "74.66",
+    "548",
+    "438 / 110"
+   ],
+   [
+    "<code>video_x264_yuv</code>",
+    "x264 encoding of 720p video",
+    "6,170",
+    "3.03",
+    "0.00",
+    "5,983",
+    "4,786 / 1,197"
+   ],
+   {
+    "group": "Graph analytics"
+   },
+   [
+    "<code>gapbs_bfs</code>",
+    "Breadth-first search, GAP benchmark suite",
+    "1,613",
+    "0.93",
+    "0.00",
+    "1,598",
+    "1,278 / 320"
+   ],
+   [
+    "<code>gapbs_cc</code>",
+    "Connected components, GAP benchmark suite",
+    "1,564",
+    "0.00",
+    "0.00",
+    "1,564",
+    "1,251 / 313"
+   ],
+   [
+    "<code>gapbs_pr</code>",
+    "PageRank, GAP benchmark suite",
+    "2,204",
+    "0.00",
+    "0.00",
+    "2,204",
+    "1,763 / 441"
+   ],
+   {
+    "group": "Scientific computing"
+   },
+   [
+    "<code>npb_cg</code>",
+    "Conjugate-gradient solver, NAS Parallel Benchmarks",
+    "6,391",
+    "80.82",
+    "1.63",
+    "1,206",
+    "965 / 241"
+   ],
+   {
+    "group": "Integer applications"
+   },
+   [
+    "<code>gcc_compile</code>",
+    "GCC compiling one large C source file",
+    "4,172",
+    "3.04",
+    "8.85",
+    "3,687",
+    "2,950 / 737"
+   ],
+   [
+    "<code>zstd_compress</code>",
+    "A zstd compression run",
+    "3,431",
+    "0.06",
+    "1.66",
+    "3,372",
+    "2,698 / 674"
+   ],
+   {
+    "group": "Control, incompressible by construction"
+   },
+   [
+    "<code>crypto_aes_sha256</code>",
+    "ChaCha20 encryption and SHA-256 hashing of a 32&nbsp;MB buffer. The cipher is not AES, despite the name.",
+    "8,192",
+    "36.36",
+    "0.00",
+    "5,213",
+    "4,170 / 1,043"
+   ],
+   {
+    "group": "All 21 workloads"
+   },
+   [
+    "Total",
+    "",
+    "95,071",
+    "29.12",
+    "18.79",
+    "54,727",
+    "43,781 / 10,946"
+   ]
+  ],
+  "foot": "A complete page is one for which all 16 of its 256&nbsp;B pieces were captured. The dropped 22nd trace, a multigrid solver, supplied the other 9,406 extracted pages, all of them zero. In the two Transformer workloads the weights are a 256&nbsp;KB sample of BF16 weights repeated to fill the model, which is why more than 90% of their non-trivial pages are duplicates."
+ },
+ "gpu-wl": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Workload"
+   },
+   {
+    "label": "Contents"
+   },
+   {
+    "label": "Pages extracted",
+    "num": true
+   },
+   {
+    "label": "Unique",
+    "num": true,
+    "sub": "non-trivial"
+   },
+   {
+    "label": "Kept",
+    "num": true,
+    "sub": "after the cap"
+   },
+   {
+    "label": "Test split",
+    "num": true,
+    "sub": "pages"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Language-model inference"
+   },
+   [
+    "<code>gpu_llm_bf16_activations</code>",
+    "BF16 hidden states and feed-forward activations during prompt processing and decoding",
+    "10,824",
+    "10,824",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_llm_bf16_kvcache</code>",
+    "BF16 KV cache of a 1.7-billion-parameter model: four prompts of up to 3,072 tokens, each followed by 32 decoded tokens",
+    "10,080",
+    "10,080",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_llm_bf16_weights</code>",
+    "BF16 weights of two language models of 8 billion parameters",
+    "7,066",
+    "7,059",
+    "7,059",
+    "1,412"
+   ],
+   [
+    "<code>gpu_llm_fp8_weights_kv</code>",
+    "8-bit floating-point weights of a 27-billion-parameter checkpoint, and an 8-bit KV cache",
+    "10,250",
+    "10,250",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_llm_int4_awq_gptq</code>",
+    "Two packed 4-bit weight formats with their scales and biases. Neither is AWQ or GPTQ, despite the name.",
+    "10,070",
+    "10,070",
+    "8,192",
+    "1,638"
+   ],
+   {
+    "group": "Language-model training"
+   },
+   [
+    "<code>gpu_train_adamw_moments</code>",
+    "FP32 first and second moments of the AdamW optimiser",
+    "10,176",
+    "10,176",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_train_bf16_grads</code>",
+    "BF16 gradients of a 0.6-billion-parameter model",
+    "10,224",
+    "10,224",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_train_bwd_activations</code>",
+    "Activations saved for the backward pass, BF16 and FP32",
+    "9,000",
+    "9,000",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_train_fp32_master_wt</code>",
+    "FP32 master weights after mixed-precision steps",
+    "10,224",
+    "10,224",
+    "8,192",
+    "1,638"
+   ],
+   {
+    "group": "Vision and diffusion"
+   },
+   [
+    "<code>gpu_dit_diffusion_fp16</code>",
+    "FP16 latents and feature maps of diffusion models",
+    "11,813",
+    "11,813",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_vit_conv_fp16</code>",
+    "FP16 feature maps and weights of a vision Transformer and a convolutional network",
+    "8,973",
+    "8,461",
+    "8,192",
+    "1,638"
+   ],
+   {
+    "group": "Scientific computing, graphs and vector search"
+   },
+   [
+    "<code>gpu_graph_bfs_pr</code>",
+    "Graphs in compressed-sparse-row form with breadth-first-search and PageRank arrays",
+    "8,704",
+    "8,656",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_hpc_fft_fp32</code>",
+    "A complex FP32 field of 160<sup>3</sup> points and its 3-D Fourier transform",
+    "10,240",
+    "10,240",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_hpc_spmv_csr</code>",
+    "Sparse matrices in compressed-sparse-row form with their vectors",
+    "10,192",
+    "10,192",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_hpc_stencil3d_fp32</code>",
+    "Grids of 3-D wave and heat stencils, FP32 and FP64",
+    "10,240",
+    "8,274",
+    "8,192",
+    "1,638"
+   ],
+   [
+    "<code>gpu_vector_ivfpq_hnsw</code>",
+    "Dense embeddings, product-quantisation codes and a nearest-neighbour graph",
+    "8,896",
+    "8,896",
+    "8,192",
+    "1,638"
+   ],
+   {
+    "group": "Graphics"
+   },
+   [
+    "<code>gpu_gfx_bvh_raytrace</code>",
+    "Bounding-volume-hierarchy nodes, triangles and ray packets",
+    "8,191",
+    "8,191",
+    "8,191",
+    "1,638"
+   ],
+   [
+    "<code>gpu_gfx_gbuffer_rgba_z</code>",
+    "A ray-traced G-buffer: half-float colour, normals, FP32 depth and motion vectors",
+    "10,240",
+    "10,240",
+    "8,192",
+    "1,638"
+   ],
+   {
+    "group": "Control: pseudo-random data"
+   },
+   [
+    "<code>gpu_adversarial_rng_curand</code>",
+    "Output of two pseudo-random generators. Half of it is uniform FP32 in [0, 1), whose exponent byte is predictable, and the codecs reach 1.07× to 1.11× on it.",
+    "8,192",
+    "8,192",
+    "8,192",
+    "1,638"
+   ],
+   {
+    "group": "All 19 workloads"
+   },
+   [
+    "Total",
+    "",
+    "183,595",
+    "181,062",
+    "154,514",
+    "30,896"
+   ]
+  ],
+  "foot": "The 48 trivial pages are all in the graph workload. Duplicates occur in three workloads: 1,966 in the stencil grids, 512 in the vision-Transformer workload and 7 in the BF16 weights."
+ },
+ "recipe": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Item"
+   },
+   {
+    "label": "Setting"
+   }
+  ],
+  "rows": [
+   [
+    "Initialisation",
+    "From scratch for every model: no pre-training, no distillation, no floating-point warm start"
+   ],
+   [
+    "Training sample",
+    "A workload chosen uniformly at random, then a random page of its training split, then a 512-byte window inside that page. Half of every batch starts at the first byte of a page."
+   ],
+   [
+    "Sequence length",
+    "512 bytes (256 two-byte steps for NC-1 and NC-2). The same weights are evaluated on 4&nbsp;KB and 512&nbsp;B blocks."
+   ],
+   [
+    "Bytes per step",
+    "32,768: batch 64 for NC-1 and NC-2, batch 32 with two accumulation steps for NC-3 to NC-5"
+   ],
+   [
+    "Steps",
+    "Training bytes divided by 32,768, sampled with replacement"
+   ],
+   [
+    "Loss, NC-1 and NC-2",
+    "Mean over the two bytes of a step of the cross-entropy of the high nibble plus that of the low nibble"
+   ],
+   [
+    "Loss, NC-3 to NC-5",
+    "Cross-entropy of the next byte, plus λ times a group-L1 penalty on aligned groups of 32 hidden channels of the feed-forward layer. A group that is all zero lets the hardware skip a 32-column chunk ({ref:ml-coding})."
+   ],
+   [
+    "Optimiser",
+    "AdamW with β = (0.9, 0.95) and weight decay 0.01 on all parameters; gradient norm clipped at 1.0"
+   ],
+   [
+    "Schedule",
+    "400 warm-up steps, then cosine decay to 5% of the peak learning rate"
+   ],
+   [
+    "Arithmetic",
+    "bfloat16 autocast"
+   ],
+   [
+    "Quantisation",
+    "In the forward pass from the first step: ternary weights with 65% zeros and 4-bit activations, with straight-through gradients to floating-point latent weights ({ref:ml-ternary})"
+   ],
+   [
+    "Hash attention",
+    "Soft selection for the first 55% of steps, with the temperature falling from 0.70 to 0.18 and the null threshold rising from 6.5 to 8.8; then a hard arg-max with a straight-through gradient ({ref:ml-hash-attn})"
+   ],
+   [
+    "Fault phase",
+    "Seen-workload models only, in the last 40% of steps. Each sequence draws a fault rate p uniformly between 0 and 5.5%, and 20% of sequences stay clean. Every output row of every ternary layer except the output layer is zeroed with probability p for the whole sequence, and one random 32-row tile is zeroed with the probability given in {ref:tab-meth-permodel} ({ref:ml-ft})."
+   ],
+   [
+    "Not used",
+    "Weight averaging, dropout, data augmentation"
+   ]
+  ]
+ },
+ "permodel": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Weights",
+    "num": true,
+    "sub": "ternary"
+   },
+   {
+    "label": "Batch",
+    "num": true,
+    "sub": "× accumulation"
+   },
+   {
+    "label": "Learning rate",
+    "num": true,
+    "sub": "peak"
+   },
+   {
+    "label": "λ",
+    "num": true,
+    "sub": "group-L1"
+   },
+   {
+    "label": "Tile fault",
+    "num": true,
+    "sub": "probability"
+   },
+   {
+    "label": "Training time",
+    "num": true,
+    "sub": "CPU corpus, s"
+   },
+   {
+    "label": "Training time",
+    "num": true,
+    "sub": "GPU corpus, s"
+   },
+   {
+    "label": "Unseen runs",
+    "num": true,
+    "sub": "MB per model"
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "14,592",
+    "64 × 1",
+    "0.0015",
+    "0",
+    "0.15",
+    "89.9",
+    "139.1",
+    "350"
+   ],
+   [
+    "NC-2",
+    "76,800",
+    "64 × 1",
+    "0.0015",
+    "0",
+    "0.20",
+    "131.9",
+    "232.8",
+    "400"
+   ],
+   [
+    "NC-3",
+    "105,612",
+    "32 × 2",
+    "0.0022",
+    "0.012",
+    "0.25",
+    "379.5",
+    "598.9",
+    "350"
+   ],
+   [
+    "NC-4",
+    "427,356",
+    "32 × 2",
+    "0.0020",
+    "0.012",
+    "0.25",
+    "485.2",
+    "611.6",
+    "350"
+   ],
+   [
+    "NC-5",
+    "1,861,632",
+    "32 × 2",
+    "0.0020",
+    "0.012",
+    "0.25",
+    "869.5",
+    "1,077.5",
+    "450"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "Training times are for the seen-workload models, 600&nbsp;MB of samples on the CPU corpus and 750&nbsp;MB on the GPU corpus, on one consumer GPU."
+ },
+ "stages": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Item"
+   },
+   {
+    "label": "Seen workloads"
+   },
+   {
+    "label": "Unseen workloads"
+   }
+  ],
+  "rows": [
+   [
+    "Question",
+    "How well a codec trained on a known set of workloads compresses new pages of those workloads",
+    "How well it compresses a workload that was absent from training"
+   ],
+   [
+    "Training pool",
+    "Training split of all workloads of the corpus, controls included",
+    "Training split of all workloads outside the held-out fold"
+   ],
+   [
+    "Scored on",
+    "Test-split pages of every workload",
+    "Test-split pages of the held-out workloads. Each workload is scored once, by a model that never saw it."
+   ],
+   [
+    "Models trained",
+    "One per design point per corpus",
+    "NC-1, NC-2, NC-3: one per workload, 21 on the CPU corpus and 19 on the GPU corpus. NC-4, NC-5: one per fold of a five-fold split stratified by category. NC-1 was also run five-fold."
+   ],
+   [
+    "Training bytes",
+    "600&nbsp;MB (CPU corpus), 750&nbsp;MB (GPU corpus)",
+    "350&nbsp;MB per model; 400&nbsp;MB for NC-2 and 450&nbsp;MB for NC-5"
+   ],
+   [
+    "Fault phase",
+    "Last 40% of steps",
+    "None"
+   ],
+   [
+    "Fault-map scoring",
+    "Clean, then 10 random row maps at 1.2% and 10 at 4.0% dead rows, on half of the scoring sample",
+    "None"
+   ],
+   [
+    "Weight seed",
+    "42",
+    "4200 + fold (CPU corpus), 5200 + fold (GPU corpus)"
+   ],
+   [
+    "Data order",
+    "Seeded through a hash that is salted per process, so a run is not reproducible bit for bit",
+    "Deterministic"
+   ],
+   [
+    "Repeats",
+    "One run",
+    "One run per fold"
+   ]
+  ]
+ },
+ "folds": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Fold"
+   },
+   {
+    "label": "CPU corpus: workloads held out"
+   },
+   {
+    "label": "GPU corpus: workloads held out"
+   }
+  ],
+  "rows": [
+   [
+    "0",
+    "<code>llm_bf16_infer</code>, <code>sqlite_olap</code>, <code>media_img_proc</code>, <code>gapbs_bfs</code>, <code>npb_cg</code>",
+    "<code>gpu_llm_bf16_weights</code>, <code>gpu_train_bf16_grads</code>, <code>gpu_hpc_fft_fp32</code>, <code>gpu_dit_diffusion_fp16</code>"
+   ],
+   [
+    "1",
+    "<code>llm_fp32_infer</code>, <code>columnar_duckdb</code>, <code>video_x264_yuv</code>, <code>gapbs_cc</code>",
+    "<code>gpu_llm_bf16_kvcache</code>, <code>gpu_train_bwd_activations</code>, <code>gpu_hpc_spmv_csr</code>, <code>gpu_vit_conv_fp16</code>"
+   ],
+   [
+    "2",
+    "<code>llm_q4km_llamacpp</code>, <code>json_kv_parse</code>, <code>audio_whisper_cpp</code>, <code>gapbs_pr</code>",
+    "<code>gpu_llm_bf16_activations</code>, <code>gpu_train_adamw_moments</code>, <code>gpu_hpc_stencil3d_fp32</code>, <code>gpu_gfx_bvh_raytrace</code>"
+   ],
+   [
+    "3",
+    "<code>vector_hnsw_rag</code>, <code>rpc_protobuf_lpm</code>, <code>graphics_bvh_raytrace</code>, <code>gcc_compile</code>",
+    "<code>gpu_llm_fp8_weights_kv</code>, <code>gpu_train_fp32_master_wt</code>, <code>gpu_graph_bfs_pr</code>, <code>gpu_gfx_gbuffer_rgba_z</code>"
+   ],
+   [
+    "4",
+    "<code>runtime_py_gc_heap</code>, <code>genomics_minimap2</code>, <code>zstd_compress</code>, <code>crypto_aes_sha256</code>",
+    "<code>gpu_llm_int4_awq_gptq</code>, <code>gpu_vector_ivfpq_hnsw</code>, <code>gpu_adversarial_rng_curand</code>"
+   ]
+  ]
+ },
+ "aggregates": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Where"
+   },
+   {
+    "label": "Mean used"
+   },
+   {
+    "label": "Taken over"
+   }
+  ],
+  "rows": [
+   [
+    "Codec tables",
+    "Unweighted arithmetic mean of per-workload bpb. The ratio printed beside it is 8 divided by that mean, which is the harmonic mean of the per-workload ratios.",
+    "20 CPU or 18 GPU workloads; the control is listed apart"
+   ],
+   [
+    "Category rows",
+    "Unweighted mean of bpb",
+    "The workloads of the category"
+   ],
+   [
+    "Baseline study",
+    "Harmonic mean of per-workload ratios",
+    "20 CPU workloads"
+   ],
+   [
+    "Memory-system simulator",
+    "Harmonic mean for capacity and bandwidth multipliers; arithmetic mean for latency, GB/s and energy",
+    "20 CPU workloads; 21 where stated"
+   ],
+   [
+    "CPU simulator",
+    "Geometric mean of the per-workload ratio of instructions per cycle",
+    "20 CPU workloads"
+   ],
+   [
+    "GPU kernel simulator",
+    "Geometric mean of per-kernel speedup",
+    "8 kernels"
+   ],
+   [
+    "GPU cluster model",
+    "None: one scenario per row",
+    "&ndash;"
+   ],
+   [
+    "Fault-map results",
+    "Mean and worst case",
+    "10 random row maps"
+   ]
+  ]
+ },
+ "baselines": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Baseline"
+   },
+   {
+    "label": "What was run"
+   },
+   {
+    "label": "CPU corpus",
+    "num": true,
+    "sub": "ratio, mean of 20"
+   },
+   {
+    "label": "GPU corpus",
+    "num": true,
+    "sub": "ratio, mean of 18"
+   },
+   {
+    "label": "Assumed in system models",
+    "sub": "decode latency, energy"
+   }
+  ],
+  "rows": [
+   {
+    "group": "General-purpose compressors: library builds, each 4&nbsp;KB page or 512&nbsp;B block compressed on its own"
+   },
+   [
+    "LZ4",
+    "Raw block format, charged the same block header as our codecs",
+    "1.53×",
+    "1.10×",
+    "35&nbsp;ns, 0.50&nbsp;pJ/b"
+   ],
+   [
+    "zstd &minus;3",
+    "Own frame with no checksum; no extra header unless the block is stored raw",
+    "2.11×",
+    "1.30×",
+    "300&nbsp;ns, 2.0&nbsp;pJ/b"
+   ],
+   [
+    "zstd &minus;19",
+    "As zstd &minus;3",
+    "2.26×",
+    "1.33×",
+    "ratio reference only"
+   ],
+   [
+    "zstd &minus;19<small>with dictionary</small>",
+    "A 112,640-byte dictionary trained on 128 strided training pages per workload. With the scored workload left out of the dictionary the ratios are 2.23× and 1.32×.",
+    "2.26×",
+    "1.32×",
+    "ratio reference only"
+   ],
+   {
+    "group": "Published memory compressors: size estimators re-implemented for this work"
+   },
+   [
+    "BDI<small>per-line sizes</small>",
+    "64&nbsp;B lines on the CPU corpus, packed as in Compresso; 128&nbsp;B lines on the GPU corpus",
+    "1.14×",
+    "1.03×",
+    "4&nbsp;ns, 0.20&nbsp;pJ/b"
+   ],
+   [
+    "BDI<small>one size per page</small>",
+    "64&nbsp;B lines with one line size for the whole page, as in LCP",
+    "1.06×",
+    "not run",
+    "3&nbsp;ns, 0.15&nbsp;pJ/b"
+   ],
+   [
+    "FPC",
+    "As BDI with per-line sizes",
+    "1.23×",
+    "1.03×",
+    "4&nbsp;ns, 0.20&nbsp;pJ/b"
+   ],
+   [
+    "C-Pack",
+    "As BDI with per-line sizes",
+    "1.36×",
+    "1.09×",
+    "6&nbsp;ns, 0.25&nbsp;pJ/b"
+   ],
+   [
+    "BPC",
+    "128&nbsp;B blocks",
+    "1.23×",
+    "1.16×",
+    "8&nbsp;ns, 0.30&nbsp;pJ/b"
+   ],
+   [
+    "HyComp-Best",
+    "An oracle: the smallest of zero-block, BDI, FPC and BPC for each 128&nbsp;B block. In the GPU kernel study, the per-kernel maximum of BDI, FPC, BPC and C-Pack. HyComp&rsquo;s own type predictor and Huffman path are not implemented.",
+    "1.45×",
+    "not run",
+    "10&nbsp;ns, 0.35&nbsp;pJ/b"
+   ],
+   [
+    "Buddy<small>Compression</small>",
+    "BPC sizes with a 50% slot: a page that does not fit in 2&nbsp;KB is charged 4&nbsp;KB, which leaves a net capacity of 1.08×. 84% of CPU-corpus pages miss the slot.",
+    "1.23×",
+    "not run",
+    "8&nbsp;ns, 0.30&nbsp;pJ/b. Remote access: none in the memory-system study; 120&nbsp;ns with a probability set by net capacity in the CPU model (0.84 on average); 450&nbsp;ns on an assumed 8% of accesses, or 2% where the ratio reaches 1.95×, in the GPU kernel study"
+   ],
+   [
+    "MXT",
+    "LZ4 on 1&nbsp;KB blocks, standing in for the scheme&rsquo;s own Lempel-Ziv coder",
+    "1.29×",
+    "not run",
+    "40&nbsp;ns, 0.50&nbsp;pJ/b"
+   ],
+   [
+    "DFloat11<small>and ZipNN</small>",
+    "Huffman coding of the exponent byte of BF16 values. CPU corpus: applied to BF16 data only (1.46× on the BF16 workload) and set to 1.00× elsewhere. GPU corpus: one code per workload, fitted on its training split.",
+    "1.02×",
+    "1.18×",
+    "500&nbsp;ns, 3.0&nbsp;pJ/b; it runs in software, and the cluster model charges 28% of GPU compute throughput"
+   ],
+   {
+    "group": "This work, for reference"
+   },
+   [
+    "NC-1 to NC-5<small>seen workloads</small>",
+    "Software arithmetic coder on the model probabilities ({ref:meth-training})",
+    "2.25&ndash;3.44×",
+    "1.38&ndash;1.60×",
+    "from timing analysis and layout ({ref:uarch-rollup})"
+   ],
+   [
+    "NC-1 to NC-5<small>unseen workloads</small>",
+    "As above",
+    "1.87&ndash;2.19×",
+    "1.27&ndash;1.37×",
+    "as above"
+   ]
+  ],
+  "ours": [
+   13,
+   14
+  ],
+  "foot": "Ratios are for 4&nbsp;KB pages. CPU-corpus ratios of the published schemes and of LZ4 and zstd &minus;3 come from the baseline study, a second harness that uses the same 64 pages per workload and takes the harmonic mean of per-workload ratios. It reproduces the ladder as 2.2465× to 3.4464×, and a second run on larger traces agreed within 0.003×. Published schemes pay 64&nbsp;B of metadata per page and were measured at 4&nbsp;KB only."
+ },
+ "sims": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Model"
+   },
+   {
+    "label": "Kind"
+   },
+   {
+    "label": "Reports"
+   },
+   {
+    "label": "How compression enters"
+   },
+   {
+    "label": "Checked against"
+   },
+   {
+    "label": "Results it supports"
+   }
+  ],
+  "rows": [
+   [
+    "Memory system<small>one HBM3E stack</small>",
+    "Trace-driven engine in C++. Each event is processed once, in trace order.",
+    "Net capacity, read latency, delivered bandwidth, memory energy",
+    "A compressed size for each block, drawn from the size distribution measured for its workload",
+    "Mean bpb against the codec tables. No reference simulator.",
+    "1.70&ndash;1.94× bandwidth, energy saving, net capacity ({ref:arch-hbm3e})"
+   ],
+   [
+    "CPU with CXL<small>64 cores</small>",
+    "Closed-loop trace-driven model in C++: out-of-order cores in front of an HBM3E timing model and a CXL tier",
+    "Instructions per cycle (IPC), read latency, share of reads sent to CXL",
+    "The same size distributions; net capacity from the size-class allocator model",
+    "Ramulator 2.0 on six traces: 8 cores, uncompressed memory",
+    "1.11× IPC; 2.46× with spill to CXL at twice the HBM (2.53× at 96&nbsp;GB; mixes up to 4.31×) ({ref:arch-cpu})"
+   ],
+   [
+    "GPU kernels<small>6-SM slice</small>",
+    "Accel-Sim / GPGPU-Sim 4.2.0 with a patched memory model",
+    "Run time of 8 kernels",
+    "One scalar ratio per kernel and system",
+    "Nothing external. The synthetic kernels were compared with recorded traces in the same simulator.",
+    "Kernel speedups; two constants for the cluster model ({ref:arch-gpu})"
+   ],
+   [
+    "GPU cluster<small>analytical</small>",
+    "Closed-form capacity and roofline model",
+    "GPU count, maximum batch, tokens per second, energy per token",
+    "One ratio per tensor type",
+    "Nothing measured",
+    "2&nbsp;→&nbsp;1 and 16&nbsp;→&nbsp;8 GPUs, the 405B fit, 2× batch, 1.28× throughput ({ref:arch-gpu})"
+   ]
+  ]
+ },
+ "hbm3e": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Parameter"
+   },
+   {
+    "label": "Value"
+   },
+   {
+    "label": "Status"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Stack and interface"
+   },
+   [
+    "Organisation",
+    "32 pseudo-channels, each with 16 banks in 4 bank groups; 2&nbsp;KB DRAM rows",
+    "model constant"
+   ],
+   [
+    "Interface rate",
+    "One 32&nbsp;B burst per 1.024&nbsp;ns per channel: 31.25&nbsp;GB/s per channel, 1,000&nbsp;GB/s nominal",
+    "design target"
+   ],
+   [
+    "Request window",
+    "64 outstanding requests per channel at 4&nbsp;KB, 256 at 512&nbsp;B",
+    "model constant"
+   ],
+   {
+    "group": "DRAM timing, ns"
+   },
+   [
+    "tCL / tRCD / tRP / tRAS",
+    "14 / 14 / 14 / 28",
+    "assumed; round numbers, none taken from the standard or from a datasheet"
+   ],
+   [
+    "tCCD_S / tCCD_L",
+    "1.67 / 3.33",
+    "assumed"
+   ],
+   [
+    "tRTW / tWTR",
+    "4.0 / 5.0",
+    "assumed"
+   ],
+   [
+    "tREFI / tRFC",
+    "3,900 / 260",
+    "assumed"
+   ],
+   [
+    "Not modelled",
+    "tWR, tRTP, tFAW, tRRD, command-bus contention, a command scheduler, write-to-read forwarding, ECC, thermal throttling, errors",
+    "&ndash;"
+   ],
+   {
+    "group": "Controller"
+   },
+   [
+    "Translation table",
+    "One 32-bit descriptor per block: 0.098% of capacity at 4&nbsp;KB, 0.781% at 512&nbsp;B",
+    "as in the RTL"
+   ],
+   [
+    "Translation cache",
+    "4-way, 8&nbsp;KB per channel by default. A lookup takes 2 controller cycles. A miss costs one serialised table read of 1 burst before the data access.",
+    "organisation as in the RTL; simulated as a cache"
+   ],
+   [
+    "Allocation",
+    "64&nbsp;KB slabs filled by a bump pointer; overwrite in place when the new block is no larger; background garbage collection of slabs with at least 50% dead space",
+    "as in the RTL"
+   ],
+   [
+    "Framing",
+    "Header of 4&nbsp;B (4&nbsp;KB block) or 2&nbsp;B (512&nbsp;B block); bursts = ⌈(min(compressed, block) + header) / 32⌉; raw storage above 126 or 15 bursts; a zero or constant block is a table entry only",
+    "model of the controller"
+   ],
+   [
+    "Pass-through",
+    "Adds 0.833&nbsp;ns, one cycle at 1.20&nbsp;GHz",
+    "an RTL figure. The routed controller alone passes timing-annotated simulation at 1.20 and 1.415&nbsp;GHz at 0.70&nbsp;V. In the routed NC-1 bank the pass-through path takes about 1.25&nbsp;ns over 2.0&nbsp;mm, more than one cycle at 1.20&nbsp;GHz. In timing-annotated simulation of that bank at 0.70&nbsp;V pass-through already fails at 0.70&nbsp;GHz, in a sweep whose logs were not kept, and 0.40&nbsp;GHz is the only clock with a recorded pass, with the test bench clocked from inside the bank ({ref:signoff-gls})"
+   ],
+   [
+    "Sub-controllers",
+    "1 / 2 / 3 / 6 per channel at 0.70 / 0.55 / 0.50 / 0.45&nbsp;V",
+    "RTL only ({ref:uarch-interleave})"
+   ],
+   {
+    "group": "Codec: constants, the lane is not simulated"
+   },
+   [
+    "Decode latency",
+    "(512 / k + pipeline depth) / f for a 512&nbsp;B block, with k = 2 bytes per cycle for NC-1 and NC-2 and k = 1 otherwise",
+    "formula"
+   ],
+   [
+    "Clock rate f",
+    "2.021 / 0.879 / 0.600 / 0.348&nbsp;GHz at 0.70 / 0.55 / 0.50 / 0.45&nbsp;V",
+    "hard-coded from Monte Carlo timing with the modelled replica margin of {ref:cir-variation}; about 1% above the lane clocks of the roll-up (2.002 / 0.871 / 0.595 / 0.345&nbsp;GHz). Both sets pre-date the repair of the macro clock trees, after which the normalisation macro times at 1.930&nbsp;GHz at 0.70&nbsp;V under the flow&rsquo;s own clock-uncertainty allowance"
+   ],
+   [
+    "Pipeline depth",
+    "36 / 55 / 38 / 38 / 40 cycles for NC-1 to NC-5",
+    "hard-coded in the simulator; another count of the same pipelines in this work gives 31 / 35 / 36 / 40 / 44"
+   ],
+   [
+    "Latency, NC-1",
+    "144.5 / 332.2 / 486.7 / 839.1&nbsp;ns at the four voltages",
+    "derived"
+   ],
+   [
+    "Latency, NC-3 and NC-4",
+    "272.1 / 625.7 / 916.7 / 1,580.5&nbsp;ns",
+    "derived"
+   ],
+   [
+    "4&nbsp;KB blocks",
+    "Decoded as eight 512&nbsp;B pieces on eight free lanes, while their sizes are those of whole-page coding. The split would cost 0.03 to 0.12&nbsp;bpb, 1 to 4% of ratio, which is not applied.",
+    "inconsistent pair"
+   ],
+   [
+    "Throughput limit",
+    "32.34&nbsp;GB/s per channel × S. Regime 1: S = 1. Regime 2: S = 2.0 / 2.2 / 2.5 / 2.8 / 3.0 for NC-1 to NC-5.",
+    "S is assumed; nothing was implemented at that scale"
+   ],
+   {
+    "group": "Energy"
+   },
+   [
+    "HBM access",
+    "4.0&nbsp;pJ per physical bit: 1.00 interface, 2.20 array and through-silicon vias, 0.80 row activation. Sensitivity runs at 3.5 and 4.5.",
+    "assumed"
+   ],
+   [
+    "HBM background",
+    "6.5&nbsp;W per stack, which is 0.8125&nbsp;pJ/b at 1&nbsp;TB/s",
+    "assumed"
+   ],
+   [
+    "Codec",
+    "Static-timing power × 0.80",
+    "one SPICE comparison on one macro before its clock tree was repaired (8.22 against 10.26&nbsp;pJ per cycle). The factor was not derived again for the repaired macro, whose static figure is 12.47&nbsp;pJ per cycle"
+   ],
+   [
+    "&ldquo;3&nbsp;nm&rdquo; points",
+    "0.312 × area and 0.50 × energy applied to the 7&nbsp;nm figures, at the same clock",
+    "scaling rule; no implementation"
+   ],
+   [
+    "I/O-chiplet link",
+    "+0.50&nbsp;pJ/b and +4&nbsp;ns per round trip",
+    "assumed"
+   ],
+   [
+    "Base-die logic",
+    "Energy × 1.03 for leakage at temperature",
+    "assumed; no thermal simulation"
+   ]
+  ]
+ },
+ "cpu": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Parameter"
+   },
+   {
+    "label": "Value"
+   },
+   {
+    "label": "Note"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Cores and workload"
+   },
+   [
+    "Cores",
+    "64 out-of-order cores at 3.0&nbsp;GHz: 512-entry reorder buffer, width 4, 32 miss-status registers per core, 12 cycles added per memory access",
+    "re-implements the SimpleO3 core abstraction of Ramulator 2.0"
+   ],
+   [
+    "Not modelled",
+    "Branch prediction, address translation, the operating system, and caches in production runs",
+    "trace records are already second-level misses"
+   ],
+   [
+    "Workload",
+    "Each core replays a 16,000-record segment of the same single-threaded trace in a private address space: 25,000 to 160,000 instructions per core",
+    "at most 64&nbsp;MB is touched against a 36&nbsp;GB stack, so capacity and working-set size are parameters and are never exercised"
+   ],
+   [
+    "Prefetcher",
+    "Stride, degree 2",
+    "not validated"
+   ],
+   {
+    "group": "Memory"
+   },
+   [
+    "HBM3E",
+    "36&nbsp;GB; 32 pseudo-channels × 32 banks; 1.0&nbsp;ns per 32&nbsp;B burst (1,024&nbsp;GB/s)",
+    "capacity is analytic"
+   ],
+   [
+    "DRAM timing, ns",
+    "tRCD 12, tCL 14, tRP 12, tRAS 30; tREFI 3,120, tRFC 360",
+    "set during calibration; differs from {ref:tab-meth-hbm3e}"
+   ],
+   [
+    "CXL tier",
+    "One 64&nbsp;GB/s link; a read returns after 300&nbsp;ns; uncompressed; unlimited capacity",
+    "assumed"
+   ],
+   [
+    "Tiering",
+    "Static placement by page hash, no migration. The share of reads that spill follows from effective HBM capacity over working-set size, with uniform or Zipf (α = 0.5) access.",
+    "analytic"
+   ],
+   [
+    "Effective HBM",
+    "3.6&nbsp;GB uncompressed hot region + 32.4&nbsp;GB × net capacity",
+    "the hit curve of the hot region is a chosen parameter"
+   ],
+   {
+    "group": "Compressed path"
+   },
+   [
+    "Translation cache",
+    "A fixed hit probability: 0.96 for schemes on 64&nbsp;B and 128&nbsp;B units, 0.76 for every 4&nbsp;KB scheme including ours, 0.77 for ours at 512&nbsp;B",
+    "a constant; no cache is simulated"
+   ],
+   [
+    "Block cache",
+    "128&nbsp;KB of decompressed blocks per channel; a read hit costs 5&nbsp;ns",
+    "not validated"
+   ],
+   [
+    "Decode latency",
+    "(0.5 × 512 / k + pipeline depth) / f: 81.1&nbsp;ns (NC-1, 0.70&nbsp;V), 186.6&nbsp;ns (NC-1, 0.55&nbsp;V), 208.2&nbsp;ns (NC-2, 0.55&nbsp;V), 273.3&nbsp;ns (NC-1, 0.50&nbsp;V, base die), 490.0&nbsp;ns (NC-3 and NC-4, 0.50&nbsp;V)",
+    "half a 512&nbsp;B block on average; the same value is used for 4&nbsp;KB blocks"
+   ],
+   [
+    "Controller",
+    "Pass-through adds 2.4&nbsp;ns. Pipeline of 2.5 / 5.56 / 8.77&nbsp;ns at 0.70 / 0.55 / 0.50&nbsp;V.",
+    "constants"
+   ],
+   [
+    "Fetch model: stream",
+    "The first touch of a block pays its 64&nbsp;B share of the block&rsquo;s bursts and one sixteenth of the decode time. The rest of the block is then served from the block cache without waiting.",
+    "used for the headline; under-charges bus traffic"
+   ],
+   [
+    "Fetch model: direct",
+    "Every block-cache miss pays for a whole block and a full decode",
+    "pessimistic bracket"
+   ],
+   [
+    "Not simulated",
+    "NC-5; more than one seed per point; a change of compressed size on a write",
+    "differences of about 2% are noise"
+   ]
+  ]
+ },
+ "ramulator": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Workload"
+   },
+   {
+    "label": "IPC per core",
+    "num": true,
+    "sub": "Ramulator 2.0"
+   },
+   {
+    "label": "IPC per core",
+    "num": true,
+    "sub": "this model"
+   },
+   {
+    "label": "IPC error",
+    "num": true
+   },
+   {
+    "label": "Read latency",
+    "num": true,
+    "sub": "Ramulator 2.0, ns"
+   },
+   {
+    "label": "Read latency",
+    "num": true,
+    "sub": "this model, ns"
+   },
+   {
+    "label": "Latency difference",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "<code>gapbs_pr</code>",
+    "1.6062",
+    "1.5205",
+    "5.34%",
+    "50.98",
+    "50.43",
+    "&minus;1.1%"
+   ],
+   [
+    "<code>npb_cg</code>",
+    "2.5977",
+    "2.6295",
+    "1.22%",
+    "46.90",
+    "43.75",
+    "&minus;6.7%"
+   ],
+   [
+    "<code>gapbs_bfs</code>",
+    "2.6623",
+    "2.6602",
+    "0.08%",
+    "32.46",
+    "36.32",
+    "+11.9%"
+   ],
+   [
+    "<code>vector_hnsw_rag</code>",
+    "3.5635",
+    "3.5684",
+    "0.14%",
+    "28.53",
+    "34.71",
+    "+21.7%"
+   ],
+   [
+    "<code>llm_q4km_llamacpp</code>",
+    "2.8941",
+    "2.9541",
+    "2.07%",
+    "33.87",
+    "38.15",
+    "+12.6%"
+   ],
+   [
+    "<code>columnar_duckdb</code>",
+    "3.4683",
+    "3.4837",
+    "0.45%",
+    "31.32",
+    "34.57",
+    "+10.4%"
+   ],
+   [
+    "Mean / largest",
+    "",
+    "",
+    "1.55% / 5.34%",
+    "",
+    "",
+    "&ndash; / +21.7%"
+   ]
+  ],
+  "foot": "8 cores, the first 100,000 records of six traces from the first trace set, uncompressed memory. A shared cache of 2&nbsp;MB per core was enabled in this model to mirror the reference. The reference is the HBM3 preset of Ramulator 2.0 with its timing overridden toward HBM3E; it has no HBM3E preset."
+ },
+ "gpu": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Parameter"
+   },
+   {
+    "label": "Value"
+   },
+   {
+    "label": "Note"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Kernel simulator"
+   },
+   [
+    "Simulator",
+    "Accel-Sim / GPGPU-Sim 4.2.0, trace-driven",
+    "public simulator, patched memory model"
+   ],
+   [
+    "Configuration",
+    "The stock H200-style configuration reduced to 6 streaming multiprocessors (SMs), 2 HBM channels of 49.7&nbsp;GB/s peak each and 256&nbsp;KB of second-level cache",
+    "6 of 132 SMs (1/22) and 2 of 48 channels (1/24) of the stock configuration, with a second-level cache of 256&nbsp;KB where the proportional size would be 2.5&nbsp;MiB. The stock device totals 2,386&nbsp;GB/s peak; the cluster model assumes 4,800&nbsp;GB/s for the same GPU."
+   ],
+   [
+    "Clocks",
+    "1,980&nbsp;MHz core, 3,106&nbsp;MHz DRAM",
+    "stock"
+   ],
+   [
+    "Parallelism",
+    "64 warps per SM; variants with 4, 8, 16 and 32 in the first set of runs only",
+    "sets how much memory latency is hidden"
+   ],
+   [
+    "DRAM",
+    "First-ready, first-come-first-served scheduler; 16 banks in 4 bank groups",
+    "stock"
+   ],
+   [
+    "Compression patch",
+    "Physical bursts = logical bursts / (ratio × 0.992). A translation-cache miss adds 1 burst and 28&nbsp;ns. Decode latency delays the release of the data. Bandwidth per channel is capped according to the regime.",
+    "hit probability 0.99 for baselines and 0.96 for ours"
+   ],
+   [
+    "Regime 2 scale",
+    "NC-1 2.0, NC-2 2.2, NC-3 2.5, NC-4 2.8; BPC and HyComp 1.7, LZ4 1.6, zstd 2.0",
+    "assumed"
+   ],
+   [
+    "Side effect",
+    "Compressed modes also receive 512 extra queue credits and drain 2 requests per cycle",
+    "the reason Regime 1 results exceed 1.00×"
+   ],
+   [
+    "Kernels",
+    "Eight script-generated kernels: BF16 matrix-vector product, attention decode over a KV cache, AdamW step, sparse matrix-vector product, graph traversal and PageRank, 3-D stencil, FFT, ray traversal",
+    "208,896 to 356,352 warp-instructions; 4 to 33&nbsp;µs of GPU time; built to miss the second-level cache on every access"
+   ],
+   [
+    "Compression input",
+    "One scalar per kernel and system: 8 / mean bpb of the GPU-corpus workload mapped to the kernel, from the seen-workload models",
+    "no data values and no variance of page size"
+   ],
+   [
+    "Not modelled",
+    "Write-path latency, allocation, refresh, thermal effects, power",
+    "&ndash;"
+   ],
+   [
+    "Runs",
+    "136 on synthetic kernels (8 kernels × 17 systems) and 64 on recorded traces",
+    "of an earlier set of 200 runs, the 120 at 64 warps per SM are superseded; its 80-run warp sweep was not repeated"
+   ],
+   {
+    "group": "Cluster model"
+   },
+   [
+    "Form",
+    "Closed-form capacity and roofline model",
+    "no simulation"
+   ],
+   [
+    "Platform",
+    "H200-style GPU: 134&nbsp;GB usable of 141&nbsp;GB; 4,080&nbsp;GB/s sustained memory bandwidth (4,800 × 0.85); 989&nbsp;TFLOPS in BF16; 450&nbsp;GB/s inter-GPU link; 700&nbsp;W",
+    "assumed from public specifications; 4,800&nbsp;GB/s is twice the 2,386&nbsp;GB/s peak of the kernel simulator&rsquo;s stock device"
+   ],
+   [
+    "Workloads",
+    "Llama-3 8B, 70B and 405B, and Mixtral; GPU counts are powers of two from 1 to 16",
+    "no tensor of the 70B, 405B or Mixtral models was compressed"
+   ],
+   [
+    "Net capacity",
+    "Raw 4&nbsp;KB ratio × 0.966, one ratio per tensor type. Gradients reuse the weight ratio and activations reuse the KV ratio.",
+    "mean ratios, no reserve"
+   ],
+   [
+    "Step time",
+    "max(memory time, compute time) + 0.12 × min(memory time, compute time) + link time",
+    "roofline"
+   ],
+   [
+    "From the kernel simulator",
+    "Two constants. The first, 0.6181, is the share of the ideal bandwidth gain that appears as speedup, averaged over four of the eight synthetic kernels for NC-1 at 0.70&nbsp;V in Regime 2, with each kernel&rsquo;s share floored at 0.5. Two of the four (sparse matrix-vector 0.40, graph traversal 0.35) were below the floor; without it the mean is 0.56. The second is the fraction of decode latency that is not hidden, 0.2851 / 0.1288 / 0.0528 / 0.0162 / 0.0121 at 4 / 8 / 16 / 32 / 64 warps per SM, measured on the matrix-vector kernel in the first set of runs.",
+    "the first pass used 0.7708, from a different four kernels. Every Regime 2 bandwidth gain in the cluster model is proportional to the first constant, and the model was not run with another value."
+   ],
+   [
+    "Latency",
+    "Below 500&nbsp;ns, only the unhidden fraction of the decode latency on four accesses per layer. Above it, in Regime 2, also a hand-set factor on memory bandwidth, max(0.78, 1 &minus; 0.00028 × (latency &minus; 500)), which is 0.883 at 917&nbsp;ns",
+    "a smaller effect than the kernel simulator shows, see text"
+   ],
+   [
+    "Not modelled",
+    "A scheduler, fragmentation, peaks of activation memory, pages that compress worse than the mean",
+    "&ndash;"
+   ],
+   [
+    "Validation",
+    "None against measured hardware or published serving results",
+    "&ndash;"
+   ]
+  ]
+ },
+ "tools": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Step"
+   },
+   {
+    "label": "Tool and version"
+   },
+   {
+    "label": "Note"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Implementation"
+   },
+   [
+    "Process kit",
+    "ASAP7 {cite:asap7}, a predictive 7&nbsp;nm FinFET kit; 7.5-track cells",
+    "no silicon and no foundry rule deck exist for it"
+   ],
+   [
+    "Cell library",
+    "21 custom cells and 103 stock cells, re-characterised with ngspice on extracted netlists at near-threshold corners",
+    "the kit has no library below 0.63&nbsp;V. Against 45 official points: delay error 7.59% mean and 17.31% worst, switching energy 15.3% mean, leakage 56.53% mean ({ref:cir-ntv})."
+   ],
+   [
+    "Synthesis",
+    "Yosys 0.33 {cite:yosys}",
+    "one bank was synthesised with 0.42"
+   ],
+   [
+    "Place, clock tree, route",
+    "OpenROAD {cite:openroad}, one pinned build (<code>f12e2f4741</code>), with its detailed router",
+    "routing on M2 to M7"
+   ],
+   [
+    "Extraction",
+    "OpenRCX",
+    "every timing and power figure reads its output"
+   ],
+   [
+    "Static timing",
+    "OpenSTA 2.3.1 {cite:opensta}",
+    "nine typical-process corners for the leaf macros, eight of them native runs; the 0.45&nbsp;V figures of the super-low-threshold library are interpolated between its native 0.50 and 0.40&nbsp;V runs. The controller is timed natively at 0.70&nbsp;V only, and its clocks at lower voltages are projections from that run. No slow-process corner."
+   ],
+   [
+    "Gate-level simulation",
+    "Icarus Verilog 14.0, 4-state, with annotated delays; Verilator 5.055, 2-state",
+    "release 12.0 of the former dropped the clock-to-output paths of the custom flop without a message"
+   ],
+   [
+    "Layout checks",
+    "KLayout 0.28.16",
+    "a 48-rule check and layout-versus-schematic on the custom cells only"
+   ],
+   {
+    "group": "Transistor level"
+   },
+   [
+    "Simulator",
+    "ngspice-42 {cite:ngspice} with BSIM4 v4.8.2 decks fitted to ASAP7",
+    "the kit&rsquo;s own models are BSIM-CMG; how the decks were fitted is not documented"
+   ],
+   [
+    "Monte Carlo",
+    "Global threshold-voltage σ of 15&nbsp;mV and local σ of 28&nbsp;mV / √fins; 200 direct and 60 importance samples per macro and corner; lognormal extrapolation to 4.8σ",
+    "the σ values are inputs, not foundry statistics. The study covers four of the five leaf macros and the controller as they stood before the clock-tree repairs; the matrix-vector macro was not in it ({ref:cir-variation})."
+   ],
+   [
+    "Stimulus-based power",
+    "An event-driven replay engine written for this work",
+    "within 1.034× (zero delay) and 1.080× (annotated delays) of SPICE on one macro at 0.70&nbsp;V ({ref:signoff-power})"
+   ],
+   {
+    "group": "Data, training and system models"
+   },
+   [
+    "CPU traces",
+    "DynamoRIO with a client written for this work",
+    "{ref:meth-corpora}"
+   ],
+   [
+    "Training",
+    "PyTorch on one consumer GPU",
+    "{ref:meth-training}"
+   ],
+   [
+    "CPU reference",
+    "Ramulator 2.0",
+    "calibration target only"
+   ],
+   [
+    "GPU simulation",
+    "Accel-Sim / GPGPU-Sim 4.2.0; kernel traces recorded with NVBit 1.8",
+    "{ref:meth-sims}"
+   ]
+  ]
+ },
+ "budgets": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Quantity"
+   },
+   {
+    "label": "Value"
+   },
+   {
+    "label": "Origin"
+   },
+   {
+    "label": "Standing"
+   }
+  ],
+  "rows": [
+   [
+    "Interface rate",
+    "1&nbsp;TB/s for one HBM3E stack",
+    "design target",
+    "every roll-up is sized for it"
+   ],
+   [
+    "HBM energy",
+    "4.0&nbsp;pJ per bit; range 3.5 to 4.5",
+    "assumed, no citation",
+    "sets the energy break-even"
+   ],
+   [
+    "PHY area",
+    "16&nbsp;mm<sup>2</sup> per TB/s along an 11.0&nbsp;mm shoreline",
+    "assumed, no citation; earlier working values ranged from 12 to 20&nbsp;mm<sup>2</sup>",
+    "the reference for every area percentage"
+   ],
+   [
+    "Energy budget",
+    "Break-even: at most 4.0 × (1 &minus; bpb / 8)&nbsp;pJ per uncompressed bit. For NC-1 that is 2.22 on seen CPU workloads, 1.86 on unseen ones and 1.10 on seen GPU workloads.",
+    "design constraint; scales with the assumed HBM energy",
+    "NC-1 with measured activity: 4.01&nbsp;pJ/bit at 0.70&nbsp;V and 1.91 at 0.50&nbsp;V on CPU-trace data, 4.51 and 2.13 on GPU-trace data. Met only at 0.50&nbsp;V on seen CPU workloads. These are sums of replayed macro energies. The lane has no timing-annotated simulation with the repaired macros, and the 0.70&nbsp;V sums assume a 2.00&nbsp;GHz lane clock that the repaired normalisation macro does not meet under the flow&rsquo;s own clock-uncertainty allowance."
+   ],
+   [
+    "Area budget",
+    "At most 8.0&nbsp;mm<sup>2</sup> per TB/s, half of the PHY; relaxed to 10 during exploration",
+    "design constraint",
+    "not met by any design point on routed layout. NC-1 is 18.3&nbsp;mm<sup>2</sup> in the roll-up and 20.3&nbsp;mm<sup>2</sup> as 32 copies of the one routed bank. The 32-bank top is placed and not routed."
+   ],
+   [
+    "Process",
+    "7&nbsp;nm figures with no scaling",
+    "design constraint",
+    "held for all circuit results. The &ldquo;3&nbsp;nm&rdquo; system points are scaled and labelled."
+   ],
+   [
+    "Ordering",
+    "Strictly in-order decoding: no queues or reorder buffers",
+    "design constraint",
+    "held; it is why mixture-of-experts candidates were dropped ({ref:ml-pruned})"
+   ],
+   [
+    "Fault budget",
+    "The codec may raise the failure rate of HBM plus package by at most 1.01×",
+    "design constraint; the 5% package failure rate it is applied to is assumed, no citation",
+    "gives a yield target of 99.95%: at most 1.2% of rows clamped at a 3.0σ margin, or 4.0% at 2.5σ ({ref:cir-variation})"
+   ],
+   [
+    "Base-die envelope",
+    "50 to 70&nbsp;mm<sup>2</sup> of logic, 10 to 25&nbsp;W, under 0.35&nbsp;W/mm<sup>2</sup>",
+    "assumed, no citation",
+    "used as a fit test for the base-die placement; no thermal simulation"
+   ]
+  ]
+ },
+ "audits": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Result"
+   },
+   {
+    "label": "How it was checked"
+   },
+   {
+    "label": "What the check found"
+   },
+   {
+    "label": "Standing"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Compression ratio"
+   },
+   [
+    "2.25&ndash;3.44×<small>CPU corpus, seen workloads,<br>4&nbsp;KB, NC-1 to NC-5</small>",
+    "The corpus was rebuilt after the first results looked too high: an empty workload dropped, trivial and duplicate pages removed, and zero hash overlap between training and test pages asserted. Sizes are coded bytes with headers. The means were recomputed in the separate harness of the baseline study.",
+    "The first extraction had given 3.37× to 5.45× as means over 21 traces, the all-zero one included. Every codec, baselines included, lost 31 to 37% of its ratio between those means and the 20-workload means of the clean corpus, and about 3 points of that is the zero trace leaving the mean. The second harness returned 2.2465× to 3.4464×. The figures leave out the 29% of pages that are trivial, the allocator and the hardware entropy coder.",
+    "<span class=\"pill ok\">holds after cleaning</span>"
+   ],
+   [
+    "2.16&ndash;2.19×<small>CPU corpus, unseen workloads,<br>4&nbsp;KB, NC-3 to NC-5</small>",
+    "Models trained from scratch with the scored workload withheld: one per workload for NC-3, five folds for NC-4 and NC-5.",
+    "NC-1 and NC-2 reach 1.87× and 1.90×. No design point beats zstd &minus;19 (2.26×) on unseen workloads at 4&nbsp;KB. At 512&nbsp;B NC-3 to NC-5 reach 2.01× to 2.03× against 1.80×. Five folds scored 0.029&nbsp;bpb worse than one fold per workload on NC-1.",
+    "<span class=\"pill ok\">holds</span>"
+   ],
+   [
+    "56× and 30×<small>largest per-workload ratios,<br>CPU corpus, NC-5, seen, 4&nbsp;KB</small>",
+    "Sizes recounted in the baseline harness. The same two workloads scored by models that never saw them. zstd &minus;19 on the same pages.",
+    "The columnar-database workload codes at 0.1425&nbsp;bpb (56.1×; 55.6× in the recount) and the Python-heap workload at 0.2632&nbsp;bpb (30.4×). Unseen, they fall to 5.75× and 4.87×, below zstd &minus;19 at 9.1× and 8.9×. The columnar workload had 30.65% duplicate pages before cleaning.",
+    "<span class=\"pill part\">seen workloads only</span>"
+   ],
+   [
+    "2.2&ndash;6.2×<small>GPU corpus, index and graphics<br>buffers, seen, 4&nbsp;KB</small>",
+    "The same four workloads scored by models that never saw them. zstd &minus;19 on the same pages.",
+    "Seen: sparse matrices 2.59× (NC-1) to 5.34× (NC-5), graphs 3.88×, ray-tracing structures 5.42×, G-buffer 6.21× (all NC-5); NC-1 reaches 2.17× on ray-tracing structures. Unseen: 1.96× to 2.33×, 2.27×, 1.57× and 1.62× (NC-5 for the last three; other design points reach up to 2.35×, 2.01× and 2.16×), against 2.72×, 2.23×, 3.25× and 2.96× for zstd &minus;19. No floating-point tensor workload exceeds 2×.",
+    "<span class=\"pill part\">seen workloads only</span>"
+   ],
+   [
+    "1.9&ndash;4.6×<small>FP32 ratios in the first<br>GPU kernel runs</small>",
+    "The ratios had been borrowed from CPU workloads. They were replaced by ratios measured on the GPU corpus, and the 120 runs at 64 warps per SM were repeated. The 80 runs of the warp-occupancy sweep were not.",
+    "FP32 optimiser state, stencil grids and FFT fields compress 1.12× to 1.43× (NC-1: 1.12×, 1.17× and 1.15×). For NC-1 the kernel speedups fell from 1.70× to 1.07× (AdamW), 1.57× to 1.11× (stencil) and 2.07× to 1.08× (FFT), and the 8-kernel mean from 1.37× to 1.17×, which leaves NC-1 third on that mean, behind HyComp-Best and BPC at 1.20×. The sparse-matrix ratio rose, from 1.77× to 2.59×.",
+    "<span class=\"pill no\">superseded</span>"
+   ],
+   {
+    "group": "Capacity and traffic"
+   },
+   [
+    "1.76&ndash;2.74×<small>net capacity, CPU corpus, 4&nbsp;KB,<br>allocator as in the RTL</small>",
+    "Replay of the write traces through the allocation policy of the controller RTL.",
+    "Raw ratios of 2.25× to 3.44× become 1.76× to 2.74×. Slab dead space takes 24 to 25%, rounding to 32&nbsp;B bursts 1.1 to 3.5% and the translation table under 1%. Unseen: 1.46× to 1.70×, below zstd &minus;19 with the same allocator (1.77×). For NC-1 two workloads fall below 1.0× (0.77× and 0.87×).",
+    "<span class=\"pill ok\">holds</span>"
+   ],
+   [
+    "2.13&ndash;3.21×<small>net capacity with a<br>size-class allocator</small>",
+    "A capacity-only model of an allocator with 32 size classes. Exact replay over 32 channels for NC-1, NC-3 and NC-5. The same allocator given to seven of the baselines.",
+    "The allocator is not in the RTL, and its write amplification (1.000) and latency (0) are constants. The exact replay gives 2.04×, 2.54× and 3.01×. On the short first traces it gave 0.88× for NC-1. zstd &minus;3 reaches 2.00× with it. These are the capacities the CPU and GPU models use.",
+    "<span class=\"pill part\">model only</span>"
+   ],
+   [
+    "2.23&ndash;3.39×<small>reduction of traffic<br>at the HBM pins</small>",
+    "Compared with delivered bandwidth at saturation in the same simulator, in both sizing regimes and both block sizes.",
+    "Delivered bandwidth rises only when codec lanes and host-side controllers are scaled by 2.0 to 3.0 (Regime 2): 1.70× for NC-1 and 1.94× for NC-3, against 0.77× to 1.04× in Regime 1. Every trace event moves a whole 4&nbsp;KB block, compressed or not. With 512&nbsp;B blocks the Regime 2 gain is 0.99× to 1.38×.",
+    "<span class=\"pill part\">conditional</span>"
+   ],
+   {
+    "group": "Speedup"
+   },
+   [
+    "2.46×<small>64-core CPU, working set twice<br>the HBM, NC-4, uniform access</small>",
+    "Rerun on the larger traces. Hot and cold access (Zipf). Baselines in the same runs. An HBM large enough to hold the working set. Inspection of the uncompressed baseline.",
+    "The first pass gave 2.78×. With Zipf access the figure is 1.76×. zstd &minus;3 reaches 1.96× (1.54× Zipf) and NC-1 2.20× (1.64×). The baseline&rsquo;s single 64&nbsp;GB/s CXL link runs at 98 to 122% of its capacity, which is where the factor comes from. An HBM large enough to hold the working set would give 3.47× at this size. NC-4 reaches 71% of that speedup, and 57 to 79% across working sets of 48 to 108&nbsp;GB, where its own figure peaks at 2.53× at 96&nbsp;GB. Single-workload peaks reach 11.8×, and 10.7× for zstd &minus;3.",
+    "<span class=\"pill part\">conditional</span>"
+   ],
+   [
+    "2.08&ndash;4.31×<small>four-application mixes,<br>working set 2 to 3 times the HBM</small>",
+    "Rerun on the larger traces. Zipf access. The case in which everything fits in HBM.",
+    "First-pass values of 3.12× to 4.63× are superseded. At twice the HBM, NC-1 gives 3.13×, 3.63× and 2.08× on the three mixes and zstd &minus;3 gives 3.10×, 2.99× and 2.00×. At three times, NC-4 gives 4.31×, 4.26× and 2.79× against 2.11×, 1.76× and 2.26×. At three times NC-1 gives 2.20×, 2.83× and 1.82×, and zstd &minus;3 is ahead of it on the third mix. With Zipf access the range is 1.53× to 2.82×. When everything fits, every compressed scheme is at 0.70× to 1.01×.",
+    "<span class=\"pill part\">conditional</span>"
+   ],
+   [
+    "2.49× and 2.22×<small>largest single-workload IPC gains,<br>working set in HBM, NC-1, 4&nbsp;KB</small>",
+    "The same workloads with LZ4 and zstd &minus;3. Accounting of bus traffic. The direct fetch model.",
+    "The gains are for speech recognition and PageRank under the stream fetch model. On speech recognition LZ4 gains 2.57× and zstd &minus;3 2.42×; on PageRank they gain 1.57× and 1.79×. On speech recognition the logical traffic exceeds the physical bus traffic by 49.8×, where the compression ratio is 2.99×. Under the direct model the best choice is pass-through for every workload (0.986×).",
+    "<span class=\"pill part\">upper bound</span>"
+   ],
+   [
+    "2.08× and 2.58×<small>largest per-workload bandwidth gains,<br>NC-1 and NC-3, Regime 2, 4&nbsp;KB</small>",
+    "Compared with the reduction of traffic at the pins, and with 512&nbsp;B blocks.",
+    "The means, 1.70× and 1.94×, are below the pin-traffic reductions of 2.22× and 2.84× for the same designs. Every access moves a whole block. With 512&nbsp;B blocks the mean gain is 0.99× to 1.38×.",
+    "<span class=\"pill part\">conditional</span>"
+   ],
+   [
+    "1.87×<small>GPU kernels, NC-3 moved<br>from 0.50&nbsp;V to 0.70&nbsp;V</small>",
+    "The same kernels and ratios with the decode latency changed from 917&nbsp;ns to 272&nbsp;ns. Repeated on recorded traces.",
+    "The factor is the recovery from a slowdown: 0.59× of the uncompressed GPU at 0.50&nbsp;V and 1.10× at 0.70&nbsp;V, with up to 2.60× on one kernel. Recorded traces give 0.59× and 1.00×. Codec energy rises from 5.0 to 11.4&nbsp;pJ/b. No point between 487 and 917&nbsp;ns was simulated. It is reported as a design lesson.",
+    "<span class=\"pill ok\">holds as a lesson</span>"
+   ],
+   {
+    "group": "Consolidation (analytical cluster model)"
+   },
+   [
+    "2&nbsp;→&nbsp;1 GPU<small>Llama-3-70B inference,<br>32K context, batch 1</small>",
+    "Margin against the 134&nbsp;GB limit. Unseen-workload ratios. Baselines given ratios from the same corpus. The latency of the operating point taken from the kernel simulator.",
+    "The margin is 22.6&nbsp;GB, or 14.9&nbsp;GB with unseen ratios. The 24.4% energy saving belongs to NC-1 at 0.55&nbsp;V in a scaled 3&nbsp;nm node; it is 20.8% with unseen ratios and 6.0% at 7&nbsp;nm and 0.70&nbsp;V. Throughput falls to 0.66× and time to first token rises from 4.69 to 8.99&nbsp;s. zstd &minus;3 and DFloat11 also reach one GPU in the model as run (130.9 and 110.0&nbsp;GB), and with corpus ratios BPC would (128.3&nbsp;GB). With kernel-simulator gains at that latency the saving is 16.3% or 22.9%.",
+    "<span class=\"pill part\">model only</span>"
+   ],
+   [
+    "16&nbsp;→&nbsp;8 GPUs<small>Llama-3-70B training</small>",
+    "As above.",
+    "Reached by NC-3, NC-4 and NC-5, and by NC-2 with seen ratios only. NC-1 misses by 2.4&nbsp;GB. The margin is 59.7&nbsp;GB of 1,048&nbsp;GB, or 31.6&nbsp;GB with unseen ratios. It rests on the compressibility of FP32 state captured after 6 optimiser steps of a 0.6-billion-parameter model. In the model as run BPC, HyComp-Best, zstd &minus;3, BPC with buddy slots and Buddy Compression also reach 8 GPUs, on FP32 ratios borrowed from CPU data. With corpus ratios BPC and zstd &minus;3 return to 16, where DFloat11 already is.",
+    "<span class=\"pill part\">model only</span>"
+   ],
+   [
+    "2× batch<small>Llama-3-70B serving<br>on 2 GPUs</small>",
+    "The continuous value before rounding down. Unseen ratios. Other codecs.",
+    "Maximum batch goes from 11 to 22 for NC-3, NC-4 and NC-5. Before rounding the values are 11.54 and 22.14, a factor of 1.92. NC-3 clears 22 by 0.6% of one request&rsquo;s cache and gives 21 with unseen ratios. NC-1, NC-2 and DFloat11 give 20, zstd &minus;3 gives 15 and BPC 14.",
+    "<span class=\"pill part\">threshold</span>"
+   ],
+   {
+    "group": "Implementation factors"
+   },
+   [
+    "1.73&ndash;2.13×<small>fewer lanes at 0.45&nbsp;V from<br>variation-aware margining</small>",
+    "Recomputed like for like, separately for each macro generation, with the same macros and the same Monte Carlo run under both timing policies.",
+    "An earlier figure above 2.4× compared two different macros from two Monte Carlo generations and was withdrawn. Like for like the factor is 1.73× in the feature table built on the first macro generation (77.86 to 45.11&nbsp;mm<sup>2</sup> per TB/s for the lanes of NC-1) and 2.12× to 2.13× on the second-generation entropy-coder and normalisation macros (0.166 to 0.352&nbsp;GHz and 0.162 to 0.345&nbsp;GHz). Those two macros cannot be row-clamped; with the replica alone, at a 4.8σ margin, they reach 0.308 and 0.315&nbsp;GHz, 1.86× and 1.94×. The saving is a ratio of clock rates from Monte Carlo analysis. That analysis pre-dates the repair of the macro clock trees and did not include the matrix-vector macro. No layout was built under both policies, and the replica and clamp hardware is not built. At 0.70&nbsp;V the saving is 19.7% of lanes with the first macro generation and 26.5% with the second.",
+    "<span class=\"pill part\">reduced; modelled</span>"
+   ],
+   [
+    "4.1&ndash;4.8×<small>controller power, vectorless<br>estimate over stimulus-based</small>",
+    "Gate-level simulation with annotated delays, and the recorded switching replayed on extracted capacitance. The replay engine checked against SPICE on one macro.",
+    "The vectorless estimate assumed a switching activity of 0.25. Measured non-clock activity over the three-mode test window is 0.0122, and in pass-through the power is 4.354&nbsp;mW against 20.908&nbsp;mW. At 0.50&nbsp;V the overstatement is 2.1× to 2.3×. For the codec lanes, glitches are 10.6% (CPU data) and 12.3% (GPU data) of the energy of the twelve macros of an NC-1 lane when delays are annotated. The vectorless total for those macros, 63.67&nbsp;pJ per cycle at 0.70&nbsp;V, was above the measured 55.25 and 62.30.",
+    "<span class=\"pill ok\">corrected</span>"
+   ],
+   [
+    "21.6×<small>post-layout energy over the<br>early analytic estimate</small>",
+    "A mixture-of-experts candidate was costed with a model calibrated on extracted layouts and compared with the estimate made before any layout existed.",
+    "0.36&nbsp;pJ/bit was estimated and 7.82&nbsp;pJ/bit found at the same scaled 3&nbsp;nm, 0.40&nbsp;V point. The matrix products were 1.7× off. The rest came from memories (0.14 → 3.50), normalisation and activation logic (0 → 2.27), and wires, leakage and routing (0 → 1.68) ({ref:ml-pruned}).",
+    "<span class=\"pill no\">estimate withdrawn</span>"
+   ],
+   [
+    "19.6&ndash;1,850×<small>leakage reduction of the<br>power-gate header</small>",
+    "The sources were compared with each other and with the routed netlists.",
+    "The sources disagree: 130.1× and 736.3× for two threshold flavours with gate overdrive, 19.6× and 145.4× for a low-threshold header, and 1,550× to 1,850× in one summary. No header cell is instantiated in the five routed codec macros, which have no enable, clock gate or power gate. None of these factors enters a roll-up. One roll-up does assume power gating. The pass-through figure of 0.362&nbsp;W for 32 channels takes idle lanes at 2% of their leakage, a 50× reduction that is assumed and is none of the factors above. Without it the figure is 0.728&nbsp;W ({ref:signoff-power}).",
+    "<span class=\"pill no\">listed factors not used</span>"
+   ]
+  ],
+  "foot": "Ratios are uncompressed size over compressed size. Speedups are over the uncompressed system in the same simulator and configuration. A standing of &ldquo;model only&rdquo; means the number comes from an analytical model with nothing measured behind it."
+ },
+ "audit-shift": {
+  "type": "dumbbell",
+  "w": 920,
+  "a_name": "As first reported",
+  "b_name": "After the check",
+  "a_color": "mute",
+  "b_color": "accent",
+  "unit": "×",
+  "fmt": "{:.2f}",
+  "zero": false,
+  "pitch": 32,
+  "x": {
+   "label": "Factor over the uncompressed or unoptimised reference (×)",
+   "min": 0.5,
+   "max": 6,
+   "ticks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  "ref": [
+   {
+    "value": 2,
+    "label": "2×"
+   }
+  ],
+  "row_name": "Result",
+  "aria": "Seven results before and after their audit; every one moved down",
+  "rows": [
+   {
+    "label": "Compression ratio, NC-5, CPU corpus",
+    "a": 5.45,
+    "b": 3.44,
+    "tip": "NC-5 on the CPU corpus, 4 KB, seen workloads\nFirst extraction, mean of 21 traces with the all-zero one: 5.45×\nClean corpus, mean of 20 workloads: 3.44×"
+   },
+   {
+    "label": "Compression ratio, zstd −19, CPU corpus",
+    "a": 3.42,
+    "b": 2.26,
+    "tip": "zstd −19 on the CPU corpus, 4 KB\nFirst extraction, mean of 21 traces with the all-zero one: 3.42×\nClean corpus, mean of 20 workloads: 2.26×"
+   },
+   {
+    "label": "CPU speedup with CXL spill, NC-4",
+    "a": 2.78,
+    "b": 2.46,
+    "tip": "64 cores, working set twice the HBM, uniform access\nFirst traces: 2.78×\nLarger traces: 2.46×"
+   },
+   {
+    "label": "Four-application mix A, NC-4",
+    "a": 4.63,
+    "b": 4.31,
+    "tip": "Working set three times the HBM, uniform access\nFirst pass: 4.63×\nRerun: 4.31×"
+   },
+   {
+    "label": "FFT kernel speedup, NC-1",
+    "a": 2.07,
+    "b": 1.08,
+    "tip": "GPU kernel simulator, 0.70 V, Regime 2\nRatios borrowed from CPU data: 2.07×\nRatios from the GPU corpus: 1.08×"
+   },
+   {
+    "label": "Mean speedup of 8 GPU kernels, NC-1",
+    "a": 1.37,
+    "b": 1.17,
+    "tip": "GPU kernel simulator, 0.70 V, Regime 2\nRatios borrowed from CPU data: 1.37×\nRatios from the GPU corpus: 1.17×"
+   },
+   {
+    "label": "Lanes saved at 0.45 V by variation-aware margining, upper end",
+    "a": 2.4,
+    "b": 2.13,
+    "tip": "Ratio of clock rates under the two timing policies\nMixed macros (reported as above 2.4×)\nLike for like: 1.73× to 2.13×; 1.86× to 1.94× where the row clamp cannot be used"
+   }
+  ]
+ }
+}

@@ -1,0 +1,856 @@
+{
+ "frontier": {
+  "type": "scatter",
+  "w": 920,
+  "h": 400,
+  "mr": 20,
+  "aria": "Compression ratio on CPU memory at 4 KB against silicon area per terabyte per second at 0.70 V for the five design points, with classical compressors as horizontal reference lines",
+  "x": {
+   "label": "Area at 0.70 V, 7 nm (mm² per TB/s, log scale)",
+   "scale": "log",
+   "min": 5,
+   "max": 2000,
+   "ticks": [
+    10,
+    100,
+    1000
+   ]
+  },
+  "y": {
+   "label": "Compression ratio (×)",
+   "min": 1.0,
+   "max": 3.7,
+   "ticks": [
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0,
+    3.5
+   ],
+   "fmt": "{:.1f}"
+  },
+  "series": [
+   {
+    "name": "This work, NC-1 to NC-5 (copper, lightest is smallest)",
+    "color": "nc3",
+    "legend_color": "nc3",
+    "connect": true,
+    "bold": true,
+    "points": [
+     {
+      "x": 18.3,
+      "y": 2.25,
+      "label": "NC-1  2.25×",
+      "lp": "br",
+      "color": "nc1",
+      "go": "nc1",
+      "tip": "NC-1: 14,592 ternary parameters\n2.25× on CPU memory, 4 KB, seen workloads\n18.3 mm² per TB/s at 0.70 V (roll-up)\n4.625 pJ/bit (timing tool)\nOpen in the explorer"
+     },
+     {
+      "x": 43.4,
+      "y": 2.454,
+      "label": "NC-2  2.45×",
+      "lp": "br",
+      "color": "nc2",
+      "go": "nc2",
+      "tip": "NC-2: 76,800 ternary parameters\n2.45× on CPU memory, 4 KB, seen workloads\n43.4 mm² per TB/s at 0.70 V (roll-up)\n11.2 pJ/bit (timing tool)\nOpen in the explorer"
+     },
+     {
+      "x": 123.9,
+      "y": 2.873,
+      "label": "NC-3  2.87×",
+      "lp": "br",
+      "color": "nc3",
+      "go": "nc3",
+      "tip": "NC-3: 105,612 ternary parameters\n2.87× on CPU memory, 4 KB, seen workloads\n123.9 mm² per TB/s at 0.70 V (roll-up)\n28.5 pJ/bit (timing tool)\nOpen in the explorer"
+     },
+     {
+      "x": 382.8,
+      "y": 3.212,
+      "label": "NC-4  3.21×",
+      "lp": "br",
+      "color": "nc4",
+      "go": "nc4",
+      "tip": "NC-4: 427,356 ternary parameters\n3.21× on CPU memory, 4 KB, seen workloads\n382.8 mm² per TB/s at 0.70 V (roll-up)\n104 pJ/bit (timing tool)\nOpen in the explorer"
+     },
+     {
+      "x": 1137.0,
+      "y": 3.444,
+      "label": "NC-5  3.44×",
+      "lp": "tl",
+      "color": "nc5",
+      "go": "nc5",
+      "tip": "NC-5: 1,861,632 ternary parameters\n3.44× on CPU memory, 4 KB, seen workloads\n1137 mm² per TB/s at 0.70 V (roll-up)\n347 pJ/bit (timing tool)\nOpen in the explorer"
+     }
+    ]
+   }
+  ],
+  "annots": [
+   {
+    "type": "vline",
+    "x": 8.0,
+    "label": "area budget\n8 mm²",
+    "anchor": "end"
+   },
+   {
+    "type": "vline",
+    "x": 16.0,
+    "label": "assumed PHY\n16 mm²",
+    "anchor": "start"
+   },
+   {
+    "type": "hline",
+    "y": 2.259,
+    "label": "zstd −19 (software)  2.26×"
+   },
+   {
+    "type": "hline",
+    "y": 1.525,
+    "label": "LZ4 (software)  1.53×"
+   },
+   {
+    "type": "hline",
+    "y": 1.45,
+    "lx": 0.72,
+    "below": true,
+    "label": "HyComp, best-of oracle  1.45×"
+   },
+   {
+    "type": "hline",
+    "y": 1.228,
+    "label": "BPC  1.23×"
+   },
+   {
+    "type": "hline",
+    "y": 1.057,
+    "lx": 0.72,
+    "below": false,
+    "label": "BDI  1.06×"
+   }
+  ],
+  "note": "Reference lines are compressors measured or modelled on the same pages; they carry no area in our data, so they are drawn as levels. Break-even energy and the other operating points are in the explorer's version of this chart."
+ },
+ "ladder": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Predictor"
+   },
+   {
+    "label": "Ternary parameters",
+    "num": true
+   },
+   {
+    "label": "Layer widths"
+   },
+   {
+    "label": "Bytes per step",
+    "num": true
+   },
+   {
+    "label": "State per stream"
+   },
+   {
+    "label": "Output per byte"
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "Feed-forward, one hidden layer",
+    "14,592",
+    "8 bytes × 6 → 48 → 96",
+    "2",
+    "copy cache 1,536&nbsp;B",
+    "two 16-way nibble distributions"
+   ],
+   [
+    "NC-2",
+    "Feed-forward, two hidden layers",
+    "76,800",
+    "8 bytes × 12 → 96 → 192 → 192",
+    "2",
+    "copy cache 6,144&nbsp;B",
+    "two 16-way nibble distributions"
+   ],
+   [
+    "NC-3",
+    "Recurrent with hash attention",
+    "105,612",
+    "78, feed-forward 256, 8-bit keys",
+    "1",
+    "78-channel recurrent state; hash tables 4,096&nbsp;B; copy cache 8,704&nbsp;B",
+    "one 256-way distribution"
+   ],
+   [
+    "NC-4",
+    "Recurrent with hash attention",
+    "427,356",
+    "162, feed-forward 768, 9-bit keys",
+    "1",
+    "162 channels; hash tables 8,192&nbsp;B; copy cache 17,408&nbsp;B",
+    "one 256-way distribution"
+   ],
+   [
+    "NC-5",
+    "Recurrent with hash attention",
+    "1,861,632",
+    "384, feed-forward 1,536, 10-bit keys",
+    "1",
+    "384 channels; hash tables 16,384&nbsp;B; copy cache 17,408&nbsp;B",
+    "one 256-way distribution"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "All five use weights in {−1, 0, +1} with about 65% zeros, four-bit activations, 16 local candidates per byte and 4, 8, 16, 16 and 16 copy-cache candidates per byte. All state is cleared at the start of every block."
+ },
+ "cpu": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Compressor"
+   },
+   {
+    "label": "4 KB",
+    "num": true,
+    "sub": "seen"
+   },
+   {
+    "label": "512 B",
+    "num": true,
+    "sub": "seen"
+   },
+   {
+    "label": "4 KB",
+    "num": true,
+    "sub": "held out"
+   },
+   {
+    "label": "512 B",
+    "num": true,
+    "sub": "held out"
+   }
+  ],
+  "rows": [
+   {
+    "group": "This work"
+   },
+   [
+    "NC-1",
+    "2.25×",
+    "2.18×",
+    "1.87×",
+    "1.80×"
+   ],
+   [
+    "NC-2",
+    "2.45×",
+    "2.37×",
+    "1.90×",
+    "1.81×"
+   ],
+   [
+    "NC-3",
+    "2.87×",
+    "2.82×",
+    "2.17×",
+    "2.02×"
+   ],
+   [
+    "NC-4",
+    "3.21×",
+    "3.16×",
+    "2.19×",
+    "2.03×"
+   ],
+   [
+    "NC-5",
+    "3.44×",
+    "3.40×",
+    "2.16×",
+    "2.01×"
+   ],
+   {
+    "group": "Baselines on the same pages"
+   },
+   [
+    "zstd −19 (software)",
+    "2.26×",
+    "1.80×",
+    "2.26×",
+    "1.80×"
+   ],
+   [
+    "zstd −3 (software)",
+    "2.11×",
+    "1.67×",
+    "2.11×",
+    "1.67×"
+   ],
+   [
+    "LZ4 (software)",
+    "1.53×",
+    "1.40×",
+    "1.53×",
+    "1.40×"
+   ],
+   [
+    "HyComp, best-of oracle",
+    "1.45×",
+    "n/a",
+    "1.45×",
+    "n/a"
+   ],
+   [
+    "C-Pack",
+    "1.36×",
+    "n/a",
+    "1.36×",
+    "n/a"
+   ],
+   [
+    "BPC",
+    "1.23×",
+    "n/a",
+    "1.23×",
+    "n/a"
+   ],
+   [
+    "BDI",
+    "1.06×",
+    "n/a",
+    "1.06×",
+    "n/a"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "Ratio is 8 divided by mean bits per byte over the 20 workloads. Held-out results are leave-one-workload-out for NC-1 to NC-3 and five-fold by workload for NC-4 and NC-5. Baselines need no training, so their seen and held-out columns are equal. Hardware compressors were modelled on 4&nbsp;KB pages only and are harmonic means over the same workloads. LZ4 and zstd are the software libraries run on whole blocks; hardware versions of both families exist {cite:nxgzip,cdpu}."
+ },
+ "gpu": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Compressor"
+   },
+   {
+    "label": "4 KB",
+    "num": true,
+    "sub": "seen"
+   },
+   {
+    "label": "512 B",
+    "num": true,
+    "sub": "seen"
+   },
+   {
+    "label": "4 KB",
+    "num": true,
+    "sub": "held out"
+   },
+   {
+    "label": "512 B",
+    "num": true,
+    "sub": "held out"
+   }
+  ],
+  "rows": [
+   {
+    "group": "This work"
+   },
+   [
+    "NC-1",
+    "1.38×",
+    "1.37×",
+    "1.27×",
+    "1.26×"
+   ],
+   [
+    "NC-2",
+    "1.42×",
+    "1.40×",
+    "1.28×",
+    "1.26×"
+   ],
+   [
+    "NC-3",
+    "1.53×",
+    "1.51×",
+    "1.37×",
+    "1.36×"
+   ],
+   [
+    "NC-4",
+    "1.58×",
+    "1.55×",
+    "1.37×",
+    "1.36×"
+   ],
+   [
+    "NC-5",
+    "1.60×",
+    "1.58×",
+    "1.35×",
+    "1.35×"
+   ],
+   {
+    "group": "Baselines on the same pages"
+   },
+   [
+    "zstd −19 (software)",
+    "1.33×",
+    "1.18×",
+    "1.33×",
+    "1.18×"
+   ],
+   [
+    "zstd −3 (software)",
+    "1.30×",
+    "n/a",
+    "1.30×",
+    "n/a"
+   ],
+   [
+    "DFloat11 (software)",
+    "1.18×",
+    "1.17×",
+    "1.18×",
+    "1.17×"
+   ],
+   [
+    "BPC",
+    "1.16×",
+    "1.17×",
+    "1.16×",
+    "1.17×"
+   ],
+   [
+    "LZ4 (software)",
+    "1.10×",
+    "1.08×",
+    "1.10×",
+    "1.08×"
+   ],
+   [
+    "BDI",
+    "1.03×",
+    "1.03×",
+    "1.03×",
+    "1.03×"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "Same conventions as the CPU table; the models here were retrained on the GPU corpus. Most GPU memory is floating-point tensor data, which no lossless compressor reduces much."
+ },
+ "macros": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Macro"
+   },
+   {
+    "label": "Function"
+   },
+   {
+    "label": "Stages",
+    "num": true
+   },
+   {
+    "label": "Area",
+    "num": true,
+    "sub": "µm²"
+   },
+   {
+    "label": "Cells",
+    "num": true
+   },
+   {
+    "label": "0.70 V",
+    "num": true,
+    "sub": "GHz"
+   },
+   {
+    "label": "0.70 V",
+    "num": true,
+    "sub": "pJ per cycle"
+   },
+   {
+    "label": "0.50 V",
+    "num": true,
+    "sub": "GHz"
+   },
+   {
+    "label": "0.50 V",
+    "num": true,
+    "sub": "pJ per cycle"
+   }
+  ],
+  "rows": [
+   [
+    "Hidden-layer matvec",
+    "48 inputs → 96 outputs, 4,608 weights",
+    "4",
+    "4,997",
+    "13,352",
+    "2.89",
+    "12.22",
+    "1.32",
+    "5.42"
+   ],
+   [
+    "Output-head matvec",
+    "96 inputs → 52 outputs, 4,992 weights",
+    "4",
+    "3,925",
+    "7,892",
+    "2.67",
+    "4.84",
+    "1.39",
+    "2.29"
+   ],
+   [
+    "ExactNorm",
+    "integer RMS normaliser, 96 channels",
+    "6",
+    "4,255",
+    "24,711",
+    "1.93",
+    "10.40",
+    "1.05",
+    "4.11"
+   ],
+   [
+    "Nibble softmax",
+    "16 logits → frequencies summing to 64",
+    "10",
+    "1,829",
+    "8,655",
+    "2.22",
+    "4.12",
+    "0.97",
+    "1.64"
+   ],
+   [
+    "Entropy coder",
+    "16 interleaved 12-bit states",
+    "7",
+    "818",
+    "3,185",
+    "2.18",
+    "1.58",
+    "0.95",
+    "0.64"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "A lane uses one hidden-layer macro, two heads, one normaliser, four softmax and four entropy-coder macros. Clock rates here are nominal, before any variation margin."
+ },
+ "rollup": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Supply"
+   },
+   {
+    "label": "Lane clock",
+    "num": true,
+    "sub": "GHz"
+   },
+   {
+    "label": "Lanes",
+    "num": true,
+    "sub": "per channel"
+   },
+   {
+    "label": "Controllers",
+    "num": true,
+    "sub": "per channel"
+   },
+   {
+    "label": "Area",
+    "num": true,
+    "sub": "mm² per TB/s"
+   },
+   {
+    "label": "Area",
+    "num": true,
+    "sub": "÷ budget"
+   },
+   {
+    "label": "Energy",
+    "num": true,
+    "sub": "timing tool, pJ/bit"
+   },
+   {
+    "label": "Energy",
+    "num": true,
+    "sub": "with stimulus, pJ/bit"
+   },
+   {
+    "label": "Energy",
+    "num": true,
+    "sub": "÷ break-even"
+   },
+   {
+    "label": "Decode",
+    "num": true,
+    "sub": "512 B, ns"
+   }
+  ],
+  "rows": [
+   [
+    "0.70&nbsp;V",
+    "2.02",
+    "8",
+    "1",
+    "18.3",
+    "2.3×",
+    "4.625",
+    "4.01",
+    "1.80×",
+    "144.5"
+   ],
+   [
+    "0.55&nbsp;V",
+    "0.88",
+    "18",
+    "2",
+    "42.1",
+    "5.3×",
+    "2.578",
+    "not measured",
+    "1.16×&thinsp;†",
+    "332.2"
+   ],
+   [
+    "0.50&nbsp;V",
+    "0.60",
+    "27",
+    "3",
+    "61.6",
+    "7.7×",
+    "2.031",
+    "1.91",
+    "0.86×",
+    "486.7"
+   ],
+   [
+    "0.45&nbsp;V",
+    "0.35",
+    "48",
+    "6",
+    "106.1",
+    "13.3×",
+    "1.656",
+    "not measured",
+    "0.75×&thinsp;†",
+    "839.1"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "foot": "Break-even is 2.22&nbsp;pJ/bit for NC-1's 3.56&nbsp;bpb. † From the timing-tool figure; no stimulus-based measurement at this voltage. Lane clocks assume the replica and clamp scheme and are the values the system models use; the Monte Carlo analysis that sizes the lane counts gives 2.002, 0.871, 0.595 and 0.345&nbsp;GHz, about 1% lower, at a margin the macros that set the clock cannot use, so lane counts and areas are lower bounds. The 0.70&nbsp;V area is a constant described as 256 lanes and 32 controllers, with no recorded formula; 32 copies of the one routed bank come to 20.3&nbsp;mm² and the placed top-level die is 20.9&nbsp;mm². The system simulations of Chapter 5 take codec energy as 0.80 of the timing-tool figure; the stimulus-based measurements give 0.87 at 0.70&nbsp;V and 0.94 at 0.50&nbsp;V."
+ },
+ "system": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Result quoted in the abstract"
+   },
+   {
+    "label": "Design point and configuration"
+   },
+   {
+    "label": "Method"
+   },
+   {
+    "label": "Conditions and context"
+   }
+  ],
+  "rows": [
+   {
+    "group": "HBM3E memory system"
+   },
+   [
+    "Delivered bandwidth 1.70× <small>806 → 1,372&nbsp;GB/s</small>",
+    "NC-1, 0.55&nbsp;V, on the compute die, bandwidth regime (2.0×), scaled 3&nbsp;nm (26.3&nbsp;mm²)",
+    "Trace-driven stack simulator, 20 workloads, 4&nbsp;KB mode, offered load 2.5&nbsp;TB/s",
+    "1.22× to 2.08× by workload. 1.10× in 512&nbsp;B mode. At 7&nbsp;nm and 0.70&nbsp;V: 1.71× in 36.6&nbsp;mm²."
+   ],
+   [
+    "Delivered bandwidth 1.94× <small>806 → 1,564&nbsp;GB/s</small>",
+    "NC-3, 0.50&nbsp;V, I/O chiplet, bandwidth regime (2.5×), scaled 3&nbsp;nm (325&nbsp;mm²)",
+    "Same",
+    "Costs energy: 7.70 against 5.31&nbsp;pJ/bit for the uncompressed chiplet reference."
+   ],
+   [
+    "System memory energy −25% <small>4.86 → 3.64&nbsp;pJ/bit</small>",
+    "NC-1 as in the first row",
+    "Same simulator at 25% load",
+    "Belongs to the 1.70× design only. At 7&nbsp;nm the same design saves 3.9%."
+   ],
+   [
+    "Capacity-normalised energy −38%",
+    "Same",
+    "Adds a credit for the DRAM that compression makes unnecessary",
+    "Uses the arithmetic-mean capacity gain (2.31×). With the harmonic mean (1.76×) the figure is −33%."
+   ],
+   {
+    "group": "64-core CPU with HBM and CXL"
+   },
+   [
+    "Instructions per cycle 1.11×, working set in HBM",
+    "NC-1, 0.55&nbsp;V, on the compute die, bandwidth regime, scaled 3&nbsp;nm",
+    "Trace-driven 64-core model, 20 workloads, calibrated against Ramulator&nbsp;2.0",
+    "Best of the three modes chosen per workload after the run. Every single mode applied to all workloads is below 1.0×. The same choice with LZ4 or zstd&nbsp;−3 as the codec gives 1.10×."
+   ],
+   [
+    "Speedup 2.46× when the working set spills to CXL",
+    "NC-4, 0.50&nbsp;V, I/O chiplet, bandwidth regime, scaled 3&nbsp;nm, 4&nbsp;KB mode",
+    "Same model; 72&nbsp;GB and 108&nbsp;GB working sets on a 36&nbsp;GB stack, uniform page access",
+    "1.76× and 2.04× with skewed access. NC-1: 2.20× and 1.95×. zstd&nbsp;−3 given an idealised 300&nbsp;ns decode: 1.96× at 72&nbsp;GB."
+   ],
+   {
+    "group": "GPU cluster, H200-style accelerators"
+   },
+   [
+    "70B-parameter serving: 2 → 1 GPUs, −24.4% energy per token",
+    "NC-1, 0.55&nbsp;V, on the compute die, bandwidth regime, scaled 3&nbsp;nm",
+    "Analytical cluster model",
+    "Throughput falls from 50.7 to 33.7 tokens/s. zstd&nbsp;−3 and DFloat11 also reach one GPU, at −10% and +20% energy. −20.8% with held-out ratios; −6.0% at 7&nbsp;nm and 0.70&nbsp;V."
+   ],
+   [
+    "70B-parameter training: 16 → 8 GPUs, −13.1% energy",
+    "NC-3, 0.70&nbsp;V, I/O chiplet, scaled 3&nbsp;nm",
+    "Analytical",
+    "NC-1 stays at 16 GPUs. BPC, HyComp, zstd&nbsp;−3 and both Buddy Compression variants also reach 8 in the model, on ratios borrowed from CPU data; with GPU-corpus ratios BPC and zstd&nbsp;−3 return to 16."
+   ],
+   [
+    "405B-parameter serving fits on 8 GPUs",
+    "Any of the five",
+    "Analytical",
+    "170.6&nbsp;GB per GPU uncompressed, 125.6 with NC-1. DFloat11 also fits. With held-out ratios NC-1 fits with 2.4&nbsp;GB to spare."
+   ],
+   [
+    "Maximum serving batch 11 → 22",
+    "NC-3, NC-4 or NC-5 in an I/O chiplet",
+    "Analytical",
+    "NC-1, NC-2 and DFloat11 reach 20."
+   ],
+   [
+    "Serving throughput 1.28×",
+    "NC-3 and NC-4, 0.70&nbsp;V, I/O chiplet, scaled 3&nbsp;nm",
+    "Analytical",
+    "At +57% and +260% energy per token. NC-1 at 0.55&nbsp;V gives 1.23× at −13.7% energy."
+   ]
+  ],
+  "foot": "The 4&nbsp;KB results pair the compression of a block coded as one stream with the latency of a block decoded as eight 512&nbsp;B streams in parallel; the two differ by 0.03 to 0.11&nbsp;bpb. Chapter 5 gives each result with a single design point and its baselines."
+ },
+ "status": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Level"
+   },
+   {
+    "label": "What exists"
+   },
+   {
+    "label": "How it was checked"
+   },
+   {
+    "label": "What does not exist"
+   }
+  ],
+  "rows": [
+   [
+    "Cells",
+    "Four hand-drawn cells in the routed macros: mirror full adder, 7:3 counter, four-bit flip-flop, inverter",
+    "Layout rule checks with an open-source deck; circuit simulation, with timing libraries derated from extracted delays",
+    "Checks against a foundry deck"
+   ],
+   [
+    "Macros",
+    "Five macros of NC-1, placed and routed with no violations. Their weights are those of an NC-1 model trained on a general file corpus",
+    "Static timing on extracted parasitics at the typical corner, with libraries at 0.70 and 0.50&nbsp;V (0.55&nbsp;V scaled, 0.45&nbsp;V interpolated); gate-level simulation with timing",
+    "Macros carrying the weights of the NC-1 models trained on the memory corpora, of NC-2 to NC-5, or of NC-1's second output head; timing at a slow corner"
+   ],
+   [
+    "Lanes",
+    "NC-1 to NC-4 placed and routed with no violations, those of NC-2 to NC-4 from NC-1's macros as stand-ins; NC-5 not closed",
+    "NC-1: one diagnostic gate-level run with timing at 0.50&nbsp;V, made before the macros' clock trees were rebuilt and with the delays of their clock buffers set to zero; static timing at 0.70&nbsp;V and 2.0&nbsp;GHz, where setup is met and hold slack is negative with nominal port delays. NC-2 to NC-4: glue logic only, with macros as stubs",
+    "A timing simulation of any lane with the repaired macros; comparison of a lane's output with the trained model; laid-out memories (the caches, tables and ROMs are area models)"
+   ],
+   [
+    "Banks",
+    "NC-1 placed and routed with no violations; NC-2 routed; NC-3 in routing; NC-4 and NC-5 not started",
+    "NC-1: timing simulation passes at 0.50&nbsp;V and 0.342&nbsp;GHz and at 0.70&nbsp;V and 0.40&nbsp;GHz when the test bench is clocked from inside the bank, deadlocks when the stimulus is timed from the bank's clock pin, and fails at 0.70&nbsp;V and 1.20&nbsp;GHz. NC-2: the one run that completed fails",
+    "A bank with an interface timing budget, or one that passes at its 0.70&nbsp;V clock rate; banks with more than one controller"
+   ],
+   [
+    "32-channel top level",
+    "NC-1 placed, 11.0&nbsp;×&nbsp;1.9&nbsp;mm; routing not closed",
+    "Simulation of 32 channels at register-transfer level with a stand-in for the codec",
+    "A routed top level and everything that follows from one: timing, voltage drop, layout-versus-schematic"
+   ],
+   [
+    "Power",
+    "NC-1 macros, the controller and the NC-1 bank",
+    "Switching activity from gate-level simulation with timing of each macro alone, for 80 clock cycles of vectors computed in software from excerpts of CPU and GPU workloads, and for synthetic vectors; the lane figure is a sum over its macros at a 2.0&nbsp;GHz clock",
+    "A simulation of a lane netlist under stimulus; measurements for NC-2 to NC-5, which are scaled"
+   ],
+   [
+    "Variation",
+    "Monte Carlo timing of the first macro generation, and of four of the five final macros and the controller before their repairs; clamped rows in training",
+    "200 samples per macro and voltage; ten clamp patterns per model",
+    "Monte Carlo of the final matrix macro or of any repaired macro; the replica circuit, the boot-time test and the clamp latches"
+   ],
+   [
+    "Compression",
+    "Exact coded sizes for five models on 21 CPU and 19 GPU workloads, seen and held out",
+    "Encoder output of a binary arithmetic coder in software",
+    "A decode pass in the evaluation; the hardware entropy coder in the loop; integer embedding tables"
+   ],
+   [
+    "System",
+    "HBM3E stack simulator; 64-core CPU model with CXL; GPU cluster model",
+    "Trace-driven simulation for the first two; closed-form model for the third",
+    "Any 3&nbsp;nm implementation (constant scaling factors); cycle-level simulation of a full GPU"
+   ]
+  ],
+  "foot": "All physical results use the ASAP7 predictive 7&nbsp;nm kit {cite:asap7} and open-source tools {cite:yosys,openroad,opensta,ngspice}."
+ }
+}

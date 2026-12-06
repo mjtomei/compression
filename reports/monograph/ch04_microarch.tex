@@ -1,0 +1,186 @@
+\paperchapter{Layer 3 --- Microarchitecture \& Physical Implementation}
+{Microarchitecture: Hardwired Ternary Fabrics, Pitch-Matched Floorplans, \& Single-Rail Banking}
+{Microarchitecture \& Layout}
+{%
+\begin{itemize}
+  \item \textbf{Physical-Feedback Datapath Pruning:} Real 7\,nm OpenROAD closure proved tiled bit-parallel arrays (\texttt{BitPar\_TDM1}) dominate bit-serial CSE (\texttt{BitSer\_TDM4}) by \textbf{$4.2$--$9.8\times$ in $\text{mm}^2$/(TB/s)} and \textbf{$2.1$--$2.8\times$ in fJ/wt} at $1\,\text{TB/s}$.
+  \item \textbf{Pitch-Matched Hierarchical Floorplans:} Hardened macros compose hierarchically (\texttt{wg\_w1} $\to$ \texttt{MV12} $\to$ \texttt{MV48}) inside the exact $343.872\,\mu\text{m}$ HBM3E PC shoreline pitch at $0$ DRC, with extracted 3D \texttt{.spef} wire flight times of $27$--$114\,\text{ps}$.
+  \item \textbf{Single-Rail $N$-Way Banking, Hardware $K{=}32$ \texttt{zsmalloc}, \& Regime~2 Stacking:} Hardened $0$-DRC $N$-way glue macros ($140$--$273\,\mu\text{m}^2$/PC) enable both single-rail $0.70\to 0.45\,\text{V}$ scaling ($\ge 1.02\,\text{TB/s}$) and Regime~2 $M{=}2$ stacked 2-bank GPU columns ($2.05\,\text{TB/s}$ logical), while an in-place $0$-LEF-diff hardware \texttt{zsmalloc} controller upgrade eliminates GC ($\text{WA}{=}1.000\times$) and lifts $4\,\text{KB}$ net capacity $+26.8\%$.
+\end{itemize}
+}
+
+\section{Hardwired Ternary Fabrics: \texttt{BitPar\_TDM1} vs.\ \texttt{BitSer\_TDM4}}
+\label{sec:ch4-bitpar}
+
+In a weight-stationary hardwired neural fabric, every ternary weight $w_{ij}\in\{-1,0,+1\}$ is baked into metal routing: $w_{ij}{=}0$ is omitted physically, $w_{ij}{=}+1$ wires activation $x_j$ directly into a mirror popcount tree, and $w_{ij}{=}-1$ uses \textbf{1's-complement folding}---inverting $x_j$ via a minimal \texttt{INVx6} and adding the constant row bias $C_i = \sum_{j:w_{ij}=-1} 1$ once per row, eliminating all signed subtractors.
+
+A central microarchitectural question was whether to implement each matrix-vector multiply using \textbf{4-cycle bit-serial common-subexpression elimination (\texttt{BitSer\_TDM4})} or \textbf{single-cycle tiled bit-parallel trees (\texttt{BitPar\_TDM1})}. Intuitively, \texttt{BitSer\_TDM4} shrinks static macro area ($0.40$--$0.76\,\mu\text{m}^2/\text{wt}$ vs.\ $0.79$--$1.08\,\mu\text{m}^2/\text{wt}$). However, physically closing all 10 candidate macros through OpenROAD P\&R ($u{=}52$--$60\%$, $0$ TritonRoute DRC, native 3D \texttt{.spef} OpenSTA; Table~\ref{tab:ch4-macros}) revealed that sustaining a fixed $1\,\text{TB/s}$ HBM interface is governed by \emph{throughput-normalized area} $A_{\text{bw}} = (\mu\text{m}^2/\text{wt})\times \text{TDM}/F_{\max}$. Because \texttt{BitSer\_TDM4} pays $\text{TDM}{=}4$, suffers $1.9$--$3.8\times$ lower $F_{\max}$ from serial carry-save feedback, and burns 4-cycle SIPO/accumulator/PISO clocking energy, Fig.~\ref{fig:ch4-bitpar} proves that \textbf{tiled \texttt{BitPar\_TDM1} dominates \texttt{BitSer\_TDM4} by $4.2$--$9.8\times$ in area per TB/s and $2.1$--$2.8\times$ in fJ/weight} at $0.70\,\text{V}$ ($2.9$--$8.0\times$ at $0.50\,\text{V}$).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.98\columnwidth,
+  height=4.0cm,
+  xlabel={\sffamily\scriptsize Area per Throughput ($\mu\text{m}^2 / (\text{wt}\cdot\text{Gtok/s})$, lower is better)},
+  ylabel={\sffamily\scriptsize Energy per Weight (fJ/wt)},
+  xmin=0, xmax=3.3,
+  ymin=0, ymax=8.8,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  tick label style={font=\sffamily\scriptsize},
+  legend style={at={(0.98,0.04)},anchor=south east,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[only marks, mark=*, mark size=3.2pt, color=tealaccent] coordinates {
+  (0.414, 2.80) (0.306, 1.14)
+};
+\addlegendentry{Tiled \texttt{BitPar\_TDM1} (0.70\,V)}
+
+\addplot[only marks, mark=square*, mark size=2.8pt, color=crimson] coordinates {
+  (2.005, 6.57) (2.471, 2.95) (2.998, 7.74) (1.724, 2.39) (2.363, 2.73)
+};
+\addlegendentry{\texttt{BitSer\_TDM4} CSE (0.70\,V)}
+
+\node[font=\sffamily\tiny\bfseries, color=tealaccent!90!black, anchor=west] at (axis cs:0.46, 2.80) {\texttt{wg\_w1} (2.62\,GHz)};
+\node[font=\sffamily\tiny\bfseries, color=tealaccent!90!black, anchor=west] at (axis cs:0.35, 1.14) {\texttt{wg\_head} (2.57\,GHz)};
+\node[font=\sffamily\tiny, color=crimson, anchor=south] at (axis cs:2.00, 6.70) {\texttt{bitser\_96x192}};
+\node[font=\sffamily\tiny, color=crimson, anchor=north] at (axis cs:2.90, 7.55) {\texttt{bitser\_80x256}};
+\node[font=\sffamily\tiny, color=crimson, anchor=north] at (axis cs:1.72, 2.22) {\texttt{c32\_256x80}};
+\node[font=\sffamily\tiny, color=crimson, anchor=south] at (axis cs:2.42, 3.05) {\texttt{c32\_256x162}};
+
+\draw[-{Stealth[length=4pt]}, thick, navy, dashed] (axis cs:1.75, 5.2) -- (axis cs:0.55, 3.1)
+  node[midway, above, sloped, font=\sffamily\tiny\bfseries, color=navy] {$4.2$--$9.8\times$ smaller area/TB};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Measured 7\,nm native \texttt{.spef} comparison: tiled \texttt{BitPar\_TDM1} strictly dominates \texttt{BitSer\_TDM4} CSE} on both throughput-normalized silicon area and energy per weight at $0.70\,\text{V}$ SLVT.}
+\label{fig:ch4-bitpar}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{All 10 physically closed 7\,nm ASAP7 leaf macros (0 DRC, native 3D \texttt{.spef} OpenSTA across static operating voltages).}}
+\label{tab:ch4-macros}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c r c c c c@{}}
+\toprule
+\textbf{Hardened Macro} & \textbf{Microarch.\ Role} & \textbf{Util / DRC} & \textbf{Die ($\mu\text{m}^2$)} & \textbf{0.70\,V SLVT} & \textbf{0.50\,V SLVT} & \textbf{0.45\,V SLVT$^*$} & \textbf{0.40\,V SLVT} \\
+ & & & & ($F_{\max}$ / $E$) & ($F_{\max}$ / $E$) & ($F_{\max}$ / $E$) & ($F_{\max}$ / $E$) \\
+\midrule
+\texttt{wg\_w1\_bitpar\_p4} & 48$\times$96 \texttt{BitPar} (4-stg) & 60\% / 0 & 4{,}996.8 & 2.62\,GHz / 12.9\,pJ & 1.20\,GHz / 5.92\,pJ & 0.75\,GHz / 4.76\,pJ & 0.62\,GHz / 3.70\,pJ \\
+\texttt{wg\_head\_bitpar\_p4} & 96$\times$52 \texttt{BitPar} (4-stg) & 60\% / 0 & 3{,}925.3 & 2.57\,GHz / 5.67\,pJ & 1.42\,GHz / 2.75\,pJ & 0.83\,GHz / 2.23\,pJ & 0.75\,GHz / 1.74\,pJ \\
+\texttt{blk\_exactnorm\_p6} & 96-ch \texttt{ExactNorm} (6-stg) & 58\% / 0 & 4{,}254.6 & 2.34\,GHz / 10.6\,pJ & 1.26\,GHz / 4.17\,pJ & 0.98\,GHz / 3.31\,pJ & 0.65\,GHz / 2.59\,pJ \\
+\texttt{blk\_nibble\_softmax\_p10} & 4b Nibble Softmax (10-stg) & 60\% / 0 & 1{,}829.3 & 2.22\,GHz / 4.12\,pJ & 0.97\,GHz / 1.64\,pJ & 0.75\,GHz / 1.30\,pJ & 0.49\,GHz / 1.02\,pJ \\
+\texttt{blk\_tans4b\_p7} & 4b \texttt{tANS} Coder (7-stg) & 60\% / 0 & 818.3 & 2.18\,GHz / 1.58\,pJ & 0.95\,GHz / 0.64\,pJ & 0.74\,GHz / 0.51\,pJ & 0.49\,GHz / 0.40\,pJ \\
+\textbf{\texttt{NC-1} Bare Leaf Total} & $1{\times}\text{w1}{+}2{\times}\text{hd}{+}\text{EN}{+}\text{SM}{+}\text{tANS}$ & 0 DRC & \textbf{19{,}749.6} & \textbf{2.18\,GHz / 5.07\,pJ/b} & \textbf{0.95\,GHz / 2.23\,pJ/b} & \textbf{0.74\,GHz / 1.79\,pJ/b} & \textbf{0.49\,GHz / 1.40\,pJ/b} \\
+\midrule
+\texttt{bitser\_cse\_96x192} & Evaluated \texttt{BitSer} CSE & 60\% / 0 & 12{,}292.8 & 1.33\,GHz / 6.57\,fJ/w & 0.80\,GHz / 2.81\,fJ/w & 0.47\,GHz / 2.28\,fJ/w & 0.40\,GHz / 1.77\,fJ/w \\
+\texttt{bitser\_cse\_192x192} & Evaluated \texttt{BitSer} CSE & 58\% / 0 & 15{,}810.8 & 0.69\,GHz / 2.95\,fJ/w & 0.51\,GHz / 1.43\,fJ/w & 0.35\,GHz / 1.18\,fJ/w & 0.27\,GHz / 0.94\,fJ/w \\
+\texttt{bitser\_cse\_80x256} & Evaluated \texttt{BitSer} CSE & 60\% / 0 & 15{,}511.2 & 1.01\,GHz / 7.74\,fJ/w & 0.69\,GHz / 3.30\,fJ/w & 0.46\,GHz / 2.66\,fJ/w & 0.38\,GHz / 2.07\,fJ/w \\
+\texttt{bitser\_c32\_256x80} & Evaluated \texttt{Chunk32} CSE & 60\% / 0 & 8{,}102.5 & 0.92\,GHz / 2.39\,fJ/w & 0.60\,GHz / 1.15\,fJ/w & 0.38\,GHz / 0.95\,fJ/w & 0.31\,GHz / 0.75\,fJ/w \\
+\texttt{bitser\_c32\_256x162} & Evaluated \texttt{Chunk32} CSE & 52\% / 0 & 17{,}465.2 & 0.71\,GHz / 2.73\,fJ/w & 0.45\,GHz / 1.35\,fJ/w & 0.32\,GHz / 1.10\,fJ/w & 0.25\,GHz / 0.88\,fJ/w \\
+\bottomrule
+\multicolumn{8}{@{}l@{}}{\scriptsize $^*0.70/0.50/0.40/0.34\,\text{V}$ SLVT and $0.70/0.50/0.45/0.40\,\text{V}$ LVT are direct native \texttt{.spef} OpenSTA; $0.45\,\text{V}$ SLVT interpolates between native $0.50\,\text{V}$ and $0.40\,\text{V}$ SLVT.}
+\end{tabular}%
+}
+\end{table*}
+
+\explorerbar{\explorerlink{model=NC1&level=2&sub=matvec&vdd=0.70}{L2 BitPar Pipeline} \explorerlink{model=NC1&level=2&sub=nonmat&vdd=0.70}{L2 ExactNorm/Softmax/tANS} \explorerlink{model=NC1&level=layout&scope=macro&macro=wg_w1&vdd=0.70}{wg\_w1 Macro Layout}}
+
+\section{Pitch-Matched Hierarchical Floorplanning}
+\label{sec:ch4-floorplan}
+
+Every lane tile across \texttt{NC-1}--\texttt{NC-5} is floorplanned to abut directly inside the $343.872\,\mu\text{m}$ HBM3E pseudo-channel pitch (or twin-PC $701.568\,\mu\text{m}$ column for \texttt{NC-5}) with dedicated $12.96\,\mu\text{m}$ inter-lane CTS/repeater channels and wide non-blocking M8/M9 PDN stripes ($32\,\mu\text{m}$ pitch):
+\begin{itemize}
+  \item \textbf{\texttt{NC-1} Lane Tile ($324.0\times 198.7\,\mu\text{m}$, 14 Macros, 0 DRC):} Places 24\,KB Copy SRAM, 4.75\,KB Via-ROM, and $4\times$\texttt{tANS} along Row~0; $4\times$\texttt{Softmax} directly above in Row~1; and the high-speed compute spine (\texttt{wg\_w1} $\to$ \texttt{ExactNorm} $\to$ $2\times$\texttt{wg\_head}) along Row~2. Extracted 3D \texttt{.spef} flight delays measure $48\,\text{ps}$ (\texttt{SRAM}$\to$\texttt{w1}), $44\,\text{ps}$ (\texttt{w1}$\to$\texttt{ExactNorm}), $81\,\text{ps}$ (\texttt{ExactNorm}$\to$\texttt{head}), $27\,\text{ps}$ (\texttt{head}$\to$\texttt{Softmax}), and $38\,\text{ps}$ (\texttt{Softmax}$\to$\texttt{tANS}) at $0.70\,\text{V}$.
+  \item \textbf{\texttt{NC-2} ($324.0\times 501.1\,\mu\text{m}$, 29 Macros) \& \texttt{NC-3} ($324.0\times 561.6\,\mu\text{m}$, 26 Macros):} Tile $4\times 3$ ($12\times$\texttt{wg\_w1}) and $4\times 4$ ($16\times$\texttt{wg\_w1}) bit-parallel arrays directly above their 36\,KB copy and 64\,KB \texttt{Hash+Copy} SRAMs while preserving single-PC width.
+  \item \textbf{\texttt{NC-4} ($340.4\times 2229.1\,\mu\text{m}$) \& \texttt{NC-5} ($701.6\times 3456.0\,\mu\text{m}$):} Compose \texttt{wg\_w1} hierarchically into $12\times$ matvec super-tiles (\texttt{MV12}: $324.0\times 241.9\,\mu\text{m}$, $7\times$ stacked in \texttt{NC-4}) and $48\times$ super-tiles (\texttt{MV48}: $333.5\times 1019.5\,\mu\text{m}$, $2\times 3$ array in \texttt{NC-5}), keeping inter-macro bus lengths bounded and routing congestion near zero.
+\end{itemize}
+
+\begin{crosslinkbox}{Cross-Layer Feedback: Physical Floorplan $\leftrightarrow$ ML \& CompArch}
+Matching every lane width to the $343.872\,\mu\text{m}$ HBM3E PC shoreline eliminates global inter-channel crossbars (CompArch, Ch.~5). Simultaneously, post-route \texttt{.sdf} gate-level timing highlighted two subtle microarchitectural requirements: (i) explicit synchronous-reset lane arbitration (\texttt{DFFHQNx1}-only, zero asynchronous set/reset polarity ambiguity) with \texttt{rst\_n}-gated \texttt{tANS} state feedback to prevent power-on X-propagation; and (ii) balanced CTS skew ($<15\,\text{ps}$) plus $+1\times$\texttt{HB4xp67} hold padding on 0-gate bypasses.
+\end{crosslinkbox}
+
+\explorerbar{\explorerlink{model=NC1&level=layout&scope=lane&vdd=0.70}{NC-1 Floorplan} \explorerlink{model=NC2&level=layout&scope=lane&vdd=0.70}{NC-2 (29 Macros)} \explorerlink{model=NC3&level=layout&scope=lane&vdd=0.50&overlay=power}{NC-3 Power Map} \explorerlink{model=NC4&level=layout&scope=lane&vdd=0.55}{NC-4 (7$\times$MV12)} \explorerlink{model=NC5&level=layout&scope=lane&vdd=0.50}{NC-5 (6$\times$MV48)}}
+
+\section{Single-Rail \texorpdfstring{$N$}{N}-Way Bank Interleaving \& Controller Closure}
+\label{sec:ch4-ctrl}
+
+We evaluated two hardened 256-bit per-PC memory controller microarchitectures in 7\,nm ASAP7 (Table~\ref{tab:ch4-ctrl}): a bandwidth-only reference controller (\textbf{Design~A}, $7{,}508\,\mu\text{m}^2$, direct-mapped length tag only) and our production Tri-Mode Capacity+Bandwidth controller (\textbf{Design~B}, \texttt{pc\_hbm3e\_ctrl\_cap\_bw}, $155.52\times 69.12\,\mu\text{m} = 10{,}749.5\,\mu\text{m}^2$, $14{,}975$ cells, $0$ DRC). Design~B closes at \textbf{$1.415\,\text{GHz}$ SLVT} ($1.208\,\text{GHz}$ LVT with $10\times$ lower leakage), clearing the $1.20\,\text{GHz}$ HBM3E cadence natively while adding only $+0.227\,\text{mm}^2$/TB ($1.2\times$ halo) and $+0.020\,\text{pJ/b}$ over Design~A.
+
+Below $0.62\,\text{V}$, a single controller slows below $1.20\,\text{GHz}$ ($0.765\,\text{GHz}$ at $0.55\,\text{V}$, $0.512\,\text{GHz}$ at $0.50\,\text{V}$, $0.342\,\text{GHz}$ at $0.45\,\text{V}$). Rather than paying the area, routing, and latency tax of a dual-rail PDN with level shifters on 512+ pins per PC, we keep the entire subsystem on a \textbf{single \texttt{VDD\_CORE} rail} and statically partition the 16 DRAM banks per PC across $N$ identical interleaved controller slices ($N{=}1$ at $0.70/0.62\,\text{V}$, $N{=}2$ at $0.55\,\text{V}$, $N{=}3$ at $0.50\,\text{V}$, $N{=}6$ at $0.45\,\text{V}$; Table~\ref{tab:ch4-ctrl}). Because disjoint bank groups own disjoint $64\,\text{KB}$ slabs and BTT slices, $N$-way interleaving requires zero cross-controller coherence. All four standalone bank-interleaving glue macros (\texttt{pc\_hbm3e\_nway\_glue\_n\{2,3,4,6\}}) are physically hardened at $0$ DRC and $0$ gate-sim/X-prop errors in 7\,nm ASAP7: \texttt{n2} occupies $12.96\times 10.80\,\mu\text{m} = 139.97\,\mu\text{m}^2$/PC ($0.00448\,\text{mm}^2$ across 32 PCs, $5.44\,\text{GHz}$ @ $0.70\,\text{V}$, $2.94\,\text{GHz}$ @ $0.55\,\text{V}$, $0.00021\,\text{pJ/b}$); \texttt{n3} occupies $179.63\,\mu\text{m}^2$/PC ($1.23\,\text{GHz}$ @ $0.50\,\text{V}$); \texttt{n4} occupies $223.95\,\mu\text{m}^2$/PC ($3.62\,\text{GHz}$ @ $0.70\,\text{V}$); and \texttt{n6} occupies $272.94\,\mu\text{m}^2$/PC ($0.70\,\text{GHz}$ @ $0.45\,\text{V}$, $0.00019\,\text{pJ/b}$). Full 32-PC verification across $520{,}966$ HBM3E beats ($16.67\,\text{MB}$) and IEEE~1497 \texttt{.sdf} gate-level simulation ($31{,}721$ timing-active cells, $54{,}679$ interconnects) confirmed $0$ RAW/WAW/WAR hazards, $0$ Pass-Through \texttt{codec\_clk\_en} violations, $0$ \texttt{FT\_BootClamp} silent data corruptions, and $\ge 1.02\,\text{TB/s}$ sustained throughput across all voltages.
+
+\begin{crosslinkbox}{Cross-Layer Feedback: Architecture Sims $\to$ Controller \& Banking Silicon}
+Full-system HBM3E and GPU simulations (Ch.~5) fed back two concrete microarchitectural upgrades directly into controller and top-level bank silicon:
+\begin{enumerate}
+  \item \textbf{Zero-LEF-Diff Hardware $K{=}32$ / $K{=}16$ \texttt{zsmalloc} Controller Upgrade:} Because cycle-accurate large-footprint traces showed segregated size-class allocation lifting $4\,\text{KB}$ net capacity $+26.8\%$ ($1.68\times \to 2.13\times$ on \texttt{NC-1}) while eliminating log-structured GC ($\text{WA}{=}1.000\times$, $0.000\,\text{ns}$ GC interference), Design~B (\texttt{pc\_hbm3e\_ctrl\_cap\_bw}) upgrades in-place inside its exact $155.52\times 69.12\,\mu\text{m}$ LEF footprint ($0$ pin/floorplan diffs). A compact $\sim 200$--$256\,\text{B}$/PC active-slab + $O(1)$ LIFO free-slot cache serves uniform $K{=}32$ ($128\,\text{B}$ step, $+3.4\%$ slack) in $4\,\text{KB}$ mode and exact $K{=}16$ ($32\,\text{B}$ step, $0\%$ slack) in $512\,\text{B}$ mode, while storing exact \texttt{xfer\_bursts} in the 32-bit BTT so physical pin bandwidth suffers \textbf{$0.00\%$ quantization overhead}.
+  \item \textbf{Regime~2 Stacked 2-Bank Columns for GPUs:} Because GPU LLM serving is strictly pin-bandwidth bound and stalls at $1.00\times$ under Regime~1 (Ch.~5), the identical hardened \texttt{pc\_hbm3e\_nway\_glue\_n2} macro ($0.00448\,\text{mm}^2$ across 32 PCs) stacks $M{=}2$ unmodified \texttt{pc\_bank\_*\_cap\_bw} banks per PC (64 banks total), delivering \textbf{$2.05\,\text{TB/s}$ logical lane throughput} into $1.00\,\text{TB/s}$ saturated HBM3E pins ($+28$--$48\%$ headroom above $1.38$--$1.60\times$ GPU compression ratios).
+\end{enumerate}
+\end{crosslinkbox}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Hardened 7\,nm controller comparison (Design~A vs.\ Design~B), single-rail $N$-way scaling, and \texttt{NC-1} $1\,\text{TB/s}$ voltage sweep.}}
+\label{tab:ch4-ctrl}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+\textbf{Controller Metric (7\,nm ASAP7)} & \textbf{Design~A (Ref)} & \textbf{Design~B (Prod)} & \textbf{Delta} \\
+\midrule
+Die Size / PC ($\mu\text{m}^2$, 0 DRC) & 7{,}507.9 & \textbf{10{,}749.5} & $+3{,}242\,\mu\text{m}^2$ \\
+3D \texttt{.spef} $F_{\max}$ ($0.70\,\text{V}$ SLVT/LVT) & 1.27 / 1.07 & \textbf{1.415 / 1.208\,GHz} & $+0.14\,\text{GHz}$ \\
+32-PC Infra Area ($N{=}1$, $1.2\times$ halo) & 0.451\,mm$^2$ & \textbf{0.678\,mm$^2$} & $+0.227\,\text{mm}^2$ \\
+Active / Pass-Through Energy Adder & 0.083 / --- & \textbf{0.103 / 0.015\,pJ/b} & $+0.020\,\text{pJ/b}$ \\
+\midrule
+\textbf{\texttt{NC-1} Routed Bank B ($1\,\text{TB/s}$)} & \textbf{$N$ / $F_{\text{rep}\,3\sigma}$} & \textbf{7\,nm Area (3\,nm)} & \textbf{VCD/STA E / 512B Lat} \\
+\midrule
+$0.70\,\text{V}$ SLVT (256 Lanes) & $N{=}1$ / 2.02\,GHz & \textbf{20.35} (\textbf{6.35\,mm$^2$}) & 4.01\,pJ/b / \textbf{134\,ns} \\
+$0.62\,\text{V}$ SLVT (352 Lanes) & $N{=}1$ / 1.50\,GHz & 27.6 (8.6\,mm$^2$) & 3.05\,pJ/b / 178\,ns \\
+$0.55\,\text{V}$ SLVT (480 Lanes) & $N{=}2$ / 1.06\,GHz & 37.8 (11.8\,mm$^2$) & 2.38\,pJ/b / 237\,ns \\
+$0.50\,\text{V}$ SLVT (864 Lanes) & $N{=}3$ / 0.60\,GHz & 67.2 (21.0\,mm$^2$) & \textbf{1.91\,pJ/b} / 308\,ns \\
+$0.45\,\text{V}$ SLVT (1{,}216 Lanes) & $N{=}6$ / 0.41\,GHz & 96.4 (30.1\,mm$^2$) & \textbf{1.52\,pJ/b} / 397\,ns \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Voltage-Scaled Area, Power, \& Latency Breakdown}
+\label{sec:ch4-breakdown}
+
+Table~\ref{tab:ch4-bd} summarizes how functional block shares evolve across the codec ladder (full per-macro breakdowns at all five voltages are interactive in the companion explorer). At \texttt{NC-1}, compact matvec trees account for $19.6\%$ of lane area ($37.7\%$ power) while non-matmul normalization/softmax/\texttt{tANS} represent $21.0\%$ area ($44.9\%$ power) and routing/CTS channels represent $44.5\%$ area ($7.8\%$ power). Scaling up to \texttt{NC-3} and \texttt{NC-4} shifts silicon decisively into the hardwired matvec fabric ($45.8\%$--$74.4\%$ area, $74.2\%$--$82.1\%$ power), confirming that our \texttt{BitPar\_TDM1} + \texttt{Chunk32} co-design targets the exact dominant bottleneck.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Per-lane \% Area, \% Power, and stage latency breakdown across \texttt{NC-1}, \texttt{NC-3}, and \texttt{NC-4} at $0.70\,\text{V}$ vs.\ $0.50\,\text{V}$.}}
+\label{tab:ch4-bd}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+\textbf{Model / Functional Group} & \textbf{\% Area} & \textbf{\% Pwr (0.7V)} & \textbf{Lat @ 0.70V} & \textbf{Lat @ 0.50V} \\
+\midrule
+\textbf{\texttt{NC-1}} ($324\times 199\,\mu\text{m}$) & & & \emph{Pipe 14.2\,ns} & \emph{Pipe 32.6\,ns} \\
+\quad Matvec (\texttt{w1} + 2$\times$\texttt{head}) & 19.6\% & 37.7\% & 3.09\,ns & 6.15\,ns \\
+\quad Non-Matmul (\texttt{EN}+4$\times$\texttt{SM/tANS}) & 21.0\% & 44.9\% & 10.29\,ns & 22.44\,ns \\
+\quad SRAM + Via-ROM & 15.0\% & 9.5\% & 0.32\,ns & 0.76\,ns \\
+\quad Routing / CTS / PDN Channels & 44.5\% & 7.8\% & 0.35\,ns & 0.75\,ns \\
+\midrule
+\textbf{\texttt{NC-3}} ($324\times 562\,\mu\text{m}$) & & & \emph{Pipe 17.3\,ns} & \emph{Pipe 40.0\,ns} \\
+\quad Matvec (16$\times$\texttt{w1} + 2$\times$\texttt{head}) & 45.8\% & 74.2\% & 3.09\,ns & 6.15\,ns \\
+\quad Non-Matmul (2$\times$\texttt{EN/SM/tANS}) & 7.2\% & 12.4\% & 10.29\,ns & 22.44\,ns \\
+\quad 64\,KB \texttt{Hash+Copy} SRAM + ROM & 13.6\% & 5.6\% & 0.32\,ns & 0.76\,ns \\
+\quad Routing / CTS / PDN Channels & 33.3\% & 7.8\% & 0.35\,ns & 0.75\,ns \\
+\midrule
+\textbf{\texttt{NC-4}} ($340\times 2229\,\mu\text{m}$) & & & \emph{Pipe 20.2\,ns} & \emph{Pipe 46.5\,ns} \\
+\quad Matvec (7$\times$\texttt{MV12} + 4$\times$\texttt{head}) & 74.4\% & 82.1\% & 3.12\,ns & 6.20\,ns \\
+\quad Non-Matmul + 152\,KB SRAM + Chan & 25.6\% & 17.9\% & 11.0\,ns & 24.0\,ns \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\explorerbar{\explorerlink{model=NC1&level=layout&scope=bank&vdd=0.70}{Bank N=1 @ 0.70V} \explorerlink{model=NC1&level=layout&scope=bank&vdd=0.50}{Bank N=3 @ 0.50V} \explorerlink{model=NC1&level=layout&scope=bank&vdd=0.45}{Bank N=6 @ 0.45V} \explorerlink{model=NC1&level=layout&scope=macro&macro=ctrl&vdd=0.70}{Ctrl Floorplan}}

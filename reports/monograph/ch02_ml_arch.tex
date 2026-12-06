@@ -1,0 +1,246 @@
+\paperchapter{Layer 1 --- Machine Learning Architecture}
+{Machine Learning Architecture: Design Process, Exploration, \& Cross-Layer Co-Design}
+{ML Architecture}
+{%
+\begin{itemize}
+  \item \textbf{Silicon-Driven Algorithmic Pruning:} Feedback from 7\,nm SRAM port limits, routing congestion, and $1\,\text{TB/s}$ throughput-area budgets pruned quadratic attention, sparse MoE, dedicated copy-heads, and multi-stream crossbars in favor of dense single-expert ($E{=}1$) \texttt{RecThenPar} with $O(1)$ Tied-Key Hash Attention.
+  \item \textbf{Quantization, Sparsity, \& Fault-Tolerant Training:} BitNet b1.58 ternary weights (\texttt{sp65}) $\times$ \texttt{A4} activations eliminate hardware multipliers; $\text{ReLU}^2$ unlocks $36.3$--$93.1\%$ \texttt{Chunk32} dynamic block skipping; and variation-aware \texttt{FT\_BootClamp} limits $3.0\sigma$ row-clamping loss to $+0.0023$--$+0.0102\,\text{bpb}$.
+  \item \textbf{Clean Five-Point Frontier (\texttt{NC-1}--\texttt{NC-5}):} Under strict three-filter data hygiene ($0\%$ SHA-256 overlap), \texttt{NC-1}--\texttt{NC-5} span $2.25$--$3.44\times$ CPU/LLC ($1.87$--$2.19\times$ unseen zero-shot) and $1.38$--$1.60\times$ GPU HBM compression while retaining $97.3$--$99.1\%$ ratio at $512\,\text{B}$ granularity.
+\end{itemize}
+}
+
+\section{Hardware-Constrained Sequence Modeling Exploration}
+\label{sec:ch2-explore}
+
+Designing a neural compressor for a $1\,\text{TB/s}$ HBM interface inverts the conventional machine learning objective. Rather than maximizing compression ratio per FLOP or per parameter, every architectural choice must maximize \textbf{compression gain per $\text{mm}^2$/(TB/s) and per pJ/bit} while executing strictly online over cold $512\,\text{B}$--$4\,\text{KB}$ blocks. Iterating upward from 7\,nm circuit and physical layout constraints drove four decisive ML design pivots (Table~\ref{tab:ch2-ladder}):
+
+\begin{enumerate}
+  \item \textbf{Eliminating Quadratic Attention via $O(1)$ Tied-Key Hash Attention:} Standard autoregressive Transformers (\texttt{NNCP}, \texttt{TRACE}, \texttt{LLMZip}) read $O(L)$ KV-cache entries per byte, blowing past on-die SRAM bandwidth and energy limits. Instead, \texttt{NC-3}--\texttt{NC-5} compress long-range context into a \textbf{100\% Tied-Key (\texttt{q=k}) \texttt{1R1W} Hash-Indexed SRAM}. The sign bits of the normalized hidden state directly form an 8--10-bit SRAM index: each byte performs exactly one read (at $t$) and one write (at $t{-}1$) with \emph{zero} $QK^\top$ dot products, \emph{zero} CAM tag compares, and \emph{zero} variable-length KV scan.
+  \item \textbf{Why \texttt{RecThenPar} Replaces Deep Layer Stacks:} Deep multi-layer stacks multiply sequential pipeline depth and decode latency (critical for CPU/GPU latency-sensitive workloads; Ch.~5). Placing a 3-branch \texttt{MultiScaleCausalConv} (kernels $4,8,16$) and a multiplier-free \texttt{MinGRU}~\cite{feng2024mingru} in Stage~1 before running $O(1)$ Hash Attention and the FFN in \emph{parallel} in Stage~2 achieves strong online adaptation within a single shallow layer, adding zero serial hops to the critical path.
+  \item \textbf{Pruning Sparse MoE, Copy-Heads, \& Multi-Stream Crossbars:} Early explorations evaluated sparse Mixture-of-Experts routing, dedicated multi-head copy pointers, and shared cross-stream parameter pools. Physical place-and-route (Ch.~4) revealed that dynamic routing crossbars, unbalanced multi-port SRAMs, and expert-selection muxes degraded bits-per-byte per $\text{mm}^2$/(TB/s) compared to pure-dense single-expert ($E{=}1$) networks with fixed local SRAM banks.
+  \item \textbf{Dual-Granularity $K{=}2$ PHY Edge (\texttt{NC-1}, \texttt{NC-2}):} For the tightest $\le 16\,\text{mm}^2$ HBM3E PHY envelope, removing recurrent state altogether and predicting \textbf{$K{=}2$ bytes per forward pass} from an 8-byte local context window fused with a $1.5$--$6.0\,\text{KB}$ direct byte-copy table halves serial decode cycles ($512\,\text{B}$ in 256 passes) while cutting single-lane silicon area to $19{,}750\,\mu\text{m}^2$.
+\end{enumerate}
+
+\begin{crosslinkbox}{Cross-Layer Feedback: Circuits \& CompArch Shaping ML}
+\textbf{CompArch $\to$ ML:} Random-access CPU workloads require low-latency $512\,\text{B}$ decode without read amplification, driving cold-block training and $K{=}2$ byte-pair prediction (\texttt{NC-1}/\texttt{NC-2}). \textbf{Circuits/Microarch $\to$ ML:} Eliminating multi-port CAMs forced 100\% Tied-Key \texttt{1R1W} hash indexing; eliminating floating-point multipliers forced BitNet b1.58 ternary weights and 4-bit integer activations; and near-threshold yield constraints motivated variation-aware \texttt{FT\_BootClamp} training.
+\end{crosslinkbox}
+
+\explorerbar{\explorerlink{level=0&node=7nm&vdd=0.70}{7\,nm Codec Pareto} \explorerlink{model=NC3&level=1&vdd=0.50}{NC-3 Architecture} \explorerlink{model=NC4&level=1&vdd=0.55}{NC-4 Architecture}}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{The five-point ternary neural codec Pareto ladder (\texttt{NC-1}--\texttt{NC-5}).} All models use dense single-expert ($E{=}1$) flow, \texttt{sp65} ternary weights, \texttt{A4} activations, \texttt{ExactNorm}, $\text{ReLU}^2$ FFN sparsity, and 4-bit nibble softmax + \texttt{tANS} / zero-divider AC. Footprints reflect 7\,nm full-bank Design~B ($1\,\text{TB/s}$, $0.70\,\text{V}$ Replica $3.0\sigma$; Ch.~4).}
+\label{tab:ch2-ladder}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}l l r c c r r Y@{}}
+\toprule
+\textbf{Codec} & \textbf{Arch.\ Backbone} & \textbf{Params} & \textbf{Bytes/Cyc} & \textbf{State / SRAM} & \textbf{7\,nm Area} & \textbf{7\,nm Energy} & \textbf{Target Deployment Tier} \\
+ & \textbf{(Sequence Mixer)} & (\texttt{sp65}) & ($K$) & \textbf{per Lane} & ($\text{mm}^2$/TB) & (pJ/bit) & \\
+\midrule
+\textbf{\texttt{NC-1}} & 1L Local + Direct Copy & 14.6K & $K{=}2$ & 24\,KB Copy & \textbf{20.35} & \textbf{4.01} & On-Chip HBM3E PHY (3\,nm: $6.35\,\text{mm}^2$ = $39.7\%$ PHY) \\
+\textbf{\texttt{NC-2}} & 2L Local + Direct Copy & 76.8K & $K{=}2$ & 6.0\,KB Copy & \textbf{27.11} & \textbf{3.26} & HBM4 Base Die / Compact 3\,nm On-Chip \\
+\textbf{\texttt{NC-3}} & 1L \texttt{O(1)} HashAttn + \texttt{MinGRU} & 105.6K & $K{=}1$ & 8b Hash ($d{=}78$) & $\sim$75$^*$ & $\sim$5.3$^*$ & HBM4 Base Die (3\,nm: $24\,\text{mm}^2$, $15.6\,\text{W}$) \\
+\textbf{\texttt{NC-4}} & 1L \texttt{O(1)} HashAttn + \texttt{MinGRU} & 427.4K & $K{=}1$ & 9b Hash ($d{=}162$) & 229.73 & 22.10 & Dedicated 3\,nm I/O Chiplet ($70\,\text{mm}^2$ @ 3\,nm) \\
+\textbf{\texttt{NC-5}} & 1L \texttt{O(1)} HashAttn + \texttt{MinGRU} & 1.86M & $K{=}1$ & 10b Hash ($d{=}384$) & 681.02 & 72.19 & CXL / DDR5 / NVMe Storage Tier ($10$--$128\,\text{GB/s}$) \\
+\bottomrule
+\multicolumn{8}{@{}p{\textwidth}@{}}{\scriptsize $^*$At 3\,nm ($0.312\times$ logic area, $0.50\times$ logic energy), \texttt{NC-1} shrinks to $3.0\,\text{mm}^2$/TB, \texttt{NC-2} to $8.5$--$31.1\,\text{mm}^2$/TB, and \texttt{NC-3} to $20$--$28\,\text{mm}^2$/TB ($14$--$17\,\text{W}$), fitting cleanly inside a $121\,\text{mm}^2$, $\le 20\,\text{W}$ HBM4 logic base die.}
+\end{tabularx}
+\end{table*}
+
+\section{Ternary Quantization, \texttt{Chunk32} Sparsity, \& Fault-Tolerant Training}
+\label{sec:ch2-quant}
+
+Three algorithmic properties directly multiply hardware efficiency in Chapters~3--4:
+\begin{itemize}
+  \item \textbf{BitNet b1.58 (\texttt{sp65}) $\times$ \texttt{A4} Activations:} Quantization-aware training constrains every projection weight to $\{-1,0,+1\}$ at $65\%$ structural zero sparsity and clamps activations to signed 4-bit integers ($\text{INT4} \in [-7,+7]$). Structural zeros vanish physically during hardwired synthesis (Ch.~4), reducing adder-tree gate count directly in proportion to sparsity.
+  \item \textbf{$\text{ReLU}^2$ Activation \& \texttt{Chunk32} Dynamic Zero-Skip:} Replacing GeLU/SiLU with squared ReLU ($\max(0,x)^2$) produces highly sparse intermediate FFN activations without harming byte-prediction entropy. Grouping activations into 32-element chunks yields \textbf{$37.9\%$ (\texttt{NC-3}), $71.0\%$ (\texttt{NC-4}), and $84.8\%$ (\texttt{NC-5})} all-zero chunk skip rates on CPU traffic---and up to \textbf{$93.1\%$} on GPU HBM traffic. Hardware AND-gating on zero chunks cuts downstream W2 dynamic switching energy by $3.5$--$3.8\times$.
+  \item \textbf{Variation-Aware \texttt{FT\_BootClamp} Training:} Because near-threshold circuit variation (Ch.~3) causes a tiny tail ($0.20$--$1.20\%$) of hardwired weight rows to violate a tight $3.0\sigma$ clock period, models are trained with random row dropout so permanently clamping the slowest rows to zero at boot BIST preserves bit-exact encoder/decoder determinism while adding only \textbf{$+0.0023$ to $+0.0102\,\text{bpb}$} across 10 random fault seeds (Table~\ref{tab:ch2-codec}).
+\end{itemize}
+
+\section{Data Hygiene \& Five-Point Frontier Evaluation}
+\label{sec:ch2-eval}
+
+Naive evaluation of memory compression frequently inflates ratios via two artifacts: (i) all-zero or constant pages already compressed in one cycle by a 1-bit hardware detector, and (ii) duplicate $4\,\text{KB}$ pages leaking across train/test splits. Every corpus in this paper enforces three pre-split hygiene filters:
+\begin{enumerate}
+  \item \textbf{Dead Workload Removal:} Excludes $100\%$-zero traces, yielding \textbf{21 CPU/LLC workloads} (20 compressible + 1 adversarial \texttt{crypto\_aes\_sha256} control) and \textbf{19 GPU HBM workloads} (18 compressible + 1 adversarial \texttt{cuRAND} control).
+  \item \textbf{Trivial Page Stripping:} Strips all all-zero, constant-\texttt{uint32}, and $\ge 95\%$-single-byte pages ($29.1\%$ of raw CPU pages) before neural training and evaluation; full-system simulators account for trivial pages separately via a 1-bit hardware bypass.
+  \item \textbf{Exact Pre-Split Content Deduplication:} Deduplicates identical $4\,\text{KB}$ pages before deterministic 80/20 splitting, guaranteeing \textbf{$0\%$ SHA-256 train/test overlap} ($54{,}727$ unique CPU pages $= 224.2\,\text{MB}$; $154{,}514$ unique GPU pages $= 632.9\,\text{MB}$).
+\end{enumerate}
+
+All scores are measured with \textbf{bit-exact Binary Arithmetic Coding} including block headers ($4\,\text{B}$ for $4\,\text{KB}$, $2\,\text{B}$ for $512\,\text{B}$) and lossless bypass fallback. To separate known datacenter fleets from completely unseen workloads, CPU evaluation reports both Intra-workload and 100\%-unseen Inter-workload cross-validation (21-fold leave-one-out on \texttt{NC-1}--\texttt{NC-3}; domain-stratified 5-fold CV on \texttt{NC-4}--\texttt{NC-5}, verified conservative by $+0.029\,\text{bpb}$ against 21-fold LOO on \texttt{NC-1}).
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Five-point lossless compression frontier (4\,KB \& 512\,B bit-exact Binary AC) across clean 21-WL CPU/LLC and 19-WL GPU HBM corpora.}}
+\label{tab:ch2-codec}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r c c c c c c@{}}
+\toprule
+\textbf{Codec / Baseline} & \textbf{Params} & \textbf{CPU Intra 4\,KB} & \textbf{CPU Unseen Inter} & \textbf{CPU Intra 512\,B} & \textbf{GPU Intra 4\,KB} & \textbf{GPU Intra 512\,B} & \textbf{$3.0\sigma$ \texttt{FT} $\Delta$4\,KB} \\
+ & (\texttt{sp65}) & (\texttt{avg20} bpb / $\times$) & (\texttt{avg20} bpb / $\times$) & (\texttt{avg20} bpb / $\times$) & (\texttt{avg18} bpb / $\times$) & (\texttt{avg18} bpb / $\times$) & (CPU / GPU bpb) \\
+\midrule
+\texttt{BDI} / \texttt{FPC} & --- & \multicolumn{3}{c}{\emph{1.05--1.06$\times$ net HBM (Ch.~5)}} & 7.791 (1.03$\times$) & 7.771 (1.03$\times$) & --- \\
+\texttt{LZ4} & --- & 5.245 (1.52$\times$) & 5.245 (1.52$\times$) & 5.708 (1.40$\times$) & 7.305 (1.10$\times$) & 7.431 (1.08$\times$) & --- \\
+\texttt{BPC} / \texttt{DFloat11} & --- & \multicolumn{3}{c}{\emph{BPC 1.19$\times$, HyComp 1.39$\times$ net HBM}} & 6.873 / 6.797 (1.18$\times$) & 6.825 / 6.809 & --- \\
+\texttt{zstd -3} & --- & 3.792 (2.11$\times$) & 3.792 (2.11$\times$) & 4.783 (1.67$\times$) & 6.135 (1.30$\times$) & 6.912 (1.16$\times$) & --- \\
+\texttt{zstd -19} & --- & 3.541 (2.26$\times$) & 3.541 (2.26$\times$) & 4.449 (1.80$\times$) & 6.038 (1.33$\times$) & 6.763 (1.18$\times$) & --- \\
+\midrule
+\textbf{\texttt{NC-1}} (1.5\,KB Copy) & 14.6K & \textbf{3.556 (2.25$\times$)} & 4.284 (1.87$\times$) & \textbf{3.662 (2.19$\times$)} & \textbf{5.801 (1.38$\times$)} & \textbf{5.851 (1.37$\times$)} & +0.0054 / +0.0043 \\
+\textbf{\texttt{NC-2}} (6.0\,KB Copy) & 76.8K & \textbf{3.260 (2.45$\times$)} & 4.207 (1.90$\times$) & \textbf{3.376 (2.37$\times$)} & \textbf{5.641 (1.42$\times$)} & \textbf{5.695 (1.41$\times$)} & +0.0040 / +0.0023 \\
+\textbf{\texttt{NC-3}} ($O(1)$ HashAttn) & 105.6K & \textbf{2.785 (2.87$\times$)} & \textbf{3.688 (2.17$\times$)} & \textbf{2.837 (2.82$\times$)} & \textbf{5.222 (1.53$\times$)} & \textbf{5.299 (1.51$\times$)} & +0.0075 / +0.0057 \\
+\textbf{\texttt{NC-4}} ($O(1)$ HashAttn) & 427.4K & \textbf{2.491 (3.21$\times$)} & \textbf{3.645 (2.19$\times$)} & \textbf{2.533 (3.16$\times$)} & \textbf{5.076 (1.58$\times$)} & \textbf{5.153 (1.55$\times$)} & +0.0102 / +0.0060 \\
+\textbf{\texttt{NC-5}} ($O(1)$ HashAttn) & 1.86M & \textbf{2.323 (3.44$\times$)} & 3.696 (2.16$\times$) & \textbf{2.351 (3.40$\times$)} & \textbf{4.991 (1.60$\times$)} & \textbf{5.061 (1.58$\times$)} & +0.0084 / +0.0052 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+Tables~\ref{tab:ch2-codec}, \ref{tab:ch2-cpu-cat}, and~\ref{tab:ch2-gpu-cat} and Figs.~\ref{fig:ch2-codec}--\ref{fig:ch2-gpu-cat} reveal five central algorithmic findings (complete per-workload tables appear in Appendix~A):
+\begin{itemize}
+  \item \textbf{Zero-Shot Leap from $O(1)$ Hash Attention:} Stepping from stateless \texttt{NC-2} ($76.8\text{K}$) to $O(1)$-attention \texttt{NC-3} ($105.6\text{K}$) slashes unseen-workload CPU error by \textbf{$-0.520\,\text{bpb}$} ($4.207\to 3.688\,\text{bpb}$), beating \texttt{zstd -3} zero-shot at $4\,\text{KB}$ and \texttt{zstd -19} zero-shot at $512\,\text{B}$ ($3.954$ vs.\ $4.449\,\text{bpb}$). \texttt{NC-4} is the overall unseen winner ($3.645\,\text{bpb}$, $2.19\times$), while \texttt{NC-5} maximizes intra-fleet compression ($2.323\,\text{bpb}$, $3.44\times$).
+  \item \textbf{Near-Lossless $512\,\text{B}$ Block Scaling:} Whereas \texttt{zstd -19} loses $0.91\,\text{bpb}$ ($20.4\%$ ratio) when shrinking from $4\,\text{KB}$ to $512\,\text{B}$, \texttt{NC-1}--\texttt{NC-5} lose only $0.03$--$0.11\,\text{bpb}$ ($97.3$--$99.1\%$ retention), directly enabling low-latency $512\,\text{B}$ memory operation (Ch.~5).
+  \item \textbf{Cross-Domain Zero-Shot Transfer:} Trained strictly on CPU LLC traces (zero GPU data), \texttt{NC-1}--\texttt{NC-5} still beat \texttt{zstd -19} zero-shot on Llama-3 BF16 weights ($5.84$--$5.46$ vs.\ $6.44\,\text{bpb}$) and $512\,\text{B}$ KV caches ($6.73$--$6.03$ vs.\ $7.15\,\text{bpb}$).
+  \item \textbf{Uniform GPU Gains \& Honest FP32 Mantissa Floor:} Unlike weight-only \texttt{DFloat11}, \texttt{NC-1}--\texttt{NC-5} compress LLM BF16 weights ($1.43$--$1.52\times$), BF16 KV caches ($1.38$--$1.47\times$), sparse matrices ($2.59$--$4.84\times$), and graphics ($2.17$--$5.79\times$) uniformly, while exposing the honest entropy floor of high-mantissa FP32 AdamW moments, 3D stencils, and cuFFT ($1.12$--$1.43\times$).
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=5.5pt,
+  width=0.98\columnwidth,
+  height=3.9cm,
+  ylabel={\sffamily\scriptsize Clean 4\,KB Compression Ratio ($\times$)},
+  symbolic x coords={LZ4, BPC, DF11, zstd-19, NC-1, NC-2, NC-3, NC-4, NC-5},
+  xtick=data,
+  x tick label style={font=\sffamily\tiny, rotate=25, anchor=east},
+  y tick label style={font=\sffamily\scriptsize},
+  ymin=0.8, ymax=3.85,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[fill=navy!80!white, draw=navy] coordinates {
+  (LZ4, 1.52) (BPC, 1.19) (DF11, 1.01) (zstd-19, 2.26) (NC-1, 2.25) (NC-2, 2.45) (NC-3, 2.87) (NC-4, 3.21) (NC-5, 3.44)
+};
+\addlegendentry{CPU/LLC Intra (21 WL)}
+
+\addplot[fill=tealaccent!70!white, draw=tealaccent] coordinates {
+  (LZ4, 1.52) (BPC, 1.19) (DF11, 1.01) (zstd-19, 2.26) (NC-1, 1.87) (NC-2, 1.90) (NC-3, 2.17) (NC-4, 2.19) (NC-5, 2.16)
+};
+\addlegendentry{CPU/LLC Unseen Inter-CV}
+
+\addplot[fill=amberaccent!80!white, draw=amberaccent] coordinates {
+  (LZ4, 1.10) (BPC, 1.16) (DF11, 1.18) (zstd-19, 1.33) (NC-1, 1.38) (NC-2, 1.42) (NC-3, 1.53) (NC-4, 1.58) (NC-5, 1.60)
+};
+\addlegendentry{GPU HBM (19 WL)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Clean 4\,KB compression ratios across CPU/LLC and GPU HBM.} The $O(1)$-attention jump from \texttt{NC-2} to \texttt{NC-3}/\texttt{NC-4} unlocks zero-shot generalization ($1.90\to 2.19\times$), and \texttt{NC-1} exceeds all GPU baselines.}
+\label{fig:ch2-codec}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Clean 21-workload CPU/LLC per-category breakdown (4\,KB Binary AC, bpb; lower is better).} Top: Intra-workload ($0\%$ SHA-256 overlap). Bottom: 100\%-unseen Inter-workload CV (21-fold LOO on \texttt{NC-1}--\texttt{NC-3}, 5-fold on \texttt{NC-4}--\texttt{NC-5}).}
+\label{tab:ch2-cpu-cat}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}l c c c c c c c c c@{}}
+\toprule
+\textbf{Codec (Mode)} & \texttt{avg20} & \texttt{avg21} & \texttt{modern\_ai} & \texttt{db\_cloud} & \texttt{media\_bio} & \texttt{graph} & \texttt{classic\_fp} & \texttt{classic\_int} & \texttt{crypto} \\
+ & (bpb) & (bpb) & (4 WLs) & (5 WLs) & (5 WLs) & (3 WLs) & (1 WL) & (2 WLs) & (1 WL) \\
+\midrule
+\texttt{LZ4} & 5.245 & 5.374 & 6.748 & 3.889 & 5.512 & 5.479 & 7.980 & 3.244 & 7.950 \\
+\texttt{zstd -3} & 3.792 & 3.989 & 5.164 & 2.590 & 4.376 & 3.522 & 5.422 & 2.179 & 7.942 \\
+\texttt{zstd -19} & 3.541 & 3.750 & 4.987 & 2.402 & 4.005 & 3.162 & 5.343 & 1.999 & 7.942 \\
+\textbf{\texttt{NC-1}} (Intra) & 3.556 & 3.766 & 4.635 & 2.847 & 4.030 & 2.548 & 4.510 & 3.016 & 7.964 \\
+\textbf{\texttt{NC-2}} (Intra) & 3.260 & 3.484 & 4.527 & 2.352 & 3.696 & 2.436 & 4.398 & 2.570 & 7.961 \\
+\textbf{\texttt{NC-3}} (Intra) & 2.785 & 3.030 & 4.058 & 1.728 & 3.172 & 2.282 & 4.298 & 1.907 & 7.945 \\
+\textbf{\texttt{NC-4}} (Intra) & 2.491 & 2.750 & 3.904 & 1.363 & 2.809 & 2.047 & 4.098 & 1.547 & 7.945 \\
+\textbf{\texttt{NC-5}} (Intra) & \textbf{2.323} & \textbf{2.591} & \textbf{3.829} & \textbf{1.160} & \textbf{2.625} & \textbf{1.868} & \textbf{4.043} & \textbf{1.286} & 7.944 \\
+\midrule
+\textbf{\texttt{NC-1}} (21-LOO Inter) & 4.284 & 4.460 & 5.417 & 3.680 & 4.973 & 3.000 & 4.924 & 3.414 & 7.973 \\
+\textbf{\texttt{NC-2}} (21-LOO Inter) & 4.207 & 4.387 & 5.436 & 3.612 & 4.830 & 2.917 & 4.905 & 3.268 & 7.975 \\
+\textbf{\texttt{NC-3}} (21-LOO Inter) & 3.688 & 3.891 & \textbf{4.767} & 3.108 & 4.207 & 2.830 & 4.596 & 2.509 & 7.950 \\
+\textbf{\texttt{NC-4}} (5-Fold Inter) & \textbf{3.645} & \textbf{3.851} & 4.781 & \textbf{3.075} & \textbf{4.184} & 2.757 & \textbf{4.472} & \textbf{2.368} & 7.962 \\
+\textbf{\texttt{NC-5}} (5-Fold Inter) & 3.696 & 3.899 & 4.811 & 3.080 & 4.285 & \textbf{2.755} & 4.585 & 2.501 & 7.960 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Clean 19-workload GPU HBM per-category breakdown (4\,KB Binary AC, bpb; lower is better).}}
+\label{tab:ch2-gpu-cat}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l c c c c c c c c@{}}
+\toprule
+\textbf{Codec / Baseline} & \texttt{avg18} & \texttt{avg18} & \texttt{llm\_infer} & \texttt{llm\_train} & \texttt{vision\_diff} & \texttt{hpc\_graph} & \texttt{graphics} & \texttt{adv\_rng} \\
+ & (bpb) & (Ratio) & (5 WLs) & (4 WLs) & (2 WLs) & (5 WLs) & (2 WLs) & (1 WL) \\
+\midrule
+\texttt{BDI} & 7.791 & 1.027$\times$ & 7.999 & 8.008 & 8.003 & 7.239 & 8.008 & 8.008 \\
+\texttt{LZ4} & 7.305 & 1.095$\times$ & 8.000 & 8.008 & 8.008 & 7.076 & 4.033 & 8.008 \\
+\texttt{BPC} & 6.873 & 1.164$\times$ & 6.981 & 6.942 & 7.721 & 5.967 & 7.881 & 7.519 \\
+\texttt{DFloat11} & 6.797 & 1.177$\times$ & 6.546 & 6.521 & 7.292 & 7.082 & 6.769 & 7.580 \\
+\texttt{zstd -3} & 6.135 & 1.304$\times$ & 6.650 & 6.944 & 7.419 & 5.771 & 2.859 & 7.653 \\
+\texttt{zstd -19} & 6.038 & 1.325$\times$ & 6.662 & 6.953 & 7.416 & 5.512 & 2.582 & 7.652 \\
+\midrule
+\textbf{\texttt{NC-1}} ($14.6\text{K}$) & \textbf{5.801} & \textbf{1.379$\times$} & 6.326 & 6.440 & 7.264 & 5.266 & 3.088 & 7.492 \\
+\textbf{\texttt{NC-2}} ($76.8\text{K}$) & \textbf{5.641} & \textbf{1.418$\times$} & 6.273 & 6.353 & 7.101 & 5.076 & 2.591 & 7.453 \\
+\textbf{\texttt{NC-3}} ($105.6\text{K}$) & \textbf{5.222} & \textbf{1.532$\times$} & 6.001 & 6.052 & 6.736 & 4.517 & 1.863 & 7.227 \\
+\textbf{\texttt{NC-4}} ($427.4\text{K}$) & \textbf{5.076} & \textbf{1.576$\times$} & 5.955 & 6.010 & 6.647 & 4.238 & 1.535 & 7.208 \\
+\textbf{\texttt{NC-5}} ($1.86\text{M}$) & \textbf{4.991} & \textbf{1.603$\times$} & \textbf{5.925} & \textbf{5.990} & \textbf{6.589} & \textbf{4.064} & \textbf{1.382} & 7.199 \\
+\midrule
+\multicolumn{9}{@{}>{\raggedright\arraybackslash}p{\textwidth}@{}}{\scriptsize \textbf{100\%-Unseen GPU Inter-Workload CV (19-LOO / 5-Fold, Llama-3 BF16 W / KV):} \texttt{NC-1} $1.335\times/1.361\times$; \texttt{NC-3} \textbf{$1.471\times/1.456\times$}; \texttt{NC-4} \textbf{$1.499\times/1.465\times$} (beating \texttt{zstd -19} and \texttt{DFloat11} zero-shot).} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=6pt,
+  width=0.98\columnwidth,
+  height=3.9cm,
+  ylabel={\sffamily\scriptsize GPU 4\,KB Compression Ratio ($\times$)},
+  symbolic x coords={LLM Inf, LLM Trn, Vision, HPC/Gr, Graphics},
+  xtick=data,
+  x tick label style={font=\sffamily\tiny},
+  y tick label style={font=\sffamily\scriptsize},
+  ymin=0.8, ymax=6.3,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[fill=slate!55!white, draw=slate] coordinates {
+  (LLM Inf, 1.15) (LLM Trn, 1.15) (Vision, 1.04) (HPC/Gr, 1.34) (Graphics, 1.02)
+};
+\addlegendentry{\texttt{BPC}}
+
+\addplot[fill=amberaccent!75!white, draw=amberaccent] coordinates {
+  (LLM Inf, 1.22) (LLM Trn, 1.23) (Vision, 1.10) (HPC/Gr, 1.13) (Graphics, 1.18)
+};
+\addlegendentry{\texttt{DFloat11}}
+
+\addplot[fill=steelblue!75!white, draw=steelblue] coordinates {
+  (LLM Inf, 1.26) (LLM Trn, 1.24) (Vision, 1.10) (HPC/Gr, 1.52) (Graphics, 2.59)
+};
+\addlegendentry{\texttt{NC-1} ($14.6\text{K}$)}
+
+\addplot[fill=tealaccent!85!white, draw=tealaccent!90!black] coordinates {
+  (LLM Inf, 1.35) (LLM Trn, 1.34) (Vision, 1.21) (HPC/Gr, 1.97) (Graphics, 5.79)
+};
+\addlegendentry{\texttt{NC-5} ($1.86\text{M}$)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Clean GPU HBM compression ratio across all five GPU workload domains.} Unlike BF16-only \texttt{DFloat11}, \texttt{NC-1}--\texttt{NC-5} compress LLM inference, training, vision, HPC/graph, and graphics uniformly.}
+\label{fig:ch2-gpu-cat}
+\end{figure}

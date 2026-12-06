@@ -1,0 +1,411 @@
+{
+ "_source": "Compression: results/hbm_phy_7nm_memtrace_pareto_results.json (CPU corpus) and results/hbm_phy_7nm_gpu_pareto_results.json (GPU corpus), unweighted workload means over the 20 non-adversarial CPU workloads and the 18 non-adversarial GPU workloads; published hardware compressors on the CPU corpus from hbm_sys_sim/published_baselines_study.json (4 KB only, harmonic mean over the same 20 workloads). Cost roll-ups to 1 TB/s: hbm_sys_sim/sim_compressed_hbm3e.py MODEL_SILICON_7NM (fixed constants adopted for the system studies; not derived from a routed layout). Stimulus-based power: results/hbm_pareto_sdf_vcd_power.json.",
+ "order": [
+  "nc1",
+  "nc2",
+  "nc3",
+  "nc4",
+  "nc5"
+ ],
+ "points": {
+  "nc1": {
+   "params": 14592,
+   "family": "Lean feed-forward predictor",
+   "k": 2,
+   "pipe": 36,
+   "shape": "8 context bytes × 6-wide byte embeddings (48) → 96 hidden → two 16-way nibble distributions per byte; two bytes per step",
+   "state": "Direct-copy cache of (2,4)-grams, 128 sets × 2 ways: 1,536 B per stream. No recurrent state.",
+   "bpb": {
+    "cpu": {
+     "seen": {
+      "4k": 3.5557,
+      "512": 3.662
+     },
+     "unseen": {
+      "4k": 4.2841,
+      "512": 4.4451
+     }
+    },
+    "gpu": {
+     "seen": {
+      "4k": 5.8012,
+      "512": 5.851
+     },
+     "unseen": {
+      "4k": 6.3068,
+      "512": 6.3491
+     }
+    }
+   },
+   "unseen_protocol": "leave-one-workload-out",
+   "area": {
+    "070": 18.3,
+    "055": 42.1,
+    "050": 61.6,
+    "045": 106.1
+   },
+   "energy": {
+    "070": 4.625,
+    "055": 2.578,
+    "050": 2.031,
+    "045": 1.656
+   },
+   "energy_vcd": {
+    "070": 4.01,
+    "050": 1.91
+   },
+   "lanes": {
+    "070": 8,
+    "055": 18,
+    "050": 27,
+    "045": 48
+   },
+   "lat512": {
+    "070": 144.5,
+    "055": 332.2,
+    "050": 486.7,
+    "045": 839.1
+   }
+  },
+  "nc2": {
+   "params": 76800,
+   "family": "Lean feed-forward predictor, two hidden layers",
+   "k": 2,
+   "pipe": 55,
+   "shape": "8 context bytes × 12-wide embeddings (96) → 192 → 192 (second layer residual) → nibble distributions; two bytes per step",
+   "state": "Direct-copy cache of (2,3,4,6)-grams, 256 sets × 2 ways: 6,144 B per stream. No recurrent state.",
+   "bpb": {
+    "cpu": {
+     "seen": {
+      "4k": 3.2596,
+      "512": 3.3757
+     },
+     "unseen": {
+      "4k": 4.2072,
+      "512": 4.4157
+     }
+    },
+    "gpu": {
+     "seen": {
+      "4k": 5.641,
+      "512": 5.6948
+     },
+     "unseen": {
+      "4k": 6.2693,
+      "512": 6.3327
+     }
+    }
+   },
+   "unseen_protocol": "leave-one-workload-out",
+   "area": {
+    "070": 43.4,
+    "055": 99.7,
+    "050": 146.0,
+    "045": 251.5
+   },
+   "energy": {
+    "070": 11.2,
+    "055": 6.219,
+    "050": 4.906,
+    "045": 4.0
+   },
+   "energy_vcd": {},
+   "lanes": {
+    "070": 8,
+    "055": 18,
+    "050": 27,
+    "045": 48
+   },
+   "lat512": {
+    "070": 153.9,
+    "055": 353.8,
+    "050": 518.3,
+    "045": 893.7
+   }
+  },
+  "nc3": {
+   "params": 105612,
+   "family": "Hash-attention recurrent model",
+   "k": 1,
+   "pipe": 38,
+   "shape": "Sum of six embeddings (width 78) → causal convolution → MinGRU → 8 hash-attention heads beside a 78 → 256 → 78 feed-forward → 256-way byte distribution; one byte per step",
+   "state": "MinGRU state of 78 channels; hash tables 8 heads × 256 slots × 16 b = 4,096 B; copy cache 8,704 B per stream.",
+   "bpb": {
+    "cpu": {
+     "seen": {
+      "4k": 2.7846,
+      "512": 2.8371
+     },
+     "unseen": {
+      "4k": 3.6876,
+      "512": 3.9543
+     }
+    },
+    "gpu": {
+     "seen": {
+      "4k": 5.2218,
+      "512": 5.299
+     },
+     "unseen": {
+      "4k": 5.8322,
+      "512": 5.8854
+     }
+    }
+   },
+   "unseen_protocol": "leave-one-workload-out",
+   "area": {
+    "070": 123.9,
+    "055": 285.0,
+    "050": 417.0,
+    "045": 718.3
+   },
+   "energy": {
+    "070": 28.5,
+    "055": 15.875,
+    "050": 12.5,
+    "045": 10.2
+   },
+   "energy_vcd": {},
+   "lanes": {
+    "070": 16,
+    "055": 36,
+    "050": 54,
+    "045": 96
+   },
+   "lat512": {
+    "070": 272.1,
+    "055": 625.7,
+    "050": 916.7,
+    "045": 1580.5
+   }
+  },
+  "nc4": {
+   "params": 427356,
+   "family": "Hash-attention recurrent model",
+   "k": 1,
+   "pipe": 38,
+   "shape": "Same graph at width 162 with a 162 → 768 → 162 feed-forward and 9-bit hash keys; one byte per step",
+   "state": "MinGRU state of 162 channels; hash tables 8 × 512 × 16 b = 8,192 B; copy cache 17,408 B per stream.",
+   "bpb": {
+    "cpu": {
+     "seen": {
+      "4k": 2.4905,
+      "512": 2.533
+     },
+     "unseen": {
+      "4k": 3.645,
+      "512": 3.9314
+     }
+    },
+    "gpu": {
+     "seen": {
+      "4k": 5.076,
+      "512": 5.1529
+     },
+     "unseen": {
+      "4k": 5.846,
+      "512": 5.8867
+     }
+    }
+   },
+   "unseen_protocol": "five-fold by workload",
+   "area": {
+    "070": 382.8,
+    "055": 880.7,
+    "050": 1288.5,
+    "045": 2219.5
+   },
+   "energy": {
+    "070": 104.0,
+    "055": 57.93,
+    "050": 45.625,
+    "045": 37.225
+   },
+   "energy_vcd": {},
+   "lanes": {
+    "070": 16,
+    "055": 36,
+    "050": 54,
+    "045": 96
+   },
+   "lat512": {
+    "070": 272.1,
+    "055": 625.7,
+    "050": 916.7,
+    "045": 1580.5
+   }
+  },
+  "nc5": {
+   "params": 1861632,
+   "family": "Hash-attention recurrent model",
+   "k": 1,
+   "pipe": 40,
+   "shape": "Same graph at width 384 with a 384 → 1,536 → 384 feed-forward and 10-bit hash keys; one byte per step",
+   "state": "MinGRU state of 384 channels; hash tables 8 × 1,024 × 16 b = 16,384 B; copy cache 17,408 B per stream.",
+   "bpb": {
+    "cpu": {
+     "seen": {
+      "4k": 2.3228,
+      "512": 2.3508
+     },
+     "unseen": {
+      "4k": 3.6963,
+      "512": 3.9889
+     }
+    },
+    "gpu": {
+     "seen": {
+      "4k": 4.9911,
+      "512": 5.0608
+     },
+     "unseen": {
+      "4k": 5.9393,
+      "512": 5.9474
+     }
+    }
+   },
+   "unseen_protocol": "five-fold by workload",
+   "area": {
+    "070": 1137.0,
+    "055": 2616.0,
+    "050": 3827.0,
+    "045": 6592.0
+   },
+   "energy": {
+    "070": 347.0,
+    "055": 193.3,
+    "050": 154.0,
+    "045": 124.2
+   },
+   "energy_vcd": {},
+   "lanes": {
+    "070": 16,
+    "055": 36,
+    "050": 54,
+    "045": 96
+   },
+   "lat512": {
+    "070": 273.1,
+    "055": 628.0,
+    "050": 920.0,
+    "045": 1586.2
+   }
+  }
+ },
+ "baselines": {
+  "cpu": {
+   "4k": [
+    {
+     "name": "zstd −19",
+     "bpb": 3.5407,
+     "kind": "software"
+    },
+    {
+     "name": "LZ4",
+     "bpb": 5.2449,
+     "kind": "software"
+    },
+    {
+     "name": "HyComp, best-of oracle",
+     "ratio": 1.4505,
+     "kind": "hardware"
+    },
+    {
+     "name": "BPC",
+     "ratio": 1.2279,
+     "kind": "hardware"
+    },
+    {
+     "name": "BDI",
+     "ratio": 1.0566,
+     "kind": "hardware"
+    }
+   ],
+   "512": [
+    {
+     "name": "zstd −19",
+     "bpb": 4.449,
+     "kind": "software"
+    },
+    {
+     "name": "LZ4",
+     "bpb": 5.7075,
+     "kind": "software"
+    }
+   ]
+  },
+  "gpu": {
+   "4k": [
+    {
+     "name": "zstd −19",
+     "bpb": 6.0376,
+     "kind": "software"
+    },
+    {
+     "name": "DFloat11",
+     "bpb": 6.7969,
+     "kind": "software"
+    },
+    {
+     "name": "BPC",
+     "bpb": 6.8728,
+     "kind": "hardware"
+    },
+    {
+     "name": "LZ4",
+     "bpb": 7.3051,
+     "kind": "software"
+    },
+    {
+     "name": "BDI",
+     "bpb": 7.7912,
+     "kind": "hardware"
+    }
+   ],
+   "512": [
+    {
+     "name": "zstd −19",
+     "bpb": 6.7628,
+     "kind": "software"
+    },
+    {
+     "name": "DFloat11",
+     "bpb": 6.8088,
+     "kind": "software"
+    },
+    {
+     "name": "BPC",
+     "bpb": 6.8247,
+     "kind": "hardware"
+    },
+    {
+     "name": "LZ4",
+     "bpb": 7.4307,
+     "kind": "software"
+    },
+    {
+     "name": "BDI",
+     "bpb": 7.7711,
+     "kind": "hardware"
+    }
+   ]
+  }
+ },
+ "budget": {
+  "area_mm2_per_tbps": 8.0,
+  "phy_mm2": 16.0,
+  "hbm_pj_per_bit": 4.0
+ },
+ "clock": {
+  "070": 2.021,
+  "055": 0.879,
+  "050": 0.6,
+  "045": 0.348
+ },
+ "nway": {
+  "070": 1,
+  "055": 2,
+  "050": 3,
+  "045": 6
+ }
+}

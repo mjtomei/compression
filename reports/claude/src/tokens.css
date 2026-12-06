@@ -1,0 +1,69 @@
+/* Shared design tokens for the monograph and the explorer.
+   Layout idea: a proceedings text column beside a datasheet rail, on cool drafting paper;
+   copper is the only data hue and always means "our codecs", ordered NC-1 (lightest) to NC-5. */
+:root {
+  --paper: #f3f5f8;      /* page plane */
+  --surface: #ffffff;    /* figures, cards, canvas */
+  --ink: #141a22;        /* primary text and strokes */
+  --ink-2: #4d5866;      /* secondary text, axes */
+  --rule: #d5dae1;       /* hairlines, gridlines */
+  --rule-2: #aab2be;     /* baselines, stronger rules */
+  --accent: #b16325;     /* copper */
+  --accent-ink: #8a4a14; /* copper dark enough to read as text */
+  --wash: #f7ece2;       /* copper wash for highlights */
+
+  /* ordinal ramp: the five codecs, small to large */
+  --nc1: #e59f6f; --nc2: #cf7f43; --nc3: #b16325; --nc4: #8f4d16; --nc5: #693609;
+  /* nominal series, fixed order */
+  --s1: #257de0; --s2: #00b894; --s3: #6a4ce2; --s4: #ee7fac;
+  --mute: #8b94a1;       /* context and baselines */
+  /* status, always with a label */
+  --good: #0aac23; --good-ink: #006c10; --warn: #fbb315; --warn-ink: #7a5200; --crit: #dc3c3d; --crit-ink: #b02526;
+
+  --font-body: "STIX Two Text", "Times New Roman", Times, serif;
+  --font-ui: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0d1117; --surface: #141a22; --ink: #e9edf2; --ink-2: #a3adba;
+    --rule: #262e39; --rule-2: #3d4857;
+    --accent: #d9884d; --accent-ink: #f0a875; --wash: #2b1f15;
+    --nc1: #8e5224; --nc2: #b66b31; --nc3: #d9884d; --nc4: #f5ab77; --nc5: #ffd2af;
+    --s1: #338ced; --s2: #00a888; --s3: #9887ef; --s4: #e24d8b;
+    --mute: #6f7a89;
+    --good: #0aac23; --good-ink: #53c556; --warn: #fbb315; --warn-ink: #fbb315; --crit: #dc3c3d; --crit-ink: #f07f80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0d1117; --surface: #141a22; --ink: #e9edf2; --ink-2: #a3adba;
+  --rule: #262e39; --rule-2: #3d4857;
+  --accent: #d9884d; --accent-ink: #f0a875; --wash: #2b1f15;
+  --nc1: #8e5224; --nc2: #b66b31; --nc3: #d9884d; --nc4: #f5ab77; --nc5: #ffd2af;
+  --s1: #338ced; --s2: #00a888; --s3: #9887ef; --s4: #e24d8b;
+  --mute: #6f7a89;
+  --good: #0aac23; --good-ink: #53c556; --warn: #fbb315; --warn-ink: #fbb315; --crit: #dc3c3d; --crit-ink: #f07f80;
+  color-scheme: dark;
+}
+
+/* Fill and stroke utilities used by generated and hand-drawn SVG */
+.f-nc1{fill:var(--nc1)} .f-nc2{fill:var(--nc2)} .f-nc3{fill:var(--nc3)} .f-nc4{fill:var(--nc4)} .f-nc5{fill:var(--nc5)}
+.f-s1{fill:var(--s1)} .f-s2{fill:var(--s2)} .f-s3{fill:var(--s3)} .f-s4{fill:var(--s4)}
+.f-mute{fill:var(--mute)} .f-accent{fill:var(--accent)} .f-ink{fill:var(--ink)} .f-ink2{fill:var(--ink-2)}
+.f-surface{fill:var(--surface)} .f-paper{fill:var(--paper)} .f-wash{fill:var(--wash)} .f-rule{fill:var(--rule)} .f-none{fill:none}
+.f-good{fill:var(--good)} .f-warn{fill:var(--warn)} .f-crit{fill:var(--crit)}
+.k-nc1{stroke:var(--nc1)} .k-nc2{stroke:var(--nc2)} .k-nc3{stroke:var(--nc3)} .k-nc4{stroke:var(--nc4)} .k-nc5{stroke:var(--nc5)}
+.k-s1{stroke:var(--s1)} .k-s2{stroke:var(--s2)} .k-s3{stroke:var(--s3)} .k-s4{stroke:var(--s4)}
+.k-mute{stroke:var(--mute)} .k-accent{stroke:var(--accent)} .k-ink{stroke:var(--ink)} .k-ink2{stroke:var(--ink-2)}
+.k-rule{stroke:var(--rule)} .k-rule2{stroke:var(--rule-2)} .k-surface{stroke:var(--surface)} .k-none{stroke:none}
+.k-good{stroke:var(--good)} .k-warn{stroke:var(--warn)} .k-crit{stroke:var(--crit)}
+
+/* Level signatures: each abstraction level has a hatch, as layers do in a layout editor */
+.lv { display:inline-block; width:.8em; height:.8em; vertical-align:-.06em; border:1px solid var(--ink); background-color:var(--surface); }
+.lv-ml   { background-image: radial-gradient(var(--ink) 28%, transparent 30%); background-size: 4px 4px; }
+.lv-cir  { background-image: repeating-linear-gradient(45deg, var(--ink) 0 1px, transparent 1px 4px); }
+.lv-uarch{ background-image: repeating-linear-gradient(0deg, var(--ink) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 4px); }
+.lv-arch { background-image: repeating-linear-gradient(0deg, var(--ink) 0 1.5px, transparent 1.5px 4px); }
+.lv-meth { background-image: none; }

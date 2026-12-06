@@ -1,0 +1,73 @@
+/* Figure styles shared by both pages: chart furniture, diagram boxes and wires, schematic symbols. */
+:root {
+  --on-s1: #fff; --on-s2: #fff; --on-s3: #fff; --on-s4: #fff;
+  --on-nc1: #0b0b0b; --on-nc2: #0b0b0b; --on-nc3: #fff; --on-nc4: #fff; --on-nc5: #fff;
+  --on-accent: #fff; --on-mute: #0b0b0b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --on-nc1: #fff; --on-nc2: #fff; --on-nc3: #0b0b0b; --on-nc4: #0b0b0b; --on-nc5: #0b0b0b;
+    --on-accent: #0b0b0b; --on-mute: #fff;
+  }
+}
+:root[data-theme="dark"] {
+  --on-nc1: #fff; --on-nc2: #fff; --on-nc3: #0b0b0b; --on-nc4: #0b0b0b; --on-nc5: #0b0b0b;
+  --on-accent: #0b0b0b; --on-mute: #fff;
+}
+svg text.on-s1 { fill: var(--on-s1); } svg text.on-s2 { fill: var(--on-s2); } svg text.on-s3 { fill: var(--on-s3); } svg text.on-s4 { fill: var(--on-s4); }
+svg text.on-nc1 { fill: var(--on-nc1); } svg text.on-nc2 { fill: var(--on-nc2); } svg text.on-nc3 { fill: var(--on-nc3); }
+svg text.on-nc4 { fill: var(--on-nc4); } svg text.on-nc5 { fill: var(--on-nc5); }
+svg text.on-accent { fill: var(--on-accent); } svg text.on-mute { fill: var(--on-mute); }
+
+svg text { font-family: var(--font-ui); fill: var(--ink); }
+svg .t-2 { fill: var(--ink-2); }
+svg .t-m { font-family: var(--font-mono); }
+svg .t-b { font-weight: 600; }
+svg .t-i { font-style: italic; font-family: var(--font-body); }
+svg .t-acc { fill: var(--accent-ink); }
+svg .cap { letter-spacing: .06em; }
+svg .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+svg .grid { stroke: var(--rule); stroke-width: 1; }
+svg .axis { stroke: var(--rule-2); stroke-width: 1; }
+svg .refln { stroke-width: 1; }
+svg .ring { stroke: var(--surface); stroke-width: 2; }
+svg .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg .hit { fill: transparent; stroke: none; }
+svg .zone { fill: var(--wash); stroke: var(--accent); stroke-width: 1; stroke-dasharray: 5 4; }
+svg .xh { stroke: var(--ink-2); stroke-width: 1; opacity: 0; }
+svg .xcol:hover .xh, svg .xcol:focus .xh { opacity: 1; }
+svg .m { outline: none; }
+svg .m:hover .mk, svg .m:focus-visible .mk { filter: brightness(1.14) saturate(1.1); }
+svg .m:focus-visible .hit { stroke: var(--accent); stroke-width: 1.5; }
+svg .m[data-go] { cursor: pointer; }
+
+/* diagrams */
+svg.dg .wire { fill: none; stroke: var(--ink); stroke-width: 1.25; }
+svg.dg .wire2 { fill: none; stroke: var(--ink-2); stroke-width: 1; }
+svg .wire2 { fill: none; stroke: var(--ink-2); stroke-width: 1; }
+svg.dg .bus { fill: none; stroke: var(--ink); stroke-width: 3; }
+svg.dg .hotln { fill: none; stroke: var(--accent); stroke-width: 1.9; }
+svg.dg .box { fill: var(--surface); stroke: var(--ink); stroke-width: 1.25; }
+svg.dg .box2 { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1; }
+svg.dg .hot { fill: var(--wash); stroke: var(--accent); stroke-width: 1.6; }
+svg.dg .mem { fill: var(--surface); stroke: var(--ink); stroke-width: 1.25; }
+svg.dg .ghost { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 4 3; }
+svg.dg .grp { fill: none; stroke: var(--rule-2); stroke-width: 1; }
+svg.dg .grp2 { fill: var(--paper); stroke: var(--rule-2); stroke-width: 1; }
+svg.dg .die { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; }
+svg.dg .sym { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+svg.dg .dim { stroke: var(--ink-2); stroke-width: .8; fill: none; }
+svg.dg .ann { fill: var(--accent-ink); font-weight: 500; }
+svg.dg a.nav, svg.dg g.nav { cursor: pointer; outline: none; }
+svg.dg .nav:hover > rect, svg.dg .nav:focus-visible > rect { stroke: var(--accent); stroke-width: 2.2; fill: var(--wash); }
+svg.dg .nav > rect { transition: fill .12s, stroke .12s; }
+svg.dg .lay { stroke: var(--surface); stroke-width: 1; }
+
+.fig-note { font: 400 .84rem/1.35 var(--font-ui); color: var(--ink-2); margin: .5rem 0 0; max-width: 46rem; }
+.eq .eqb { overflow-x: auto; }
+math { font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "STIX Two Text", serif; }
+math[display="block"] { font-size: 1.08em; }
+.bad { color: var(--crit-ink); font-family: var(--font-mono); font-size: .8em; }
+a.xr { white-space: nowrap; }
+.via .sx { color: var(--ink-2); font-weight: 400; }
+.via:hover .sx { color: inherit; }

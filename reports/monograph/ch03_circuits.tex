@@ -1,0 +1,131 @@
+\paperchapter{Layer 2 --- Circuit Design \& Near-Threshold Signoff}
+{Circuit Design: Custom 7\,nm FinFET Primitives, Variation Physics, \& SPICE Closure}
+{Circuit Design \& Signoff}
+{%
+\begin{itemize}
+  \item \textbf{Custom Cell Exploration \& Pruning:} Standard-cell Wallace multipliers and two-phase latches (\texttt{LAT2P}) failed near-threshold area and mismatch targets, driving custom 1-fin \texttt{FA24\_1F}, \texttt{B4\_PPGEN\_16T} ($14.8\times$ smaller non-matmul), and zero-contention \texttt{TCFF\_1F\_QUAD} + \texttt{HB4xp67} ($100\%$ hold closure at $40\,\text{ps}$ skew).
+  \item \textbf{Sub-$V_t$ Memory \& Sleep Circuits:} Automatic \texttt{6T HD} ($\ge 0.55\,\text{V}$) to custom decoupled-read \texttt{SRAM8T\_1F} (\texttt{WLB}+50\,mV, $0.40\,\text{V}$ closure) and high-$V_t$ \texttt{PG\_HDR/RVT\_OVD} sleep gating ($1{,}719\times$ standby leakage cut, $\le 1.63\%$ p99 wake droop).
+  \item \textbf{Variation Engineering \& Post-Layout Transients:} Per-PC wide replica tracking + \texttt{FT\_BootClamp} cuts near-threshold area by \textbf{20\%--53\%} at $99.95\%$ yield; stitched \texttt{ngspice-42} transients verify $40/40$ bit-exact SPICE-vs-RTL agreement across real \texttt{.spef} wires and IR droop.
+\end{itemize}
+}
+
+\section{Custom 7\,nm FinFET Cell Exploration \& Pruning}
+\label{sec:ch3-cells}
+
+All transistor-level design and signoff uses real stock ASAP7 7\,nm FinFET models~\cite{clark2016asap7} (\texttt{SLVT/LVT/RVT}), 103 native sub-$V_t$ re-characterized standard cells ($0.70, 0.62, 0.55, 0.50, 0.45, 0.40, 0.34\,\text{V}$), and five custom KLayout-DRC-clean leaf cells. Two early circuit pitfalls discovered during physical closure directly reshaped the library:
+\begin{enumerate}
+  \item \textbf{Eliminating Greedy Wallace Multipliers (\texttt{FA24\_1F} \& \texttt{B4\_PPGEN\_16T}):} Initial place-and-route of non-matmul blocks (\texttt{ExactNorm}, squarers, and \texttt{MinGRU}) using synthesized standard-cell Wallace multipliers caused non-matmul logic to balloon $2.3$--$4.3\times$ larger than the ternary matvec fabric itself. Replacing standard-cell multipliers with a custom 16-FinFET 12-CPP Radix-4 Booth partial-product generator (\texttt{B4\_PPGEN\_16T}, fusing \texttt{AOI22+XOR2} in place of four standard cells) feeding a 3-stage Dadda tree built from 24-FinFET 14-CPP self-dual mirror full adders (\texttt{FA24\_1F}, zero diffusion breaks, $0.36\,\text{fJ/MAC}$ at $0.70\,\text{V}$) shrank non-matmul area by \textbf{$14.8\times$} and sped up extracted timing by $2.3$--$2.7\times$.
+  \item \textbf{Pruning Two-Phase Latches (\texttt{LAT2P}) for Zero-Contention \texttt{TCFF\_1F\_QUAD}:} Two-phase pulsed/non-overlapping latches are often proposed for near-threshold pipelines to enable time borrowing. Direct SPICE Monte Carlo characterization across 20 setup corners proved the opposite in 7\,nm FinFETs: \texttt{LAT2P} suffers \textbf{$1.17$--$1.31\times$ wider local mismatch} ($\sigma_{\ln}{=}0.0570$ vs.\ $0.0487$ at $0.55\,\text{V}$), $50$--$80\,\text{ps}$ $2 t_{\text{nov}}$ non-overlap deadtime, and ratioed write contention below $0.50\,\text{V}$. Locking onto our custom zero-contention tristate quad flip-flop (\texttt{TCFF\_1F\_QUAD}, sharing a 2-fin \texttt{CLKB} inverter across 4 bits with tristate feedback that disconnects during transparency) closed all 5 PVT corners down to $0.40\,\text{V}$.
+  \item \textbf{Closed-Loop Fast-Corner Hold Closure (\texttt{HB4xp67}):} At the fast hold-race corner (\texttt{SLVT\_FF\_0.77V\_0C}), all 8 characterized macros pass $100\%$ ($200/200$ MC) at $0\,\text{ps}$ and $15\,\text{ps}$ clock skew, whereas unmitigated 0-gate flop-to-flop bypass paths fail at $40\,\text{ps}$ skew ($0.0$--$0.5\%$ pass because raw $t_{\text{cd,FF}} = 12.0$--$15.7\,\text{ps}$). Inserting exactly $+1\times$\texttt{HB4xp67} hold buffer strictly on 0-gate bypasses restores \textbf{$100.0\%$ ($200/200$ MC)} hold closure across every macro with zero setup penalty (Table~\ref{tab:ch3-mc}).
+\end{enumerate}
+
+\explorerbar{\explorerlink{model=NC1&level=3&vdd=0.70}{L3 Custom Cell Library} \explorerlink{model=NC1&level=4&fet=fa24&vdd=0.70}{Live FA24\_1F} \explorerlink{model=NC1&level=4&fet=tcff&vdd=0.70}{Live TCFF+HB4} \explorerlink{model=NC1&level=4&fet=b4pp&vdd=0.70}{Live B4\_PPGEN}}
+
+\section{Near-Threshold Memory (\texttt{6T} vs.\ \texttt{8T}) \& Sleep Gating}
+\label{sec:ch3-sram}
+
+On-die copy tables, $O(1)$ hash-attention banks, and controller MTC caches must track the exact voltage operating point of the surrounding logic:
+\begin{itemize}
+  \item \textbf{Voltage-Aware \texttt{6T HD} / \texttt{SRAM8T\_1F} Selection:} At $V_{\text{DD}} \ge 0.55\,\text{V}$, push-rule 7\,nm 6T HD SRAM ($0.036\,\mu\text{m}^2$/bit; $93.6\,\text{ps}$ and $2.32\,\text{fJ/b}$ read at $0.70\,\text{V}$ in ASAP7 SPICE) provides $25\%$ higher density. Below $0.55\,\text{V}$, 6T read static noise margin collapses; the design swaps to our custom 8-FinFET bitcell (\texttt{SRAM8T\_1F}, $0.048\,\mu\text{m}^2$/bit) featuring a decoupled 2-transistor read port (\texttt{RWL}/\texttt{RBL}, zero read disturb because storage node $Q$ drives only a transistor gate) paired with $+50\,\text{mV}$ wordline write-assist (\texttt{WLB}). At $0.40\,\text{V}, 85^\circ\text{C}$, \texttt{SRAM8T\_1F} verifies $99.5\%$ read yield ($24.9\sigma$) and $100\%$ write yield, achieving $27.4$--$29.1\,\text{ns}$ bank access ($+64.5\%$ timing headroom over the minimum-energy point) and $99.997\%$ wafer yield with $0.69\%$ spare rows.
+  \item \textbf{Overdrive Sleep Headers (\texttt{PG\_HDR/RVT\_OVD}) \& Self-Timed Trade-Off:} Placing high-$V_t$ \texttt{RVT\_OVD} PMOS sleep headers in series with fast \texttt{SLVT}/\texttt{LVT} logic cuts standby leakage by \textbf{$1{,}550$--$1{,}850\times$} ($10^{-220\,\text{mV}/68\,\text{mV/dec}} = 1{,}719\times$ nominal) while limiting p99 wake rail droop to $\le 1.63\%$ in SPICE. While we also designed and verified self-timed Muller C-element handshakes (\texttt{LAGS\_CELEM\_1F}), full-die statistical modeling showed that unaveraged single-stage local handshakes suffer $85.5\%$ delay-tail spikes under deep near-threshold mismatch, favoring clocked per-PC canary tracking instead.
+\end{itemize}
+
+\explorerbar{\explorerlink{model=NC1&level=4&fet=sram8t&vdd=0.45}{Live 8T SRAM @ 0.45V} \explorerlink{model=NC1&level=4&fet=pghdr&vdd=0.55}{Live PG\_HDR + LAGS} \explorerlink{model=NC1&level=layout&scope=macro&macro=sram&vdd=0.45}{SRAM Bank Floorplan}}
+
+\section{Statistical Variation Engineering \& Correlated Die Yield}
+\label{sec:ch3-var}
+
+Scaling supply voltage into the near-threshold regime ($0.55$--$0.45\,\text{V}$) cuts dynamic energy by $>2\times$, but naive synchronous $4.8\sigma$ on-chip variation (OCV) guardbanding imposes $1.65$--$2.78\times$ delay penalties, inflating parallel lane count and die area by $1.3$--$2.6\times$. Characterizing 43 setup macro-corners via direct \texttt{ngspice-42} Monte Carlo ($200/200$ trials + 60 SS-tail importance-sampling trials per corner; Table~\ref{tab:ch3-mc}) uncovered three coupled mechanisms that eliminate up to half of this area tax:
+
+\begin{enumerate}
+  \item \textbf{Shallow-Pipeline $1/\sqrt{D}$ Mismatch Budgeting \& Metal-RC Dilution:} Deepening \texttt{softmax} from 4 to 10 pipeline stages cuts logic depth from 47 to 20 gates, raising $\sigma_{\text{loc}}$ by $1.20$--$1.29\times$ while nearly doubling $F_{\max}$. Conversely, on larger \texttt{NC-4} arrays, $V_{\text{th}}$-invariant routed wire RC ($103.4\,\text{fF} / 12.6\,\text{k}\Omega$) dilutes transistor variation, shrinking $0.45\,\text{V}$ Replica $2.5\sigma$ OCV from $1.294\times$ down to $1.193\times$.
+  \item \textbf{Per-PC Wide Canary Replica ($\rho_{\text{res}} \le 0.05$):} One $500\,\mu\text{m}^2$ averaged critical-path replica per $343.87\,\mu\text{m}$ pseudo-channel ($0.016\,\text{mm}^2$ across 32 PCs) tracks die-to-die and across-reticle global shift ($\rho{=}0.69$--$0.93$) across all evaluated static operating voltages ($0.70, 0.62, 0.55, 0.50, 0.45\,\text{V}$), collapsing residual correlation to $\rho_{\text{res}}\le 0.05$.
+  \item \textbf{Boot-Time Row Masking (\texttt{FT\_BootClamp}):} Evaluating exact 80-point Gauss-Hermite integration over global die shift $Z_g$ across $44{,}000$ weight rows shows that combining per-PC replica tracking with permanent boot-time clamping of the slowest $0.20$--$1.03\%$ rows achieves $Y_{\text{ft}}{=}99.95\%$ die yield ($\le 1.01\times$ HBM+CoWoS package failure rate) with \textbf{zero silent data corruption} (encoder and decoder share the identical BIST mask) and $\le 0.010\,\text{bpb}$ compression loss (Ch.~2).
+\end{enumerate}
+
+\begin{crosslinkbox}{Cross-Layer Feedback: Circuit Variation $\leftrightarrow$ ML Robustness}
+Without \texttt{FT\_BootClamp} training in Chapter~2, a single slow weight row forces the entire chip to pay a $4.8\sigma$ clock guardband. With fault-tolerant row clamping, \texttt{NC-1} operating frequency rises from $1.62\to 2.02\,\text{GHz}$ at $0.70\,\text{V}$ (\textbf{$-20\%$ area}), $0.74\to 1.06\,\text{GHz}$ at $0.55\,\text{V}$ (\textbf{$-31\%$ area}), and cuts $0.45\,\text{V}$ area by \textbf{$42.1\%$ full-chip} and \textbf{$52.8$--$54.5\%$ ($\approx 53\%$)} on lane-limiting \texttt{tANS}/\texttt{ExactNorm} macros (Fig.~\ref{fig:ch3-variation}).
+\end{crosslinkbox}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=7.5pt,
+  width=0.98\columnwidth,
+  height=3.8cm,
+  ylabel={\sffamily\scriptsize Normalized Area per TB/s (Sync $4.8\sigma = 1.0$)},
+  symbolic x coords={0.70V, 0.62V, 0.55V, 0.45V Chip, 0.45V Leaf},
+  xtick=data,
+  ymin=0, ymax=1.18,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  tick label style={font=\sffamily\scriptsize},
+  legend style={at={(0.98,0.97)},anchor=north east,font=\sffamily\tiny,fill=white,draw=bordergray},
+  nodes near coords,
+  every node near coord/.append style={font=\sffamily\tiny, anchor=south}
+]
+\addplot[fill=slate!55!white, draw=slate] coordinates {
+  (0.70V, 1.00) (0.62V, 1.00) (0.55V, 1.00) (0.45V Chip, 1.00) (0.45V Leaf, 1.00)
+};
+\addlegendentry{Conventional Sync $4.8\sigma$}
+
+\addplot[fill=tealaccent!80!white, draw=tealaccent!90!black] coordinates {
+  (0.70V, 0.80) (0.62V, 0.78) (0.55V, 0.69) (0.45V Chip, 0.58) (0.45V Leaf, 0.47)
+};
+\addlegendentry{Replica + \texttt{FT\_BootClamp} ($3.0\sigma$, $Y_{\text{ft}}{=}99.95\%$)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Variation-aware area savings across static voltages.} Replacing $4.8\sigma$ synchronous guardbands with replica tracking + \texttt{FT\_BootClamp} cuts area per TB/s by $20\%$ at $0.70\,\text{V}$, $31\%$ at $0.55\,\text{V}$, and $42$--$53\%$ at $0.45\,\text{V}$ for $\le 0.010\,\text{bpb}$ loss.}
+\label{fig:ch3-variation}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{SPICE Monte Carlo $F_{\max}$ (GHz) and 40\,ps hold-race closure (200/200 valid \texttt{ngspice-42} trials per corner).}}
+\label{tab:ch3-mc}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+\textbf{Macro (Corner)} & \textbf{Nom} & \textbf{Sync $4.8\sigma$} & \textbf{Rep $3.0\sigma$} & \textbf{Rep $2.5\sigma$} & \textbf{Hold 40\,ps} \\
+ & (GHz) & (GHz) & (GHz) & (GHz) & (Raw / +HB4) \\
+\midrule
+\texttt{exactnorm\_p6} (0.70V) & 2.34 & 1.47 & \textbf{2.08} & 2.12 & 0\% / \textbf{100\%} \\
+\texttt{exactnorm\_p6} (0.45V) & 0.41 & 0.162 & \textbf{0.345} & 0.354 & --- \\
+\texttt{softmax\_p10} (0.70V) & 2.22 & 1.68 & \textbf{2.02} & 2.05 & 0\% / \textbf{100\%} \\
+\texttt{tans4b\_p7} (0.70V) & 2.18 & 1.61 & \textbf{2.00} & 2.03 & 0.5\% / \textbf{100\%} \\
+\texttt{tans4b\_p7} (0.45V) & 0.46 & 0.166 & \textbf{0.352} & 0.365 & --- \\
+\texttt{wg\_head\_p4} (0.70V) & 2.57 & 1.88 & \textbf{2.29} & 2.33 & 0\% / \textbf{100\%} \\
+\texttt{ctrl\_cap\_bw} (0.70V SLVT) & 1.39 & 1.06 & \textbf{1.23} & 1.25 & 0\% / \textbf{100\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\explorerbar{\explorerlink{model=NC1&level=2&sub=clock&vdd=0.45}{AVFS \& Canary @ 0.45V} \explorerlink{model=NC1&level=0&sigma=sync&vdd=0.45}{Compare 4.8$\sigma$ Sync} \explorerlink{model=NC1&level=0&sigma=ft&vdd=0.45}{vs.\ 3.0$\sigma$ FT}}
+
+\section{Stitched Post-Layout Transistor Transients}
+\label{sec:ch3-trans}
+
+To validate static timing and power models directly at the BSIM4 transistor level, we stitched exact inter-macro routed \texttt{.spef} wire RC ($2{,}201$ nets, $53.51\,\text{pF}$) from the 0-DRC routed \texttt{NC-1} lane tile into two full \texttt{ngspice-42} transient suites (Figs.~\ref{fig:ch3-e2e-wave}--\ref{fig:ch3-e2e-slice}):
+\begin{itemize}
+  \item \textbf{20-Cycle Stitched 7-Stage Datapath (13/13 Corners):} All 11 setup corners pass 20/20 continuous toggling cycles with positive per-stage setup slack even under combined IR droop + $3.0\sigma$ slow-row $V_{\text{th}}$ + \texttt{p95} inter-macro \texttt{.spef} RC ($0.70\,\text{V}{-}25\,\text{mV}{+}3\sigma$ @ $2.00\,\text{GHz}$, $0.55\,\text{V}{-}12\,\text{mV}{+}3\sigma$ @ $0.87\,\text{GHz}$, $0.50\,\text{V}{-}8\,\text{mV}{+}3\sigma$ @ $0.59\,\text{GHz}$, $0.45\,\text{V}{-}5\,\text{mV}{+}3\sigma$ @ $0.35\,\text{GHz}$; IR sensitivity $3.1$--$8.0\%$ delay per $10\,\text{mV}$). At \texttt{FF 0.77V 0C} with $40\,\text{ps}$ skew, unmitigated bypass suffers 17/17 shoot-through slips, while $+1\times$\texttt{HB4xp67} restores 20/20 clean alignment.
+  \item \textbf{3{,}350-FinFET Post-P\&R Functional Slice:} Extracting all 203 routed instances and 378 \texttt{.spef} capacitances of a complete \texttt{wg\_w1} output channel chained across routed inter-macro wires into a capture \texttt{TCFF} achieves \textbf{$40/40$ ($100.0\%$) bit-exact SPICE-vs-RTL agreement} at $0.70\,\text{V}$ ($2.00\,\text{GHz}$, nom \& $-25\,\text{mV}$ droop), $0.50\,\text{V}$ ($0.83\,\text{GHz}$), and $0.492\,\text{V}$ ($0.59\,\text{GHz}$), while reproducing the exact MSB setup cliff ($35/40$) when intentionally overclocked under droop. Split-rail BSIM4 energy measures $8.22\,\text{pJ/cyc}$ ($\alpha{=}0.25$) vs.\ OpenSTA's $10.26\,\text{pJ/cyc}$ ($0.80\times$, proving OpenSTA conservative by $19.8\%$), and $0.50\text{V}/0.70\text{V}$ energy scales by \textbf{$0.461\times$}---beating ideal $V^2{=}0.510\times$ due to weak-inversion $C_{\text{ox}}$ and crowbar drop.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{../../fc_signoff/mc/hbm_phy_7nm_e2e_waveforms_070v_vs_055v.png}
+\caption{\textbf{Post-layout \texttt{ngspice-42} waveforms:} 20 continuous cycles across the stitched 7-stage \texttt{NC-1} datapath (\texttt{ctrl} $\to$ \texttt{SRAM8T} $\to$ \texttt{w1} $\to$ \texttt{exactnorm} $\to$ \texttt{head} $\to$ \texttt{softmax} $\to$ \texttt{tans}) with real \texttt{.spef} wire RC, IR droop, and $+3\sigma$ $V_{\text{th}}$.}
+\label{fig:ch3-e2e-wave}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.72\textwidth]{../../fc_signoff/mc/hbm_phy_7nm_exp2_multibit_functional_slice.png}
+\caption{\textbf{3{,}350-FinFET post-P\&R functional slice:} $40/40$ bit-exact SPICE-vs-RTL vectors across extracted inter-macro \texttt{.spef} wires at $0.70\,\text{V}$ and $0.50\,\text{V}$, validating OpenSTA energy within $19.8\%$ ($0.80\times$) and sub-$V_t$ energy scaling ($0.461\times < V^2$).}
+\label{fig:ch3-e2e-slice}
+\end{figure*}

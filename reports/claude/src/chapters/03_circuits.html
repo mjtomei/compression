@@ -1,0 +1,457 @@
+<!--meta {"key":"cir","kind":"chapter","num":"3","level":"cir","title":"Circuits","kicker":"Chapter 3","summary":"How the lane datapath was built from the bottom up on a 7 nm predictive kit: custom cells, five hardened macros, memory models, four static supply voltages, and a variation-aware timing analysis whose circuits are not yet built."} -->
+<p class="lead">The design was built from the bottom up. We drew cells for the two things a ternary, four-bit datapath spends its area on, adders and flip-flops, hardened five macros from them at 7&nbsp;nm, and from then on the levels above took their logic area, timing and energy from those layouts. This chapter covers the cells, the macros, the memories, the four static supply voltages and the variation-aware timing analysis, and it says of each result whether it was measured on a layout or comes from a model.</p>
+
+<p>The main results are these. Four custom cells are in the final macros, where they occupy 44% of the two matrix macros. The five macros of the NC-1 lane close timing between 1.93 and 2.89&nbsp;GHz at 0.70&nbsp;V, and the lanes of the larger design points are assembled from copies of them. The memories inside the lanes are area models, and the only memory layouts in the project are four to six times less dense than those models assume. Four static operating points were evaluated, from 0.70 down to 0.45&nbsp;V; nothing changes voltage or frequency at run time. A variation-aware timing analysis reduces the lane area needed per TB/s by 19.7% at 0.70&nbsp;V and 42.1% at 0.45&nbsp;V, and the replica and the row clamp that it assumes are in no netlist. The process is a predictive research kit and nothing was fabricated.</p>
+
+<h3 id="cir-cells">Custom cells for a ternary datapath</h3>
+
+<aside class="mnote"><span class="k"><i class="lv lv-ml"></i>From the ML level</span>
+<p>Weights take the values −1, 0 and +1 and activations are four bits wide, so a matrix row needs no multiplier and a zero weight is a wire that is not drawn. {via:ml-ternary}</p></aside>
+<p>A matrix row with ternary weights and four-bit inputs is a sum of wires. The datapath therefore consists of adders and of the flip-flops between pipeline stages, and little else. We drew a small library of cells for these two functions, measured each one after layout, and kept the ones that helped at the level of a routed macro. Four custom cells are in the final lane macros: a full adder, a 7:3 counter built from it, a four-bit flip-flop and an inverter. The circuit topologies are textbook ones. This section reports how they were sized and laid out for this datapath, what they measured against the stock cells they replace, and which alternatives lost.</p>
+
+<p>Four terms recur. A <em>full adder</em> takes three bits of equal weight and returns their sum as a sum bit and a carry bit, so it turns three wires into two and is also called a 3:2 compressor. A <em>counter</em> generalises it, so that a 7:3 counter takes seven bits and returns their count as a three-bit number. A <em>flip-flop</em> stores one bit on each clock edge, and rows of flip-flops form the registers that divide a datapath into pipeline stages. A <em>standard cell</em> is one such function drawn once as layout and reused by the placement tool. We call the cells supplied with the process kit <em>stock</em> cells and the ones drawn for this work <em>custom</em> cells.</p>
+
+<h4 id="cir-cells-why">Where the stock cells lost</h4>
+
+<p>The custom cells were developed on the earlier chip of this project, a two-layer byte predictor with 2.03&nbsp;million hard-wired ternary weights that took four clock cycles per byte ({ref:ml-origin}). Its first version used stock cells only, and three measurements on its matrix tiles set the agenda. Flip-flops took 25% to 34% of matrix area and about 40% of tile energy, because the stock flip-flop with one inverter occupies 0.335&nbsp;µm<sup>2</sup> per bit and each row carried about 38 register bits. The adder tree was limited by wiring. With 5,600 discrete stock adders in a tile, each weight position cost 0.517&nbsp;µm<sup>2</sup> of die for 0.21&nbsp;µm<sup>2</sup> of cells, so more than half of the tile was routing and pin access. And unequal arrival times made the tree switch several times per cycle before it settled. These spurious transitions, called glitches, were 44% to 57% of tile energy until a register was placed in the middle of the tree, which brought them to 26% to 29%.</p>
+
+<h4 id="cir-cells-process">Process, checks and device models</h4>
+
+<p>Layouts use the ASAP7 predictive 7&nbsp;nm kit ({ref:meth-eda}). No foundry stands behind this kit and nothing in this work was fabricated. Its transistors are FinFETs, in which drive strength is set by the number of fins, and a cell row holds ten fin positions in a height of 270&nbsp;nm with a gate pitch of 54&nbsp;nm. The kit provides three threshold-voltage flavours. We use its abbreviations: SLVT has the lowest threshold and is the fastest and leakiest, LVT is next, and RVT is the slowest.</p>
+
+<p>Each custom cell passed a design-rule check of 48 rules, which is a subset of the kit's deck, and a layout-versus-schematic comparison. It was then simulated in SPICE, a transistor-level circuit simulator, with the resistance and capacitance extracted from its own layout. The SPICE runs use a BSIM4 device model that stands in for the kit's BSIM-CMG models, and how this surrogate was fitted is not documented. The timing library built from it was compared with five official cells at 45 points. Delay differs by 7.59% on average and 17.31% at worst, switching energy by 15.3%, and leakage by 56.53%. Two generations of the device model exist. The cell measurements in {ref:tab-cir-cells} use the first and the macro timing in {ref:cir-macros} uses the second, so a cell delay from one must not be set beside a library delay from the other. The 7:3 counter, for example, takes 235&nbsp;ps on its early test bench and 113&nbsp;ps in the later library.</p>
+
+<h4 id="cir-cells-measure">Estimates against layouts</h4>
+
+<p>The first lesson came before any custom cell was kept. Analytical estimates of small blocks were about four times too optimistic. A 12-bit squarer estimated at 5.83&nbsp;µm<sup>2</sup> placed at 25.0&nbsp;µm<sup>2</sup>, a multiplier estimated at 12.83&nbsp;µm<sup>2</sup> placed at 50.0&nbsp;µm<sup>2</sup>, and a register estimated at 0.62&nbsp;fJ measured 7.55&nbsp;fJ. Cell models that had not been laid out erred the same way. The real cells were 1.4 to 1.65 times larger than their models, with 38% to 56% more internal energy and 25% to 60% more delay. From then on a cell counted only after layout, and the unit of comparison became the routed macro.</p>
+
+<p>The comparison that justified the custom cells is one matrix tile of the earlier chip, 32 rows by 288 inputs with its trained weights, built three ways. With stock cells and the full flow it has 12,008 cells, 0.517&nbsp;µm<sup>2</sup> per weight position, a delay of 698&nbsp;ps and 4.38&nbsp;fJ per weight. With modelled custom cells the prediction was 0.275&nbsp;µm<sup>2</sup>, 868&nbsp;ps and 0.72&nbsp;fJ. With real custom layouts, placed and routed at 58% utilisation (the fraction of the outline covered by cells), it has 4,615 cells, 0.386&nbsp;µm<sup>2</sup>, 1,108&nbsp;ps and 0.892&nbsp;fJ. Against stock cells that is 2.6× fewer cells, 25% less area and 4.9× less energy, at 59% more delay. For the whole chip the same substitution took area from 3.456 to 2.242&nbsp;mm<sup>2</sup> and energy from 10.51 to 4.75&nbsp;nJ per byte at 0.70&nbsp;V, and the clock fell from 1,054 to 672&nbsp;MHz. The custom cells bought area and energy and paid in speed. In the routed chip 82.9% of the cell area was in one-fin devices or in cells weaker than unit drive.</p>
+
+<h4 id="cir-cells-adder">The adder</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span>
+<p>{x:cell-full-adder|The mirror adder, transistor by transistor}</p></aside>
+<p>The adder is a mirror adder of 24 transistors, ten in the carry stage and fourteen in the sum stage. Its pull-up and pull-down networks have the same topology, no path stacks more than three transistors, and it has no output inverters, so it delivers the inverted sum and the inverted carry. A full adder is self-dual, which means that inverting all three inputs inverts both outputs. A tree can therefore alternate polarity from level to level and needs an inverter only where bits of opposite polarity meet. The cell has the outline of the kit's 28-transistor adder, 0.204&nbsp;µm<sup>2</sup>, so its gain is in energy and in the inverters that are no longer placed. Before layout its energy was estimated at 0.356&nbsp;fJ per addition, 1.67× below the stock adder. That comparison was not repeated after layout. With one-fin devices the extracted cell takes 86.3&nbsp;ps and 0.533&nbsp;fJ at 0.70&nbsp;V, and with two-fin devices in the same outline 55.5&nbsp;ps and 0.654&nbsp;fJ. The final macros use the two-fin version throughout.</p>
+
+<h4 id="cir-cells-counters">Counters and compressors</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span>
+<p>{x:cell-pop7|The 7:3 counter} and the {x:cell-compressor-42|4:2 compressor} as abutted adders.</p></aside>
+<p>Four adders and two inverters abutted in two rows make a 7:3 counter of 100 transistors. Two adders make a 4:2 compressor, in which the second adder receives three inverted values so that only one output needs an inverter. A 15:4 counter of eleven adders in four rows was the main cell of the earlier chip's tiles, at 310 to 426 instances per tile. {ref:fig-cir-cellarea} shows that these fused cells are hardly smaller than the same adders placed separately, at 0.816 against 0.875&nbsp;µm<sup>2</sup> for the counter and 0.496 against 0.500&nbsp;µm<sup>2</sup> for the compressor. Their value is that the wires between the adders are drawn once inside the cell and never reach the router. That is the routing loss measured above.</p>
+
+<p>The lane macros use only the 7:3 counter. On extracted layout the 15:4 counter takes 170&nbsp;ps at 0.70&nbsp;V, which is 29.4 inverter delays against a stage budget of 22 to 25 (an inverter delay is the delay of one inverter driving four copies of itself, the usual unit of logic depth), so as one pipeline stage it would have set the clock by itself. Splitting the first level into 7:3 counters and adding one register cut removed it from the critical path {via:uarch-lane|the stage budget}.</p>
+
+<h4 id="cir-cells-flop">The flip-flop</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span>
+<p>{x:cell-flop|The four-bit flip-flop and its shared clock inverter}</p></aside>
+<p>The flip-flop is a master–slave pair of transmission-gate latches with 16 transistors per bit. Its feedback is a clocked inverter, so writing a new value never fights the old one, which matters at low supply where such a fight is lost first. Several bits share one clock inverter inside the cell. The two-bit cell takes 0.190&nbsp;µm<sup>2</sup> per bit and the four-bit cell 0.153&nbsp;µm<sup>2</sup>, against 0.335&nbsp;µm<sup>2</sup> for the stock flip-flop and inverter, a factor of 2.19 for the four-bit cell.</p>
+
+<!--src: cir_1 §1.10 measured cell table, §1.11 comparison with stock cells; stock compositions from the fullchip flow report via cir_1 §2D-->
+<figure id="fig-cir-cellarea">
+{{chart:cell-area}}
+<figcaption>Cell area after layout, custom cells against the stock cells they replace. The flip-flop is 2.19× smaller per bit. The fused counter and compressor are about the size of their stock compositions; what they remove is the routing between the adders. Stock areas count cells only.</figcaption>
+</figure>
+
+<p>Before layout the two-bit cell was estimated at 1.15× the speed of the stock flip-flop and 2.95× less energy at a toggle rate of 0.25 (0.411 against 1.212&nbsp;fJ per bit), with 4.38× less clock energy. These three ratios were not measured again after layout. What was measured after layout, for the four-bit cell, is 0.976&nbsp;fJ per bit per cycle on its test bench and 0.330&nbsp;fJ per bit when only the clock toggles. The four-bit cell pays for its density with weak outputs. They are one-fin inverters, and in the later library its clock-to-output delay is 36.6&nbsp;ps against 26.7&nbsp;ps for the two-bit cell. Two flow rules in {ref:cir-macros} follow from this: a limit on fan-out, and no repeaters forced in front of one-fin input pins.</p>
+
+<h4 id="cir-cells-latch">Latches, tried twice</h4>
+
+<p>A two-phase latch pipeline replaces each flip-flop with one latch and lets logic borrow time across stages. The latch needs 10 transistors per bit and 0.109&nbsp;µm<sup>2</sup>, against 0.153&nbsp;µm<sup>2</sup> for the flip-flop. We built it, together with fused adder-plus-latch and compressor-plus-latch cells that cut 41% and 42% of the energy of the discrete pair. On the earlier chip a tile built with latches and no flip-flops used 2.024&nbsp;pJ per cycle, or 1.814&nbsp;pJ with the fused cells, against 1.554&nbsp;pJ for flip-flops once clock energy was counted. The plan for the lane macros nevertheless specified latches at every cut, so the same 64&nbsp;×&nbsp;128 matrix was hardened both ways. The latch version was 9.6% smaller (8,738 against 9,663&nbsp;µm<sup>2</sup>) and used 13.7% less energy (14.50 against 16.79&nbsp;pJ), and it ran at 1.43&nbsp;GHz against 1.97&nbsp;GHz<!--VERIFY: the hardening manifest gives 1.43 GHz for the latch macro and the decision used it; the Monte Carlo report's own table lists the same macro at 2.564 GHz nominal, counting one latch stage per cycle; cir_2 §2.3 and conflict list-->. Monte Carlo analysis, which repeats a simulation with randomly varied transistors ({ref:cir-variation}), then showed 1.17 to 1.31 times the local delay spread, and the two clock phases must be kept 25 to 40&nbsp;ps apart, which removes 50 to 80&nbsp;ps from each cycle. The lane macros use flip-flops.</p>
+
+<h4 id="cir-cells-final">What the final macros use</h4>
+
+<p>{ref:tab-cir-cells} lists the cells that were laid out and measured, with their counts in one copy of each of the five final macros. The library holds 21 custom cells and four of them are in the lanes. The two matrix macros contain 4,331 adders and 1,548 counters, and the five macros together contain 4,259 four-bit flip-flops and 2,525 inverters. The normaliser, the softmax and the entropy coder use only the flip-flop and the inverter from the custom set, and their arithmetic is synthesised from stock cells. In the hidden-layer macro the custom cells cover 2,204.9 of 4,996.8&nbsp;µm<sup>2</sup> (44.1%), of which flip-flops are 996.9, counters 627.1, adders 519.9 and inverters 61.0&nbsp;µm<sup>2</sup>. In the output head they cover 43.9%. The macro generator writes the one-fin adder into its netlist and the routed netlists contain only the two-fin adder, so the tool's sizing step appears to have swapped every instance. No report records the swap.</p>
+
+<!--src: cir_1 §1.10 (post-layout cell table), §1.11 (stock comparisons), §2A.2 (instance counts in the routed macros)-->
+<div class="tbl wide" id="tab-cir-cells"><p class="cap">Custom cells that were laid out and measured, the stock cells they stand in for, and their instance counts in the final lane macros.</p>
+{{table:cells}}
+</div>
+
+<h4 id="cir-cells-unused">Cells that were drawn and left out</h4>
+
+<p>The remaining cells of {ref:tab-cir-cells} are absent from the lanes. The partial-product generator and the carry-save accumulator bit served the multipliers and the bit-serial accumulators of the earlier chip, and the lane datapath has neither. The asynchronous cells, a C-element and an adder bit that signals its own completion, were built for locally self-timed islands on that chip. Completion arrived 3.69× sooner at 0.45&nbsp;V than a clock with a 3σ margin would allow, for 20.4% more dynamic energy and 4.6% more area per island. The difficulty lay in the delay monitor that tells an island when its tree has settled. A monitor built as a copy of the real path's cells passed 70% of Monte Carlo trials, and only chains of 22 or more identical adders, at least 1.65 times slower than the path, passed all of them. Self-timed circuits were set aside until the synchronous design worked from end to end and their benefit could be verified in simulation. The lane macros are fully synchronous.</p>
+
+<aside class="mnote go"><span class="k">In the explorer</span>
+<p>{x:cell-power-gate|The power-gating header}</p></aside>
+<p>The power-gating header cuts the leakage of the logic behind it by 142.6× at 0.70&nbsp;V with a wake time of 0.11&nbsp;ns, in a simulation of the extracted cell. In a lumped Monte Carlo model of one tile of the earlier chip, 197 regular-threshold headers let the supply of the tile droop by 26.0% at the 99th percentile<!--VERIFY: 26.0% is the tile-level lumped Monte Carlo; the full-chip run of the same study reported 22.4% at the 99th percentile; other leakage-cut figures on record (170×, 136×, 111×) are unreconciled; cir_1 power-gating section-->, and 400 low-threshold headers with doubled decoupling held the droop to 2.44% while cutting leakage only 19.6×. No header is instantiated in the lane macros ({ref:cir-macros}).</p>
+
+<p>{ref:tab-cir-rejected} collects the alternatives that were measured and dropped, at the cell level and one level up. Two of them shaped the lane datapath. An analog counter that shares charge on a wire and reads it with a sense amplifier is slower than the digital tree and miscounts in 0.85% of operations at 0.70&nbsp;V, and a lossless coder cannot use a predictor that differs between encoding and decoding. Sharing partial sums between rows looks attractive because many rows read the same inputs. When all four bit planes are computed at once it lengthened the wires by more than it saved in cells, and it survives only in the bit-serial macros of {ref:cir-macros}.</p>
+
+<!--src: cir_1 §5 (rejected options, 25 rows), §1.4–§1.9, §2B.1 (cell Monte Carlo); hw_a_hub_part1 §3 (first macro table, sharing and block-macro studies)-->
+<div class="tbl wide" id="tab-cir-rejected"><p class="cap">Alternatives that were measured and dropped, at the cell level and at the macro level.</p>
+{{table:rejected}}
+</div>
+
+<h3 id="cir-macros">Hardened macros</h3>
+
+<aside class="mnote go"><span class="k">In the explorer</span>
+<p>{x:ternary-matvec|The hidden-layer macro, stage by stage}, and {x:nc1-lane-layout|where the macros sit in the routed lane}.</p></aside>
+<p>The lane datapath is five hardened macros: two matrix-vector macros with the trained weights in their wiring, a normaliser, a softmax over one nibble, and an entropy coder. Hardening means placing and routing a block once, checking it, and using it from then on as a fixed outline with known timing and energy. {ref:tab-cir-macros} gives one row per macro. At 0.70&nbsp;V they close between 1.93 and 2.89&nbsp;GHz, and the normaliser is the slowest. All five route with no design-rule violations and each matches its register-transfer (RTL) model bit for bit. They are the blocks of NC-1. The lanes of the larger design points are assembled from copies of the same macros {via:uarch-shoreline|how the tiles are assembled}.</p>
+
+<!--src: cir_1 §2A.2 final manifest after the clock-tree repair (results/hbm_phy_7nm_macros_v2_hardened.json), §2A.6 corner table-->
+<div class="tbl wide" id="tab-cir-macros"><p class="cap">The five hardened macros of the NC-1 lane, one per row: function, size, and clock rate and energy per cycle by supply.</p>
+{{table:macros}}
+</div>
+
+<h4 id="cir-macros-flow">Flow and rules</h4>
+
+<p>The macros were built with an open-source flow, from generated netlists through placement, clock-tree synthesis and routing to parasitic extraction and static timing ({ref:signoff-flow}). Static timing analysis adds up cell and wire delays along every path between registers and reports the slowest, which sets the clock. A few rules were specific to these macros. Cells with four or more transistors in series were excluded, for the reason given in {ref:cir-ntv}. Fan-out was limited to 24 and outputs were timed into a load of 12&nbsp;fF. Each 7:3 counter received one placement site of padding on each side so that the router could reach its pins. The delay cells meant for hold fixing were hidden from the tool until the hold-repair step, after it had used them as repeaters and a chain of 16 had added 1,075&nbsp;ps to one path. Utilisation was 60%, and 58% for the normaliser.</p>
+
+<h4 id="cir-macros-matvec">The matrix-vector macros</h4>
+
+<p>A matrix-vector macro computes, for every output row, the sum of the inputs selected by that row's non-zero weights, with the sign of each weight applied. The hidden-layer macro has 48 signed four-bit inputs, 96 outputs and 4,608 weight positions, of which 870 hold +1 and 760 hold −1. The output head has 96 unsigned three-bit inputs and 52 six-bit outputs through 4,992 positions, 396 at +1 and 1,372 at −1. Training fixes the number of non-zero weights per row {via:ml-ternary|the sparsity target}. In the hidden layer 94 rows connect 17 inputs and two rows connect 16, and every head row connects 34.</p>
+
+<p>Subtraction would need a second tree or signed arithmetic in every adder. Each row instead keeps one unsigned tally. A weight of +1 wires the input bit to the tree and a weight of −1 wires the inverted bit, using two identities for a four-bit two's-complement value \(x\) with bits \(x_3x_2x_1x_0\):</p>
+
+<div class="eq" id="eq-cir-neg">\[ +x \;=\; 8\,\overline{x_3} + 4\,x_2 + 2\,x_1 + x_0 - 8, \qquad -x \;=\; 8\,x_3 + 4\,\overline{x_2} + 2\,\overline{x_1} + \overline{x_0} - 7. \]</div>
+
+<p>Every term on the right is one wire, true or inverted, with a binary weight of 1, 2, 4 or 8. The constants are collected per row at design time into one 10-bit number, \(c = (-8\,n_{+} - 7\,n_{-}) \bmod 2^{10}\) for a row with \(n_{+}\) weights of +1 and \(n_{-}\) weights of −1, and enter the tree as constant bits. The inversions cost no cell per weight. Each input is driven into the macro by a strong buffer and a strong inverter, one pair for every 16 loads, and a weight picks one of the two wires. The inputs of the head are unsigned, so only its negative weights contribute to the constant.</p>
+
+<!--src: cir_1 §2A.3 (generator structure, per-stage counts); shared diagram x-popcount-tree-->
+<figure id="fig-cir-tree" class="wide">
+{{diagram:x-popcount-tree}}
+<figcaption>One row of the hidden-layer macro. The 68 input bits, 17 connected inputs on four bit planes, are reduced by 7:3 counters and two groups of full adders to three 10-bit vectors, with a register after each group. {x:popcount-tree|Open the tree in the explorer.}</figcaption>
+</figure>
+
+<p>{ref:fig-cir-tree} follows one hidden-layer row. The 17 connected inputs put 17 wires on each of four bit planes, 68 bits in all. In stage 1 each plane feeds two 7:3 counters and one adder, which leaves 32 bits spread over six binary weights. In stage 2 the row constant enters, and up to two levels of adders bring every column to at most four bits. Stage 3 brings every column to at most three bits. The adders have inverted outputs, so the generator tracks the polarity of every bit. Three bits of the same polarity go into one adder and come out with the opposite polarity, and an inverter is placed only where a leftover group has mixed polarity. Stage 4 reduces the three remaining 10-bit vectors with one row of adders and a synthesised carry-propagate adder, shifts the sum right by three places, clamps it to the range 0 to 7 and reads \(\operatorname{round}(r^2/4)\) from an eight-entry table, which is the squared non-linearity of the model. The last stage of the head shifts by two places and clamps to a signed six-bit logit. A head row has 34 wires per plane and uses five counters per plane, the fifth padded with a constant zero.</p>
+
+<p>The four register cuts of the hidden-layer macro hold 3,072, 1,790, 1,261 and 384 bits, so the first cut alone is nearly half of its registers. Per weight position, zeros included, the macro costs 1.084&nbsp;µm<sup>2</sup> and 2.65&nbsp;fJ per cycle at 0.70&nbsp;V, and the head 0.786&nbsp;µm<sup>2</sup> and 0.97&nbsp;fJ.</p>
+
+<p>Two limits of what was hardened should be stated. The trained NC-1 model has two output heads of 52 rows each, because it predicts two bytes per step. The macro hardens the first, and the lane places it twice, so the weights of the second head are not in any layout and the routed lane is not a bit-exact image of the trained model {via:signoff-verif|what was verified against what}. Second, NC-2 to NC-5 were not hardened with their own weights. Their lanes are counted as copies of these two macros: 12 hidden-layer macros and 4 heads for NC-2, 16 and 2 for NC-3, 84 and 4 for NC-4, and 288 and 8 for NC-5, each with two or three normalisers and two to four softmax and coder macros. Their area and timing are those of NC-1's macros, and their own weight patterns were never routed.</p>
+
+<h4 id="cir-macros-entropy">Normaliser, softmax and entropy coder</h4>
+
+<p>The other three macros are synthesised arithmetic between the same custom flip-flops ({ref:fig-cir-pipelines}).</p>
+
+<!--src: cir_1 §2A.4 (stage functions of the normaliser, softmax and coder), §2A.2 (register bits per cut)-->
+<figure id="fig-cir-pipelines" class="wide">
+{{diagram:cir-pipelines}}
+<figcaption>Pipeline stages of the five macros on a common grid. Each box is the logic between two rows of flip-flops. The matrix macros have four stages, the normaliser six, the softmax ten and the entropy coder seven.</figcaption>
+</figure>
+
+<aside class="mnote"><span class="k"><i class="lv lv-ml"></i>From the ML level</span>
+<p>A normaliser that divides by a power of two was cheaper and cost too much compression, so the exact one stayed. {via:ml-ternary|the measurement}</p></aside>
+<p>The <strong>normaliser</strong> rescales a vector of 96 four-bit values to a fixed root-mean-square level. It squares each input by table look-up and sums the squares, finds the leading one of the sum to split it into an exponent and a four-bit mantissa, and reads a five-bit gain from a 32-entry table of reciprocal square roots. Each input is then multiplied by the gain, a four-bit by five-bit product, shifted right by an amount that depends on the exponent, and clamped to four bits. It is the one block of an NC-1 lane that multiplies, and at 10.40&nbsp;pJ per cycle it costs almost as much as the hidden-layer matrix. The routed macro has six pipeline stages. A five-stage arrangement is documented and drawn in {ref:fig-cir-pipelines}. The generator for the six-stage version is not in the repository, so the position of the sixth cut is not recorded.</p>
+
+<aside class="mnote go"><span class="k">In the explorer</span>
+<p>{x:nibble-softmax|The nibble softmax} and the {x:entropy-coder|entropy coder} with their tables.</p></aside>
+<p>The <strong>softmax</strong> turns 16 six-bit logits, the scores for the 16 values of one nibble (half a byte), into 16 integer frequencies that sum to exactly 64 with none below 1, together with their running sums. That is the form an entropy coder consumes {via:ml-coding}. The macro finds the largest logit, looks up \(\operatorname{round}(63\cdot 2^{-d/4})\) for each logit's distance \(d\) below the largest, sums the 16 results, and scales them with a reciprocal from a second table so that they sum to at most 48. One is then added to every frequency and the remainder goes to the most likely value. No divider is needed and the sum is exact by construction. The macro has ten stages.</p>
+
+<aside class="mnote"><span class="k"><i class="lv lv-uarch"></i>To the microarchitecture</span>
+<p>The seven-cycle loop of the coder and the ten stages of the softmax are why a lane interleaves 16 streams. {via:uarch-lane}</p></aside>
+<p>The <strong>entropy coder</strong> converts a value and its frequency into bits. It implements one step of a range-style asymmetric numeral coder with a 12-bit state, frequencies on a scale of 64, and six bits moved in or out at a time. The step divides the state by a frequency. The macro does this by multiplying with a tabulated reciprocal, which was checked exhaustively over all 262,144 pairs of operands. It holds 16 states in flip-flops and has seven stages. A state read in stage 1 is written back in stage 7, and the lane rotates through 16 independent streams, so each state is needed again only 16 cycles later and the loop never stalls.</p>
+
+<h4 id="cir-macros-depth">How deep to pipeline</h4>
+
+<p>Pipeline depth was set by measurement at each level, and the answer depended on what limited the clock. On the earlier chip a routed sweep of one matrix tile gave the cost of each further cut. Two more cuts took the tile from 1,108 to 413&nbsp;ps and its energy per cycle from 1.31 to 3.46&nbsp;pJ, and chip energy at its best supply rose from 1.617 to 2.207&nbsp;nJ per byte, while the multiplier blocks outside the matrix held the clock at 983&nbsp;ps. That chip kept one cut.</p>
+
+<p>A lane has a different constraint. It must carry the rate of the memory interface, so its clock is set by throughput {via:arch-placement}. SPICE on extracted cells put one unpipelined bit-parallel layer at 103.5 inverter delays, which led to four cuts per layer and to the split of the 15:4 counter. The same analysis predicted 4.93&nbsp;GHz at 0.70&nbsp;V. The routed hidden-layer macro reached 2.889&nbsp;GHz, because a routed stock gate takes 11 to 13&nbsp;ps per unit of inverter delay where the idealised figure was 5.8&nbsp;ps. That gap moved the main operating point from 0.55&nbsp;V up to 0.70&nbsp;V ({ref:cir-ntv}). The number of cuts in the matrix macros was not varied on routed layouts after that.</p>
+
+<!--src: cir_1 §2A.8 (second-generation closure trajectory), §2A.9 (first-generation suite), §5 row 23 (shallow entropy pipelines)-->
+<figure id="fig-cir-depth">
+{{chart:depth}}
+<figcaption>Clock rate at 0.70&nbsp;V against pipeline depth for the three synthesised macros. Every point is a routed layout. The last point of the normaliser is before its clock tree was rebuilt.</figcaption>
+</figure>
+
+<p>For the three synthesised macros depth was varied on routed layouts ({ref:fig-cir-depth}). The softmax went from 0.61&nbsp;GHz with two stages to 2.22&nbsp;GHz with ten, the coder from 1.21&nbsp;GHz with two to 2.18&nbsp;GHz with seven, and the normaliser from 1.16&nbsp;GHz with four to 2.34&nbsp;GHz with six. Deeper pipelines have a price in variation that nominal timing hides. With fewer gates between registers, device-to-device differences average out less, which {ref:cir-variation} quantifies.</p>
+
+<h4 id="cir-macros-closure">Closing timing</h4>
+
+<p>Three of the timing problems came from the constraints given to the tool. Over-tight limits on capacitance and wire length made the tool insert about 20,000 repeaters into one macro, and placement failed. A limit on signal transition time put 6 to 13 buffers in series, 116 to 192&nbsp;ps, in front of the one-fin input pins of the flip-flops. The shift amount of the normaliser, one net shared by all 96 channels, grew a chain of 28 buffers, 440&nbsp;ps of repeaters around 150&nbsp;ps of logic, and replicating the net in 48 register copies removed the chain. A fourth problem was electrical. The first routed hidden-layer macro ran at 1.30&nbsp;GHz because one custom-cell output drove 14.2&nbsp;fF without a buffer, and with that fixed it reached 2.62&nbsp;GHz. Area moved little through all of this, from 4,696.1 to 4,996.8&nbsp;µm<sup>2</sup> for the hidden-layer macro. A sixth macro, a bit-serial matrix of 162&nbsp;×&nbsp;256, failed to route at 60%, 58%, 55% and 52% utilisation and was cancelled.</p>
+
+<h4 id="cir-macros-clock">Clock trees rebuilt after gate simulation</h4>
+
+<aside class="mnote"><span class="k"><i class="lv lv-meth"></i>From signoff</span>
+<p>How timing-annotated gate simulation found the races inside macros that static timing had passed. {via:signoff-bugs}</p></aside>
+<p>The first complete set of macros had clock buffers placed by the generator, and timing was signed off with an ideal clock. Gate-level simulation with extracted delays then found 12,286 hold violations at 0.70&nbsp;V and 2.00&nbsp;GHz in the hidden-layer macro, the head and the normaliser. A hold violation is the failure in which new data races through a short path and overwrites a register before it has captured the old value, and no clock period cures it. The cause was 82&nbsp;ps of clock skew from the unbalanced hand-built trees, together with register-to-register paths that had no logic on them. The three macros were hardened again inside the same outlines and pin positions, with synthesised clock trees and a hold repair at 30&nbsp;ps of margin. Skew fell to 14.09, 18.58 and 13.42&nbsp;ps, hold slack became +23.46, +23.46 and +19.64&nbsp;ps, and 80 test vectors passed at the typical and the fast corner.</p>
+
+<p>The repair changed the ranking of the macros. The normaliser carries its 96 inputs alongside every stage until they are multiplied, and those paths hold 1,440 hold buffers, 1,269 placed by the generator and 171 added by the repair, which is more than its 879 flip-flop cells. Its slowest stage grew from 405.35 to 493.48&nbsp;ps, so its clock fell from 2.340 to 1.930&nbsp;GHz and it replaced the coder, at 2.177&nbsp;GHz, as the limit of the lane. The matrix macros became slightly faster and cheaper with synthesised trees. The hidden layer went from 359.51 to 324.18&nbsp;ps and from 12.92 to 12.22&nbsp;pJ. The softmax and the coder kept their hand-built trees and were reported to pass unmodified.</p>
+
+<p>The lane is clocked at 2.00&nbsp;GHz at 0.70&nbsp;V, and two conventions bound it differently. With the clock propagated through the real trees the three repaired macros time at 2.417, 2.458 and 2.025&nbsp;GHz, which leaves the normaliser 6.07&nbsp;ps of slack in a 500&nbsp;ps cycle. Under the convention of {ref:tab-cir-macros}, an ideal clock with 22&nbsp;ps of uncertainty, the normaliser closes at 1.930&nbsp;GHz<!--VERIFY: three lane-limit figures are on record: 2.177 GHz (coder, before the repair; still quoted by roll-ups), 1.930 GHz (normaliser, final manifest, ideal clock plus uncertainty) and 2.025 GHz (normaliser, propagated clock); the sheet does not say which one governs the 2.00 GHz lane clock; cir_1 §10 conflict list-->. The 2.00&nbsp;GHz figure itself comes from the Monte Carlo analysis of {ref:cir-variation}, which was run before the repair.</p>
+
+<h4 id="cir-macros-gating">No gating inside the macros</h4>
+
+<p>None of the five macros has an enable, a clock gate or a power gate. Four have the clock as their only control input, and the coder adds a reset, a decode select and the stream number. The enable signal of the lane reaches only the chip-enable pins of the memory models. Whatever is saved when a lane idles must therefore come from gating its clock or supply outside the macros {via:uarch-trimode}. Gating by weight does not arise in this datapath, since a zero weight has no wire, and no study of it was made. Gating by zero activations exists only in the bit-serial macros described below.</p>
+
+<h4 id="cir-macros-energy">Energy, and what the macro sum leaves out</h4>
+
+<p>The energies in {ref:tab-cir-macros} come from the static timing tool with one assumed toggle rate for every net, 0.25 per cycle and 0.05 for the head. They are a consistent basis for comparing macros and supplies, and they are estimates. One hidden-layer macro, two heads, a normaliser, a softmax and a coder sum to 38.00&nbsp;pJ per cycle at 0.70&nbsp;V and to 19,749.6&nbsp;µm<sup>2</sup>. The entropy back end is the smallest part. Softmax and coder together take 5.70&nbsp;pJ, where a projection made before they were built had allowed 16 to 54&nbsp;pJ.</p>
+
+<aside class="mnote"><span class="k"><i class="lv lv-meth"></i>To signoff</span>
+<p>Lane energy measured with recorded switching activity from memory traces replaces the assumed toggle rate. {via:signoff-power}</p></aside>
+<p>This sum is bookkeeping and should not be read as the energy or area of a lane. The routed NC-1 lane carries two bytes per cycle and places four softmax and four coder macros, twelve macros of 27,692.4&nbsp;µm<sup>2</sup> in all. With its memory outlines and wiring it occupies 324.00&nbsp;×&nbsp;198.72&nbsp;µm, which is 3.3 times the area of the six-macro sum. The energy of that lane was measured later with switching activity recorded from memory traces, at 3.96&nbsp;pJ/bit on CPU traces and 4.46&nbsp;pJ/bit on GPU traces at 0.70&nbsp;V and 2.00&nbsp;GHz. The lane tile is a vehicle for physical design and timing. The 192 input bits of its hidden layer are a concatenation of the copy-cache output, the ROM output, the lane input and the four coder states, and 20 of the 52 logits of each head are unconnected. Bit-exactness was shown for each macro against its own model. It was never shown for the lane against the trained network ({ref:signoff-verif}).</p>
+
+<h4 id="cir-macros-bitserial">Bit-serial macros, from the circuit side</h4>
+
+<aside class="mnote"><span class="k"><i class="lv lv-uarch"></i>To the microarchitecture</span>
+<p>The decision between the two datapath styles, with the full table of seven macros. {via:uarch-bitpar}</p></aside>
+<p>The earlier chip processed one bit plane of the activations per clock and took four clocks per byte. That choice rested on a comparison with a synthesised bit-parallel tree, which was unbalanced and switched 3.92 times per cycle on average. Hand-built, balanced and pipelined trees removed the premise. For the lanes, five bit-serial macros were hardened alongside the two bit-parallel ones, with partial sums shared across rows and, on two of them, gating that skips a group of 32 inputs when all are zero. They are denser, at 0.396 to 0.757&nbsp;µm<sup>2</sup> per weight position against 0.786 to 1.084, because one tree serves four bit planes. They are also slower per clock, 0.69 to 1.33&nbsp;GHz against 2.67 to 2.89&nbsp;GHz, and they need four clocks per result. Area per unit of throughput is 4.6 to 10.2 times worse at 0.70&nbsp;V, and energy per weight is 2.39 to 7.74&nbsp;fJ against 0.97 to 2.65&nbsp;fJ.</p>
+
+<p>The comparison has limits that should travel with it. The two styles were built on different matrices, 4,608 and 4,992 positions for bit-parallel against 18,000 to 41,000 for bit-serial. No matrix was built both ways, the ratios quoted pair the extremes, and the bit-parallel side has no sharing. Bit-serial macros remain better in static area, in robustness to clock skew (97.5% to 99.0% of hold trials passed at 40&nbsp;ps of skew without buffers) and in zero-skipping, which cut tile energy by 62.3% on the earlier chip, where 66.2% of the 32-input groups were all zero. The bit-parallel lane macros have no zero-skip logic, so the placed lanes do not use the activation sparsity that the larger models were trained for {via:ml-coding|zero-skip in training}.</p>
+
+<h3 id="cir-sram">Memories</h3>
+
+<aside class="mnote go"><span class="k">In the explorer</span>
+<p>{x:cell-sram8t|The eight-transistor bit cell}, and {x:state-memory|the hash and state memory of a lane}.</p></aside>
+<p>Memory is the least finished part of the circuit level, and two kinds of memory in this work must be kept apart. An eight-transistor bit cell and four memories built from it were laid out, extracted and analysed for the earlier chip. Every memory in the lanes and controllers of the five design points is an area model, which is an outline with pins, one energy figure and one leakage figure, and nothing inside. The models assume a density four to six times higher than the banks that were laid out achieved ({ref:tab-cir-memories}).</p>
+
+<h4 id="cir-sram-cell">The bit cell</h4>
+
+<aside class="mnote"><span class="k"><i class="lv lv-ml"></i>To the ML level</span>
+<p>At 0.21&nbsp;fJ per bit a read is cheap beside a matrix evaluation. The hash memory is therefore read and written on every byte and its accesses are not gated. {via:ml-hash-attn}</p></aside>
+<p>A conventional six-transistor memory cell reads through the same pair of transistors that write it, so a read connects the stored node to a precharged bit line and disturbs it. The eight-transistor cell adds a two-transistor read stack on a separate read bit line, and during a read the stored node drives only a gate. Our cell uses one-fin devices for the cross-coupled inverters and two-fin devices for the write pair and the read stack, and occupies 0.160&nbsp;µm<sup>2</sup>. At 0.70&nbsp;V a read takes 41.0&nbsp;ps and 0.211&nbsp;fJ per bit and a write 0.05&nbsp;fJ. At 0.40&nbsp;V with low-threshold devices a read takes 535.8&nbsp;ps and 0.071&nbsp;fJ.</p>
+
+<p>The eight-transistor cell was chosen for margin. In a Monte Carlo run of 40 trials, a read moved the stored node of a six-transistor cell by 30.4% of the supply at 0.45&nbsp;V and 31.1% at 0.40&nbsp;V, where the eight-transistor cell moved by 0.0%. Both cells still returned the right value in every trial at those two voltages. A difference in yield appeared only lower down, at 90% against 97.5% at 0.34&nbsp;V and 55% against 65% at 0.30&nbsp;V. The six-transistor cell therefore did not fail at the supplies this work uses. Forty trials say little about an array of many thousands of bits, and the larger disturbance was taken as the warning.</p>
+
+<h4 id="cir-sram-banks">Banks laid out for the earlier chip</h4>
+
+<p>Four memories were laid out for the earlier chip with regular-threshold devices: a hash-table bank, a state bank, a copy bank and a via-programmed ROM (upper part of {ref:tab-cir-memories}). They are built from sub-arrays of 64 rows plus two spares by 256 columns, and their reads are timed by a replica bit line. With decoders, sense amplifiers and spare rows the banks reach 0.213 to 0.214&nbsp;µm<sup>2</sup> per bit and the ROM 0.019&nbsp;µm<sup>2</sup> per bit. The six memories of that chip occupy 0.531&nbsp;mm<sup>2</sup>, which is 3.4 times the area that its density estimate had predicted.</p>
+
+<p>Access time is 0.53 to 0.56&nbsp;ns at 0.70&nbsp;V and grows about 88-fold by 0.40&nbsp;V, to 47&nbsp;ns for the hash-table bank. At 0.45&nbsp;V that bank needs 11.85&nbsp;ns per access, about four periods of the 0.345&nbsp;GHz lane clock at that supply. These banks were built for a chip far slower than a lane and could not serve a lane at low voltage as drawn.</p>
+
+<p>Monte Carlo on the arrays, with 15&nbsp;mV of die-to-die and 28&nbsp;mV of device-to-device threshold spread per one-fin device, gave read yields of 100% at 0.45&nbsp;V and above for the eight-transistor array at 25, 55 and 85&nbsp;°C, and 99.0% to 100% at 0.40&nbsp;V. The ROM was weaker, at 98.0% to 99.0% at 0.45&nbsp;V and 94.0% to 95.5% at 0.40&nbsp;V. On a single supply rail the ROM set the lowest usable supply, 0.45&nbsp;V, or 0.40&nbsp;V with its word line raised by 50&nbsp;mV. A keeper on the read bit line made low-voltage yield worse, so 64-row sub-arrays without a keeper were used.</p>
+
+<h4 id="cir-sram-models">Area models in the lanes</h4>
+
+<!--src: cir_1 §2B.1–§2B.3 (bit cell, hardened banks, array Monte Carlo; C/results SRAM manifest), §2B.4 (lane and controller abstracts); layout_data.json macros records for outlines-->
+<div class="tbl wide" id="tab-cir-memories"><p class="cap">Memories that were laid out for the earlier chip, and the area models that stand for every memory in the lanes and controllers of the five design points.</p>
+{{table:memories}}
+</div>
+
+<aside class="mnote"><span class="k"><i class="lv lv-uarch"></i>To the microarchitecture</span>
+<p>Where each memory sits in a lane, and what share of the lane tile it takes. {via:uarch-shoreline}</p></aside>
+<p>The lower part of {ref:tab-cir-memories} lists the memories of the five design points. Each is a script-generated outline with pins and a timing stub. None was laid out, extracted or simulated. They are sized from an assumed commercial six-transistor cell of 0.036&nbsp;µm<sup>2</sup> per bit with 27% added for periphery and from a ROM constant of 91.7&nbsp;µm<sup>2</sup> per KB, and the lane-area model adds a 20% halo, which puts the read-write memories at 0.037 to 0.051&nbsp;µm<sup>2</sup> per bit. No six-transistor cell exists in the custom library. The only evidence on six-transistor storage at low voltage in this work is the 40-trial cell run above and one schematic-level simulation of a 64&nbsp;×&nbsp;64 array.</p>
+
+<p>The assumed read-write density is four to six times that of the banks we laid out. If a lane had to use eight-transistor banks as built, its memory area would grow by that factor. In the NC-1 lane the copy-cache model is 13.77% of the tile, and the share is larger in the design points that add hash tables and state. The other assumptions are less exposed. The ROM model, at 0.015 to 0.024&nbsp;µm<sup>2</sup> per bit, is in line with the via ROM that was laid out at 0.019. The assumed energies are on the safe side, 4.20&nbsp;pJ per cycle at 0.70&nbsp;V for the 24&nbsp;KB copy-cache model against 0.63&nbsp;pJ for a read of the 48&nbsp;KB state bank that was built. Below 0.70&nbsp;V the stubs scale energy with the square of the supply and leakage linearly, which is an assumption.</p>
+
+<p>NC-1 and NC-2 hold a copy cache for each stream and a ROM of embeddings and look-up tables. NC-3 to NC-5 add the hash-attention table and the recurrent and convolution state {via:ml-hash-attn|what the hash memory stores}. The capacities in the hardware plan do not all match the trained models. NC-1 and NC-2 agree, at 1,536 and 6,144 bytes of copy cache per stream. For NC-4 and NC-5 the trained copy cache is 17,408 bytes per stream (four context lengths, 512 sets, four ways and 17 bits per entry) and the plan provides 9&nbsp;KB per stream with two ways. For NC-5 the trained hash table is 16,384 bytes per stream and the plan provides 8&nbsp;KB<!--VERIFY: the trained-versus-planned capacities are the fact sheet author's derivation from the model code and the tile descriptions, not a statement in any report; cir_1 §2B.5 and ml_b2 §8 item 10-->. The ROM budgets of 12, 18 and 48&nbsp;KB for NC-3 to NC-5 are about the size of the byte-embedding table alone at four bits per value (10,023, 20,817 and 49,344 bytes). The trained models read five more hashed tables, and no source says how those are stored. For these design points the memory area is understated in capacity as well as in density.</p>
+
+<h4 id="cir-sram-todo">What remains to be built</h4>
+
+<p>A lane that could be fabricated needs a memory compiled or laid out for each outline in {ref:tab-cir-memories}, at the supply and clock of the lane. It needs a choice between six and eight transistors per bit that is backed by array-level Monte Carlo at 0.50 and 0.45&nbsp;V, a ROM that reads reliably at the chosen supply, and built-in self-test, of which there is none. In gate-level simulation the memories are behavioural models. In the transient chain of {ref:cir-spice} a 64&nbsp;×&nbsp;64 eight-transistor array stands in for the 24&nbsp;KB copy cache.</p>
+
+<div class="callout open"><span class="k">Not established</span>
+<p>No memory in any lane or controller has a layout. Lane areas at every supply are quoted with six-transistor outlines, and no six-transistor array was built or simulated beyond a single cell and one schematic. The memory banks that were laid out are four to six times less dense than the outlines assume, and they were built for an earlier and slower chip.</p></div>
+
+<h3 id="cir-ntv">Near-threshold operating points</h3>
+
+<p>The design was evaluated at four static supply voltages, 0.70, 0.55, 0.50 and 0.45&nbsp;V, on a single rail. Each is a separate design point with its own clock rate and its own number of lanes, fixed at design time. Nothing changes voltage or frequency at run time, and no circuit for doing so was designed. A lower supply saves energy per bit and costs clock rate, so the same throughput needs more lanes, 8 per channel at 0.70&nbsp;V and 48 at 0.45&nbsp;V for NC-1. Only the 0.70&nbsp;V bank was placed and routed. The four points do not rest on equal evidence, and {ref:tab-cir-points} shows what stands behind each.</p>
+
+<p>The threshold voltage of a transistor is roughly the gate voltage at which it begins to conduct well, and near-threshold operation means a supply not far above it. Switching energy falls with the square of the supply, which is the attraction. Delay rises steeply and becomes sensitive to small differences between transistors, which is the cost and the subject of {ref:cir-variation}.</p>
+
+<h4 id="cir-ntv-char">What was characterised</h4>
+
+<p>The kit's own timing libraries stop at 0.63&nbsp;V. The 21 custom cells were therefore characterised at 27 corners, among them the typical corner at 0.70, 0.50, 0.45, 0.40 and 0.34&nbsp;V for each threshold flavour, and 103 stock cells were re-extracted from their layouts and characterised at 14 low-voltage corners. A corner is one combination of process speed, supply and temperature at which every cell is timed. Two gaps matter. No stock library was made for the lowest-threshold flavour at 0.45&nbsp;V, so every 0.45&nbsp;V figure for a macro is interpolated between 0.50 and 0.40&nbsp;V. No corner exists at 0.55&nbsp;V, so that operating point rests on SPICE delay ratios applied to 0.70&nbsp;V timing. Setup timing of the lane macros was run at the typical corner only. The one set of slow-corner timings at low voltage in the project is on blocks of the earlier chip, which were 1.20 to 1.31 times slower at the slow corner and 85&nbsp;°C than at the typical corner at the same supply.</p>
+
+<h4 id="cir-ntv-trends">How delay and energy move</h4>
+
+<p>Delay grows faster than linearly as the supply falls. The two-fin inverter of the library takes 18.6&nbsp;ps at 0.70&nbsp;V, 34.7&nbsp;ps at 0.50&nbsp;V, 44.2&nbsp;ps at 0.45&nbsp;V, 74.4&nbsp;ps at 0.40&nbsp;V and 181.6&nbsp;ps at 0.34&nbsp;V. The macros follow. Between 0.70 and 0.50&nbsp;V they keep 44% to 54% of their clock rate, and at 0.34&nbsp;V they keep 11% to 15% ({ref:tab-cir-macros}).</p>
+
+<p>Energy per cycle falls to 39% to 47% of its 0.70&nbsp;V value at 0.50&nbsp;V and to 18% to 22% at 0.34&nbsp;V. Dynamic energy falls slightly faster than the square of the supply, by 4.5% at 0.55&nbsp;V and 7.1% at 0.45&nbsp;V. Leakage works the other way, since a slower clock leaves each cycle more time to leak. It is 0.6% to 1.4% of the energy per cycle at 0.70&nbsp;V, 4.3% to 8.2% at 0.40&nbsp;V and 7.3% to 13.7% at 0.34&nbsp;V. Energy per cycle was still falling at 0.34&nbsp;V, the lowest corner timed. On the earlier chip the minimum lay at 0.38 to 0.40&nbsp;V, and leakage dominated below about 0.32&nbsp;V.</p>
+
+<p>The threshold flavour is a second lever. The hidden-layer macro in the lowest-threshold flavour leaks 210.3&nbsp;µW at 0.70&nbsp;V. Built from the next flavour it leaks 23.8&nbsp;µW and runs at 2.405&nbsp;GHz in place of 2.889&nbsp;GHz, 17% slower. All lane results use the lowest-threshold flavour. About two thirds of the hidden-layer macro's leakage comes from its stock cells, 2,438 buffers among them.</p>
+
+<h4 id="cir-ntv-broke">What broke at low voltage</h4>
+
+<p>Four things failed or came close as the supply fell, and each left a rule.</p>
+<ul>
+<li><strong>Tall stacks.</strong> Cells with four or more transistors in series stop working first. A five-input NOR gate worked in 13.5% of Monte Carlo trials at 0.34&nbsp;V with regular-threshold devices. Such cells are excluded from every macro, which leaves 93 stock cells in use and 76 marked as not to be used.</li>
+<li><strong>Contention.</strong> Circuits that depend on one device overpowering another fail before those that do not. The 10-transistor pulsed latch failed four of five corners, and counters made from transmission-gate adders failed at 0.45&nbsp;V ({ref:tab-cir-rejected}). The flip-flop with clocked feedback and the mirror adder were chosen partly on this ground.</li>
+<li><strong>Memories.</strong> Read yield of the via ROM was 98.0% to 99.0% at 0.45&nbsp;V and 94.0% to 95.5% at 0.40&nbsp;V ({ref:cir-sram}). The ROM sets the lowest supply of a single-rail design.</li>
+<li><strong>Spread.</strong> The distribution of delay widens. On slices of the earlier chip the delay at three standard deviations was 1.96 to 2.48 times the nominal at 0.40&nbsp;V. This is what the variation-aware analysis addresses.</li>
+</ul>
+
+<p>In Monte Carlo runs on slices of the earlier chip, logic stayed functional down to 0.32&nbsp;V with LVT devices, 0.28&nbsp;V with SLVT and 0.38&nbsp;V with RVT. Sensitivity to the supply itself rises as well. A 10&nbsp;mV drop slows the logic by 3.1% at 0.70&nbsp;V, 6.7% at 0.55&nbsp;V and 8.0% at 0.50&nbsp;V. No analysis of supply droop was made for the lane designs. The transient checks assumed droops of 25, 12, 8 and 5&nbsp;mV at the four operating points ({ref:cir-spice}).</p>
+
+<p>One anomaly is unresolved. For macros built on the custom cells, timing at 0.45&nbsp;V does not lie on a smooth curve between its neighbours. The slowest stage of the hidden-layer macro is 724&nbsp;ps at 0.50&nbsp;V, 1,255&nbsp;ps at 0.45&nbsp;V and 1,415&nbsp;ps at 0.40&nbsp;V<!--VERIFY: the 0.45 V stage delay sits close to the 0.40 V value instead of between the two corners; the sheet flags every 0.45 V figure for custom-cell macros as anomalous and gives no cause; the earlier chip's tile is smooth across the same corners; cir_1 §2A.6-->. The cause was not established.</p>
+
+<h4 id="cir-ntv-bases">Two timing bases below 0.70&nbsp;V</h4>
+
+<!--src: cir_1 §2A.6 (library corners, final manifest); cir_2 §2.2 and §11.1 (SPICE-scaled nominal and policy clock rates); cir_2 §5 (transient slack, droop sensitivity); hw_c_hub_part3 §1.3 (lanes and controllers per channel)-->
+<div class="tbl wide" id="tab-cir-points"><p class="cap">The four static operating points of NC-1 and the evidence behind each, one supply per row.</p>
+{{table:points}}
+</div>
+
+<p>{ref:tab-cir-points} carries two columns of nominal clock rate, and they disagree. Library timing, run on the final macros at the re-characterised corners, gives 0.954&nbsp;GHz for the slowest macro at 0.50&nbsp;V. The other basis takes the clock period of each macro at 0.70&nbsp;V and multiplies it by the ratio of SPICE delays of its critical path at the two voltages. It gives 0.676&nbsp;GHz at 0.50&nbsp;V and 0.413&nbsp;GHz at 0.45&nbsp;V. The two differ by a factor of 1.4 at 0.50&nbsp;V and 1.8 at 0.45&nbsp;V. The lane clocks and every roll-up above this level use the slower, SPICE-scaled basis, with the variation margin of {ref:cir-variation} applied. The disagreement was recorded and not resolved, so the low-voltage design points may be conservative in clock rate by up to those factors, or the library may be optimistic.</p>
+
+<h4 id="cir-ntv-lanes">Lanes and controllers per channel</h4>
+
+<aside class="mnote"><span class="k"><i class="lv lv-uarch"></i>To the microarchitecture</span>
+<p>How several slower controllers share one channel at low voltage. {via:uarch-interleave}</p></aside>
+<p>With the replica policy at 3.0σ the NC-1 lane clock is 2.002&nbsp;GHz at 0.70&nbsp;V, 0.871&nbsp;GHz at 0.55&nbsp;V, 0.595&nbsp;GHz at 0.50&nbsp;V and 0.345&nbsp;GHz at 0.45&nbsp;V. An NC-1 lane codes two bytes per cycle, so it carries 4.00, 1.74, 1.19 and 0.69&nbsp;GB/s, and a channel of 31.25&nbsp;GB/s needs 8, 18, 27 and 48 lanes. The controller cannot be clamped and is timed at 4.8σ. On that basis it reaches 1.151&nbsp;GHz at 0.70&nbsp;V, 0.540&nbsp;GHz at 0.55&nbsp;V, 0.342&nbsp;GHz at 0.50&nbsp;V and 0.179&nbsp;GHz at 0.45&nbsp;V<!--VERIFY: controller clock rates exist on two bases: Monte Carlo with replica at 4.8σ (1.151 / 0.540 / 0.342 / 0.179 GHz, used here) and static-timing nominal (1.415 / 0.765 / 0.512 / 0.342 GHz) used in other tables; cir_2 §2.2 and hw_c_hub_part3 §1.3-->, so one controller serves a channel at 0.70&nbsp;V and two, three and six are needed at the lower points. At 0.70&nbsp;V its 1.151&nbsp;GHz is 35.8&nbsp;ps, or 4.1%, short of the 1.20&nbsp;GHz at which it is clocked. A fix of 9&nbsp;mV more supply or about 40&nbsp;ps less path delay was proposed and not implemented.</p>
+
+<p>Running the controller from a second rail at 0.70&nbsp;V would have avoided the extra controllers at an estimated 0.035&nbsp;pJ/bit and no area. It needs level shifters on every signal between the two supplies, and we preferred one rail as long as the overhead of interleaving stayed low. The interleaved designs exist as roll-ups. One controller with eight lanes at 0.70&nbsp;V is the only bank that was laid out.</p>
+
+<h3 id="cir-variation">Variation-aware margining</h3>
+
+<aside class="mnote go"><span class="k">In the explorer</span>
+<p>{x:variation|The scheme as a block diagram, with what exists marked}</p></aside>
+<p>A clock must be slow enough for the slowest path on the slowest die. Near threshold that margin is large. A fixed clock with a margin of 4.8 standard deviations (4.8σ) runs the NC-1 lane at 1.472&nbsp;GHz at 0.70&nbsp;V where its nominal rate is 2.177&nbsp;GHz, and at 0.162&nbsp;GHz at 0.45&nbsp;V where the nominal is 0.413&nbsp;GHz. The variation-aware flow replaces that single margin with two smaller ones and uses a property of lossless coding to pay for the second. In analysis it reduces the lane area needed per TB/s by 19.7% at 0.70&nbsp;V and 42.1% at 0.45&nbsp;V. The analysis is Monte Carlo simulation on the routed critical paths of the macros. The circuits that the scheme needs were not built. {ref:fig-cir-varflow} separates the two, and {ref:tab-cir-status} gives the status of every piece.</p>
+
+<!--src: cir_2 §1.2–§1.5 (policies, replica and clamp status, yield target), §2.2 (lane clock), §4 (compression cost on the CPU memory corpus)-->
+<figure id="fig-cir-varflow" class="wide">
+{{diagram:cir-varflow}}
+<figcaption>The variation-aware flow. Top row: what was simulated on the routed macros. Bottom row: how a failure budget becomes a clamp fraction and a compression cost. The dashed boxes are the circuits that the scheme assumes, and none of them is built.</figcaption>
+</figure>
+
+<h4 id="cir-variation-mc">Monte Carlo on the routed macros</h4>
+
+<p>For each macro we extracted the slowest path after routing with its parasitics and simulated it in SPICE 200 times at each supply, plus 60 samples aimed at the slow tail. Two sources of threshold variation were drawn. A die-to-die, or global, shift is shared by all transistors of a trial and has a standard deviation of 15&nbsp;mV, drawn independently for the two device types. A device-to-device, or local, shift has a standard deviation of 28&nbsp;mV divided by the square root of the number of fins. These magnitudes are inputs chosen by the project and are not foundry statistics. Each trial was paired with a second simulation of the same die with the global shift alone, which lets the variance of the logarithm of delay be split into a global part and a local part.</p>
+
+<p>The second and larger of two runs covered eight macros at five supplies, 43 corners with valid results: the normaliser, the softmax, the coder, the output head, three bit-serial matrix macros and the controller. The final hidden-layer macro and the macros of NC-5 were not in it. The first run had covered first-generation macros, among them a hidden-layer macro and a head, at four supplies. Delays far out in the tail were not simulated directly. The delays of each corner were fitted with a lognormal distribution with parameters \(\mu\) and \(\sigma\), and the delay at \(k\) standard deviations is taken as \(e^{\mu+k\sigma}\).</p>
+
+<!--src: cir_2 §2.2 per-macro Monte Carlo table (second run), normaliser and output head rows-->
+<figure id="fig-cir-sigma">
+{{chart:sigma}}
+<figcaption>Spread of critical-path delay, as the standard deviation of its logarithm, against supply. Solid lines include die-to-die variation and dashed lines do not. The gap between them is what a clock referenced to a replica on the same die removes.</figcaption>
+</figure>
+
+<p>{ref:fig-cir-sigma} shows the finding on which the scheme rests. Total spread grows steeply as the supply falls, from 0.096 at 0.70&nbsp;V to 0.188 at 0.45&nbsp;V for the normaliser. Most of it is global. The global part is 86% to 93% of the variance for the normaliser, whose path has 28 gates, and 64% to 74% for the output head, whose path has five. The local spread of the normaliser is 0.036 and 0.050 at the two ends of the range. Short paths average less, and the local spread of the head at 0.45&nbsp;V is 0.095, almost twice that of the normaliser.</p>
+
+<h4 id="cir-variation-policies">Four timing policies</h4>
+
+<p>Four policies were compared.</p>
+<ul>
+<li><strong>Fixed clock, 4.8σ.</strong> One clock for all dies, covering total spread, with no failures allowed. This is the conventional reference.</li>
+<li><strong>Replica, 4.8σ.</strong> The clock of each die is referenced to a replica delay line on that die, one per channel, so the global shift cancels and only local spread is covered.</li>
+<li><strong>Replica, 3.0σ, with row clamp.</strong> The local margin is cut to 3.0σ. A matrix row then misses the clock with a probability of 0.135%, and rows that do are clamped to zero at boot.</li>
+<li><strong>Replica, 2.5σ, with row clamp.</strong> The same with 0.621% of rows missing.</li>
+</ul>
+
+<p>The clock rate under a policy with margin factor \(D\), and the saving against the reference, are</p>
+
+<div class="eq" id="eq-cir-saving">\[ f(k) = \frac{1}{t_\text{nom}\,D(k)}, \qquad D_\text{fixed}(k) = \frac{e^{\mu + k\,\sigma_\text{tot}}}{t_{d}}, \qquad D_\text{rep}(k) \approx c\,e^{k\,\sigma_\text{loc}}, \qquad \text{saving} = 1 - \frac{D_\text{rep}(k)}{D_\text{fixed}(4.8)}, \]</div>
+
+<p>where \(t_\text{nom}\) is the nominal clock period, \(t_d\) the nominal path delay, \(\sigma_\text{tot}\) and \(\sigma_\text{loc}\) the total and local spreads, and \(c\) a factor of about 1.05 whose definition is in an analysis script that is not in the repository<!--VERIFY: c is recovered from the tabulated margins (1.053 for the coder at 0.45 V; about 1.01 for the normaliser at 0.70 V by the same arithmetic); the script that defines it was not available; cir_2 §1.2-->. The number of lanes for a fixed throughput is proportional to \(1/f\), so every area saving in this section is a ratio of two margin factors. No layout was produced under two policies.</p>
+
+<!--src: cir_2 §11.1 lane clock by policy (second-generation macros; minimum over normaliser, softmax, coder and head)-->
+<figure id="fig-cir-policy">
+{{chart:lane-fmax}}
+<figcaption>NC-1 lane clock under the timing policies, from Monte Carlo on the second-generation macros. The lane clock used in the rest of the monograph is the replica policy at 3.0σ.</figcaption>
+</figure>
+
+<p>{ref:fig-cir-policy} applies the policies to the NC-1 lane, taking the slowest of the four analysed macros at each supply. At 0.70&nbsp;V the fixed clock allows 1.472&nbsp;GHz, the replica alone 1.914&nbsp;GHz, and the replica at 3.0σ with the clamp 2.002&nbsp;GHz. At 0.45&nbsp;V the three values are 0.162, 0.308 and 0.345&nbsp;GHz. The 2.00&nbsp;GHz lane clock used by every level above this one is the 0.70&nbsp;V value of the third policy.</p>
+
+<h4 id="cir-variation-saving">The saving, and exactly what it is</h4>
+
+<!--src: cir_2 §2.7 feature table (NC-1 rows, first macro generation, analytic lane model) and §3 decomposition-->
+<figure id="fig-cir-area">
+{{chart:area-policy}}
+<figcaption>Where the area saving comes from, for NC-1 codec lanes of the first macro generation. Each bar is the lane area per TB/s that a fixed 4.8σ clock needs, split into what the adopted policy still needs, what clamping removes and what the replica removes.</figcaption>
+</figure>
+
+<p>The area figures come from a lane model, and {ref:fig-cir-area} decomposes them. For NC-1 lanes built from the first macro generation, lane area per TB/s falls from 10.61 to 8.51&nbsp;mm<sup>2</sup> at 0.70&nbsp;V (−19.7%), from 14.65 to 11.45&nbsp;mm<sup>2</sup> at 0.62&nbsp;V (−21.8%), from 23.27 to 16.18&nbsp;mm<sup>2</sup> at 0.55&nbsp;V (−30.5%) and from 77.86 to 45.11&nbsp;mm<sup>2</sup> at 0.45&nbsp;V (−42.1%). The replica supplies most of it, 13.9%, 15.8%, 25.1% and 33.3% at the four supplies. Cutting the local margin from 4.8σ to 3.0σ with the clamp removes a further 6.8%, 7.2%, 7.2% and 13.1% of the area that the replica policy leaves. Going on to 2.5σ would save about 2% more at 0.55 to 0.70&nbsp;V and 4% at 0.45&nbsp;V, with 4.0% of rows clamped in place of 1.2%, and was not adopted.</p>
+
+<p>These percentages have a narrow scope. They are for the codec lanes alone. The model behind them is analytic, 0.0344&nbsp;mm<sup>2</sup> per lane, and it has no controller, no interface and no replica area. They use the first macro generation, whose lane clock was set by the output head. They are ratios of clock rates, and they assume that area follows lane count.</p>
+
+<p>On the second-generation macros the same arithmetic gives larger numbers, 26.5% at 0.70&nbsp;V and 53.0% at 0.45&nbsp;V, because their deeper pipelines have more total spread to remove. The 53% needs a caution. It is computed on the normaliser and the coder, the two macros that limit the lane, and neither can have rows clamped, since an error in either breaks decoding. The defensible policy for them is the replica at 4.8σ, which gives 48.6% and 46.1% at 0.45&nbsp;V. An early statement of the scheme kept the coder at full margin, and later tables applied 3.0σ to every macro. The same caution applies to the lane clock. The 2.002&nbsp;GHz used above this level is the coder at 3.0σ. With the coder and the normaliser held at 4.8σ the lane clock would be 1.914&nbsp;GHz at 0.70&nbsp;V and 0.308&nbsp;GHz at 0.45&nbsp;V, lower by 4% and 11%. A figure of more than 2.4× that appears in some summaries divides numbers from two macro generations and should not be used. Like for like, the ratio of lane area between the reference and the adopted policy is 1.73× on the first generation at 0.45&nbsp;V and at most 2.13× on the second-generation normaliser.</p>
+
+<div class="callout"><span class="k">Result</span>
+<p>In Monte Carlo analysis, replica-referenced timing with a 3.0σ local margin and row clamping needs 19.7% (0.70&nbsp;V) to 42.1% (0.45&nbsp;V) fewer NC-1 codec lanes per TB/s than a fixed 4.8σ clock, on the first macro generation. The replica accounts for 70% to 80% of the saving and the clamp for the rest.</p></div>
+
+<h4 id="cir-variation-lossless">Why a lossless codec can clamp rows</h4>
+
+<aside class="mnote"><span class="k"><i class="lv lv-ml"></i>From the ML level</span>
+<p>The models are trained with random rows held at zero, so that a clamped row costs little. {via:ml-ft}</p></aside>
+<p>The clamp is permitted by a property of the application. The encoder and the decoder of a block are the same lanes on the same die. If a row of a matrix is forced to zero permanently, the predictor is slightly worse, and it is worse in the same way when the block is decoded, so the coded stream still decodes exactly and only the compression ratio moves. A random timing error has no such property, which is why schemes that tolerate occasional errors and retry do not apply to a lossless codec. The dangerous case is a row that passes the boot test and fails later, under a different temperature or supply. The boot test is therefore meant to run with margin, at a supply 30&nbsp;mV lower. Rows were chosen as the unit of clamping because masking whole tiles of 32 rows would disable 27.5% of the tiles when 1% of rows are slow. The normaliser, the softmax, the coder, the controller and the memories cannot be clamped.</p>
+
+<h4 id="cir-variation-yield">From a failure budget to a clamp fraction</h4>
+
+<p>The number of rows that may be clamped follows from a budget ({ref:meth-budgets}). The requirement was that the codec multiply the failure rate of the HBM system by no more than 1.01. With an assumed package failure rate of 5% to 10%, for which no source was cited, this became a yield target of 99.95%. On 99.95% of dies the fraction of clamped rows must stay within the fraction that the models were trained and scored for.</p>
+
+<p>For a die whose global shift is \(Z_g\) standard deviations, the probability that a row misses a clock set with local margin \(k\) is</p>
+
+<div class="eq" id="eq-cir-rowfail">\[ p(Z_g) = \Phi\!\left(\frac{\sqrt{\rho}\,Z_g - k}{\sqrt{1-\rho}}\right), \]</div>
+
+<p>where \(\Phi\) is the standard normal distribution function and \(\rho\) is the correlation that remains between the delay of a row and the shift of the die after the replica has done its work. With perfect tracking \(\rho = 0\), and the probability is 2.275%, 0.621% and 0.135% at 2.0σ, 2.5σ and 3.0σ. The number of clamped rows on a die is then binomial, and integrating over \(Z_g\) gives its distribution over dies. {ref:tab-cir-yield} gives the clamped fraction at the 99.95th percentile for a model of 220 NC-1 lanes with 200 rows each.</p>
+
+<!--src: cir_2 §1.5 (row failure probability), §2.4 correlated die-yield quantiles at 99.95%-->
+<div class="tbl wide" id="tab-cir-yield"><p class="cap">Fraction of rows clamped at the 99.95% yield target, by local margin and by how well the replica tracks the die.</p>
+{{table:yield}}
+</div>
+
+<p>With ideal tracking, 3.0σ leaves 0.20% of all rows clamped at the yield target, well inside the 1.2% at which the models were scored. The worst single lane is at 2.5%, which is outside it. Without the replica the scheme collapses, with 39.5% to 74.9% of rows clamped at 3.0σ, so the clamp is no substitute for tracking. A residual correlation of 0.05, the pessimistic case for a replica that tracks imperfectly, raises the 3.0σ figures to 1.03% of all rows and 4.0% in the worst lane.</p>
+
+<p>The two fractions used in training, 1.2% for 3.0σ and 4.0% for 2.5σ, were read from a Monte Carlo of 50,000 dies of the earlier chip and were not derived again from this model<!--VERIFY: 1.2% and 4.0% come from the earlier chip's correlated die Monte Carlo, not from the lane macros; the lane model gives smaller die-wide fractions (0.20% and 0.75%) and larger worst-lane fractions (2.5% and 4.5%); cir_2 §1.5 and §2.4-->. They are conservative for the die as a whole and not for the worst lane. The number of rows per lane is also counted differently in the yield model, 200 for NC-1, and in training, 96 rows that can be clamped, and the two counts were not reconciled.</p>
+
+<h4 id="cir-variation-cost">What clamping costs in compression</h4>
+
+<p>The ML chapter has the full table {via:ml-ft|training for faulty rows}. Compression is measured in bits per byte (bpb), and a loss is an increase. With 1.2% of rows clamped and after training for faults, the mean loss over ten permanent row maps on the CPU memory corpus is 0.0054, 0.0040, 0.0075, 0.0102 and 0.0084&nbsp;bpb for NC-1 to NC-5, and the worst single map loses between 0.0103 and 0.0228&nbsp;bpb. On the GPU memory corpus the mean loss is 0.0023 to 0.0060&nbsp;bpb and the worst map of any model loses 0.0282&nbsp;bpb. At 4.0% the mean loss on the CPU memory corpus is 0.012 to 0.034&nbsp;bpb. These losses are far smaller than the gaps between design points ({ref:ml-results}), so clamping does not reorder them. The tests clamp rows of the hidden matrices only, and rows of the output head are never clamped.</p>
+
+<h4 id="cir-variation-side">Hold races, pipeline depth and latches</h4>
+
+<p>The same Monte Carlo decks served three side studies that changed the design.</p>
+
+<p>The first was a hold audit at the fast corner (0.77&nbsp;V, 0&nbsp;°C, 200 trials). Every macro passed at 0 and at 15&nbsp;ps of clock skew. At 40&nbsp;ps the direct register-to-register paths failed in nearly every trial, with 0.0% to 0.5% passing in the normaliser, softmax, coder, head and controller. A weak hold buffer raised that to between 2.0% and 57.5%. One buffer of the strongest hold type on each such path gave 100%, and that rule was adopted at a modelled cost of 1.0% of logic area. The audit assumed its skew. Gate simulation of the routed macros later measured 82&nbsp;ps, which is why the clock trees were rebuilt ({ref:cir-macros}). The bit-serial macros, whose registers are separated by logic, passed 97.5% to 99.0% of trials at 40&nbsp;ps with no buffers.</p>
+
+<p>The second concerned depth. Deepening the softmax from 47 to 20 gates on its critical path raised its nominal clock from 1.19 to 2.22&nbsp;GHz and its local spread at 0.70&nbsp;V from 0.0212 to 0.0274, a factor of 1.29. In the first run the matrix macros, with five to eight gates on their critical paths, had 1.5 to 1.8 times the local spread of the entropy macros, which had 31 to 47. Pipelining for clock rate and margining for variation pull against each other, and the usable lane clock is the product of the two.</p>
+
+<p>The third settled the choice of register. The latch version of the matrix macro had 1.17 to 1.31 times the local spread of the flip-flop version, 0.0570 against 0.0487 at 0.55&nbsp;V and 0.1070 against 0.0868 at 0.45&nbsp;V, in addition to its lower clock rate ({ref:cir-cells}). The lane macros use flip-flops for that reason.</p>
+
+<h4 id="cir-variation-status">What is built and what is modelled</h4>
+
+<!--src: cir_2 §1.3 (replica status), §1.4 (clamp status and the behavioural mask test), §10 (limits of the Monte Carlo), §12 conflict list-->
+<div class="tbl wide" id="tab-cir-status"><p class="cap">Status of each piece of the variation-aware scheme.</p>
+{{table:status}}
+</div>
+
+<p>{ref:tab-cir-status} states the position piece by piece. The statistics are simulated. The replica is an assumption in the post-processing of those simulations, where the global term is removed as if it were cancelled perfectly, and in the evaluation it was represented by choosing one clock rate for each supply and policy offline. To come close, a replica would have to average over at least eight times the devices of one path stage, so that its own mismatch leaves a residual correlation of 0.02 or less. That requirement was stated and no circuit was designed to meet it. The one delay replica simulated anywhere in this project, the per-tile delay monitor of the earlier chip ({ref:cir-cells}), had to be 1.65 times slower than its path to be safe. It tracked the local timing of one tile, a harder task than the die-wide shift assumed here, and it still shows that tracking has a cost.</p>
+
+<p>The boot test, the mask latches and the row gates are in no netlist or layout, and their area, estimated at about 0.4%<!--VERIFY: the same source gives two estimates for the clamp hardware, about 1% and later an itemised 0.4% (a 0.146 µm² latch per row of about 120 µm²); neither is in any area model; cir_2 §1.4 and conflict C13-->, is in no area model. The margin of the boot test was never evaluated. At 0.50&nbsp;V, where 10&nbsp;mV is worth 8.0% of delay, 30&nbsp;mV corresponds to about 24%. The statement that masking causes no silent data corruption rests on a behavioural codec model, which shows that the test bench would catch an encoder and a decoder that disagree about the mask. The real datapath was never simulated with rows clamped.</p>
+
+<p>The statistical model has its own limits. The fit is lognormal, and in 15 of the 43 corners the slowest of the 200 trials lay beyond the fitted 3.0σ point, where about 10 would be expected, so the tails are heavier than assumed. Under tracking, the largest observed delay ratio exceeded the 3.0σ margin in 22 of the 43 corners. One path per macro was simulated. Temperature, ageing and the slow process corner were not varied. All of it predates the clock-tree repair, which changed the critical paths of three macros.</p>
+
+<p>Several alternatives were examined and set aside. A completion replica in each lane, built from minimum-width devices, has mismatch of its own, 1.25 to 1.58 times the local spread of the path it times, and the worst lane would have had 85.5% of its rows clamped at 2.5σ. Relaxing the margin without any tracking fails, as {ref:tab-cir-yield} shows. A margin of 2.0σ clamps more rows than the models were trained for. Supplies below about 0.40&nbsp;V were excluded by the memories ({ref:cir-sram}).</p>
+
+<div class="callout open"><span class="k">Not established</span>
+<p>The area saving is a result of analysis. No replica circuit, boot test or mask latch was designed, no layout exists under two policies, and the Monte Carlo predates the final macros and omits the final hidden-layer macro. The 2.00&nbsp;GHz lane clock used throughout this monograph assumes the scheme, and it applies the 3.0σ margin to two macros that cannot be clamped.</p></div>
+
+<h3 id="cir-spice">Transistor-level transient validation</h3>
+
+<p>Static timing and Monte Carlo on single paths leave one question open, which is whether the blocks work together at the lane clock, with supply droop, when every transistor is simulated. A flat simulation of a chip was out of reach. Thirty-two channels hold about 640&nbsp;million transistors and one lane about 2.5&nbsp;million, and more than 200&nbsp;GB of memory would have been needed. Two smaller experiments were run in its place ({ref:tab-cir-transient}). Both passed at the lane clocks of the four operating points, including with droop and with all devices shifted slow by 3σ. They also found one clock rate that does not survive droop, and the first experiment reproduced the hold failure at the fast corner.</p>
+
+<!--src: cir_2 §5 (Experiment 1 scenario table, Experiment 2 scenario table)-->
+<div class="tbl wide" id="tab-cir-transient"><p class="cap">Transistor-level transient runs, one scenario per row.</p>
+{{table:transient}}
+</div>
+
+<h4 id="cir-spice-chain">Experiment 1: a chain of critical paths</h4>
+
+<p>The first experiment chains the critical paths of seven blocks in the order in which data flows through a lane: the controller, a 64&nbsp;×&nbsp;64 eight-transistor memory array standing in for the copy cache, the hidden-layer macro, the normaliser, the output head, the softmax and the coder. The blocks are joined by the wire resistance and capacitance extracted from the routed NC-1 lane, 2,201 nets with 53.51&nbsp;pF in total. Each scenario runs 20 clock cycles at the lane clock of its supply. This is a timing experiment. The chain consists of the slowest path of each block and does not compute the function of the lane.</p>
+
+<p>All eleven setup scenarios pass. The smallest slack is always in the softmax. It is 122&nbsp;ps of a 500&nbsp;ps cycle at 0.70&nbsp;V, 94&nbsp;ps with 25&nbsp;mV of droop, and 59&nbsp;ps with droop and all devices shifted slow by 3σ. At the lower supplies the worst scenario leaves 259&nbsp;ps at 0.55&nbsp;V, 394&nbsp;ps at 0.50&nbsp;V and 659&nbsp;ps at 0.45&nbsp;V, a larger part of the cycle, because those clocks were derived with larger margins. The two fast-corner scenarios repeat the hold audit at transistor level. With 40&nbsp;ps of skew and no fix, 17 of 17 register transfers slip. With one hold buffer on each short path, all 20 cycles pass.</p>
+
+<h4 id="cir-spice-slice">Experiment 2: a functional slice</h4>
+
+<p>The second experiment is functional. It takes one output channel of the routed hidden-layer macro with everything that feeds it, 203 cell instances, among them 25 adders, 8 counters and 19 four-bit flip-flops, which makes 3,350 transistors with 378 extracted capacitances. Ten cycles of input were applied, and the four output bits of each cycle were compared with the register-transfer model. All 40 bits match at 0.70&nbsp;V and 2.00&nbsp;GHz, with and without 25&nbsp;mV of droop, and at 0.50&nbsp;V at both 0.83 and 0.59&nbsp;GHz. At 0.50&nbsp;V with 8&nbsp;mV of droop and the faster clock, 35 of 40 match, and the most significant output bit misses setup. Eight millivolts decide the outcome, which is the practical meaning of the 8.0% per 10&nbsp;mV sensitivity in {ref:cir-ntv}. The 0.83&nbsp;GHz rate was not used.</p>
+
+<p>Building this netlist caught two errors in the translation from layout to simulation. Three tie nets had been left floating, and the transistor polarities of the XOR and XNOR gates were swapped.</p>
+
+<h4 id="cir-spice-energy">Energy cross-checks</h4>
+
+<aside class="mnote"><span class="k"><i class="lv lv-meth"></i>To the simulators</span>
+<p>The architecture simulators multiply logic energy by the 0.80 factor derived here. {via:meth-sims}</p></aside>
+<p>The slice also gives an energy reference that does not depend on an assumed toggle rate. At 0.70&nbsp;V it used 148.6&nbsp;fJ per cycle in logic, 225.0&nbsp;fJ in its share of the clock tree and 15.7&nbsp;fJ in output wiring, so the clock tree is 58% of the total. Scaled to the 96 channels of the macro this is 14.83&nbsp;pJ per cycle at 0.70&nbsp;V and 6.83&nbsp;pJ at 0.50&nbsp;V, a ratio of 0.461 where the square of the supply ratio gives 0.510.</p>
+
+<p>The stimulus toggled about twice as often as the 0.25 that the timing tool assumes. Scaled linearly to 0.25, the SPICE figure is 8.22&nbsp;pJ against 10.26&nbsp;pJ from the timing tool, a ratio of 0.80, and that factor was applied to logic energy in the system studies. Later power analysis of the gate netlist with the same stimulus gave 1.034 times the SPICE figure without delays and 1.080 times with annotated delays {via:signoff-power}. The tool therefore agrees with SPICE when both see the same activity, and the 0.80 belongs to the activity rescale. A blanket factor of 0.80 is not supported. The SPICE reference is itself an extrapolation from one channel to 96.</p>
+
+<h4 id="cir-spice-scope">What it confirmed and what it changed</h4>
+
+<p>The transient runs confirmed that the five macros and the lane wiring meet setup at the four lane clocks with the assumed droop and a 3σ slow shift, that one output channel of the hidden-layer macro computes the right bits at transistor level, and that a single hold buffer cures the fast-corner race. Transistor-level simulation reversed two earlier decisions, both described above. Monte Carlo on extracted paths overturned the plan to use two-phase latches, and the hold audit overturned the assumption that register-to-register paths need no buffers.</p>
+
+<p>The limits are these. Neither experiment is a transient of a full lane. Both use the macros as they were before the clock-tree repair and were not repeated afterwards. Both use the surrogate device model of {ref:cir-cells}. The shortfall of the controller at 4.8σ remains open.</p>
+
+<h3 id="cir-handoff">What the circuit level passes up</h3>
+
+<p>The levels above take five things from this chapter, each with the caveat it carries.</p>
+<ul>
+<li><strong>Macro area, clock rate and energy</strong> at 0.70 and 0.50&nbsp;V, from routed layouts with an assumed toggle rate ({ref:tab-cir-macros}; complete tables in {ref:appx-macros}). {via:uarch-lane}</li>
+<li><strong>A lane clock for each supply</strong>, 2.002, 0.871, 0.595 and 0.345&nbsp;GHz, which assumes the replica policy at 3.0σ and predates the clock-tree repair. {via:uarch-rollup}</li>
+<li><strong>Memory outlines</strong> at an assumed six-transistor density that no layout in this work reaches. {via:uarch-shoreline}</li>
+<li><strong>A clamp fraction</strong> of 1.2% of rows, taken from the earlier chip. {via:ml-ft}</li>
+<li><strong>Logic energy constants</strong> with a factor of 0.80 that later power analysis did not confirm. {via:arch-regimes}</li>
+</ul>
+
+<p>What a fabricated design would still need from this level is listed with the other limitations {via:outlook-limits}: memories with layouts, a replica and a clamp as circuits, Monte Carlo and transients on the final macros, a slow corner, and an analysis of supply droop.</p>
+

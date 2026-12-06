@@ -1,0 +1,200 @@
+<!--meta {"key":"intro","kind":"chapter","num":"1","level":"meth","title":"Introduction","kicker":"Chapter 1","summary":"The task, the five design points, the key technique at each level and what it achieved, with the status of every claim. No design history; that is in Chapters 2 to 5."} -->
+
+<p class="lead">This monograph describes five lossless neural compressors, NC-1 to NC-5, designed to run inline in the data path of high-bandwidth memory (HBM). Each is a small next-byte predictor with ternary weights that drives an entropy coder. They were designed from the transistor up at 7&nbsp;nm, and each level of the design was revised using numbers measured at the level below it. This chapter states the task, then walks through the design at four levels (the model, the circuits, the microarchitecture and the system) with the main technique and the main result at each. It contains no design history. Chapters 2 to 5 give the history of each level, including the alternatives that lost.</p>
+
+<h3 id="intro-task">The co-design task</h3>
+
+<p>An HBM3E stack presents 32 pseudo-channels to its host, each a group of 32 data pins with its own command stream {cite:hbm3}. We take 9.6&nbsp;Gb/s per pin, a rate within the range vendors quote for HBM3E parts and above the 6.4&nbsp;Gb/s of the HBM3 standard, and 31.25&nbsp;GB/s sustained per pseudo-channel, 1&nbsp;TB/s for the stack, as the rate a codec in that path must carry. Such a codec sees every byte written to memory and every byte read back, which fixes four requirements.</p>
+
+<ol class="steps">
+<li><p><span class="runin">Throughput.</span> 1&nbsp;TB/s sustained, with blocks delivered in the order they were requested. A design that needs queues and reordering to reach its rate does not fit a memory interface.</p></li>
+<li><p><span class="runin">Random access.</span> Any 4&nbsp;KB page or 512&nbsp;B block must decode on its own, so the predictor starts every block with empty state. Whatever the model learns about a page it learns within that page.</p></li>
+<li><p><span class="runin">Determinism.</span> Compression is lossless only if the decoder reproduces the encoder's predictions bit for bit. There is no floating point anywhere in the hardware datapath.</p></li>
+<li><p><span class="runin">Budgets.</span> Two budgets were fixed early and held throughout. The codec may spend no more energy than the memory energy it saves, and it may occupy at most half the area of the interface circuitry (the PHY) it sits beside.</p></li>
+</ol>
+
+<p>The energy budget is a break-even condition. If HBM costs \(E_\text{HBM}\) per physical bit moved and stored, and the codec turns each byte into \(b\) bits on average (bits per byte, bpb; 8 means no compression), the codec breaks even when</p>
+
+<div class="eq" id="eq-intro-breakeven">\[ E_\text{codec} \;\le\; E_\text{HBM}\left(1 - \frac{b}{8}\right) \quad \text{per uncompressed bit.} \]</div>
+
+<p>With \(E_\text{HBM}\) taken as 4.0&nbsp;pJ/bit and NC-1's 3.56&nbsp;bpb, the limit is 2.22&nbsp;pJ/bit. With the PHY taken as 16&nbsp;mm<sup>2</sup> for a 1&nbsp;TB/s stack, the area budget is 8&nbsp;mm<sup>2</sup> per TB/s. Both reference values are working assumptions of this study with no cited source ({ref:meth-budgets}); the conclusions that depend on them are marked where they occur, and {ref:uarch-rollup} applies them to every design point.</p>
+
+<p>Existing compressors sit at two ends of the plane of compression against cost. Hardware memory compressors such as BDI, BPC and HyComp {cite:bdi,bpc,hycomp} need a few gate delays per word, and on our CPU memory corpus they reach between 1.06× and 1.45× at 4&nbsp;KB. General-purpose Lempel-Ziv compressors {cite:lz4,zstd} do better on whole pages (LZ4 1.53×, zstd&nbsp;−3 2.11×, zstd&nbsp;−19 2.26×, measured with the software libraries). Compressors of this family exist as hardware accelerators {cite:nxgzip,cdpu}, and we know of none in the data path of a memory interface. We use their software ratios as baselines throughout: a hardware design at the level of zstd&nbsp;−3 would compress more than NC-1 and NC-2 do on workloads held out of training. Neural lossless compressors reach the highest ratios of all on general data {cite:cmix,dzip,nncp2,trace}, but they are softmax Transformers, large recurrent networks or mixtures of many context models, run in floating point on GPUs or processors: attention scans a key-value cache that grows with the context, every layer multiplies floating-point numbers, and the reported rates are kilobytes per second, about a million times below a memory interface ({ref:related-neural}). The region between the two ends, where a learned predictor is small enough to hard-wire, was empty. {ref:related} places prior work on this plane in detail.</p>
+
+<!--src: ml_b2 §4.1 (results/hbm_phy_7nm_memtrace_pareto_results.json), §4.12 (published_baselines_study.json); phy_1 §0.2 (sim_compressed_hbm3e.py MODEL_SILICON_7NM)-->
+<figure id="fig-intro-frontier" class="wide">
+{{chart:frontier}}
+<figcaption>The five design points on the plane of compression against silicon cost. Compression ratio is the mean over the 20 non-adversarial workloads of the CPU memory corpus at 4&nbsp;KB, for workloads that contributed other pages to training. Area is a roll-up to 1&nbsp;TB/s at 0.70&nbsp;V scaled from the one bank that is placed and routed (NC-1). Baselines are horizontal lines because they have no area in our data. Points open the design in the explorer.</figcaption>
+</figure>
+
+<p>{ref:fig-intro-frontier} shows what this work puts in that region. NC-1 has 14,592 ternary parameters and compresses the CPU corpus 2.25×, level with zstd&nbsp;−19 at 4&nbsp;KB and ahead of it at 512&nbsp;B (2.18× against 1.80×). NC-5 has 1.86&nbsp;million parameters and reaches 3.44×. Each step up the ladder costs roughly three times the area of the step before. On the stated budgets the picture is mixed, and we say so here: no design point meets the 8&nbsp;mm<sup>2</sup> area budget once routed, and NC-1 meets the energy budget only at 0.50&nbsp;V and below ({ref:intro-uarch}).</p>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:home|The live chart} switches corpus, block size, held-out workloads and the cost axis.</p></aside>
+
+<p>The task is called co-design because none of the four levels could be settled alone. {ref:fig-intro-levels} names the main technique at each level and what passes between adjacent levels. The model's arithmetic decides what a row of a matrix costs in cells. The cells decide the clock rate at each supply voltage, which decides how many parallel copies of the codec a channel needs. That count, multiplied by a routed area, decides which placements in the system are possible, and the system's latency tolerance decides how the controller must let traffic bypass the codec.</p>
+
+<figure id="fig-intro-levels" class="wide">
+{{diagram:intro-levels}}
+<figcaption>The four levels of the design and what crosses between adjacent levels. Each box opens the corresponding block in the explorer. The dashed box marks machinery that is modelled and not built.</figcaption>
+</figure>
+
+<!--src: ml_b2 §1.1, §1.5, §1.7-->
+<div class="tbl wide" id="tab-intro-ladder"><p class="cap">The five design points. Parameters count ternary matrix weights only; embeddings, look-up tables and normalisation gains are extra.</p>
+{{table:ladder}}
+</div>
+
+<h3 id="intro-ml">The codec</h3>
+
+<p>A compressor built from a predictor works as follows. For each byte, the predictor outputs a probability for each of the 256 possible values given the bytes that came before it in the block. An entropy coder then spends about \(-\log_2 p\) bits on the value that actually occurs: a byte the model expected costs a fraction of a bit, a surprise costs many. The decoder runs the same predictor on the bytes it has already recovered, obtains the same probabilities, and inverts the code. Compressed size is therefore the predictor's cross-entropy on the data plus a small coding overhead, and the design problem is to predict memory contents well with hardware that fits beside the interface.</p>
+
+<figure id="fig-intro-lane" class="wide">
+{{diagram:x-lane-hash}}
+<figcaption>The predictor of NC-3, NC-4 and NC-5 as a pipeline, one byte per step. NC-1 and NC-2 use a shorter feed-forward pipeline without the recurrent state and hash memory ({x:nc1-lane|open it}). Every block opens in the explorer with its mathematics, logic and circuit.</figcaption>
+</figure>
+
+<p>Every operation in the pipeline of {ref:fig-intro-lane} was chosen so that it is cheap in gates. The main ones follow in the order data meets them.</p>
+
+<p><strong>Ternary weights and four-bit activations.</strong> Every matrix in the model has weights restricted to \(\{{-}1, 0, {+}1\}\), and every vector entering a matrix is quantised to a four-bit signed integer. A matrix-vector product is then</p>
+
+<div class="eq" id="eq-intro-ternary">\[ y_j \;=\; \sum_i \hat w_{ji}\, a_i, \qquad \hat w_{ji} \in \{{-}1, 0, {+}1\}, \quad a_i \in \{{-}7, \dots, 7\}, \]</div>
+
+<p>which needs no multiplier. A weight of zero contributes nothing, a weight of +1 adds the activation and a weight of −1 subtracts it. Training forces about 65% of the weights to zero, so a row with 48 inputs adds about 17 four-bit numbers on average. Between matrices the model uses a root-mean-square normaliser, a squared rectifier and, in the two smallest models, scale factors restricted to powers of two, which are shifts. The normaliser is the one place in a lane that multiplies: each channel is scaled by a reciprocal root read from a 32-entry table. {x:ternary-matvec|How one row is computed in hardware} {via:cir-macros}</p>
+
+<p><strong>Attention as one memory read.</strong> A Transformer's attention compares the current query with every earlier position and averages their values with softmax weights. That is a scan whose length grows with the context, followed by an exponential and a division per position. The models here replace it with an exact-match table. Each attention head projects the current state through a ternary matrix and keeps only the sign of each output, giving an 8, 9 or 10-bit key. The key is the address of a small memory. At each byte the head writes a 16-bit value derived from the current state at the address formed from the previous byte's key, and reads the entry at the address formed from the current key. What comes back is the value that followed the last time the model was in a state with the same key, which is the information attention exists to retrieve, at the cost of one write and one read per head, regardless of how far back the match lies ({ref:fig-intro-hash}). Training uses a soft version of the look-up so that gradients reach the key projection, then switches to the hard look-up the hardware performs.</p>
+
+<figure id="fig-intro-hash" class="wide">
+{{diagram:x-hash-attention}}
+<figcaption>Hash attention. The sign bits of a ternary projection form a key that addresses a per-stream table; one write and one read per head at each byte replace the scan over past positions. {x:hash-attention|Step through one look-up.}</figcaption>
+</figure>
+
+<p><strong>Recurrent state with a one-step loop.</strong> Before the attention heads, a causal convolution over the last 4, 8 and 16 positions and a minimal gated recurrent unit (MinGRU) {cite:mingru} give the model a running summary of the block. With \(z_t\) a gate between 0 and 1 and \(c_t\) a candidate value, both computed from the current input alone, the state update is \(s_t = (1 - z_t)\, s_{t-1} + z_t\, c_t\). Because the gate does not depend on the previous state, the loop that must close in one clock cycle contains one blend and nothing else. {x:mingru|MinGRU}</p>
+
+<p><strong>Copying and candidates.</strong> Memory pages repeat themselves at short range: pointers that differ in their low bytes, arrays with a fixed stride, runs of zeros. Sixteen candidate bytes per position, drawn from fixed distances back in the block, from constants and from linear extrapolation, enter the output as learned boosts to their logits. A small cache indexed by a hash of the last two to six bytes supplies 4 to 16 more candidates from longer-range repeats. The network only has to learn when to trust each candidate. {x:direct-copy|Direct copy}</p>
+
+<p><strong>Output.</strong> NC-3 to NC-5 produce a 256-way distribution per byte. NC-1 and NC-2 produce two 16-way distributions per byte, one per nibble, and predict two bytes per step from the same context, which doubles a lane's throughput for about 0.05&nbsp;bpb. In NC-1's hardware a fixed-point softmax turns each nibble's 16 logits into frequencies that sum to exactly 64 with none equal to zero, which keeps the code decodable, and an entropy coder with 16 interleaved states emits the bits. {x:nibble-softmax|Nibble softmax} {x:entropy-coder|Entropy coder}</p>
+
+<p>The ladder has two families. NC-1 and NC-2 are feed-forward: eight earlier bytes, at distances 1 to 16, are embedded, concatenated, and passed through one or two hidden layers; their only per-block state is the copy cache. NC-3, NC-4 and NC-5 share the recurrent pipeline of {ref:fig-intro-lane} at widths 78, 162 and 384. {ref:tab-intro-ladder} gives the dimensions.</p>
+
+<!--src: ml_b2 §4.1 and §4.12 (CPU), computed as 8/bpb from the JSON bpb values-->
+<div class="tbl" id="tab-intro-cpu"><p class="cap">Compression ratio on the CPU memory corpus (21 workloads; means over the 20 non-adversarial ones). "Seen" workloads contributed other pages to training; "held out" workloads were excluded entirely.</p>
+{{table:cpu}}
+</div>
+
+<!--src: ml_b2 §4.7 (GPU), computed as 8/bpb from the JSON bpb values-->
+<div class="tbl" id="tab-intro-gpu"><p class="cap">Compression ratio on the GPU memory corpus (19 workloads; means over the 18 non-adversarial ones), same protocol.</p>
+{{table:gpu}}
+</div>
+
+<p>{ref:tab-intro-cpu} and {ref:tab-intro-gpu} give the compression results. On workloads represented in training, all five models beat every hardware baseline by a wide margin, and all but NC-1 at 4&nbsp;KB beat zstd&nbsp;−19. GPU memory is harder for every compressor because most of it is floating-point tensors; there the five models reach 1.38× to 1.60× against 1.33× for zstd&nbsp;−19 and 1.18× for DFloat11 {cite:dfloat11}, a codec specialised for such tensors.</p>
+
+<p>The held-out columns matter as much. When a workload is excluded from training entirely, every model loses ground: on the CPU corpus at 4&nbsp;KB none of the five beats zstd&nbsp;−19, and the largest model is no better than the third. At 512&nbsp;B, where a dictionary coder has little history to work with, NC-3 to NC-5 stay ahead of zstd&nbsp;−19 (2.01× to 2.03× against 1.80×) and NC-1 is level with it. The GPU corpus shows the same pattern with smaller numbers: held out at 4&nbsp;KB, NC-3 to NC-5 keep a narrow lead over zstd&nbsp;−19 (1.35× to 1.37× against 1.33×) and NC-1 and NC-2 fall behind it, while at 512&nbsp;B all five lead (1.26× to 1.36× against 1.18×). The stateful models generalise better than the feed-forward ones, and width beyond NC-3 buys nothing on unseen data. {ref:ml-results} takes this apart by workload.</p>
+
+<div class="callout open"><span class="k">Scope of the compression numbers</span><p>All ratios are exact encoder output sizes from a binary arithmetic coder in software, including block headers and a raw-storage fallback. The hardware's interleaved entropy coder is not exercised in any compression number, and the embedding tables are floating point in evaluation. One consequence is known: a nibble distribution in 64ths with a floor of one cannot spend less than 0.39 bits on a nibble, so NC-1's hardware cannot go below about 0.77&nbsp;bpb on any byte, while the software coder has no such floor. The cost of that difference has not been measured. NC-3, NC-4 and NC-5 were trained and scored with a 256-way distribution over the byte, while their hardware roll-ups assume the nibble softmax and coder that were laid out for NC-1; the nibble form was not evaluated for those three models. Some workloads compress far better than the mean when they were seen in training: a columnar database page set reaches 9.0× on NC-1 and 56× on NC-5, against 9.1× for zstd&nbsp;−19 on the same pages. With that workload held out of training the five models reach 3.9× to 5.9× on it, below the 6.8× of zstd&nbsp;−3. {ref:meth-audits} records how results above 2× were checked.</p></div>
+
+<h3 id="intro-cir">The circuits</h3>
+
+<p>With ternary weights fixed at design time, a matrix-vector product is wiring and adders. {ref:fig-intro-matvec} shows the macro that computes 96 outputs from 48 four-bit inputs. A zero weight is no cell and no wire. For a weight of +1 the input bit is routed as it is; for −1 its complement is routed, and the corrections that two's-complement negation needs are folded into one constant per row at design time. Each row is then a single unsigned tally: bits of equal significance are counted seven at a time by 7:3 counters, reduced further by full adders until three rows remain, and summed by one carry-propagate adder. A right shift applies the power-of-two scale, and a clamp and an eight-entry table apply the squared rectifier. Four register stages cut the path.</p>
+
+<figure id="fig-intro-matvec" class="wide">
+{{diagram:x-ternary-matvec}}
+<figcaption>The ternary matrix-vector macro at gate level. Weights select true or complemented input bits by wiring; a compressor tree of 7:3 counters and full adders tallies each row. {x:popcount-tree|Open the compressor tree}, then {x:cell-full-adder|the adder cell} down to transistors.</figcaption>
+</figure>
+
+<p>The cells that dominate this datapath are full adders and flip-flops, so those were drawn by hand. They are known topologies: a mirror full adder used without output inverters, so that successive levels of the tree alternate polarity and an inverter is spent only where polarities mix, and a transmission-gate flip-flop built four to a cell with a shared clock inverter. Their contribution is what they made cheap. The routed 48&nbsp;×&nbsp;96 macro contains 2,547 of the adders, 768 counters built from them and 1,628 four-bit flop cells among 13,352 cells, occupies 4,997&nbsp;µm<sup>2</sup> and holds 4,608 weights. {ref:tab-intro-macros} lists the five macros from which every lane is assembled.</p>
+
+<!--src: cir_1 §2A.2 (results/hbm_phy_7nm_macros_v2_hardened.json)-->
+<div class="tbl wide" id="tab-intro-macros"><p class="cap">The five hardened macros of NC-1, each placed and routed with no design-rule violations. Clock rate and energy per cycle are from static timing on extracted parasitics with an ideal clock, at the typical corner. Energy assumes a switching activity of 0.25 (0.05 for the output head).</p>
+{{table:macros}}
+</div>
+
+<p>The design is evaluated at four static supply voltages on a single rail: 0.70, 0.55, 0.50 and 0.45&nbsp;V. Lower voltage costs clock rate and saves energy: between 0.70 and 0.50&nbsp;V the macros lose about half of their clock rate and 53% to 61% of their energy per cycle ({ref:tab-intro-macros}). The four points do not rest on equal evidence. The final macros were timed with libraries characterised at 0.70 and 0.50&nbsp;V (and at 0.40 and 0.34&nbsp;V, which no system result uses). Their clock rates at 0.55&nbsp;V are the 0.70&nbsp;V rates scaled by delay ratios from transistor-level simulation, and their 0.45&nbsp;V figures are interpolated between 0.50 and 0.40&nbsp;V. All timing is at the typical corner. No dynamic voltage or frequency control was implemented; these are operating points that were evaluated one at a time.</p>
+
+<p><strong>Variation-aware margining.</strong> Near threshold, transistor delay varies strongly from die to die and from device to device, and a conventional design pays for the worst case with a slow clock. Lossless coding offers a way out that most logic does not have. The encoder and decoder are the same lanes on the same die, so any defect that is static changes both in the same way and the code stays exact; only the compression ratio moves. The scheme in {ref:fig-intro-variation} uses this in two steps. A replica delay line per pseudo-channel tracks how fast that die is, which removes the die-to-die component from the margin. Then the remaining device-to-device margin is cut from 4.8 to 3.0 standard deviations, and the rows of a matrix that miss timing at a boot-time test are forced to zero permanently. The models are trained with random rows forced to zero so that they tolerate it.</p>
+
+<figure id="fig-intro-variation" class="wide">
+{{diagram:x-variation}}
+<figcaption>Replica margining and boot-time row clamping. Dashed blocks are modelled in Monte Carlo analysis and in training, and are not built. {x:variation|Open the scheme.}</figcaption>
+</figure>
+
+<p>In Monte Carlo analysis the scheme raises the usable clock rate of NC-1's lanes enough to cut the number of lanes needed for 1&nbsp;TB/s by 19.7% at 0.70&nbsp;V and 42.1% at 0.45&nbsp;V on the first macro generation. The replica alone accounts for 13.9% and 33.3%; clamping removes a further 7% and 13% of what remains. With 1.2% of rows clamped, the mean loss over ten random clamp patterns is at most 0.010&nbsp;bpb on the CPU corpus and 0.006&nbsp;bpb on the GPU corpus for any of the five models (NC-1 has 96 rows, and two of its ten patterns clamp none). The lane clock rates used in the rest of this monograph, from 2.0&nbsp;GHz at 0.70&nbsp;V to 0.35&nbsp;GHz at 0.45&nbsp;V, assume this scheme. They take the 3.0σ margin for every macro, although the macros that set the clock, the entropy coder and the normaliser, have no rows to clamp. With the 4.8σ margin that a replica alone supports, those macros reach 1.91, 0.82, 0.56 and 0.31&nbsp;GHz at the four supplies, which would need 5% to 12% more lanes than are counted here. The rates were also derived before the clock trees of three macros were rebuilt: in the final macros the normaliser limits a lane to 1.93&nbsp;GHz at 0.70&nbsp;V with an ideal clock and the flow's allowance for clock uncertainty, or 2.03&nbsp;GHz with the routed clock tree and no allowance. Neither figure carries a margin for variation, and the derivation was not repeated. The scheme's status must therefore be stated plainly: the replica exists as a statistical assumption in paired Monte Carlo trials and as a placeholder outline in the floorplan, and the boot test and clamp latches exist only in the training code. {ref:cir-variation} gives the derivation of every figure and its scope.</p>
+
+<p>Memories are the least mature part of the circuit level. An eight-transistor bit cell with a decoupled read port was drawn and characterised for low-voltage operation, and memory banks built from it were laid out for an earlier chip. The copy caches, hash tables and ROMs inside the lanes placed here are outlines with assumed area, timing and energy, with no layout behind them. The assumed memory density, 0.037 to 0.051&nbsp;µm² per bit with periphery, is that of a six-transistor cell and is 4.2 to 6.0 times the density of the eight-transistor banks that were laid out ({ref:cir-sram}).</p>
+
+<h3 id="intro-uarch">The microarchitecture</h3>
+
+<p>One complete codec is a <em>lane</em>: a pipeline of the macros above with its memories, which predicts and codes one byte per clock cycle (two for NC-1 and NC-2). The datapath is bit-parallel: a matrix-vector product completes in one pass through four pipeline stages, because the bit-serial alternative, hardened for matrices of the larger design points, needed 4.6 to 10.2 times the area per unit of throughput and 2.5 to 2.9 times the energy per weight at 0.70&nbsp;V. No matrix was built both ways, so these ranges compare different matrices ({ref:uarch-bitpar}). {ref:fig-intro-lane-layout} is the placed and routed lane of NC-1, drawn from the coordinates given to the place-and-route tool.</p>
+
+<figure id="fig-intro-lane-layout">
+{{diagram:intro-lane-layout}}
+<figcaption>The NC-1 lane to scale, 324&nbsp;×&nbsp;198.72&nbsp;µm: one matrix-vector macro, one normaliser, two output heads, four softmax and four entropy-coder macros, with the copy cache and ROM as area models (hatched). Both head positions hold the macro of the first head; the second head's weights were not hardened. Placed and routed with no design-rule violations. Blocks open in the explorer.</figcaption>
+</figure>
+
+<p>A lane's clock rate fixes its throughput: at 0.70&nbsp;V an NC-1 lane clocked at 2.0&nbsp;GHz carries 4&nbsp;GB/s, so a 31.25&nbsp;GB/s pseudo-channel needs eight. Eight lanes, a controller and two small memories form a <em>bank</em>, which is exactly as wide as the pseudo-channel's 344&nbsp;µm share of the die edge, and 32 banks side by side form the 1&nbsp;TB/s design ({ref:fig-intro-bank}, {ref:fig-intro-bank-layout}).</p>
+
+<figure id="fig-intro-bank" class="wide">
+{{diagram:x-bank}}
+<figcaption>One pseudo-channel bank: the controller, its translation cache and beat buffer, and the lanes it dispatches blocks to. {x:bank|Open the bank}, {x:controller|the controller}.</figcaption>
+</figure>
+
+<figure id="fig-intro-bank-layout" class="wide">
+{{diagram:intro-bank-layout}}
+<figcaption>The NC-1 bank to scale, 343.9&nbsp;×&nbsp;1,849&nbsp;µm, drawn rotated: controller and memories at one end, eight lanes along the channel. Placed and routed with no design-rule violations; the 32-bank top level is placed and its routing never closed.</figcaption>
+</figure>
+
+<p>The controller is what makes a compressor into a memory. Compressed blocks have variable size, so a block's address no longer says where it is stored. A <em>block translation table</em>, itself kept in the HBM, maps each block to a slab, an offset and a length, and a small <em>metadata translation cache</em> in the controller holds recently used entries so that most accesses need no extra memory read. A <em>slab allocator</em> packs compressed blocks into 64&nbsp;KB regions and requests compaction when half of a slab is dead. A <em>beat buffer</em> keeps the raw copy of a block being written so that a block which fails to compress is stored as it is. {x:controller|The controller and its blocks}</p>
+
+<p><strong>Tri-Mode.</strong> An autoregressive decoder produces one byte per step and each step depends on the last, so decoding a block takes as many clock cycles as the block has bytes (half as many for NC-1 and NC-2). For NC-1 at 0.70&nbsp;V that is about 145&nbsp;ns for a 512&nbsp;B block and about 1&nbsp;µs for a 4&nbsp;KB block decoded by one lane, against about 42&nbsp;ns and 156&nbsp;ns for the stack to deliver the same blocks uncompressed. Some traffic cannot afford either. The controller therefore runs each region of memory in one of three modes: pass-through, which adds one controller cycle (0.83&nbsp;ns) and gates the codec clock; 512&nbsp;B blocks; or 4&nbsp;KB blocks, which need one-eighth of the translation metadata and lose less to rounding. A 4&nbsp;KB block coded as one stream compresses best; coded as eight independent 512&nbsp;B streams it decodes on eight lanes in the time of one 512&nbsp;B block and gives up 0.03 to 0.11&nbsp;bpb. The mode is set per region by software or per request by the host. Choosing it automatically is future work. {x:tri-mode|The three paths through the bank}</p>
+
+<p><strong>Low voltage on one rail.</strong> At 0.50&nbsp;V a lane runs at 0.60&nbsp;GHz, so a channel needs 27 lanes where it needed eight, and the controller no longer meets the interface rate either. The design keeps a single supply rail and instead interleaves two, three or six controllers per channel at 0.55, 0.50 and 0.45&nbsp;V. This exists as RTL and as area arithmetic; every bank that is placed has one controller and the 0.70&nbsp;V lane count. {x:interleave|Interleaving}</p>
+
+<!--src: phy_1 §0.2 (modelled roll-up), §0.3 (stimulus-based power, results/hbm_pareto_sdf_vcd_power.json)-->
+<div class="tbl wide" id="tab-intro-rollup"><p class="cap">NC-1 sized for 1&nbsp;TB/s at each static operating point. Area and timing-tool energy are the constants that the system models use, and no layout produces them directly; stimulus-based energy is a sum over simulations of the routed macros, each driven alone by vectors derived from CPU-corpus workloads. Budgets: 8&nbsp;mm<sup>2</sup> per TB/s and 2.22&nbsp;pJ/bit.</p>
+{{table:rollup}}
+</div>
+
+<p>{ref:tab-intro-rollup} is the roll-up for NC-1. Against the budgets it reads as follows. Area is 18.3&nbsp;mm<sup>2</sup> per TB/s at 0.70&nbsp;V, 2.3 times the budget and larger than the whole assumed PHY (32 copies of the one routed bank come to 20.3&nbsp;mm<sup>2</sup>), and it grows as voltage falls because lanes multiply. Energy is 4.0&nbsp;pJ/bit at 0.70&nbsp;V with replayed switching activity, 1.8 times break-even, and 1.9&nbsp;pJ/bit at 0.50&nbsp;V, 14% under it. Break-even here is the 2.22&nbsp;pJ/bit that NC-1's compression earns on workloads seen in training. On held-out workloads it is 1.86&nbsp;pJ/bit, and the 0.50&nbsp;V point is 2% above it. So the design that fits best beside the PHY spends more energy than it saves, and the design that saves energy is 61.6&nbsp;mm<sup>2</sup>. The abstract's figure of 59.3% of a PHY is an earlier analytic roll-up (9.49&nbsp;mm<sup>2</sup>) made with a lane model of 34,417&nbsp;µm<sup>2</sup>; the lane as routed is 64,385&nbsp;µm<sup>2</sup>. The larger design points scale up from there: NC-3 needs 124&nbsp;mm<sup>2</sup> and 28.5&nbsp;pJ/bit at 0.70&nbsp;V, and NC-5 over 1,100&nbsp;mm<sup>2</sup>. They are candidates for placements with more area than a PHY and for traffic below the full interface rate. {ref:uarch-rollup} gives every design point at every voltage and the provenance of each number.</p>
+
+<h3 id="intro-arch">The system</h3>
+
+<p>Three placements were evaluated ({ref:fig-intro-system}). <em>On the compute die</em>, behind the HBM PHY, the pins carry compressed data, so compression raises both capacity and the logical bandwidth of the interface. <em>In the HBM4 base die</em> {cite:hbm4}, inside the stack, the external pins still carry raw data: capacity rises and bandwidth does not, but the envelope is larger. <em>In an I/O chiplet</em> between host and stack the pins carry compressed data again, at the price of a die-to-die link (taken as 4&nbsp;ns per round trip and 0.50&nbsp;pJ/bit) and with room for the larger design points.</p>
+
+<figure id="fig-intro-system" class="wide">
+{{diagram:x-system}}
+<figcaption>The three placements: on the compute die behind the PHY, in the HBM4 base die, and in an I/O chiplet. {x:system|Open the placements} to see which design points fit each.</figcaption>
+</figure>
+
+<p>Two ways of sizing the codec give two different products. Sized for the interface's logical rate, the codec lowers pin traffic by the compression ratio but cannot deliver more than the uncompressed interface did; the gain is capacity and, at low voltage, energy. Sized for two to three times that rate, with lanes and host-side controllers multiplied to match, it fills the pins with compressed data and delivers more logical bytes per second; the cost is area and peak power in proportion. {ref:arch-regimes} calls these the capacity regime and the bandwidth regime. {ref:tab-intro-system} lists the system-level results the abstract quotes, each with the design point and conditions it belongs to.</p>
+
+<!--src: arch_1 §3.1-3.3, §5; arch_2 headline findings; arch_3 reading guide and §4.8-->
+<div class="tbl wide" id="tab-intro-system"><p class="cap">System-level results and the configuration behind each. "Scaled 3&nbsp;nm" applies constant factors to the 7&nbsp;nm roll-up (0.312× area, 0.50× energy); no 3&nbsp;nm implementation exists.</p>
+{{table:system}}
+</div>
+
+<p>Three things in {ref:tab-intro-system} deserve emphasis because the headline numbers alone do not show them.</p>
+
+<p>First, the numbers come from different design points. The 1.70× bandwidth and the 25% energy saving belong to NC-1 at 0.55&nbsp;V in the bandwidth regime with energy scaled to 3&nbsp;nm; the same design at 7&nbsp;nm saves 3.9%. The 1.94× belongs to NC-3 in an I/O chiplet and costs energy. In GPU serving, halving the GPU count for a 70-billion-parameter model with a 24.4% energy saving is NC-1 on the compute die; halving it for training, doubling the batch and raising throughput 1.28× are NC-3 and NC-4 in a chiplet at 0.70&nbsp;V, where serving energy rises.</p>
+
+<p>Second, the methods differ in strength. The HBM3E results come from a trace-driven simulator of the stack that moves a whole block for every access. The CPU result of 1.11× in instructions per cycle assumes the best of the three modes is chosen for each workload after the fact; with any single mode for all workloads the mean is below 1.0×. The 2.46× with CXL is a capacity effect: the compressed working set fits in HBM and the uncompressed one spills over one saturated CXL link. Every GPU cluster number is from an analytical model with two calibration constants taken from a cycle-level simulation of a small slice of a GPU. One of them, the share of the ideal bandwidth gain that appears as speed, is 0.62: a mean over four of eight synthetic kernels in which two shares were raised to a floor of 0.5. Without the floor it is 0.56, over all eight kernels it is 0.50, and every bandwidth gain in the cluster model is proportional to it.</p>
+
+<p>Third, baselines are closer at system level than at codec level. In the cluster model, several classical compressors also clear the 2&nbsp;→&nbsp;1 and 16&nbsp;→&nbsp;8 capacity thresholds, because a threshold needs only enough compression to cross it. {ref:arch-nogain} collects the cases where compression gives nothing or loses: incompressible data, latency-bound access, and workloads the models were not trained on, where net capacity after allocation overhead is 1.46× to 1.70× against 1.77× for zstd&nbsp;−19.</p>
+
+<h3 id="intro-contrib">Contributions and status</h3>
+
+<ol class="contribs">
+<li><p><strong>A Pareto frontier produced from the silicon upward.</strong> Five codecs spanning 14,592 to 1.86&nbsp;million ternary parameters and 2.25× to 3.44× on CPU memory, each selected with costs calibrated on routed 7&nbsp;nm macros and not on estimates made before layout. The exploration that produced them, including the budgets it missed, is a result in its own right ({ref:ml-ladder}).</p></li>
+<li><p><strong>Attention built for hardware.</strong> An exact-match hash memory with tied write and read keys that gives a recurrent byte predictor long-range recall for one memory write and one read per head at each byte, trained through a soft relaxation ({ref:ml-hash-attn}).</p></li>
+<li><p><strong>Ternary matrix products without multipliers.</strong> Matrix-vector macros with weights in the wiring and compressor trees of polarity-alternating adders, placed and routed at 7&nbsp;nm, timed on extracted parasitics at 0.70 and 0.50&nbsp;V, and carried through four static operating points by scaling and interpolation ({ref:cir-macros}).</p></li>
+<li><p><strong>Variation-aware margining for lossless coding.</strong> Because encoder and decoder share their static defects, timing margin can be traded for a small, trained-for loss of compression; replica tracking plus row clamping cuts lane count by 20% to 42% in analysis ({ref:cir-variation}).</p></li>
+<li><p><strong>A microarchitecture for the interface.</strong> Lanes and banks on the pseudo-channel pitch, a translation and allocation controller, three access modes that let latency-critical traffic bypass the codec, and single-rail low-voltage operation by interleaving ({ref:uarch}).</p></li>
+<li><p><strong>System evaluation with its losses included.</strong> Three placements, two sizing regimes, CPU and GPU workloads, classical baselines in the same tables, and the cases where compression does not pay ({ref:arch}).</p></li>
+<li><p><strong>A hierarchical pre-silicon signoff flow and its ledger.</strong> What was placed, routed, timed, simulated with timing and measured for power at each level, and five bugs that independent verification found in blocks already declared closed ({ref:signoff}).</p></li>
+</ol>
+
+<!--src: layout_data.json status fields; ver_signoff; phy_1 §0.3; cir_2 §1.3-1.4-->
+<div class="tbl wide" id="tab-intro-status"><p class="cap">What exists at each level. {ref:signoff-ledger} gives the full ledger by design point and signoff step.</p>
+{{table:status}}
+</div>
+
+<p>This is a pre-silicon study on a predictive design kit, and {ref:tab-intro-status} is the summary a reader should carry into every later chapter. The abstract states that every design point was taken through a full pre-silicon ASIC signoff flow. The flow was applied to all five. It reached routed banks for NC-1 and NC-2. The NC-1 bank passes simulation with back-annotated timing at reduced clock rates, and only with a test bench that takes its clock from inside the bank; it deadlocks when the stimulus is timed from the bank's clock pin, and it fails at the rate its 0.70&nbsp;V operating point needs. The NC-2 bank was rebuilt after a clock repair, has no confirmed design-rule result since, and fails the one simulation that ran to its end. The flow reached routed lanes for NC-1 to NC-4, and no lane has been simulated with timing since the clock trees of its macros were rebuilt. No design has a routed 32-channel top level, and for NC-2 to NC-5 the routed lanes are assembled from NC-1's macros as stand-ins for their own matrices in area and timing.</p>
+
+<p><strong>How to read this monograph.</strong> Chapters 2 to 5 follow the four levels, each telling how its design was arrived at. Chapter 6 holds the methods that are standard practice: corpora, training protocol, baselines, simulators and the audits of the main results above 2×. Chapter 7 is the signoff flow and its ledger. Chapters 8 and 9 place the work against prior art and state its limits. A copper chip in the text, such as {x:hash-attention|Hash attention}, opens the companion explorer at that block, where the same design can be entered from the system down to transistors with the mathematics, logic and circuit of each block and its layout where one exists. A chip with a level mark, such as {via:cir-variation|variation margining}, links to the place in another chapter where a decision at one level caused or was caused by one at another.</p>

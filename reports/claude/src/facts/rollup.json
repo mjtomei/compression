@@ -1,0 +1,2707 @@
+{
+ "title": "Per-design-point, per-voltage roll-up for the HBM codec explorer",
+ "source": "fact sheets phy_1_banking_rollups.md (sections 0 to 5) with its companion explorer_rollup_data.json, hw_c_hub_part3.md (sections 1.2 to 1.6), arch_1_hbm3e_sim.md (sections 1.5, 3.4 to 3.7, 3.11), ver_signoff.md, layout_data.json. Primary files named there: hbm_sys_sim/sim_compressed_hbm3e.py (roll-up constants), results/hbm3e_1tbps_io_banking_signoff.json (controller and banking), results/hbm_pareto_sdf_vcd_power.json (stimulus-based power), results/hbm_pareto_32pc_verification.json (RTL simulation)",
+ "read_me": "Every per-voltage area, clock, energy and latency cell is a roll-up constant or arithmetic on one (modelled). Measured values: NC-1 energy at 0.70 V and 0.50 V (stimulus-based power on routed blocks), the controller block, the RTL-simulation cycle counts, and the layout outlines. Keys 070 / 055 / 050 / 045 are supply voltages 0.70 / 0.55 / 0.50 / 0.45 V, each evaluated as a static operating point. null means the sources hold no number. The blocks bank_power_nc1, capacity_sim, allocator_sim and translation_cache_sim copy per-design-point tables from the memory-system simulation and the power run; each has its own prov.",
+ "voltages": [
+  "070",
+  "055",
+  "050",
+  "045"
+ ],
+ "throughput": {
+  "target_gb_per_s": 1000,
+  "per_channel_sustained_gb_per_s": 31.25,
+  "per_channel_peak_gb_per_s": 38.4,
+  "peak_total_gb_per_s": 1228.8,
+  "channels": 32,
+  "pins_per_channel": {
+   "dq": 32,
+   "ecc_dmi": 4,
+   "gbit_per_s_per_pin": 9.6
+  },
+  "beat_bytes": 32,
+  "beat_clock_peak_ghz": 1.2,
+  "beat_clock_sustained_ghz": 0.9766,
+  "shoreline_pitch_um": 343.872,
+  "shoreline_mm": 11.0039,
+  "definition": "32 pseudo-channels x 31.25 GB/s sustained (81.38% of the 38.4 GB/s pin rate, 32 DQ x 9.6 Gb/s); 1 TB/s means 1,000 GB/s of logical bytes",
+  "prov": "interface constants in the banking scripts, assumed from the HBM3E standard; the pitch and the PHY area carry no external citation"
+ },
+ "budgets": {
+  "phy_area_mm2": {
+   "value": 16.0,
+   "prov": "assumption without citation (the sources also say 15.5 to 16.5 mm2)"
+  },
+  "area_constraint_mm2_per_tbps": {
+   "value": 8.0,
+   "prov": "author's constraint: at most 50% of the PHY; relaxed to 10 mm2 per TB/s during exploration"
+  },
+  "hbm_energy_pj_per_bit": {
+   "value": 4.0,
+   "range": [
+    3.5,
+    4.5
+   ],
+   "split": {
+    "phy": 1.0,
+    "tsv_and_array": 2.2,
+    "activation": 0.8
+   },
+   "background_w_per_stack": 6.5,
+   "uncompressed_reference_pj_per_bit": {
+    "on_chip": 4.8125,
+    "base_die": 4.8125,
+    "io_chiplet": 5.3125
+   },
+   "prov": "assumption without citation; the reference adds 6.5 W of background power at 1 TB/s and, for the chiplet, the die-to-die link"
+  },
+  "energy_constraint": {
+   "formula": "E <= 4.0 x (1 - bpb/8) pJ per uncompressed bit",
+   "prov": "author's constraint: break even with the HBM energy saved"
+  },
+  "single_rail": {
+   "prov": "author's preference: one supply rail, no level shifters"
+  },
+  "placement_envelopes": {
+   "on_chip": {
+    "area_mm2": "at most 30 (7 nm) or 35 (scaled 3 nm) in the comparison tables; stated range 20 to 40 per stack",
+    "power": "none stated"
+   },
+   "base_die": {
+    "area_mm2": "about 60 usable (50 to 70 of an assumed 121 mm2 die); the fit test uses 70",
+    "power_w": 20,
+    "density_w_per_mm2": 0.35,
+    "leakage_multiplier_at_90c": 1.03
+   },
+   "io_chiplet": {
+    "area_mm2": "150 to 400 or more",
+    "link_round_trip_ns": 4.0,
+    "link_pj_per_logical_bit": 0.5
+   },
+   "prov": "asserted in the roll-up discussion with no external source; no thermal simulation was run"
+  },
+  "node_scaling_3nm": {
+   "area": 0.312,
+   "energy": 0.5,
+   "frequency": null,
+   "prov": "asserted factors applied to whole 7 nm designs; no 3 nm library or timing behind them"
+  },
+  "regime_2_lane_scale": {
+   "nc1": 2.0,
+   "nc2": 2.2,
+   "nc3": 2.5,
+   "nc4": 2.8,
+   "nc5": 3.0,
+   "prov": "architecture simulation only: lanes and controllers multiplied so compressed traffic fills the pins"
+  }
+ },
+ "per_voltage": {
+  "lane_clock_ghz_simulator": {
+   "070": 2.021,
+   "055": 0.879,
+   "050": 0.6,
+   "045": 0.348
+  },
+  "lane_clock_ghz_monte_carlo": {
+   "070": 2.002,
+   "055": 0.871,
+   "050": 0.595,
+   "045": 0.345
+  },
+  "area_scale_vs_070": {
+   "070": 1.0,
+   "055": 2.3,
+   "050": 3.366,
+   "045": 5.8
+  },
+  "n_subcontrollers": {
+   "070": 1,
+   "055": 2,
+   "050": 3,
+   "045": 6
+  },
+  "ctrl_clock_ghz": {
+   "070": 1.2,
+   "055": 0.54,
+   "050": 0.342,
+   "045": 0.179
+  },
+  "ctrl_fmax_nominal_ghz": {
+   "070": 1.415,
+   "055": 0.765,
+   "050": 0.512,
+   "045": 0.342
+  },
+  "ctrl_fmax_monte_carlo_ghz": {
+   "070": 1.151,
+   "055": 0.54,
+   "050": 0.342,
+   "045": 0.179
+  },
+  "ctrl_rate_gb_per_s": {
+   "070": 37.4,
+   "055": 17.3,
+   "050": 10.9,
+   "045": 5.7
+  },
+  "lanes_rate_gb_per_s_per_subcontroller": {
+   "070": 32.0,
+   "055": 15.7,
+   "050": 10.7,
+   "045": 5.5
+  },
+  "lanes_per_subcontroller": {
+   "k2": {
+    "070": 8,
+    "055": 9,
+    "050": 9,
+    "045": 8
+   },
+   "k1": {
+    "070": 16,
+    "055": 18,
+    "050": 18,
+    "045": 16
+   }
+  },
+  "dram_banks_per_subcontroller": {
+   "070": "16",
+   "055": "8",
+   "050": "6, 5, 5",
+   "045": "3, 3, 3, 3, 2, 2"
+  },
+  "aggregate_target_tb_per_s": {
+   "070": 1.18,
+   "055": 1.11,
+   "050": 1.05,
+   "045": 1.1
+  },
+  "one_controller_tb_per_s": {
+   "070": 1.18,
+   "055": 0.55,
+   "050": 0.35,
+   "045": 0.18
+  },
+  "ctrl_energy_adder_pj_per_bit": {
+   "070": 0.1031,
+   "055": 0.064,
+   "050": 0.053,
+   "045": 0.043
+  },
+  "passthrough_pj_per_bit": {
+   "070": 0.0149,
+   "055": 0.0133,
+   "050": 0.0135,
+   "045": 0.0147
+  },
+  "ctrl_infra_mm2_32_channels": {
+   "070": 0.68,
+   "055": 1.36,
+   "050": 2.03,
+   "045": 4.56
+  },
+  "nway_glue_cells": {
+   "070": 1,
+   "055": 18,
+   "050": 165,
+   "045": 197
+  },
+  "nway_glue_um2": {
+   "070": 0.29,
+   "055": 2.67,
+   "050": 20.83,
+   "045": 24.84
+  },
+  "nway_rtl_sim": {
+   "070": {
+    "passthrough_tb_per_s": 1.1916,
+    "wr_4kb_tb_per_s": 0.5869,
+    "rd_4kb_tb_per_s": 0.7786,
+    "rd_512b_ns": 29.2
+   },
+   "055": {
+    "passthrough_tb_per_s": 1.0724,
+    "wr_4kb_tb_per_s": 0.5282,
+    "rd_4kb_tb_per_s": 0.7008,
+    "rd_512b_ns": 64.8
+   },
+   "050": {
+    "passthrough_tb_per_s": 1.0188,
+    "wr_4kb_tb_per_s": 0.5018,
+    "rd_4kb_tb_per_s": 0.6657,
+    "rd_512b_ns": 102.3
+   },
+   "045": {
+    "passthrough_tb_per_s": 1.0664,
+    "wr_4kb_tb_per_s": 0.5253,
+    "rd_4kb_tb_per_s": 0.6969,
+    "rd_512b_ns": 195.5
+   },
+   "beats_checked": 47844,
+   "errors": 0
+  },
+  "prov": {
+   "lane_clock_ghz_simulator": "modelled constant",
+   "lane_clock_ghz_monte_carlo": "SPICE Monte Carlo of the limiting macro with replica margining at 3.0 sigma; the replica itself is modelled, not built",
+   "n_subcontrollers": "RTL and area arithmetic only; every placed bank has one controller",
+   "ctrl_clock_ghz": "0.70 V: the interface beat rate. Below it: controller Fmax after Monte Carlo derating at 4.8 sigma, derived from SPICE delay ratios applied to the routed 0.70 V timing",
+   "ctrl_fmax_nominal_ghz": "0.70 V: static timing on routed parasitics, typical corner. Lower voltages: delay-ratio projections of that number",
+   "ctrl_fmax_monte_carlo_ghz": "derived as above; the 0.70 V value (1.151 GHz) is below the 1.20 GHz the controller is run at",
+   "ctrl_rate_gb_per_s": "arithmetic in the source: controller clock x 32 B (0.70 V row uses 1.17 GHz)",
+   "ctrl_energy_adder_pj_per_bit": "modelled (vectorless); stimulus-based power later measured 3.3 to 4.2 pJ per controller cycle against 15.8 vectorless",
+   "passthrough_pj_per_bit": "modelled; measured with stimulus at 0.70 V: 0.0142 controller only, 0.0358 bank glue and controller",
+   "ctrl_infra_mm2_32_channels": "N x 0.6783 mm2: controller macro area measured post-route, SRAM areas from a density constant, 500 um2 canary assumed, x 1.20 halo",
+   "nway_glue_cells": "generic synthesis estimate of the wrapper",
+   "nway_rtl_sim": "two-state RTL simulation of the wrapper; frequency is a label, no netlist was timed below 0.70 V"
+  }
+ },
+ "controller": {
+  "macro_um": [
+   155.52,
+   69.12
+  ],
+  "macro_um2": 10749.54,
+  "cells_synth": 14975,
+  "active_um2": 3773.0,
+  "cells_post_route": 33735,
+  "cells_timing_active": 31721,
+  "tie_cells": 2014,
+  "flops": 2002,
+  "wirelength_um": 344944.0,
+  "drc": 0,
+  "fmax_ghz_070": {
+   "slvt": 1.415,
+   "lvt": 1.208,
+   "rvt": 0.933
+  },
+  "leakage_uw_070": {
+   "slvt": 579.0,
+   "lvt": 57.1,
+   "rvt": 5.86
+  },
+  "fmax_ghz_monte_carlo_4p8_sigma": {
+   "070": 1.151,
+   "062": 0.799,
+   "055": 0.54,
+   "050": 0.342,
+   "045": 0.179
+  },
+  "energy_pj_per_cycle_vectorless_070": 15.821,
+  "energy_pj_per_cycle_stimulus": {
+   "070": {
+    "clock_ghz": 1.2,
+    "all_modes": 3.817,
+    "idle": 3.306,
+    "passthrough": 3.628,
+    "blocks_4kb": 3.68,
+    "blocks_512b": 4.216,
+    "clock_network": 2.803,
+    "leakage": 0.5
+   },
+   "050": {
+    "clock_ghz": 0.342,
+    "all_modes": 4.085,
+    "idle": 3.855,
+    "passthrough": 4.011,
+    "clock_network": 2.3,
+    "leakage": 1.544
+   }
+  },
+  "pj_per_host_bit_stimulus_070": {
+   "passthrough_sustained": 0.0142,
+   "blocks_4kb": 0.0277,
+   "blocks_512b": 0.0449,
+   "rd_4kb_hit": 0.0212,
+   "rd_4kb_miss": 0.0229,
+   "wr_4kb_in_place": 0.0287,
+   "wr_4kb_append": 0.0322
+  },
+  "cycles_stimulus_testbench": {
+   "rd_4kb_hit": 195.6,
+   "rd_4kb_miss": 211.2,
+   "wr_4kb_first": 254.4,
+   "wr_4kb_in_place": 253.2,
+   "wr_4kb_append": 284.4,
+   "rd_512b_hit": 33.6,
+   "rd_512b_miss": 42.0,
+   "wr_512b_first": 44.4,
+   "wr_512b_in_place": 43.2,
+   "wr_512b_append": 49.2
+  },
+  "states": 21,
+  "translation_cache_kb": {
+   "reports": 9.125,
+   "rtl": 8.5625
+  },
+  "beat_buffer_kb": 8.0,
+  "sram_um2": {
+   "translation_cache": 3417.66,
+   "beat_buffer": 2996.31
+  },
+  "canary_um2_assumed": 500.0,
+  "per_channel_infra_um2_with_halo": 21196.21,
+  "bank_cells": {
+   "total": 45527,
+   "glue": 11790,
+   "lane_arbiter": "251 to 255"
+  },
+  "prov": "macro: measured post-route; SRAM areas: density constant (area model); canary: assumed placeholder; stimulus energies: timing-annotated simulation of the routed controller",
+  "stimulus_power_by_mode": {
+   "070": {
+    "clock_ghz": 1.2,
+    "rows": [
+     {
+      "mode": "idle",
+      "mw": 3.9676,
+      "pj_per_cycle": 3.3063,
+      "clock_pj": 2.806,
+      "leak_pj": 0.5004,
+      "pj_per_host_bit": null
+     },
+     {
+      "mode": "passthrough",
+      "mw": 4.354,
+      "pj_per_cycle": 3.6283,
+      "clock_pj": 2.8108,
+      "leak_pj": 0.4991,
+      "pj_per_host_bit": 0.019103
+     },
+     {
+      "mode": "blocks_4kb",
+      "mw": 4.4164,
+      "pj_per_cycle": 3.6803,
+      "clock_pj": 2.8012,
+      "leak_pj": 0.5005,
+      "pj_per_host_bit": 0.02773
+     },
+     {
+      "mode": "blocks_512b",
+      "mw": 5.0594,
+      "pj_per_cycle": 4.2161,
+      "clock_pj": 2.8039,
+      "leak_pj": 0.5001,
+      "pj_per_host_bit": 0.044879
+     },
+     {
+      "mode": "all_modes",
+      "mw": 4.5802,
+      "pj_per_cycle": 3.8168,
+      "clock_pj": 2.8033,
+      "leak_pj": 0.5003,
+      "pj_per_host_bit": 0.030139
+     }
+    ]
+   },
+   "050": {
+    "clock_ghz": 0.342,
+    "rows": [
+     {
+      "mode": "idle",
+      "mw": 1.3184,
+      "pj_per_cycle": 3.8549,
+      "clock_pj": 2.3113,
+      "leak_pj": 1.5436,
+      "pj_per_host_bit": null
+     },
+     {
+      "mode": "passthrough",
+      "mw": 1.3716,
+      "pj_per_cycle": 4.0107,
+      "clock_pj": 2.3092,
+      "leak_pj": 1.5437,
+      "pj_per_host_bit": 0.021121
+     },
+     {
+      "mode": "blocks_4kb",
+      "mw": 1.3779,
+      "pj_per_cycle": 4.0291,
+      "clock_pj": 2.3027,
+      "leak_pj": 1.544,
+      "pj_per_host_bit": 0.03034
+     },
+     {
+      "mode": "blocks_512b",
+      "mw": 1.4549,
+      "pj_per_cycle": 4.2542,
+      "clock_pj": 2.3054,
+      "leak_pj": 1.5438,
+      "pj_per_host_bit": 0.045269
+     },
+     {
+      "mode": "all_modes",
+      "mw": 1.3972,
+      "pj_per_cycle": 4.0854,
+      "clock_pj": 2.3043,
+      "leak_pj": 1.5439,
+      "pj_per_host_bit": 0.032238
+     }
+    ]
+   },
+   "vectorless_same_netlist_pj_per_cycle": {
+    "070": 17.423,
+    "050": 9.078
+   },
+   "prov": "stimulus-based power (value-change dump) on the routed controller netlist with timing annotation; pJ per host bit is over the transaction window; phy_1_banking_rollups.md section 5.4"
+  }
+ },
+ "points": {
+  "nc1": {
+   "name": "NC-1",
+   "params": 14592,
+   "k_bytes_per_cycle": 2,
+   "pipeline_cycles_model": 36,
+   "lanes_per_channel": {
+    "070": 8,
+    "055": 18,
+    "050": 27,
+    "045": 48
+   },
+   "lanes_total_32_channels": {
+    "070": 256,
+    "055": 576,
+    "050": 864,
+    "045": 1536
+   },
+   "n_subcontrollers": {
+    "070": 1,
+    "055": 2,
+    "050": 3,
+    "045": 6
+   },
+   "area_mm2_per_tbps": {
+    "070": 18.3,
+    "055": 42.1,
+    "050": 61.6,
+    "045": 106.1
+   },
+   "phy_fraction_pct": {
+    "070": 114.4,
+    "055": 263.1,
+    "050": 385.0,
+    "045": 663.1
+   },
+   "energy_pj_per_bit": {
+    "070": 4.625,
+    "055": 2.578,
+    "050": 2.031,
+    "045": 1.656
+   },
+   "energy_pj_per_bit_spice_scaled": {
+    "070": 3.7,
+    "055": 2.062,
+    "050": 1.625,
+    "045": 1.325
+   },
+   "logic_power_w_at_1tbps": {
+    "070": 29.6,
+    "055": 16.5,
+    "050": 13.0,
+    "045": 10.6
+   },
+   "power_density_w_per_mm2": {
+    "070": 1.62,
+    "055": 0.39,
+    "050": 0.21,
+    "045": 0.1
+   },
+   "energy_measured_pj_per_bit": {
+    "070": {
+     "cpu_traces": 4.0128,
+     "gpu_traces": 4.5132,
+     "synthetic": 4.9388,
+     "power_w": {
+      "cpu_traces": 32.873,
+      "gpu_traces": 36.972,
+      "synthetic": 40.459
+     },
+     "lanes_per_channel": 8,
+     "gb_per_s": 1024.0,
+     "lane_mw": 126.684,
+     "bank_glue_and_controller_mw": 9.3461,
+     "bank_sram_mw_assumed": 4.455,
+     "per_channel_mw": 1027.273,
+     "share_pct": {
+      "lanes": 98.66,
+      "bank_glue_and_controller": 0.91,
+      "bank_sram_assumed": 0.43
+     },
+     "note": "bank and controller power simulated at 0.40 GHz and scaled to the 1.20 GHz controller clock"
+    },
+    "050": {
+     "cpu_traces": 1.9144,
+     "gpu_traces": 2.1288,
+     "synthetic": 2.3287,
+     "power_w": {
+      "cpu_traces": 15.747,
+      "gpu_traces": 17.51,
+      "synthetic": 19.154
+     },
+     "lanes_per_channel": 27,
+     "gb_per_s": 1028.16,
+     "lane_mw": 18.099,
+     "bank_glue_and_controller_mw": 2.7608,
+     "bank_sram_mw_assumed": 0.645,
+     "per_channel_mw": 492.079,
+     "share_pct": {
+      "lanes": 99.31,
+      "bank_glue_and_controller": 0.56,
+      "bank_sram_assumed": 0.13
+     },
+     "note": "roll-up with 27 lanes and one controller per pseudo-channel (not three); as placed (8 lanes) the same bank carries 304.64 GB/s at 4.742 W"
+    }
+   },
+   "break_even_pj_per_bit": 2.22,
+   "break_even_bpb_used": 3.5557,
+   "clock_ghz": {
+    "070": 2.021,
+    "055": 0.879,
+    "050": 0.6,
+    "045": 0.348
+   },
+   "latency_ns": {
+    "decode_512b": {
+     "070": 144.5,
+     "055": 332.2,
+     "050": 486.7,
+     "045": 839.1
+    },
+    "decode_4kb_one_lane": {
+     "070": 1031.2,
+     "055": 2370.9,
+     "050": 3473.3,
+     "045": 5988.5
+    },
+    "passthrough_added": {
+     "070": 0.83,
+     "055": 1.85,
+     "050": 2.92,
+     "045": 5.59
+    },
+    "cycles_512b": 292,
+    "cycles_4kb_one_lane": 2084
+   },
+   "scaled_3nm": {
+    "area_mm2_per_tbps": {
+     "070": 5.7,
+     "055": 13.1,
+     "050": 19.2,
+     "045": 33.1
+    },
+    "energy_pj_per_bit_spice_scaled": {
+     "070": 1.85,
+     "055": 1.031,
+     "050": 0.8125,
+     "045": 0.6625
+    },
+    "logic_power_w_at_1tbps": {
+     "070": 14.8,
+     "055": 8.2,
+     "050": 6.5,
+     "045": 5.3
+    },
+    "power_density_w_per_mm2": {
+     "070": 2.59,
+     "055": 0.63,
+     "050": 0.34,
+     "045": 0.16
+    }
+   },
+   "system_sim": {
+    "net_capacity_x": {
+     "070": 1.76,
+     "055": 1.76,
+     "050": 1.76,
+     "045": 1.76
+    },
+    "on_chip": {
+     "pin_bandwidth_x": {
+      "070": 2.23,
+      "055": 2.22,
+      "050": 2.22,
+      "045": 2.23
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 6.33,
+      "055": 4.67,
+      "050": 4.24,
+      "045": 3.94
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 4.48,
+      "055": 3.65,
+      "050": 3.43,
+      "045": 3.28
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2840.0,
+      "055": 3303.0,
+      "050": 4348.0,
+      "045": 7680.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "base_die": {
+     "pin_bandwidth_x": {
+      "070": 1.0,
+      "055": 1.0,
+      "050": 1.0,
+      "045": 1.0
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 6.99,
+      "055": 5.28,
+      "050": 4.84,
+      "045": 4.54
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 5.09,
+      "055": 4.22,
+      "050": 4.0,
+      "045": 3.86
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 4111.0,
+      "055": 4469.0,
+      "050": 5380.0,
+      "045": 8542.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "io_chiplet": {
+     "pin_bandwidth_x": {
+      "070": 2.23,
+      "055": 2.23,
+      "050": 2.23,
+      "045": 2.23
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 6.83,
+      "055": 5.17,
+      "050": 4.74,
+      "045": 4.45
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 4.98,
+      "055": 4.14,
+      "050": 3.93,
+      "045": 3.79
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2842.0,
+      "055": 3307.0,
+      "050": 4341.0,
+      "045": 7711.0
+     },
+     "uncompressed_reference_pj_per_bit": 5.3125
+    }
+   },
+   "fits": {
+    "on_chip_7nm_le_30mm2": {
+     "070": true,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "on_chip_3nm_le_35mm2": {
+     "070": true,
+     "055": true,
+     "050": true,
+     "045": true
+    },
+    "base_die_7nm_le_70mm2_20w": {
+     "070": false,
+     "055": true,
+     "050": true,
+     "045": false
+    },
+    "base_die_3nm_le_70mm2_20w": {
+     "070": true,
+     "055": true,
+     "050": true,
+     "045": true
+    },
+    "io_chiplet_7nm_le_400mm2": {
+     "070": true,
+     "055": true,
+     "050": true,
+     "045": true
+    },
+    "io_chiplet_3nm_le_400mm2": {
+     "070": true,
+     "055": true,
+     "050": true,
+     "045": true
+    }
+   },
+   "controller_rtl_sim_1p2ghz": {
+    "bursts_4kb": 67,
+    "bursts_512b": 9,
+    "wr_4kb_gb_s": 569.88,
+    "rd_4kb_gb_s": 763.53,
+    "wr_512b_gb_s": 409.6,
+    "rd_512b_gb_s": 546.13,
+    "wr_4kb_cycles": 276,
+    "rd_4kb_cycles": 206,
+    "wr_512b_cycles": 48,
+    "rd_512b_cycles": 36
+   },
+   "layout": {
+    "lane_um": [
+     324.0,
+     198.72
+    ],
+    "tile_um": null,
+    "bank_um": [
+     343.872,
+     1848.96
+    ],
+    "chip_um": [
+     11013.888,
+     1900.8
+    ],
+    "lanes_per_channel_placed": 8,
+    "bank_mm2": 0.6358,
+    "chip_mm2": 20.94,
+    "note": "bank that closed before the last clock fix: 343.9 x 1,779.8 um = 0.6120 mm2"
+   },
+   "status": {
+    "070": "Lane and bank placed and routed with 0 DRC. The 32-channel top is placed; its detailed routing never closed. Area and energy on this row are roll-up constants; stimulus-based power was measured on the routed lane and bank.",
+    "055": "Modelled: 18 lanes and 2 controllers per pseudo-channel from the frequency ratio. No layout or simulation of that arrangement.",
+    "050": "Modelled lane count (27) and 3 controllers. The built 8-lane bank passes timing-annotated simulation at 0.50 V and 0.342 GHz, and stimulus-based lane power was measured at 0.50 V.",
+    "045": "Modelled only."
+   },
+   "prov": {
+    "params": "trained model definition",
+    "area_mm2_per_tbps": "modelled: constants hard-coded in the memory-system simulator, the table every system result uses; below 0.70 V the lane count follows the Monte Carlo lane frequency (x2.30 / x3.37 / x5.80) and the N-way controller infrastructure is added; no closed layout stands behind any cell",
+    "phy_fraction_pct": "arithmetic: area / 16.0 mm2; the 16.0 mm2 PHY area is an assumption without citation",
+    "energy_pj_per_bit": "modelled: vectorless static-timing roll-up constants (same source as area)",
+    "energy_pj_per_bit_spice_scaled": "modelled: the row above x 0.80, a factor taken from one 3,350-transistor SPICE slice; the later stimulus-based power run does not support a blanket 0.80",
+    "logic_power_w_at_1tbps": "arithmetic in the source: SPICE-scaled pJ/bit x 8.0",
+    "energy_measured_pj_per_bit": "stimulus-based (value-change dump) power on routed netlists with timing annotation; exists for NC-1 at 0.70 V and 0.50 V only; SRAM and ROM energy inside it is an assumed constant",
+    "break_even_pj_per_bit": "arithmetic on the author's constraint 4.0 x (1 - bpb/8), with the CPU-corpus 4 KB bpb on workloads seen in training (frontier.json); the 4.0 pJ/bit HBM energy is an assumption without citation",
+    "clock_ghz": "modelled: lane clock the simulator assumes for all five designs; the replica-margined (3.0 sigma) Monte Carlo frequency of the limiting macro is 2.002 / 0.871 / 0.595 / 0.345 GHz",
+    "lanes_per_channel": "modelled: lanes needed for 31.25 GB/s per pseudo-channel at the lane clock; only the 0.70 V arrangement has any placement (NC-1 and NC-2: 8 lanes; NC-3: 16 lanes in four tiles, bank not closed)",
+    "latency_ns": "modelled: (block bytes / K + pipeline cycles) / lane clock, codec only; pass-through = one controller cycle. The pipeline constants (36 / 55 / 38 / 38 / 40) differ from depths seen in timing-annotated simulation of routed lane netlists (31 cycles for NC-1, 87 for NC-2, 97 for NC-3)",
+    "scaled_3nm": "7 nm value x 0.312 (area) and x 0.50 (energy); asserted factors, no 3 nm library, layout or timing",
+    "system_sim": "memory-system simulation on the larger trace set, 4 KB mode with eight 512 B pieces decoded in parallel, 250 GB/s offered load; area, clock and logic energy are inputs (modelled), capacity, pin bandwidth, latency and net energy are outputs; latency is dominated by queueing",
+    "fits": "comparison of the roll-up area and power with the envelope each placement was given; every envelope is an assumption without citation, and the I/O chiplet envelope was stated as '150 to 400 mm2 or more'",
+    "controller_rtl_sim_1p2ghz": "measured in two-state RTL simulation of 32 controllers with a stand-in codec whose compressed length is a per-design constant; no timing; the 512 B rates were recorded for NC-1 and NC-2",
+    "layout": "placement scripts and closed-run logs (layout_data.json)"
+   },
+   "passthrough_measured": {
+    "070": {
+     "gb_per_s": 1228.8,
+     "controller_only_w": 0.1393,
+     "with_lane_power_gating_w": 0.362,
+     "clock_gating_only_w": 0.7282,
+     "controller_pj_per_bit": 0.01417,
+     "bank_and_controller_pj_per_bit": 0.03582,
+     "lane_leakage_uw": 1459.78
+    },
+    "050": {
+     "gb_per_s": 350.21,
+     "controller_only_w": 0.0439,
+     "with_lane_power_gating_w": 0.1013,
+     "clock_gating_only_w": 0.4015,
+     "controller_pj_per_bit": 0.01567,
+     "bank_and_controller_pj_per_bit": 0.03353,
+     "lane_leakage_uw": 1196.56
+    },
+    "prov": "stimulus-based power on the routed controller and bank; the power-gating row assumes 2% residual lane leakage"
+   },
+   "area_views_070": [
+    {
+     "what": "analytic roll-up behind the 59.3% figure",
+     "mm2": 9.49,
+     "pct_of_16mm2": 59.3,
+     "prov": "modelled: 256 lanes x 34,417.3 um2 analytic lane (logic 21,165.5 + ROM 435.6 + SRAM 7,080.0, x 1.20 halo) + 0.678 mm2 of controller infrastructure"
+    },
+    {
+     "what": "roll-up constant used by the system simulations",
+     "mm2": 18.3,
+     "pct_of_16mm2": 114.4,
+     "prov": "modelled: 256 routed-size lanes (0.064 mm2 each) + 32 controllers"
+    },
+    {
+     "what": "routed bank x 32, bank closed before the last clock fix",
+     "mm2": 19.58,
+     "pct_of_16mm2": 122.4,
+     "prov": "measured outline 343.9 x 1,779.8 um (0.6120 mm2) x 32"
+    },
+    {
+     "what": "routed bank x 32, bank after the last clock fix",
+     "mm2": 20.35,
+     "pct_of_16mm2": 127.2,
+     "prov": "outline 343.872 x 1,848.96 um (0.6358 mm2) x 32"
+    },
+    {
+     "what": "32-channel top die as placed",
+     "mm2": 20.94,
+     "pct_of_16mm2": 130.9,
+     "prov": "die outline 11,013.888 x 1,900.8 um; top-level routing never closed"
+    }
+   ]
+  },
+  "nc2": {
+   "name": "NC-2",
+   "params": 76800,
+   "k_bytes_per_cycle": 2,
+   "pipeline_cycles_model": 55,
+   "lanes_per_channel": {
+    "070": 8,
+    "055": 18,
+    "050": 27,
+    "045": 48
+   },
+   "lanes_total_32_channels": {
+    "070": 256,
+    "055": 576,
+    "050": 864,
+    "045": 1536
+   },
+   "n_subcontrollers": {
+    "070": 1,
+    "055": 2,
+    "050": 3,
+    "045": 6
+   },
+   "area_mm2_per_tbps": {
+    "070": 43.4,
+    "055": 99.7,
+    "050": 146.0,
+    "045": 251.5
+   },
+   "phy_fraction_pct": {
+    "070": 271.2,
+    "055": 623.1,
+    "050": 912.5,
+    "045": 1571.9
+   },
+   "energy_pj_per_bit": {
+    "070": 11.2,
+    "055": 6.219,
+    "050": 4.906,
+    "045": 4.0
+   },
+   "energy_pj_per_bit_spice_scaled": {
+    "070": 8.96,
+    "055": 4.975,
+    "050": 3.925,
+    "045": 3.2
+   },
+   "logic_power_w_at_1tbps": {
+    "070": 71.7,
+    "055": 39.8,
+    "050": 31.4,
+    "045": 25.6
+   },
+   "power_density_w_per_mm2": {
+    "070": 1.65,
+    "055": 0.4,
+    "050": 0.21,
+    "045": 0.1
+   },
+   "energy_measured_pj_per_bit": null,
+   "break_even_pj_per_bit": 2.37,
+   "break_even_bpb_used": 3.2596,
+   "clock_ghz": {
+    "070": 2.021,
+    "055": 0.879,
+    "050": 0.6,
+    "045": 0.348
+   },
+   "latency_ns": {
+    "decode_512b": {
+     "070": 153.9,
+     "055": 353.8,
+     "050": 518.3,
+     "045": 893.7
+    },
+    "decode_4kb_one_lane": {
+     "070": 1040.6,
+     "055": 2392.5,
+     "050": 3505.0,
+     "045": 6043.1
+    },
+    "passthrough_added": {
+     "070": 0.83,
+     "055": 1.85,
+     "050": 2.92,
+     "045": 5.59
+    },
+    "cycles_512b": 311,
+    "cycles_4kb_one_lane": 2103
+   },
+   "scaled_3nm": {
+    "area_mm2_per_tbps": {
+     "070": 13.5,
+     "055": 31.1,
+     "050": 45.5,
+     "045": 78.5
+    },
+    "energy_pj_per_bit_spice_scaled": {
+     "070": 4.48,
+     "055": 2.4875,
+     "050": 1.9625,
+     "045": 1.6
+    },
+    "logic_power_w_at_1tbps": {
+     "070": 35.8,
+     "055": 19.9,
+     "050": 15.7,
+     "045": 12.8
+    },
+    "power_density_w_per_mm2": {
+     "070": 2.65,
+     "055": 0.64,
+     "050": 0.34,
+     "045": 0.16
+    }
+   },
+   "system_sim": {
+    "net_capacity_x": {
+     "070": 1.91,
+     "055": 1.91,
+     "050": 1.91,
+     "045": 1.91
+    },
+    "on_chip": {
+     "pin_bandwidth_x": {
+      "070": 2.44,
+      "055": 2.42,
+      "050": 2.43,
+      "045": 2.43
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 11.42,
+      "055": 7.43,
+      "050": 6.38,
+      "045": 5.66
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 6.95,
+      "055": 4.95,
+      "050": 4.42,
+      "045": 4.07
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2847.0,
+      "055": 3277.0,
+      "050": 4242.0,
+      "045": 7375.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "base_die": {
+     "pin_bandwidth_x": {
+      "070": 1.0,
+      "055": 1.0,
+      "050": 1.0,
+      "045": 1.0
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 12.28,
+      "055": 8.16,
+      "050": 7.09,
+      "045": 6.35
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 7.68,
+      "055": 5.61,
+      "050": 5.07,
+      "045": 4.71
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 4120.0,
+      "055": 4461.0,
+      "050": 5309.0,
+      "045": 8233.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "io_chiplet": {
+     "pin_bandwidth_x": {
+      "070": 2.42,
+      "055": 2.43,
+      "050": 2.43,
+      "045": 2.43
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 11.93,
+      "055": 7.92,
+      "050": 6.88,
+      "045": 6.16
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 7.46,
+      "055": 5.44,
+      "050": 4.92,
+      "045": 4.57
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2849.0,
+      "055": 3277.0,
+      "050": 4245.0,
+      "045": 7387.0
+     },
+     "uncompressed_reference_pj_per_bit": 5.3125
+    }
+   },
+   "fits": {
+    "on_chip_7nm_le_30mm2": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "on_chip_3nm_le_35mm2": {
+     "070": true,
+     "055": true,
+     "050": false,
+     "045": false
+    },
+    "base_die_7nm_le_70mm2_20w": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "base_die_3nm_le_70mm2_20w": {
+     "070": false,
+     "055": true,
+     "050": true,
+     "045": false
+    },
+    "io_chiplet_7nm_le_400mm2": {
+     "070": true,
+     "055": true,
+     "050": true,
+     "045": true
+    },
+    "io_chiplet_3nm_le_400mm2": {
+     "070": true,
+     "055": true,
+     "050": true,
+     "045": true
+    }
+   },
+   "controller_rtl_sim_1p2ghz": {
+    "bursts_4kb": 63,
+    "bursts_512b": 8,
+    "wr_4kb_gb_s": 586.89,
+    "rd_4kb_gb_s": 778.65,
+    "wr_512b_gb_s": 427.41,
+    "rd_512b_gb_s": 561.74,
+    "wr_4kb_cycles": 268,
+    "rd_4kb_cycles": 202,
+    "wr_512b_cycles": 46,
+    "rd_512b_cycles": 35
+   },
+   "layout": {
+    "lane_um": [
+     324.0,
+     501.12
+    ],
+    "tile_um": null,
+    "bank_um": [
+     343.872,
+     4466.88
+    ],
+    "chip_um": [
+     11013.888,
+     4518.72
+    ],
+    "lanes_per_channel_placed": 8,
+    "bank_mm2": 1.536,
+    "chip_mm2": 49.77,
+    "note": "current script geometry, unconfirmed; the bank that closed earlier was 343.1 x 4,199.0 um = 1.4407 mm2"
+   },
+   "status": {
+    "070": "Lane placed and routed with 0 DRC. A bank closed before the last clock fix and was re-routed after it; the re-routed bank fails timing-annotated simulation. Top not started. Area and energy are roll-up constants.",
+    "055": "Modelled only.",
+    "050": "Modelled only.",
+    "045": "Modelled only."
+   },
+   "prov": {
+    "params": "trained model definition",
+    "area_mm2_per_tbps": "modelled: constants hard-coded in the memory-system simulator, the table every system result uses; below 0.70 V the lane count follows the Monte Carlo lane frequency (x2.30 / x3.37 / x5.80) and the N-way controller infrastructure is added; no closed layout stands behind any cell",
+    "phy_fraction_pct": "arithmetic: area / 16.0 mm2; the 16.0 mm2 PHY area is an assumption without citation",
+    "energy_pj_per_bit": "modelled: vectorless static-timing roll-up constants (same source as area)",
+    "energy_pj_per_bit_spice_scaled": "modelled: the row above x 0.80, a factor taken from one 3,350-transistor SPICE slice; the later stimulus-based power run does not support a blanket 0.80",
+    "logic_power_w_at_1tbps": "arithmetic in the source: SPICE-scaled pJ/bit x 8.0",
+    "energy_measured_pj_per_bit": "stimulus-based (value-change dump) power on routed netlists with timing annotation; exists for NC-1 at 0.70 V and 0.50 V only; SRAM and ROM energy inside it is an assumed constant",
+    "break_even_pj_per_bit": "arithmetic on the author's constraint 4.0 x (1 - bpb/8), with the CPU-corpus 4 KB bpb on workloads seen in training (frontier.json); the 4.0 pJ/bit HBM energy is an assumption without citation",
+    "clock_ghz": "modelled: lane clock the simulator assumes for all five designs; the replica-margined (3.0 sigma) Monte Carlo frequency of the limiting macro is 2.002 / 0.871 / 0.595 / 0.345 GHz",
+    "lanes_per_channel": "modelled: lanes needed for 31.25 GB/s per pseudo-channel at the lane clock; only the 0.70 V arrangement has any placement (NC-1 and NC-2: 8 lanes; NC-3: 16 lanes in four tiles, bank not closed)",
+    "latency_ns": "modelled: (block bytes / K + pipeline cycles) / lane clock, codec only; pass-through = one controller cycle. The pipeline constants (36 / 55 / 38 / 38 / 40) differ from depths seen in timing-annotated simulation of routed lane netlists (31 cycles for NC-1, 87 for NC-2, 97 for NC-3)",
+    "scaled_3nm": "7 nm value x 0.312 (area) and x 0.50 (energy); asserted factors, no 3 nm library, layout or timing",
+    "system_sim": "memory-system simulation on the larger trace set, 4 KB mode with eight 512 B pieces decoded in parallel, 250 GB/s offered load; area, clock and logic energy are inputs (modelled), capacity, pin bandwidth, latency and net energy are outputs; latency is dominated by queueing",
+    "fits": "comparison of the roll-up area and power with the envelope each placement was given; every envelope is an assumption without citation, and the I/O chiplet envelope was stated as '150 to 400 mm2 or more'",
+    "controller_rtl_sim_1p2ghz": "measured in two-state RTL simulation of 32 controllers with a stand-in codec whose compressed length is a per-design constant; no timing; the 512 B rates were recorded for NC-1 and NC-2",
+    "layout": "placement scripts and closed-run logs (layout_data.json)"
+   }
+  },
+  "nc3": {
+   "name": "NC-3",
+   "params": 105612,
+   "k_bytes_per_cycle": 1,
+   "pipeline_cycles_model": 38,
+   "lanes_per_channel": {
+    "070": 16,
+    "055": 36,
+    "050": 54,
+    "045": 96
+   },
+   "lanes_total_32_channels": {
+    "070": 512,
+    "055": 1152,
+    "050": 1728,
+    "045": 3072
+   },
+   "n_subcontrollers": {
+    "070": 1,
+    "055": 2,
+    "050": 3,
+    "045": 6
+   },
+   "area_mm2_per_tbps": {
+    "070": 123.9,
+    "055": 285.0,
+    "050": 417.0,
+    "045": 718.3
+   },
+   "phy_fraction_pct": {
+    "070": 774.4,
+    "055": 1781.2,
+    "050": 2606.2,
+    "045": 4489.4
+   },
+   "energy_pj_per_bit": {
+    "070": 28.5,
+    "055": 15.875,
+    "050": 12.5,
+    "045": 10.2
+   },
+   "energy_pj_per_bit_spice_scaled": {
+    "070": 22.8,
+    "055": 12.7,
+    "050": 10.0,
+    "045": 8.16
+   },
+   "logic_power_w_at_1tbps": {
+    "070": 182.4,
+    "055": 101.6,
+    "050": 80.0,
+    "045": 65.3
+   },
+   "power_density_w_per_mm2": {
+    "070": 1.47,
+    "055": 0.36,
+    "050": 0.19,
+    "045": 0.09
+   },
+   "energy_measured_pj_per_bit": null,
+   "break_even_pj_per_bit": 2.61,
+   "break_even_bpb_used": 2.7846,
+   "clock_ghz": {
+    "070": 2.021,
+    "055": 0.879,
+    "050": 0.6,
+    "045": 0.348
+   },
+   "latency_ns": {
+    "decode_512b": {
+     "070": 272.1,
+     "055": 625.7,
+     "050": 916.7,
+     "045": 1580.5
+    },
+    "decode_4kb_one_lane": {
+     "070": 2045.5,
+     "055": 4703.1,
+     "050": 6890.0,
+     "045": 11879.3
+    },
+    "passthrough_added": {
+     "070": 0.83,
+     "055": 1.85,
+     "050": 2.92,
+     "045": 5.59
+    },
+    "cycles_512b": 550,
+    "cycles_4kb_one_lane": 4134
+   },
+   "scaled_3nm": {
+    "area_mm2_per_tbps": {
+     "070": 38.7,
+     "055": 88.9,
+     "050": 130.1,
+     "045": 224.1
+    },
+    "energy_pj_per_bit_spice_scaled": {
+     "070": 11.4,
+     "055": 6.35,
+     "050": 5.0,
+     "045": 4.08
+    },
+    "logic_power_w_at_1tbps": {
+     "070": 91.2,
+     "055": 50.8,
+     "050": 40.0,
+     "045": 32.6
+    },
+    "power_density_w_per_mm2": {
+     "070": 2.36,
+     "055": 0.57,
+     "050": 0.31,
+     "045": 0.15
+    }
+   },
+   "system_sim": {
+    "net_capacity_x": {
+     "070": 2.25,
+     "055": 2.25,
+     "050": 2.26,
+     "045": 2.26
+    },
+    "on_chip": {
+     "pin_bandwidth_x": {
+      "070": 2.84,
+      "055": 2.84,
+      "050": 2.84,
+      "045": 2.83
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 24.98,
+      "055": 14.88,
+      "050": 12.19,
+      "045": 10.36
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 13.61,
+      "055": 8.55,
+      "050": 7.21,
+      "045": 6.29
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2940.0,
+      "055": 3387.0,
+      "050": 4304.0,
+      "045": 7209.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "base_die": {
+     "pin_bandwidth_x": {
+      "070": 1.0,
+      "055": 1.0,
+      "050": 1.0,
+      "045": 1.0
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 26.31,
+      "055": 15.91,
+      "050": 13.14,
+      "045": 11.26
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 14.6,
+      "055": 9.39,
+      "050": 8.01,
+      "045": 7.06
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 4210.0,
+      "055": 4579.0,
+      "050": 5378.0,
+      "045": 8076.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "io_chiplet": {
+     "pin_bandwidth_x": {
+      "070": 2.83,
+      "055": 2.84,
+      "050": 2.84,
+      "045": 2.84
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 25.47,
+      "055": 15.38,
+      "050": 12.69,
+      "045": 10.86
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 14.11,
+      "055": 9.05,
+      "050": 7.71,
+      "045": 6.79
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2941.0,
+      "055": 3387.0,
+      "050": 4306.0,
+      "045": 7203.0
+     },
+     "uncompressed_reference_pj_per_bit": 5.3125
+    }
+   },
+   "fits": {
+    "on_chip_7nm_le_30mm2": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "on_chip_3nm_le_35mm2": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "base_die_7nm_le_70mm2_20w": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "base_die_3nm_le_70mm2_20w": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "io_chiplet_7nm_le_400mm2": {
+     "070": true,
+     "055": true,
+     "050": false,
+     "045": false
+    },
+    "io_chiplet_3nm_le_400mm2": {
+     "070": true,
+     "055": true,
+     "050": true,
+     "045": true
+    }
+   },
+   "controller_rtl_sim_1p2ghz": {
+    "bursts_4kb": 57,
+    "bursts_512b": 8,
+    "wr_4kb_gb_s": 614.4,
+    "rd_4kb_gb_s": 802.48,
+    "wr_512b_gb_s": null,
+    "rd_512b_gb_s": null,
+    "wr_4kb_cycles": 256,
+    "rd_4kb_cycles": 196,
+    "wr_512b_cycles": 46,
+    "rd_512b_cycles": 35
+   },
+   "layout": {
+    "lane_um": [
+     324.0,
+     561.6
+    ],
+    "tile_um": [
+     336.96,
+     2298.24
+    ],
+    "bank_um": [
+     361.152,
+     9573.12
+    ],
+    "chip_um": [
+     11591.424,
+     9624.96
+    ],
+    "lanes_per_channel_placed": null,
+    "lanes_per_channel_planned": 16,
+    "bank_mm2": 3.4574,
+    "chip_mm2": 111.57,
+    "note": "bank and chip are planned outlines; the bank is wider than the 343.872 um pseudo-channel pitch"
+   },
+   "status": {
+    "070": "Lane and four-lane tile placed and routed with 0 DRC. Bank not closed. Top not started. Area and energy are roll-up constants.",
+    "055": "Modelled only.",
+    "050": "Modelled only.",
+    "045": "Modelled only."
+   },
+   "prov": {
+    "params": "trained model definition",
+    "area_mm2_per_tbps": "modelled: constants hard-coded in the memory-system simulator, the table every system result uses; below 0.70 V the lane count follows the Monte Carlo lane frequency (x2.30 / x3.37 / x5.80) and the N-way controller infrastructure is added; no closed layout stands behind any cell",
+    "phy_fraction_pct": "arithmetic: area / 16.0 mm2; the 16.0 mm2 PHY area is an assumption without citation",
+    "energy_pj_per_bit": "modelled: vectorless static-timing roll-up constants (same source as area)",
+    "energy_pj_per_bit_spice_scaled": "modelled: the row above x 0.80, a factor taken from one 3,350-transistor SPICE slice; the later stimulus-based power run does not support a blanket 0.80",
+    "logic_power_w_at_1tbps": "arithmetic in the source: SPICE-scaled pJ/bit x 8.0",
+    "energy_measured_pj_per_bit": "stimulus-based (value-change dump) power on routed netlists with timing annotation; exists for NC-1 at 0.70 V and 0.50 V only; SRAM and ROM energy inside it is an assumed constant",
+    "break_even_pj_per_bit": "arithmetic on the author's constraint 4.0 x (1 - bpb/8), with the CPU-corpus 4 KB bpb on workloads seen in training (frontier.json); the 4.0 pJ/bit HBM energy is an assumption without citation",
+    "clock_ghz": "modelled: lane clock the simulator assumes for all five designs; the replica-margined (3.0 sigma) Monte Carlo frequency of the limiting macro is 2.002 / 0.871 / 0.595 / 0.345 GHz",
+    "lanes_per_channel": "modelled: lanes needed for 31.25 GB/s per pseudo-channel at the lane clock; only the 0.70 V arrangement has any placement (NC-1 and NC-2: 8 lanes; NC-3: 16 lanes in four tiles, bank not closed)",
+    "latency_ns": "modelled: (block bytes / K + pipeline cycles) / lane clock, codec only; pass-through = one controller cycle. The pipeline constants (36 / 55 / 38 / 38 / 40) differ from depths seen in timing-annotated simulation of routed lane netlists (31 cycles for NC-1, 87 for NC-2, 97 for NC-3)",
+    "scaled_3nm": "7 nm value x 0.312 (area) and x 0.50 (energy); asserted factors, no 3 nm library, layout or timing",
+    "system_sim": "memory-system simulation on the larger trace set, 4 KB mode with eight 512 B pieces decoded in parallel, 250 GB/s offered load; area, clock and logic energy are inputs (modelled), capacity, pin bandwidth, latency and net energy are outputs; latency is dominated by queueing",
+    "fits": "comparison of the roll-up area and power with the envelope each placement was given; every envelope is an assumption without citation, and the I/O chiplet envelope was stated as '150 to 400 mm2 or more'",
+    "controller_rtl_sim_1p2ghz": "measured in two-state RTL simulation of 32 controllers with a stand-in codec whose compressed length is a per-design constant; no timing; the 512 B rates were recorded for NC-1 and NC-2",
+    "layout": "placement scripts and closed-run logs (layout_data.json)"
+   }
+  },
+  "nc4": {
+   "name": "NC-4",
+   "params": 427356,
+   "k_bytes_per_cycle": 1,
+   "pipeline_cycles_model": 38,
+   "lanes_per_channel": {
+    "070": 16,
+    "055": 36,
+    "050": 54,
+    "045": 96
+   },
+   "lanes_total_32_channels": {
+    "070": 512,
+    "055": 1152,
+    "050": 1728,
+    "045": 3072
+   },
+   "n_subcontrollers": {
+    "070": 1,
+    "055": 2,
+    "050": 3,
+    "045": 6
+   },
+   "area_mm2_per_tbps": {
+    "070": 382.8,
+    "055": 880.7,
+    "050": 1288.5,
+    "045": 2219.5
+   },
+   "phy_fraction_pct": {
+    "070": 2392.5,
+    "055": 5504.4,
+    "050": 8053.1,
+    "045": 13871.9
+   },
+   "energy_pj_per_bit": {
+    "070": 104.0,
+    "055": 57.93,
+    "050": 45.625,
+    "045": 37.225
+   },
+   "energy_pj_per_bit_spice_scaled": {
+    "070": 83.2,
+    "055": 46.344,
+    "050": 36.5,
+    "045": 29.78
+   },
+   "logic_power_w_at_1tbps": {
+    "070": 665.6,
+    "055": 370.8,
+    "050": 292.0,
+    "045": 238.2
+   },
+   "power_density_w_per_mm2": {
+    "070": 1.74,
+    "055": 0.42,
+    "050": 0.23,
+    "045": 0.11
+   },
+   "energy_measured_pj_per_bit": null,
+   "break_even_pj_per_bit": 2.75,
+   "break_even_bpb_used": 2.4905,
+   "clock_ghz": {
+    "070": 2.021,
+    "055": 0.879,
+    "050": 0.6,
+    "045": 0.348
+   },
+   "latency_ns": {
+    "decode_512b": {
+     "070": 272.1,
+     "055": 625.7,
+     "050": 916.7,
+     "045": 1580.5
+    },
+    "decode_4kb_one_lane": {
+     "070": 2045.5,
+     "055": 4703.1,
+     "050": 6890.0,
+     "045": 11879.3
+    },
+    "passthrough_added": {
+     "070": 0.83,
+     "055": 1.85,
+     "050": 2.92,
+     "045": 5.59
+    },
+    "cycles_512b": 550,
+    "cycles_4kb_one_lane": 4134
+   },
+   "scaled_3nm": {
+    "area_mm2_per_tbps": {
+     "070": 119.4,
+     "055": 274.8,
+     "050": 402.0,
+     "045": 692.5
+    },
+    "energy_pj_per_bit_spice_scaled": {
+     "070": 41.6,
+     "055": 23.172,
+     "050": 18.25,
+     "045": 14.89
+    },
+    "logic_power_w_at_1tbps": {
+     "070": 332.8,
+     "055": 185.4,
+     "050": 146.0,
+     "045": 119.1
+    },
+    "power_density_w_per_mm2": {
+     "070": 2.79,
+     "055": 0.68,
+     "050": 0.36,
+     "045": 0.17
+    }
+   },
+   "system_sim": {
+    "net_capacity_x": {
+     "070": 2.53,
+     "055": 2.53,
+     "050": 2.53,
+     "045": 2.53
+    },
+    "on_chip": {
+     "pin_bandwidth_x": {
+      "070": 3.17,
+      "055": 3.16,
+      "050": 3.17,
+      "045": 3.17
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 85.29,
+      "055": 48.41,
+      "050": 38.57,
+      "045": 31.86
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 43.69,
+      "055": 25.24,
+      "050": 20.32,
+      "045": 16.96
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2943.0,
+      "055": 3351.0,
+      "050": 4186.0,
+      "045": 6846.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "base_die": {
+     "pin_bandwidth_x": {
+      "070": 1.0,
+      "055": 1.0,
+      "050": 1.0,
+      "045": 1.0
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 88.47,
+      "055": 50.49,
+      "050": 40.35,
+      "045": 33.43
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 45.62,
+      "055": 26.62,
+      "050": 21.55,
+      "045": 18.09
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 4214.0,
+      "055": 4554.0,
+      "050": 5279.0,
+      "045": 7751.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "io_chiplet": {
+     "pin_bandwidth_x": {
+      "070": 3.16,
+      "055": 3.17,
+      "050": 3.17,
+      "045": 3.18
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 85.79,
+      "055": 48.91,
+      "050": 39.07,
+      "045": 32.35
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 44.19,
+      "055": 25.74,
+      "050": 20.82,
+      "045": 17.46
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2946.0,
+      "055": 3354.0,
+      "050": 4186.0,
+      "045": 6841.0
+     },
+     "uncompressed_reference_pj_per_bit": 5.3125
+    }
+   },
+   "fits": {
+    "on_chip_7nm_le_30mm2": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "on_chip_3nm_le_35mm2": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "base_die_7nm_le_70mm2_20w": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "base_die_3nm_le_70mm2_20w": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "io_chiplet_7nm_le_400mm2": {
+     "070": true,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "io_chiplet_3nm_le_400mm2": {
+     "070": true,
+     "055": true,
+     "050": false,
+     "045": false
+    }
+   },
+   "controller_rtl_sim_1p2ghz": {
+    "bursts_4kb": 50,
+    "bursts_512b": 7,
+    "wr_4kb_gb_s": 649.94,
+    "rd_4kb_gb_s": 832.2,
+    "wr_512b_gb_s": null,
+    "rd_512b_gb_s": null,
+    "wr_4kb_cycles": 242,
+    "rd_4kb_cycles": 189,
+    "wr_512b_cycles": 44,
+    "rd_512b_cycles": 34
+   },
+   "layout": {
+    "lane_um": [
+     340.416,
+     2229.12
+    ],
+    "tile_um": [
+     708.48,
+     2246.4
+    ],
+    "bank_um": [
+     732.672,
+     18558.72
+    ],
+    "chip_um": [
+     23480.064,
+     18610.56
+    ],
+    "lanes_per_channel_placed": null,
+    "lanes_per_channel_planned": 16,
+    "bank_mm2": 13.5975,
+    "chip_mm2": 436.98,
+    "note": "bank and chip are planned outlines; the bank is 2.13 pseudo-channel pitches wide"
+   },
+   "status": {
+    "070": "Lane and two-lane tile placed and routed with 0 DRC. The lane passes timing-annotated simulation at 1.20 GHz, below the 2.0 GHz the roll-up assumes. Bank and top not started.",
+    "055": "Modelled only.",
+    "050": "Modelled only.",
+    "045": "Modelled only."
+   },
+   "prov": {
+    "params": "trained model definition",
+    "area_mm2_per_tbps": "modelled: constants hard-coded in the memory-system simulator, the table every system result uses; below 0.70 V the lane count follows the Monte Carlo lane frequency (x2.30 / x3.37 / x5.80) and the N-way controller infrastructure is added; no closed layout stands behind any cell",
+    "phy_fraction_pct": "arithmetic: area / 16.0 mm2; the 16.0 mm2 PHY area is an assumption without citation",
+    "energy_pj_per_bit": "modelled: vectorless static-timing roll-up constants (same source as area)",
+    "energy_pj_per_bit_spice_scaled": "modelled: the row above x 0.80, a factor taken from one 3,350-transistor SPICE slice; the later stimulus-based power run does not support a blanket 0.80",
+    "logic_power_w_at_1tbps": "arithmetic in the source: SPICE-scaled pJ/bit x 8.0",
+    "energy_measured_pj_per_bit": "stimulus-based (value-change dump) power on routed netlists with timing annotation; exists for NC-1 at 0.70 V and 0.50 V only; SRAM and ROM energy inside it is an assumed constant",
+    "break_even_pj_per_bit": "arithmetic on the author's constraint 4.0 x (1 - bpb/8), with the CPU-corpus 4 KB bpb on workloads seen in training (frontier.json); the 4.0 pJ/bit HBM energy is an assumption without citation",
+    "clock_ghz": "modelled: lane clock the simulator assumes for all five designs; the replica-margined (3.0 sigma) Monte Carlo frequency of the limiting macro is 2.002 / 0.871 / 0.595 / 0.345 GHz",
+    "lanes_per_channel": "modelled: lanes needed for 31.25 GB/s per pseudo-channel at the lane clock; only the 0.70 V arrangement has any placement (NC-1 and NC-2: 8 lanes; NC-3: 16 lanes in four tiles, bank not closed)",
+    "latency_ns": "modelled: (block bytes / K + pipeline cycles) / lane clock, codec only; pass-through = one controller cycle. The pipeline constants (36 / 55 / 38 / 38 / 40) differ from depths seen in timing-annotated simulation of routed lane netlists (31 cycles for NC-1, 87 for NC-2, 97 for NC-3)",
+    "scaled_3nm": "7 nm value x 0.312 (area) and x 0.50 (energy); asserted factors, no 3 nm library, layout or timing",
+    "system_sim": "memory-system simulation on the larger trace set, 4 KB mode with eight 512 B pieces decoded in parallel, 250 GB/s offered load; area, clock and logic energy are inputs (modelled), capacity, pin bandwidth, latency and net energy are outputs; latency is dominated by queueing",
+    "fits": "comparison of the roll-up area and power with the envelope each placement was given; every envelope is an assumption without citation, and the I/O chiplet envelope was stated as '150 to 400 mm2 or more'",
+    "controller_rtl_sim_1p2ghz": "measured in two-state RTL simulation of 32 controllers with a stand-in codec whose compressed length is a per-design constant; no timing; the 512 B rates were recorded for NC-1 and NC-2",
+    "layout": "placement scripts and closed-run logs (layout_data.json)"
+   }
+  },
+  "nc5": {
+   "name": "NC-5",
+   "params": 1861632,
+   "k_bytes_per_cycle": 1,
+   "pipeline_cycles_model": 40,
+   "lanes_per_channel": {
+    "070": 16,
+    "055": 36,
+    "050": 54,
+    "045": 96
+   },
+   "lanes_total_32_channels": {
+    "070": 512,
+    "055": 1152,
+    "050": 1728,
+    "045": 3072
+   },
+   "n_subcontrollers": {
+    "070": 1,
+    "055": 2,
+    "050": 3,
+    "045": 6
+   },
+   "area_mm2_per_tbps": {
+    "070": 1137.0,
+    "055": 2616.0,
+    "050": 3827.0,
+    "045": 6592.0
+   },
+   "phy_fraction_pct": {
+    "070": 7106.2,
+    "055": 16350.0,
+    "050": 23918.8,
+    "045": 41200.0
+   },
+   "energy_pj_per_bit": {
+    "070": 347.0,
+    "055": 193.3,
+    "050": 154.0,
+    "045": 124.2
+   },
+   "energy_pj_per_bit_spice_scaled": {
+    "070": 277.6,
+    "055": 154.64,
+    "050": 123.2,
+    "045": 99.36
+   },
+   "logic_power_w_at_1tbps": {
+    "070": 2220.8,
+    "055": 1237.1,
+    "050": 985.6,
+    "045": 794.9
+   },
+   "power_density_w_per_mm2": {
+    "070": 1.95,
+    "055": 0.47,
+    "050": 0.26,
+    "045": 0.12
+   },
+   "energy_measured_pj_per_bit": null,
+   "break_even_pj_per_bit": 2.84,
+   "break_even_bpb_used": 2.3228,
+   "clock_ghz": {
+    "070": 2.021,
+    "055": 0.879,
+    "050": 0.6,
+    "045": 0.348
+   },
+   "latency_ns": {
+    "decode_512b": {
+     "070": 273.1,
+     "055": 628.0,
+     "050": 920.0,
+     "045": 1586.2
+    },
+    "decode_4kb_one_lane": {
+     "070": 2046.5,
+     "055": 4705.3,
+     "050": 6893.3,
+     "045": 11885.1
+    },
+    "passthrough_added": {
+     "070": 0.83,
+     "055": 1.85,
+     "050": 2.92,
+     "045": 5.59
+    },
+    "cycles_512b": 552,
+    "cycles_4kb_one_lane": 4136
+   },
+   "scaled_3nm": {
+    "area_mm2_per_tbps": {
+     "070": 354.7,
+     "055": 816.2,
+     "050": 1194.0,
+     "045": 2056.7
+    },
+    "energy_pj_per_bit_spice_scaled": {
+     "070": 138.8,
+     "055": 77.32,
+     "050": 61.6,
+     "045": 49.68
+    },
+    "logic_power_w_at_1tbps": {
+     "070": 1110.4,
+     "055": 618.6,
+     "050": 492.8,
+     "045": 397.4
+    },
+    "power_density_w_per_mm2": {
+     "070": 3.13,
+     "055": 0.76,
+     "050": 0.41,
+     "045": 0.19
+    }
+   },
+   "system_sim": {
+    "net_capacity_x": {
+     "070": 2.74,
+     "055": 2.74,
+     "050": 2.74,
+     "045": 2.74
+    },
+    "on_chip": {
+     "pin_bandwidth_x": {
+      "070": 3.39,
+      "055": 3.39,
+      "050": 3.4,
+      "045": 3.39
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 279.6,
+      "055": 156.63,
+      "050": 125.18,
+      "045": 101.35
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 140.8,
+      "055": 79.31,
+      "050": 63.58,
+      "045": 51.67
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2943.0,
+      "055": 3336.0,
+      "050": 4105.0,
+      "045": 6664.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "base_die": {
+     "pin_bandwidth_x": {
+      "070": 1.0,
+      "055": 1.0,
+      "050": 1.0,
+      "045": 1.0
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 288.64,
+      "055": 161.97,
+      "050": 129.59,
+      "045": 105.04
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 145.67,
+      "055": 82.33,
+      "050": 66.14,
+      "045": 53.87
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 4217.0,
+      "055": 4547.0,
+      "050": 5220.0,
+      "045": 7600.0
+     },
+     "uncompressed_reference_pj_per_bit": 4.8125
+    },
+    "io_chiplet": {
+     "pin_bandwidth_x": {
+      "070": 3.39,
+      "055": 3.4,
+      "050": 3.39,
+      "045": 3.4
+     },
+     "net_energy_pj_per_bit_7nm": {
+      "070": 280.1,
+      "055": 157.12,
+      "050": 125.69,
+      "045": 101.85
+     },
+     "net_energy_pj_per_bit_3nm": {
+      "070": 141.3,
+      "055": 79.8,
+      "050": 64.09,
+      "045": 52.17
+     },
+     "mean_read_ns_4kb_quarter_load": {
+      "070": 2946.0,
+      "055": 3339.0,
+      "050": 4125.0,
+      "045": 6667.0
+     },
+     "uncompressed_reference_pj_per_bit": 5.3125
+    }
+   },
+   "fits": {
+    "on_chip_7nm_le_30mm2": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "on_chip_3nm_le_35mm2": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "base_die_7nm_le_70mm2_20w": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "base_die_3nm_le_70mm2_20w": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "io_chiplet_7nm_le_400mm2": {
+     "070": false,
+     "055": false,
+     "050": false,
+     "045": false
+    },
+    "io_chiplet_3nm_le_400mm2": {
+     "070": true,
+     "055": false,
+     "050": false,
+     "045": false
+    }
+   },
+   "controller_rtl_sim_1p2ghz": {
+    "bursts_4kb": 47,
+    "bursts_512b": 7,
+    "wr_4kb_gb_s": 666.47,
+    "rd_4kb_gb_s": 845.63,
+    "wr_512b_gb_s": null,
+    "rd_512b_gb_s": null,
+    "wr_4kb_cycles": 236,
+    "rd_4kb_cycles": 186,
+    "wr_512b_cycles": 44,
+    "rd_512b_cycles": 34
+   },
+   "layout": {
+    "lane_um": [
+     701.568,
+     3456.0
+    ],
+    "tile_um": null,
+    "bank_um": null,
+    "chip_um": null,
+    "lanes_per_channel_placed": null,
+    "lanes_per_channel_planned": 16,
+    "note": "lane outline is planned, not closed; the planned die has 2 pseudo-channels (64 GB/s), not 32"
+   },
+   "status": {
+    "070": "A 48-macro matrix-vector stack is closed. The lane is not closed; tile, bank and top are not built. Area and energy are roll-up constants.",
+    "055": "Modelled only.",
+    "050": "Modelled only.",
+    "045": "Modelled only."
+   },
+   "prov": {
+    "params": "trained model definition",
+    "area_mm2_per_tbps": "modelled: constants hard-coded in the memory-system simulator, the table every system result uses; below 0.70 V the lane count follows the Monte Carlo lane frequency (x2.30 / x3.37 / x5.80) and the N-way controller infrastructure is added; no closed layout stands behind any cell",
+    "phy_fraction_pct": "arithmetic: area / 16.0 mm2; the 16.0 mm2 PHY area is an assumption without citation",
+    "energy_pj_per_bit": "modelled: vectorless static-timing roll-up constants (same source as area)",
+    "energy_pj_per_bit_spice_scaled": "modelled: the row above x 0.80, a factor taken from one 3,350-transistor SPICE slice; the later stimulus-based power run does not support a blanket 0.80",
+    "logic_power_w_at_1tbps": "arithmetic in the source: SPICE-scaled pJ/bit x 8.0",
+    "energy_measured_pj_per_bit": "stimulus-based (value-change dump) power on routed netlists with timing annotation; exists for NC-1 at 0.70 V and 0.50 V only; SRAM and ROM energy inside it is an assumed constant",
+    "break_even_pj_per_bit": "arithmetic on the author's constraint 4.0 x (1 - bpb/8), with the CPU-corpus 4 KB bpb on workloads seen in training (frontier.json); the 4.0 pJ/bit HBM energy is an assumption without citation",
+    "clock_ghz": "modelled: lane clock the simulator assumes for all five designs; the replica-margined (3.0 sigma) Monte Carlo frequency of the limiting macro is 2.002 / 0.871 / 0.595 / 0.345 GHz",
+    "lanes_per_channel": "modelled: lanes needed for 31.25 GB/s per pseudo-channel at the lane clock; only the 0.70 V arrangement has any placement (NC-1 and NC-2: 8 lanes; NC-3: 16 lanes in four tiles, bank not closed)",
+    "latency_ns": "modelled: (block bytes / K + pipeline cycles) / lane clock, codec only; pass-through = one controller cycle. The pipeline constants (36 / 55 / 38 / 38 / 40) differ from depths seen in timing-annotated simulation of routed lane netlists (31 cycles for NC-1, 87 for NC-2, 97 for NC-3)",
+    "scaled_3nm": "7 nm value x 0.312 (area) and x 0.50 (energy); asserted factors, no 3 nm library, layout or timing",
+    "system_sim": "memory-system simulation on the larger trace set, 4 KB mode with eight 512 B pieces decoded in parallel, 250 GB/s offered load; area, clock and logic energy are inputs (modelled), capacity, pin bandwidth, latency and net energy are outputs; latency is dominated by queueing",
+    "fits": "comparison of the roll-up area and power with the envelope each placement was given; every envelope is an assumption without citation, and the I/O chiplet envelope was stated as '150 to 400 mm2 or more'",
+    "controller_rtl_sim_1p2ghz": "measured in two-state RTL simulation of 32 controllers with a stand-in codec whose compressed length is a per-design constant; no timing; the 512 B rates were recorded for NC-1 and NC-2",
+    "layout": "placement scripts and closed-run logs (layout_data.json)"
+   }
+  }
+ },
+ "bank_power_nc1": {
+  "per_channel_4kb_cpu_trace": {
+   "070": {
+    "lanes": 8,
+    "lanes_mw": 1013.472,
+    "glue_and_controller_mw": 9.3461,
+    "sram_assumed_mw": 4.455,
+    "total_mw": 1027.273,
+    "share_pct": {
+     "lanes": 98.66,
+     "glue_and_controller": 0.91,
+     "sram_assumed": 0.43
+    }
+   },
+   "050": {
+    "lanes": 27,
+    "lanes_mw": 488.673,
+    "glue_and_controller_mw": 2.7608,
+    "sram_assumed_mw": 0.645,
+    "total_mw": 492.079,
+    "share_pct": {
+     "lanes": 99.31,
+     "glue_and_controller": 0.56,
+     "sram_assumed": 0.13
+    }
+   },
+   "050_as_placed": {
+    "lanes": 8,
+    "lane_mw": 18.099,
+    "glue_and_controller_mw": 2.7608,
+    "sram_assumed_mw": 0.645,
+    "gb_per_s_32_channels": 304.64,
+    "w_32_channels": 4.742
+   }
+  },
+  "glue_vs_controller_pj_per_cycle": {
+   "070": {
+    "clock_ghz": 1.2,
+    "note": "simulated at 0.40 GHz and scaled to 1.20 GHz",
+    "rows": [
+     {
+      "mode": "passthrough",
+      "glue_dynamic": 4.69,
+      "glue_leakage": 0.79,
+      "controller": 3.69,
+      "total": 9.17,
+      "total_mw": 11.0039,
+      "glue_share_pct": 59.8
+     },
+     {
+      "mode": "blocks_4kb",
+      "glue_dynamic": 3.37,
+      "glue_leakage": 0.79,
+      "controller": 3.63,
+      "total": 7.788,
+      "total_mw": 9.3461,
+      "glue_share_pct": 53.4
+     },
+     {
+      "mode": "blocks_512b",
+      "glue_dynamic": 5.18,
+      "glue_leakage": 0.79,
+      "controller": 4.11,
+      "total": 10.082,
+      "total_mw": 12.0987,
+      "glue_share_pct": 59.2
+     }
+    ]
+   },
+   "050": {
+    "clock_ghz": 0.342,
+    "rows": [
+     {
+      "mode": "passthrough",
+      "glue_dynamic": 2.03,
+      "glue_leakage": 2.5,
+      "controller": 4.05,
+      "total": 8.583,
+      "total_mw": 2.9352,
+      "glue_share_pct": 52.8
+     },
+     {
+      "mode": "blocks_4kb",
+      "glue_dynamic": 1.56,
+      "glue_leakage": 2.5,
+      "controller": 4.01,
+      "total": 8.073,
+      "total_mw": 2.7608,
+      "glue_share_pct": 50.3
+     },
+     {
+      "mode": "blocks_512b",
+      "glue_dynamic": 2.31,
+      "glue_leakage": 2.5,
+      "controller": 4.21,
+      "total": 9.025,
+      "total_mw": 3.0866,
+      "glue_share_pct": 53.3
+     }
+    ]
+   }
+  },
+  "glue_cells": {
+   "total": 11792,
+   "repeaters": 8601,
+   "hold_buffers": 2917,
+   "clock_buffers": 19,
+   "arbiter_and_other": 255,
+   "arbiter_flops": 34
+  },
+  "sram_energy_assumed": "7.30 pJ at 50% access duty + 75 uW at 0.70 V; 3.55 pJ + 38 uW at 0.50 V (hard-coded constants, both memories together)",
+  "prov": "stimulus-based power on routed NC-1 netlists (lanes at the lane clock; bank glue and controller at 0.40 GHz at 0.70 V, scaled); memory power is an assumed constant; phy_1_banking_rollups.md section 5.5; cell roles from the routed bank netlist (layout_data.json)"
+ },
+ "capacity_sim": {
+  "what": "memory-system simulation, as-built log-structured allocator with compaction at 50% dead bursts, 0.70 V on-chip, harmonic mean over 20 workloads (adversarial workload excluded), zero-block bypass off; compressed sizes drawn from per-workload distributions measured with a software arithmetic coder on 64 test pages per workload",
+  "4kb": {
+   "nc1": {
+    "raw": 2.25,
+    "after_32b_rounding": 2.23,
+    "with_table": 2.23,
+    "net": 1.758,
+    "overhead_pct_rounding": 1.1,
+    "overhead_pct_table": 0.3,
+    "overhead_pct_slab": 24.7,
+    "pin_bandwidth_x": 2.23,
+    "unseen_raw": 1.87,
+    "unseen_net": 1.46
+   },
+   "nc2": {
+    "raw": 2.45,
+    "after_32b_rounding": 2.43,
+    "with_table": 2.43,
+    "net": 1.912,
+    "overhead_pct_rounding": 1.1,
+    "overhead_pct_table": 0.3,
+    "overhead_pct_slab": 25.3,
+    "pin_bandwidth_x": 2.43,
+    "unseen_raw": 1.9,
+    "unseen_net": 1.48
+   },
+   "nc3": {
+    "raw": 2.87,
+    "after_32b_rounding": 2.84,
+    "with_table": 2.84,
+    "net": 2.255,
+    "overhead_pct_rounding": 1.6,
+    "overhead_pct_table": 0.4,
+    "overhead_pct_slab": 24.9,
+    "pin_bandwidth_x": 2.84,
+    "unseen_raw": 2.17,
+    "unseen_net": 1.68
+   },
+   "nc4": {
+    "raw": 3.21,
+    "after_32b_rounding": 3.17,
+    "with_table": 3.16,
+    "net": 2.53,
+    "overhead_pct_rounding": 2.2,
+    "overhead_pct_table": 0.5,
+    "overhead_pct_slab": 24.7,
+    "pin_bandwidth_x": 3.16,
+    "unseen_raw": 2.19,
+    "unseen_net": 1.7
+   },
+   "nc5": {
+    "raw": 3.44,
+    "after_32b_rounding": 3.4,
+    "with_table": 3.39,
+    "net": 2.742,
+    "overhead_pct_rounding": 3.5,
+    "overhead_pct_table": 0.7,
+    "overhead_pct_slab": 24.3,
+    "pin_bandwidth_x": 3.39,
+    "unseen_raw": 2.17,
+    "unseen_net": 1.69
+   },
+   "baselines": {
+    "LZ4": {
+     "raw": 1.52,
+     "after_32b_rounding": 1.52,
+     "with_table": 1.52,
+     "net": 1.244,
+     "overhead_pct_rounding": 0.6,
+     "overhead_pct_table": 0.2,
+     "overhead_pct_slab": 23.0,
+     "pin_bandwidth_x": 1.52,
+     "unseen_raw": null,
+     "unseen_net": null
+    },
+    "zstd -3": {
+     "raw": 2.11,
+     "after_32b_rounding": 2.09,
+     "with_table": 2.09,
+     "net": 1.675,
+     "overhead_pct_rounding": 1.0,
+     "overhead_pct_table": 0.3,
+     "overhead_pct_slab": 24.1,
+     "pin_bandwidth_x": 2.09,
+     "unseen_raw": null,
+     "unseen_net": null
+    },
+    "zstd -19": {
+     "raw": 2.26,
+     "after_32b_rounding": 2.24,
+     "with_table": 2.24,
+     "net": 1.774,
+     "overhead_pct_rounding": 1.2,
+     "overhead_pct_table": 0.3,
+     "overhead_pct_slab": 24.7,
+     "pin_bandwidth_x": 2.24,
+     "unseen_raw": null,
+     "unseen_net": null
+    }
+   }
+  },
+  "512b": {
+   "nc1": {
+    "raw": 2.18,
+    "after_32b_rounding": 2.05,
+    "with_table": 2.02,
+    "net": 1.94,
+    "overhead_pct_rounding": 8.3,
+    "overhead_pct_table": 2.0,
+    "overhead_pct_slab": 4.3,
+    "pin_bandwidth_x": 2.01,
+    "unseen_raw": 1.8,
+    "unseen_net": 1.62
+   },
+   "nc2": {
+    "raw": 2.37,
+    "after_32b_rounding": 2.22,
+    "with_table": 2.18,
+    "net": 2.095,
+    "overhead_pct_rounding": 9.1,
+    "overhead_pct_table": 2.2,
+    "overhead_pct_slab": 4.3,
+    "pin_bandwidth_x": 2.18,
+    "unseen_raw": 1.81,
+    "unseen_net": 1.63
+   },
+   "nc3": {
+    "raw": 2.82,
+    "after_32b_rounding": 2.6,
+    "with_table": 2.55,
+    "net": 2.446,
+    "overhead_pct_rounding": 12.4,
+    "overhead_pct_table": 2.6,
+    "overhead_pct_slab": 4.2,
+    "pin_bandwidth_x": 2.54,
+    "unseen_raw": 2.02,
+    "unseen_net": 1.8
+   },
+   "nc4": {
+    "raw": 3.16,
+    "after_32b_rounding": 2.88,
+    "with_table": 2.82,
+    "net": 2.712,
+    "overhead_pct_rounding": 15.0,
+    "overhead_pct_table": 3.2,
+    "overhead_pct_slab": 4.2,
+    "pin_bandwidth_x": 2.81,
+    "unseen_raw": 2.03,
+    "unseen_net": 1.82
+   },
+   "nc5": {
+    "raw": 3.4,
+    "after_32b_rounding": 3.06,
+    "with_table": 2.99,
+    "net": 2.884,
+    "overhead_pct_rounding": 21.0,
+    "overhead_pct_table": 3.6,
+    "overhead_pct_slab": 4.0,
+    "pin_bandwidth_x": 2.99,
+    "unseen_raw": 2.01,
+    "unseen_net": 1.78
+   },
+   "baselines": {
+    "LZ4": {
+     "raw": 1.4,
+     "after_32b_rounding": 1.36,
+     "with_table": 1.35,
+     "net": 1.308,
+     "overhead_pct_rounding": 3.7,
+     "overhead_pct_table": 1.2,
+     "overhead_pct_slab": 3.3,
+     "pin_bandwidth_x": 1.35,
+     "unseen_raw": null,
+     "unseen_net": null
+    },
+    "zstd -3": {
+     "raw": 1.67,
+     "after_32b_rounding": 1.59,
+     "with_table": 1.57,
+     "net": 1.515,
+     "overhead_pct_rounding": 6.0,
+     "overhead_pct_table": 1.4,
+     "overhead_pct_slab": 4.1,
+     "pin_bandwidth_x": 1.57,
+     "unseen_raw": null,
+     "unseen_net": null
+    },
+    "zstd -19": {
+     "raw": 1.8,
+     "after_32b_rounding": 1.71,
+     "with_table": 1.68,
+     "net": 1.621,
+     "overhead_pct_rounding": 6.9,
+     "overhead_pct_table": 1.6,
+     "overhead_pct_slab": 4.0,
+     "pin_bandwidth_x": 1.68,
+     "unseen_raw": null,
+     "unseen_net": null
+    }
+   }
+  },
+  "prov": "arch_1_hbm3e_sim.md section 3.5; baselines are software compressors on the same pages with the same allocator; unseen = whole workload held out of training, obtained by rescaling the seen size distribution"
+ },
+ "allocator_sim": {
+  "threshold_sweep_4kb": {
+   "nc1": [
+    {
+     "threshold_pct": 15,
+     "in_place_pct": 98.7,
+     "slab_fragmentation_pct": 9.01,
+     "net_capacity_x": 2.03,
+     "pin_bandwidth_x": 2.2,
+     "write_amplification_x": 1.036,
+     "compaction_read_delay_ns": 10.215,
+     "compactions_per_workload": 3158.2
+    },
+    {
+     "threshold_pct": 25,
+     "in_place_pct": 98.7,
+     "slab_fragmentation_pct": 13.05,
+     "net_capacity_x": 1.96,
+     "pin_bandwidth_x": 2.21,
+     "write_amplification_x": 1.018,
+     "compaction_read_delay_ns": 4.888,
+     "compactions_per_workload": 1922.0
+    },
+    {
+     "threshold_pct": 50,
+     "in_place_pct": 98.7,
+     "slab_fragmentation_pct": 24.7,
+     "net_capacity_x": 1.76,
+     "pin_bandwidth_x": 2.23,
+     "write_amplification_x": 1.004,
+     "compaction_read_delay_ns": 0.698,
+     "compactions_per_workload": 642.8
+    },
+    {
+     "threshold_pct": 75,
+     "in_place_pct": 98.7,
+     "slab_fragmentation_pct": 33.71,
+     "net_capacity_x": 1.61,
+     "pin_bandwidth_x": 2.23,
+     "write_amplification_x": 1.001,
+     "compaction_read_delay_ns": 0.049,
+     "compactions_per_workload": 141.2
+    }
+   ],
+   "nc3": [
+    {
+     "threshold_pct": 15,
+     "in_place_pct": 98.8,
+     "slab_fragmentation_pct": 9.07,
+     "net_capacity_x": 2.58,
+     "pin_bandwidth_x": 2.8,
+     "write_amplification_x": 1.039,
+     "compaction_read_delay_ns": 8.331,
+     "compactions_per_workload": 2388.5
+    },
+    {
+     "threshold_pct": 25,
+     "in_place_pct": 98.8,
+     "slab_fragmentation_pct": 12.98,
+     "net_capacity_x": 2.5,
+     "pin_bandwidth_x": 2.83,
+     "write_amplification_x": 1.019,
+     "compaction_read_delay_ns": 3.961,
+     "compactions_per_workload": 1482.2
+    },
+    {
+     "threshold_pct": 50,
+     "in_place_pct": 98.8,
+     "slab_fragmentation_pct": 24.88,
+     "net_capacity_x": 2.26,
+     "pin_bandwidth_x": 2.84,
+     "write_amplification_x": 1.004,
+     "compaction_read_delay_ns": 0.616,
+     "compactions_per_workload": 522.0
+    },
+    {
+     "threshold_pct": 75,
+     "in_place_pct": 98.8,
+     "slab_fragmentation_pct": 34.65,
+     "net_capacity_x": 2.06,
+     "pin_bandwidth_x": 2.84,
+     "write_amplification_x": 1.001,
+     "compaction_read_delay_ns": 0.04,
+     "compactions_per_workload": 100.1
+    }
+   ],
+   "nc5": [
+    {
+     "threshold_pct": 15,
+     "in_place_pct": 98.9,
+     "slab_fragmentation_pct": 8.62,
+     "net_capacity_x": 3.11,
+     "pin_bandwidth_x": 3.36,
+     "write_amplification_x": 1.039,
+     "compaction_read_delay_ns": 6.496,
+     "compactions_per_workload": 1726.3
+    },
+    {
+     "threshold_pct": 25,
+     "in_place_pct": 98.9,
+     "slab_fragmentation_pct": 12.57,
+     "net_capacity_x": 3.01,
+     "pin_bandwidth_x": 3.37,
+     "write_amplification_x": 1.02,
+     "compaction_read_delay_ns": 3.203,
+     "compactions_per_workload": 1075.9
+    },
+    {
+     "threshold_pct": 50,
+     "in_place_pct": 98.9,
+     "slab_fragmentation_pct": 24.41,
+     "net_capacity_x": 2.74,
+     "pin_bandwidth_x": 3.4,
+     "write_amplification_x": 1.004,
+     "compaction_read_delay_ns": 0.494,
+     "compactions_per_workload": 383.9
+    },
+    {
+     "threshold_pct": 75,
+     "in_place_pct": 98.9,
+     "slab_fragmentation_pct": 33.73,
+     "net_capacity_x": 2.51,
+     "pin_bandwidth_x": 3.41,
+     "write_amplification_x": 1.001,
+     "compaction_read_delay_ns": 0.031,
+     "compactions_per_workload": 67.4
+    }
+   ]
+  },
+  "threshold_sweep_512b_net_capacity_x": {
+   "nc1": [
+    1.95,
+    1.95,
+    1.94,
+    1.94
+   ],
+   "nc3": [
+    2.46,
+    2.46,
+    2.45,
+    2.44
+   ],
+   "nc5": [
+    2.9,
+    2.89,
+    2.88,
+    2.88
+   ],
+   "thresholds_pct": [
+    15,
+    25,
+    50,
+    75
+   ]
+  },
+  "worst_workloads_at_50pct_nc1": {
+   "media_img_proc": 0.77,
+   "video_x264_yuv": 0.87
+  },
+  "size_class_32_uniform_64kb_slab": {
+   "nc1": {
+    "raw": 2.2493,
+    "after_32b_rounding": 2.2298,
+    "steady": 2.1325,
+    "exact_32_channel_footprint": 2.0386,
+    "small_trace_exact": 0.88,
+    "overhead_pct": {
+     "slot_quantisation": 3.383,
+     "free_slots": 0.088,
+     "slab_remainder": 1.216,
+     "total": 4.734
+    }
+   },
+   "nc3": {
+    "raw": 2.8727,
+    "after_32b_rounding": 2.8423,
+    "steady": 2.701,
+    "exact_32_channel_footprint": 2.5433,
+    "overhead_pct": {
+     "slot_quantisation": 5.587,
+     "free_slots": 0.101,
+     "slab_remainder": 0.871,
+     "total": 6.611
+    }
+   },
+   "nc5": {
+    "raw": 3.4441,
+    "after_32b_rounding": 3.3988,
+    "steady": 3.2102,
+    "exact_32_channel_footprint": 3.0118,
+    "overhead_pct": {
+     "slot_quantisation": 9.733,
+     "free_slots": 0.128,
+     "slab_remainder": 0.828,
+     "total": 10.749
+    }
+   },
+   "state_bytes_per_channel": 256,
+   "write_amplification": "1.000 (a constant of the model, not a measurement)"
+  },
+  "size_class_16_exact_512b": {
+   "nc1": {
+    "steady": 2.0131,
+    "exact_32_channel_footprint": 1.9255
+   },
+   "nc3": {
+    "steady": 2.5408,
+    "exact_32_channel_footprint": 2.4116
+   },
+   "nc5": {
+    "steady": 2.9865,
+    "exact_32_channel_footprint": 2.8199
+   }
+  },
+  "alternatives_4kb_nc1_steady_exact": {
+   "4 power-of-two classes": [
+    1.54,
+    1.53
+   ],
+   "8 uniform classes": [
+    1.94,
+    1.9
+   ],
+   "16 uniform classes": [
+    2.07,
+    2.01
+   ],
+   "32 geometric classes": [
+    2.09,
+    2.0
+   ],
+   "32 uniform classes": [
+    2.13,
+    2.04
+   ],
+   "32 uniform classes, 16 KB slab": [
+    2.01,
+    1.98
+   ]
+  },
+  "prov": "arch_1_hbm3e_sim.md section 3.7; the simulator relocates live blocks when a sealed slab passes the threshold, which the RTL does not do (it raises a request only); the size-class allocator is a capacity-only simulation and is not in the RTL"
+ },
+ "translation_cache_sim": {
+  "replay_32_channels": [
+   {
+    "cache_kb_per_channel": 4,
+    "reach_mb_4kb_mode": 128,
+    "hit_4kb_avg": 94.11,
+    "hit_4kb_worst": 71.1,
+    "hit_512b_avg": 87.78,
+    "hit_512b_worst": 38.0
+   },
+   {
+    "cache_kb_per_channel": 8,
+    "reach_mb_4kb_mode": 256,
+    "hit_4kb_avg": 97.41,
+    "hit_4kb_worst": 82.8,
+    "hit_512b_avg": 90.43,
+    "hit_512b_worst": 56.4
+   },
+   {
+    "cache_kb_per_channel": 16,
+    "reach_mb_4kb_mode": 512,
+    "hit_4kb_avg": 99.37,
+    "hit_4kb_worst": 95.2,
+    "hit_512b_avg": 92.53,
+    "hit_512b_worst": 71.8
+   }
+  ],
+  "split_among_n_fixed_total_8kb": {
+   "1": 97.41,
+   "2": 97.41,
+   "3": 97.05,
+   "6": 97.35
+  },
+  "n_copies_of_4kb_each": {
+   "1": 94.11,
+   "2": 97.41,
+   "3": 98.71,
+   "6": 99.59
+  },
+  "proportional": [
+   {
+    "coverage_pct": 0.5,
+    "hit_4kb_avg": 80.16,
+    "hit_4kb_worst": 22.4,
+    "table_traffic_pct_4kb": 0.45,
+    "added_ns_4kb": 6.94,
+    "hit_512b_avg": 78.89,
+    "hit_512b_worst": 23.8,
+    "table_traffic_pct_512b": 3.42,
+    "added_ns_512b": 7.39
+   },
+   {
+    "coverage_pct": 1.0,
+    "hit_4kb_avg": 82.54,
+    "hit_4kb_worst": 23.5,
+    "table_traffic_pct_4kb": 0.4,
+    "added_ns_4kb": 6.11,
+    "hit_512b_avg": 82.57,
+    "hit_512b_worst": 25.2,
+    "table_traffic_pct_512b": 2.89,
+    "added_ns_512b": 6.1
+   },
+   {
+    "coverage_pct": 5.0,
+    "hit_4kb_avg": 87.96,
+    "hit_4kb_worst": 30.0,
+    "table_traffic_pct_4kb": 0.28,
+    "added_ns_4kb": 4.21,
+    "hit_512b_avg": 88.26,
+    "hit_512b_worst": 38.7,
+    "table_traffic_pct_512b": 2.09,
+    "added_ns_512b": 4.11
+   },
+   {
+    "coverage_pct": 10.0,
+    "hit_4kb_avg": 90.27,
+    "hit_4kb_worst": 36.4,
+    "table_traffic_pct_4kb": 0.23,
+    "added_ns_4kb": 3.41,
+    "hit_512b_avg": 90.84,
+    "hit_512b_worst": 57.2,
+    "table_traffic_pct_512b": 1.72,
+    "added_ns_512b": 3.2
+   }
+  ],
+  "headline_run": {
+   "working_set_mb": "274 to 787",
+   "cache_reach_share_of_working_set_pct": {
+    "4 KB per channel": 29,
+    "8 KB per channel": 59
+   },
+   "table_traffic_pct_of_pin_bytes": 0.087,
+   "lookup_component_ns_of_mean_read": 53.77
+  },
+  "prov": "arch_1_hbm3e_sim.md section 3.6: trace replay over 32 pseudo-channels, 20-workload mean and worst of 21; the proportional rows size the cache as a fraction of each trace's table lines, and their traffic and latency columns are analytic"
+ },
+ "notes": [
+  "NC-5 area conflict: the simulator constants give 1,137 mm2 per TB/s at 0.70 V and 3,827 at 0.50 V; an earlier roll-up table gives 1,392 and 4,684. The simulator constants are used here because the system results were computed with them. No source explains the change.",
+  "NC-1 at 0.70 V has five area figures depending on what is counted (points.nc1.area_views_070): 9.49 mm2 (59.3% of the assumed PHY) is an analytic lane model; the routed implementation is about 20 mm2.",
+  "No 32-channel top level is routed for any design point.",
+  "Lane counts and N-way controllers below 0.70 V are scaling arithmetic; no layout, timing run or gate-level simulation exists for those arrangements.",
+  "Stimulus-based power on NC-1: 4.01 (CPU traces) to 4.94 (synthetic) pJ/bit at 0.70 V against 4.625 vectorless and 3.70 SPICE-scaled; 1.91 to 2.33 at 0.50 V against 2.031 and 1.625.",
+  "An older analytic roll-up family (bit-serial lanes, four margin policies, 0.62 V) exists in the banking JSON and disagrees with this table below 0.70 V; it is not reproduced here.",
+  "Translation-cache size: reports say 9.125 kilobytes (8.0 data + 1.125 tag); the RTL tag array is 64 x 72 bit = 0.5625 kilobytes."
+ ]
+}

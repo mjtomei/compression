@@ -1,0 +1,478 @@
+<!--meta {"key":"ml","kind":"chapter","num":"2","level":"ml","title":"ML architecture","kicker":"Chapter 2","summary":"How a language-model compressor became five ternary predictors sized for a memory interface: each operation defined, attention reduced to one SRAM write and one read per head per byte, what the hardware removed, how the five-point ladder was chosen, and what each point compresses on memory pages."} -->
+<p class="lead">The codec is a next-byte predictor followed by an entropy coder, and this chapter follows what happened when that predictor was required to finish one or two bytes per clock cycle beside a memory interface. The result is a ladder of five predictors, NC-1 to NC-5, with 14,592 to 1,861,632 weights. Every weight is −1, 0 or +1, every value that enters a matrix is a 4-bit integer, and in the three larger predictors attention over the earlier bytes of a block costs one SRAM write and one SRAM read per head per byte. On memory pages from 20 CPU workloads the ladder compresses 4&nbsp;KB pages by 2.25× to 3.44× when the workload was seen in training and by 1.87× to 2.19× when it was not. Software zstd&nbsp;−19 reaches 2.26× on the same pages and the best of the published line- and word-level hardware memory compressors 1.45×. On pages from 18 GPU workloads, which are mostly floating-point tensors, the ladder reaches 1.38× to 1.60× on seen workloads and 1.27× to 1.37× on unseen ones, against 1.33× for zstd&nbsp;−19.</p>
+
+<h3 id="ml-origin">From a language model to a hard-wired predictor</h3>
+
+<p>A lossless compressor built on prediction has two parts. A predictor reads the bytes already coded and assigns a probability to each of the 256 values the next byte can take. An entropy coder then spends about \(-\log_2 p\) bits on the byte that occurs, where \(p\) is the probability the predictor gave it. We report compression in bits per byte (bpb), the compressed size in bits divided by the original size in bytes, and as a ratio, 8/bpb. The decoder runs the same predictor on the bytes it has already recovered, so the two predictors must produce identical numbers at every step, and the decoder cannot predict byte \(t+1\) before byte \(t\) has been decoded. These two facts constrain every later decision.</p>
+
+<p>The numbers in {ref:ml-origin} to {ref:ml-ladder} were measured on general file data while the design was being found: first a benchmark of ten held-out text and binary sets, later a 29-file general corpus in three suites. Each block is coded on its own with all state reset. These numbers decided between alternatives inside one study. They are not comparable across studies, which differ in training length and evaluation slice, and none of them is comparable with the memory-page results of {ref:ml-results}.</p>
+
+<!--src: ml_a_origins §2 steps 1-4 and §7 F1; ml_a §1.3 lineage ladder; ml_b1 §1 (29-file scoreboard)-->
+<figure id="fig-ml-path" class="wide">
+{{diagram:ml-path}}
+<figcaption>The route to the memory codec. Each box is a predictor that was built and measured; the line under it is the result that ended that step. The dashed box was rejected. All bpb values are from general file data and are comparable only within a step. In the third box the ternary figure comes from a longer slice of the same files than the other two.</figcaption>
+</figure>
+
+<h4>A language model compresses well and decodes in 41 seconds</h4>
+
+<p>The work began by reproducing a published result, that a language model driving an arithmetic coder compresses text far below general-purpose compressors {cite:lmic,llmzip} ({ref:related-neural}). An open model with 0.6 billion parameters coded one prose document at 0.7915&nbsp;bpb where zstd&nbsp;−19 needed 2.4054. The round trip succeeded only when encoder and decoder ran the identical compute path, which was the first appearance of the determinism requirement.</p>
+
+<p>Storage and memory systems compress small independent blocks so that any block can be read without its neighbours. Compressors of the LZ family depend on finding repeats inside the block, and they lose ground quickly as blocks shrink. On a conversational text set zstd&nbsp;−19 went from 2.81&nbsp;bpb with 16&nbsp;KB blocks to 4.60&nbsp;bpb with 1&nbsp;KB blocks. A dictionary trained on similar data recovered part of the loss (3.31&nbsp;bpb at 1&nbsp;KB). The language model, whose knowledge of the data is held in its weights, needed 0.94&nbsp;bpb at 16&nbsp;KB and 1.48&nbsp;bpb at 1&nbsp;KB, so it lost 0.5&nbsp;bpb where zstd lost 1.8. A predictor that carries its knowledge in weights is therefore of most interest at the small block sizes of a memory system. On a repetitive log set the trained dictionary came much closer to the model (1.65 against 1.53&nbsp;bpb at 1&nbsp;KB), so the size of the advantage depends on how much of the data's structure a small dictionary can hold.</p>
+
+<p>The language model was far too slow. Decoding one 4&nbsp;KB block took 41.04&nbsp;s, and a speed-up of about 1,000× would be needed before such a decoder is usable even for cold storage. It was also tied to text. Without adaptation it coded two binary sets at 6.04 and 9.04&nbsp;bpb, the second worse than storing the bytes raw, and a byte-level adapter trained for a few minutes brought these to 2.68 and 4.35&nbsp;bpb. Two requirements came out of this step. The predictor must be trained on bytes of every kind, and it must be several orders of magnitude smaller.</p>
+
+<h4>A network small enough to be wired</h4>
+
+<p>The question became how small a predictor can be while still beating the LZ compressors on small blocks, with the hardware written into the question. The target was a network small enough to be hard-wired, with its weights fixed in the wiring of the datapath, and pipelined so that one byte enters and one leaves in every clock cycle. Two constraints follow. Every operation in the network runs once per cycle, so its cost is paid in area and in energy at the full data rate. And decoding has a loop-carried dependency, because the prediction for byte \(t+1\) needs byte \(t\), which leaves the pipeline many cycles after it entered. The loop is hidden by interleaving independent blocks through one pipeline, and the length of the loop sets how many blocks must be in flight {via:uarch-interleave|how blocks are interleaved}.</p>
+
+<p>The first candidate was a 2.83&nbsp;M-parameter gated recurrent unit (GRU) with a hint input that named the byte following the longest earlier match, in the manner of LZ77 {cite:lz77}. Two results from that stage survive in the final design. A minimal GRU (MinGRU {cite:mingru}, defined in {ref:ml-layer}), which has no matrix acting on the previous state, was slightly better than the GRU at about the same size when a convolution was placed in front of it: 1.892 against 1.906&nbsp;bpb on text sets and 3.452 against 3.516&nbsp;bpb on binary sets. The convolution was added in the same step, so the comparison does not isolate the recurrent unit. And an 11.7&nbsp;M-weight ternary model, sized to about the same weight storage as the 3&nbsp;M-parameter 8-bit MinGRU model (2.51&nbsp;MB against 3.02&nbsp;MB), came within 0.04&nbsp;bpb of it.</p>
+
+<h4>Training the logic directly did not work</h4>
+
+<p>A more radical option was to train the logic itself, so that the model is a netlist from the start. Networks of NAND gates found by evolution, differentiable logic-gate networks and networks of 6-input look-up tables (LUT6) all trained, and none was competitive. The six gate-level networks reached 4.951 to 6.462&nbsp;bpb, and the best of the differentiable ones lost 1.24&nbsp;bpb when its relaxed gates were replaced by hard ones. LUT6 networks reached 3.908&nbsp;bpb with 4,096 look-up tables and 3.497&nbsp;bpb with 33,007. On the same slice, the first 64&nbsp;KB of each file, zstd with a dictionary needed 3.525&nbsp;bpb and a 1.87&nbsp;M-parameter byte-level transformer, which had no hint input, 3.126. A 1.38&nbsp;M-weight ternary network scored 2.887 on a longer slice of the same files, the first 128&nbsp;KB, so that comparison is indicative only. A ternary matrix with fixed weights is also a netlist of adders, and it kept the accuracy of a trained network, so ternary matrices became the datapath ({ref:ml-ternary}).</p>
+
+<p>One number from the look-up-table experiments pointed to the next step. Removing the LZ77 hint from the LUT model cost 0.612&nbsp;bpb, far more than any other input, while three hand-built copy features added 0.018&nbsp;bpb or less each. The most useful thing a small predictor can do is look at one well-chosen earlier byte. {ref:ml-hash-attn} turns that observation into a learned memory, and {ref:ml-coding} keeps a deterministic version of the hint.</p>
+
+<h4>From files to memory</h4>
+
+<p>With the learned memory in place and the layer structure of {ref:ml-layer}, models of 2.1&nbsp;M to 23&nbsp;M ternary weights reached 3.03 to 2.58&nbsp;bpb on the 29-file general corpus at 4&nbsp;KB, where zstd&nbsp;−19 with a dictionary needed 3.60&nbsp;bpb. They also tolerated short blocks. In a separate study a 6.7&nbsp;M-weight model went from 3.012&nbsp;bpb at 4,096&nbsp;B to 3.208&nbsp;bpb at 512&nbsp;B. A codec that holds its ratio on 512&nbsp;B blocks is a candidate for main memory, and the target moved from files to an inline codec beside the physical interface (PHY) of high-bandwidth memory {via:arch-placement|where the codec sits}. That move brought budgets set by the PHY, and {ref:ml-ladder} describes how they cut the models by two orders of magnitude.</p>
+
+<h3 id="ml-ternary">Ternary weights and four-bit activations</h3>
+
+<p>A fully connected layer computes, for each output, a weighted sum of its inputs. With 8-bit weights and 8-bit activations every term needs a multiplier, and a sum of 1,024 terms needs a 26-bit accumulator. The two quantisers below remove the multipliers and narrow the adders, in the line of ternary weight networks {cite:twn,bitnet158}. They are applied from the first training step, so the ternary matrices that are trained are the ones that are wired. No floating-point model is trained first and converted.</p>
+
+<h4>The activation quantiser</h4>
+
+<p>The vector \(x\) that enters a ternary matrix is rounded to integers between −7 and +7, with one scale for the whole vector:</p>
+
+<div class="eq" id="eq-ml-a4">\[ s = \tfrac{1}{7}\,\max\!\Bigl(\max_i |x_i|,\ 10^{-4}\Bigr), \qquad a_i = \operatorname{clip}\!\bigl(\operatorname{round}(x_i / s),\ -7,\ +7\bigr) \]</div>
+
+<p>The scale \(s\) is recomputed for every byte from the largest magnitude in the vector, so the 15 levels span the vector's range. In NC-1 and NC-2, where \(s\) is rounded to a power of two, the largest values can clip. Rounding has zero gradient almost everywhere, so training uses the straight-through estimator {cite:ste}: the forward pass rounds, and the backward pass treats the rounding as the identity.</p>
+
+<h4>The weight quantiser</h4>
+
+<p>During training each weight is stored as a real number \(W_{ji}\) and used as a ternary value. In every output row the 65% of weights with the smallest magnitude are set to zero and the rest keep only their sign:</p>
+
+<div class="eq" id="eq-ml-tern">\[ \hat w_{ji} = \operatorname{sign}(W_{ji})\,\bigl[\,|W_{ji}| > \theta_j\,\bigr], \qquad \gamma_j = \underset{i\,:\,\hat w_{ji} \neq 0}{\operatorname{mean}}\ |W_{ji}| \]</div>
+
+<p>Here \(\theta_j\) is the \(k\)-th smallest magnitude in row \(j\), with \(k = \operatorname{round}(0.65\,n)\) for a row of \(n\) inputs, and \(\gamma_j\) is one scale per row. The same straight-through rule carries gradients to \(W\). The layer output is</p>
+
+<div class="eq" id="eq-ml-matvec">\[ y_j = \gamma_j\, s \sum_{i=1}^{n} \hat w_{ji}\, a_i . \]</div>
+
+<aside class="mnote"><span class="k"><i class="lv lv-cir"></i>From the circuit level</span>
+<p>With ternary weights and 4-bit inputs a matrix row is a tree of small adders with no multiplier, and a zero weight is a wire that is not drawn. {via:cir-cells|the cells that build the tree}</p></aside>
+<p>The sum is an integer. A non-zero weight contributes \(+a_i\) or \(-a_i\) and a zero weight contributes nothing. With 4-bit inputs the accumulator for 1,024 inputs is 14 bits wide, against 18 bits for 8-bit activations. In the hard-wired datapath a zero weight is an input that is not connected, so the 65% target removes almost two thirds of the adder inputs of each row and gives every row of a matrix the same number of them {via:cir-macros|how a matrix becomes a macro}. The measured zero fraction of the exported matrices is 64.6 to 65.4%, depending on the fan-in.</p>
+
+<p>The two scales are the only multiplications left in the layer, one per output row and one per vector. NC-1 and NC-2 round both to powers of two, which turns them into shifts. NC-3, NC-4 and NC-5 keep the scales exact.</p>
+
+<h4>Why four bits and why 65% zeros</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:ternary-matvec|Open a ternary matrix-vector macro} and follow one row down to the {x:popcount-tree|compressor tree}.</p></aside>
+<p>Each bit removed from the activations narrows every adder and reduces switching. {ref:tab-ml-actwidth} gives the measurement that set the width. Going from 8 to 5 bits removed 57% of the bit flips for 0.046&nbsp;bpb. The alternative way to reduce switching, a loss term on the Hamming distance between successive activations, removed 10% of the flips for 0.072&nbsp;bpb, so the narrower word was the better lever. Four bits cost 0.099&nbsp;bpb against 8 bits in this test and cut the flips by 71%.</p>
+
+<!--src: ml_a_origins §1.5 activation-width ablation (23M ternary model, 400-step QAT)-->
+<div class="tbl" id="tab-ml-actwidth"><p class="cap">Activation width against compression and switching. The width was chosen for the hardware and the cost in bpb was then measured.</p>
+{{table:actwidth}}
+</div>
+
+<p>The cost of four bits was confirmed on a full training run. Moving a 6.7&nbsp;M-weight model from 5-bit activations with a gated feed-forward network to 4-bit activations with the ReLU² network described below cost 0.024&nbsp;bpb on the 29-file general corpus (2.8507 against 2.8264). Spending the saved area on a wider network returned 0.053&nbsp;bpb, more than twice the loss.</p>
+
+<p>Ternary weights trained without a sparsity target settle at 33 to 38% zeros. Forcing 65% from the first step cost 0.05 to 0.11&nbsp;bpb on matrices up to 192 wide in an earlier model suite and saved little energy. It was kept for an estimated 30% reduction in die area, and the trade was not measured again on the final ladder. The first ternary version of the hash-attention model was 0.134&nbsp;bpb behind its 16-bit floating-point counterpart at equal width, with weights stored in 359&nbsp;KB where the floating-point model needed 3.70&nbsp;MB.</p>
+
+<h4>The normaliser and the non-linearity</h4>
+
+<p>Two other operations surround every matrix. ExactNorm is root-mean-square normalisation with a learned gain \(g_i\) per channel:</p>
+
+<div class="eq" id="eq-ml-norm">\[ \operatorname{ExactNorm}(x)_i = g_i\,\frac{x_i}{\sqrt{\tfrac{1}{n}\sum_{m=1}^{n} x_m^2 + 10^{-6}}} \]</div>
+
+<p>It holds the vector that enters the next quantiser at a fixed scale, which a 15-level quantiser needs. The non-linearity is ReLU², the square of the positive part, \(\operatorname{relu}^2(x) = \max(0, x)^2\). It needs no look-up table and no second multiply, and after normalisation and 4-bit rounding most of its outputs are exactly zero (97.5% in the 6.7&nbsp;M-weight model above), which the zero-skip logic of {ref:ml-coding} uses. Replacing a gated feed-forward network with a ReLU² network 1.5 times as wide cost 0.012&nbsp;bpb in a short sweep.</p>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:exactnorm|ExactNorm as a block in the lane}</p></aside>
+<p>The normaliser is the costliest block outside the matrices in the small models, because it squares and sums every channel and takes a reciprocal square root. A cheaper version that divides by a power of two was trained first, and in the cost model it saved 45 to 47% of the energy. It cost 0.142&nbsp;bpb on the NC-1 configuration (4.3353 against 4.1934&nbsp;bpb on the 29-file general corpus) and 0.19 to 0.24&nbsp;bpb on the stateful models, and in a two-layer model it left 94.5% of the second layer's units permanently at zero. The exact normaliser was restored and hardened as a block of its own {via:uarch-lane|the normaliser in the lane pipeline}. It is one of two hardware simplifications that were withdrawn after their cost in compression was measured; the other is the zero-skip penalty on the two smallest models ({ref:ml-coding}).</p>
+
+<h3 id="ml-hash-attn">Hash-indexed attention in constant time</h3>
+
+<p>Attention gives a predictor access to what it saw earlier in the block. For a compressor the useful query is what followed the last time the data looked like this. The usual mechanism answers it by scanning every earlier position. This section replaces the scan with a memory that is written once and read once per head for each byte. It is the part of the model that most separates this codec from earlier neural compressors ({ref:related-attention}).</p>
+
+<h4>What softmax attention costs in hardware</h4>
+
+<p>In a transformer layer {cite:attention} each position stores a key vector and a value vector. To process byte \(t\) the layer forms a query vector, takes its dot product with the key of each of the \(t\) earlier positions, turns the \(t\) scores into weights with a softmax, and returns the weighted sum of the \(t\) values. In a 4&nbsp;KB page \(t\) reaches 4,095. The stored keys and values (the key-value cache) grow by one entry per byte, the scan is \(O(L)\) in the block length \(L\), and the arithmetic is floating-point multiplication. For the 1.87&nbsp;M-parameter byte transformer of {ref:ml-origin} this is up to 4,095 dot products per byte at the end of a block and an estimated 1 to 4&nbsp;MB of cache. A pipeline that must emit one byte per cycle cannot contain a stage whose work grows with position.</p>
+
+<h4>How much of attention a compressor uses</h4>
+
+<p>Before replacing attention we measured how much of it the task needs. In a trained four-layer byte transformer each attention head was restricted to the 12 most recent bytes plus its \(K\) highest-scoring earlier bytes. With the 12 recent bytes only the model scored 3.118&nbsp;bpb (cross-entropy on the ten-set benchmark) and with unrestricted attention 2.605&nbsp;bpb. One earlier byte per head gave 2.802&nbsp;bpb, which is 62% of the gain from long-range attention, and 76% on the binary sets. Sixteen earlier bytes per head gave 2.721&nbsp;bpb. Most of the benefit of attention beyond the nearest bytes is an exact look-up that returns one item, and a look-up of one item can be an SRAM read.</p>
+
+<h4>The mechanism</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:hash-attention|Step through one hash look-up}, then open the {x:state-memory|hash and state memory} it reads.</p></aside>
+<p>The memory has 8 heads. Each head owns a small SRAM with \(2^B\) slots of 16 bits, where \(B\) is 8, 9 and 10 for NC-3, NC-4 and NC-5. At every byte the layer takes the normalised hidden vector \(h_t\) and does the following in each head.</p>
+
+<ol class="steps">
+<li><p><span class="runin">Hash.</span> A ternary matrix \(Q\) maps \(h_t\) to \(B\) numbers, and only their signs are kept. The \(B\) sign bits are the key, and the key is used directly as the SRAM address. No stored key is compared with anything.</p></li>
+<li><p><span class="runin">Value.</span> A second ternary matrix \(V\) maps \(h_t\) to 16 numbers, and their signs form a 16-bit value.</p></li>
+<li><p><span class="runin">Write.</span> The value of step \(t\) is written at the address formed at step \(t-1\). The slot addressed by a state therefore holds a summary of what the model saw one step after it was last in that state.</p></li>
+<li><p><span class="runin">Read.</span> The slot at the address of step \(t\) is read. If the two addresses are equal, the value being written is forwarded, which costs an address comparator and a 16-bit multiplexer per head. A slot that has not been written since the block began returns zeros.</p></li>
+<li><p><span class="runin">Use.</span> The 8&nbsp;×&nbsp;16 bits that were read, taken as ±1 values with a learned scale per head, pass through a ternary matrix of 128 inputs and are added to the hidden vector.</p></li>
+</ol>
+
+<p>For one head, with \(a(\cdot)\) the activation quantiser of {ref:eq-ml-a4} and \(M\) the head's table:</p>
+
+<div class="eq" id="eq-ml-hash">\[ \text{key}_t = \bigl[\,Q\,a(h_t) + b > 0\,\bigr], \qquad \text{val}_t = \operatorname{sign}\bigl(V\,a(h_t)\bigr), \qquad M\bigl[\text{key}_{t-1}\bigr] \leftarrow \text{val}_t, \qquad r_t = M\bigl[\text{key}_t\bigr] \]</div>
+
+<p>The work per byte is one write and one read per head, whatever the position in the block. The state is \(8 \times 2^B \times 16\) bits, which is 4,096&nbsp;B for NC-3, 8,192&nbsp;B for NC-4 and 16,384&nbsp;B for NC-5 {via:cir-sram|the SRAM macros}. The tables are cleared at the start of every block, so each block decodes on its own. The write address is formed by the same projection as the read address, one step earlier. This tied key removes a separate key projection, and in a short sweep the tied form was also 0.023&nbsp;bpb better than separate projections.</p>
+
+<!--src: shared explorer diagram x-hash-attention; ml_b2 §1.4 forward pass (code-verified)-->
+<figure id="fig-ml-hash-path" class="wide">
+{{diagram:x-hash-attention}}
+<figcaption>The data path of the hash-indexed memory, as drawn in the explorer. The key of the previous step is held for one step and used as the write address. The key of the current step is the read address. Nothing in the path depends on the position in the block.</figcaption>
+</figure>
+
+<p>{ref:fig-ml-hash-worked} sets the two mechanisms side by side and follows one head through three steps with explicit bit patterns.</p>
+
+<!--src: ml_b2 §1.4 forward pass and §1.5 (widths of NC-3); ml_a §1.4 hash mechanism. Numbers and bit patterns are constructed for illustration.-->
+<figure id="fig-ml-hash-worked" class="wide">
+{{diagram:ml-hash-worked}}
+<figcaption>The work of softmax attention for one byte (left) and a trace of one head of the hash-indexed memory (right) at the widths of NC-3, 8 key bits and 16 value bits. The numbers and bit patterns were constructed to illustrate the rule and are not a recording from a trained model. At step 42 the value is stored at address 178, the key of step 41. At step 97 the projection gives different numbers with the same signs, and the read returns that value.</figcaption>
+</figure>
+
+<h4>Why this is still attention</h4>
+
+<p>The look-up is the hard limit of an attention layer whose keys are sign vectors. For two vectors of ±1 with \(B\) entries the dot product is \(B - 2\,d_{\mathrm H}\), where \(d_{\mathrm H}\) is the number of positions in which they differ, so an exact match scores \(B\) and any mismatch scores at least 2 lower. If the score of an earlier position \(s\) is its key match plus a small bonus that grows with \(s\), the highest-scoring position is the most recent exact match. That is the entry an SRAM holds once later writes to an address have overwritten earlier ones. Training uses this correspondence. The model is trained with soft attention over the earlier positions of a 512-byte window, with scores</p>
+
+<div class="eq" id="eq-ml-soft">\[ e_{t,s} = \frac{1}{\tau}\Bigl(\text{key}_t \cdot \text{key}_{s-1} + 1.20\,\frac{s}{L-1}\Bigr), \qquad e_{t,\varnothing} = \frac{\theta}{\tau} \]</div>
+
+<p>where the keys are taken as ±1 vectors, \(s\) runs over the earlier positions, \(L\) is the window length, and \(e_{t,\varnothing}\) is the score of a null entry that returns zeros and stands for a miss. The temperature \(\tau\) falls linearly from 0.70 to 0.18 during training, and the null score \(\theta\) rises from 6.5 to 8.8 over the first 55% of the steps. After that the selection is a hard arg-max with gradients passed straight through. In the early experiments the hard path of the training graph and the SRAM were checked to agree exactly (maximum difference zero). Every reported result is evaluated with the SRAM.</p>
+
+<p>The final models use one schedule for all three key widths, and this leaves a difference between training and evaluation that no experiment has measured. In the hard phase the null score is 8.8, and an exact match scores \(B\) plus a recency bonus of at most 1.2. With the 8-bit keys of NC-3 an exact match beats the null entry only at positions 341 and later of the 512-byte training window. With the 9-bit keys of NC-4 every exact match wins and no near match does. With the 10-bit keys of NC-5 a key that differs in one bit also wins late in the window when no exact match exists. The SRAM returns every exact match and nothing else, so NC-3 is evaluated with more hits than it was trained to use, and NC-5 was trained with some near matches that the SRAM does not return.</p>
+
+<h4>Two ways the memory died in training</h4>
+
+<p>The first hash models scored 3.1185&nbsp;bpb on the ten-set benchmark, level with the softmax transformer at 3.1256, and this was read at first as evidence that a look-up equals attention. A control with the memory removed, a convolution and MinGRU network of the same size, then scored 3.0560&nbsp;bpb, better than every model with a memory. The memory was contributing nothing. The cause was the null entry. Its score had been fixed at \(B - 0.5\) from the first step, a level that only an exact match can beat, and at the first step 99.999% of the attention weight fell on the null entry. No gradient reached the keys, and only 106 to 182 of 1,024 addresses were ever used. The loss curve gave no sign of this. The control found it, and from then on every memory variant had to beat the same network without the memory. The fix is the rising null score in {ref:eq-ml-soft}.</p>
+
+<aside class="mnote"><span class="k"><i class="lv lv-cir"></i>From the circuit level</span>
+<p>An early SPICE estimate, made before the SRAM macros of the design existed, put a 16-bit slot access at 3.77&nbsp;fJ. With that number there was no case for gating accesses, and the memory is written and read on every byte. {via:cir-sram}</p></aside>
+<p>The second failure came from an attempt to save energy. Learned gates decided at each byte whether to write and whether to read, on the assumption that SRAM accesses are expensive. During training the write rate fell from 18.4% to 6.5% and then to 1.5%. A closed gate received an attention weight of about \(3\times10^{-8}\) and therefore no gradient, so gates closed and did not reopen. Removing the gates and accessing the memory on every byte improved a 23&nbsp;M-weight model from 3.0257 to 2.7350&nbsp;bpb, and one database set from 3.8308 to 2.8561&nbsp;bpb. At 1.85&nbsp;M weights the same change was worth 0.023&nbsp;bpb (2.8993 to 2.8764).</p>
+
+<p>Four further choices were settled by measurement. Frozen random keys gave 2.9814&nbsp;bpb but lost 0.2468&nbsp;bpb between soft training and the SRAM, because training averaged about 19 colliding writes per used address where the SRAM keeps only the last. Learned keys with a straight-through selection reached 2.8764&nbsp;bpb with a gap of 0.0412. Slots that hold a running average or a saturating counter were 0.009&nbsp;bpb better after equal training at three times the SRAM bits and 0.037&nbsp;bpb better at six times, with a read-modify-write in the loop, and plain overwrite was kept. A two-way table with recency order was no better than one way (2.2452 against 2.2434&nbsp;bpb). At equal SRAM, wider values were better than more slots: 512 slots of 32 bits scored 2.7414&nbsp;bpb against 2.7616 for 1,024 slots of 16 bits.</p>
+
+<h4>What it buys</h4>
+
+<!--src: ml_a_origins §1.3 lineage ladder rows B2, B5, B6, B8 and §3 row 11 (transformer caveat); zstd -19 3.869 on the same slice-->
+<figure id="fig-ml-isolation">
+{{chart:isolation}}
+<figcaption>The hash-indexed memory among predictors of equal size on the ten-set file benchmark. The same network with the memory removed scores 3.056&nbsp;bpb and with a working memory 2.876&nbsp;bpb. The first version sits beside the transformer because its memory was starved.</figcaption>
+</figure>
+
+<p>{ref:fig-ml-isolation} places the working memory among models of equal size. Against the same network with the memory removed it is worth 0.18&nbsp;bpb. Against the softmax transformer the gap is 0.25&nbsp;bpb, but that comparison flatters the memory, because the transformer had no convolution or recurrent path and saw only the first 64&nbsp;MB of the training data. Another constant-time alternative, a matrix-valued recurrent state updated by a gated delta rule, was 0.062&nbsp;bpb worse than the hash memory on the 29-file general corpus (2.8887 against 2.8264&nbsp;bpb; 0.138 worse on the text-heavy suite and 0.012 better on the binary suite) and needs a 64&nbsp;×&nbsp;64 8-bit state rewritten at every byte.</p>
+
+<div class="callout open"><span class="k">Not established</span><p>No experiment on the memory-page corpora removes the hash memory from NC-3, NC-4 or NC-5 with everything else held fixed. The step from NC-2 to NC-3 adds the recurrent state, the hash memory and a larger copy cache together, and moves from two bytes per step to one. It is worth 0.48&nbsp;bpb on seen CPU workloads and 0.52&nbsp;bpb on unseen ones ({ref:ml-results}). The share that belongs to attention alone is not known.</p></div>
+
+<h3 id="ml-layer">The recurrent-then-parallel layer</h3>
+
+<p>The decode loop runs from a decoded byte through every serial stage of the predictor and the entropy decoder to the next decoded byte. Each stage in series adds pipeline registers to that loop, and with them blocks that must be interleaved {via:uarch-interleave|interleaving at the lane}. Depth is the scarce resource, and the layer was designed to place as few matrices in series as it can.</p>
+
+<h4>One block, five matrices in series</h4>
+
+<p>Three measurements fixed the structure. Each is a short training run on general files and is comparable only within its own sweep. The first concerns depth. At 6.7&nbsp;M weights, four layers with their sub-blocks in series (12 pipeline stages) scored 2.560&nbsp;bpb and two wider layers (6 stages) scored 2.533&nbsp;bpb, so width was worth more than depth. Placing the sub-blocks of each layer side by side reduced the stages to 4 and 2 and cost 0.03 and 0.05&nbsp;bpb.</p>
+
+<p>The second concerns order. A single block with a recurrent stage first, followed by the hash memory beside the feed-forward network, scored 2.449&nbsp;bpb. Two fully parallel layers with the same five matrices in series scored 2.493&nbsp;bpb, and the single block has about 30% less convolution and recurrent state. A single stage with all three sub-blocks side by side scored 2.997&nbsp;bpb, 0.55&nbsp;bpb worse than the recurrent-first block. Its memory keys were computed from one byte with no context, and on average 113 of 512 addresses were used. The memory needs keys that summarise context, and the recurrent stage supplies them.</p>
+
+<p>The third concerns the knee. A second block improved 2.174 to 2.120&nbsp;bpb, and a third and a fourth added nothing (2.121 and 2.122&nbsp;bpb). The final designs use one block and give up the 0.02 to 0.05&nbsp;bpb of a second, because two blocks put nine matrices in series where one block has five.</p>
+
+<!--src: shared explorer diagram x-lane-hash; ml_b2 §1.4 forward pass (code-verified), §1.5 feature table, §1.6 matrix list-->
+<figure id="fig-ml-block" class="wide">
+{{diagram:x-lane-hash}}
+<figcaption>The data path of NC-3, NC-4 and NC-5, as drawn in the explorer. The upper row is the recurrent stage. The middle rows are the hash memory and the feed-forward network, side by side from one normalised vector. A signal meets five ternary matrices in series: two in the MinGRU box, the key and value projections or the first feed-forward matrix, the read-out or the second feed-forward matrix, and the output head. The copy cache and the local candidates along the bottom are described in {ref:ml-coding}. Boxes open the matching block in the explorer.</figcaption>
+</figure>
+
+<h4>Stage 1: the input and the recurrent state</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:nc3-lane|The NC-3 lane, block by block}: {x:embedding|context embedding}, {x:causal-conv|causal convolution}, {x:mingru|MinGRU state}.</p></aside>
+<p>The input to the block is the sum of six look-up tables, each addressed by bytes that precede the one being predicted. Write \(x_1\) for the previous byte, \(x_2\) for the one before it, and so on. The six addresses are the byte \(x_1\); a 9-bit hash of the last two bytes, \((131\,x_1 + 17\,x_2) \bmod 512\); a 9-bit hash of the last three, \((37\,x_1 \oplus 13\,x_2 \oplus 3\,x_3) \bmod 512\); and three byte differences, \(x_2 - x_4\), \(x_4 - x_8\) and \(x_8 - x_{16}\), each modulo 256. The difference tables give the model the change between bytes that lie 2, 4 and 8 positions apart, the strides of 16-, 32- and 64-bit words. The tables are ROM. Summing the six results keeps the vector at width \(d\), and the look-ups need no arithmetic beyond forming the addresses.</p>
+
+<p>The summed vector is normalised and passed through a causal depthwise convolution. Causal means that the output at byte \(t\) uses only inputs at \(t\) and earlier. Depthwise means that each channel is filtered on its own with no mixing between channels, so a filter of length \(k\) costs \(k\) multiply-adds per channel. One third of the channels use a filter of length 4, one third 8 and one third 16, followed by the SiLU function \(x\,\sigma(x)\). The filters hold 728, 1,512 and 3,584 coefficients in NC-3, NC-4 and NC-5, and the delay line they read holds 650, 1,350 and 3,200 past values.</p>
+
+<p>The recurrent state is a MinGRU. Two ternary matrices \(R_k\) and \(R_v\) map the convolution output to a gate input \(k_t\) and a candidate input \(v_t\), and each channel then updates one state value:</p>
+
+<div class="eq" id="eq-ml-mingru">\[ z_t = \sigma(k_t), \qquad c_t = \operatorname{softplus}(v_t) + 10^{-4}, \qquad s_t = (1 - z_t)\,s_{t-1} + z_t\,c_t, \qquad s_{-1} = 0 \]</div>
+
+<p>Here \(\sigma\) is the logistic function and \(\operatorname{softplus}(v) = \log(1 + e^{v})\). The gate \(z_t\) and the candidate \(c_t\) depend only on the current input and never on the previous state, so the loop from \(s_{t-1}\) to \(s_t\) contains one multiply and one add per channel and closes in one clock cycle {via:uarch-lane|the lane pipeline}. A standard GRU multiplies the previous state by a \(d \times d\) matrix inside that loop. The gate biases are initialised so that the channels forget over horizons spaced logarithmically from 1.5 to 512 bytes. The state is normalised, passed through a third ternary matrix \(R_{\text{out}}\) and added to the hidden vector.</p>
+
+<h4>Stage 2: memory beside feed-forward</h4>
+
+<p>The hidden vector is normalised once and feeds two branches that do not depend on each other. One is the hash memory of {ref:ml-hash-attn}. The other is a feed-forward network: a ternary matrix \(W_1\) from width \(d\) to \(d_{\text{ff}}\), ReLU², a normaliser, and a ternary matrix \(W_2\) back to width \(d\). Both results are added to the hidden vector, which is normalised and passed to the output matrix. A signal passes five matrices in series: \(R_k\) or \(R_v\), then \(R_{\text{out}}\), then \(Q\), \(V\) or \(W_1\), then the read-out matrix of the memory or \(W_2\), then the output head. NC-3, NC-4 and NC-5 are this block at widths 78, 162 and 384, with \(d_{\text{ff}}\) of 256, 768 and 1,536.</p>
+
+<h4>The stateless family</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:nc1-lane|The NC-1 lane}, where the whole predictor is two matrices.</p></aside>
+<p>NC-1 and NC-2 have no recurrence, no hash memory and no convolution. Their prediction is a fixed function of the previous 16 bytes, of the candidate bytes described in {ref:ml-coding}, which reach back 33 bytes, and of the copy cache. The bytes at distances 1, 2, 3, 4, 6, 8, 12 and 16 are each looked up in one embedding table, 6 values wide in NC-1 and 12 in NC-2, and the eight results are concatenated into a vector of 48 or 96 values. NC-1 applies a normaliser, one ternary matrix of 96&nbsp;×&nbsp;48, ReLU², a normaliser and the output matrix. NC-2 uses a first matrix of 192&nbsp;×&nbsp;96 and adds a second hidden layer of 192&nbsp;×&nbsp;192 with a residual connection.</p>
+
+<p>Nothing in these two models carries state from one byte to the next, so one evaluation can predict two bytes. Step \(t\) predicts bytes \(2t\) and \(2t+1\) from the bytes up to \(2t-1\), and the second byte of the pair is predicted without knowledge of the first. Predicting two bytes per step cost 0.050&nbsp;bpb against one byte per step at equal width on the 29-file general corpus, and it halves the number of lanes needed for a given throughput {via:uarch-lane|lanes and throughput}. A small table that conditioned the second byte on the first lowered the training loss and was worse on held-out files (3.9349 against 3.9000&nbsp;bpb), so the two outputs stay independent. The stateful models cannot predict two bytes per step, because their recurrent state and their memory advance one byte at a time.</p>
+
+<h3 id="ml-coding">Output coding, zero-skip and direct copy</h3>
+
+<p>The output matrix does not produce the byte distribution alone. It produces logits for the distribution and a set of gates for candidate bytes that fixed logic proposes. This section describes the distribution, the candidates, the sparsity that the hardware uses, and what the reported numbers include.</p>
+
+<h4>Byte and nibble distributions</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:nibble-softmax|The nibble softmax} and the {x:entropy-coder|entropy coder} that follows it.</p></aside>
+<p>NC-3, NC-4 and NC-5 produce 256 logits, one per byte value, and a softmax turns them into probabilities. NC-1 and NC-2 predict each byte as two 4-bit halves (nibbles). A 16-way softmax gives the high nibble. A second 16-way softmax gives the low nibble, with its logits shifted by an entry of a 256&nbsp;×&nbsp;16 table addressed by the high nibble of the previous byte and the high nibble of the current byte, which is coded first. The probability of the byte is the product of the two. The nibble form needs 32 exponentials where the byte form needs 256, and it gives the entropy coder a 16-symbol alphabet {via:uarch-lane|the coder in the lane}. In an early suite of mixtures of 32 experts ({ref:ml-pruned}) the nibble form also compressed better than a 256-way output with fewer weights: 3.455&nbsp;bpb with 16&nbsp;K active weights and 3.396 with 33&nbsp;K, against 3.548 for a 256-way output with 39&nbsp;K (29-file general corpus).</p>
+
+<h4>Candidates: local bytes and direct copy</h4>
+
+<p>The LZ77 hint of {ref:ml-origin} was the most valuable input of the early models. Its descendants are candidate bytes proposed by fixed logic, with the network learning only how much to trust each one. For each candidate the output matrix emits a gate, made non-negative by a softplus function, and the gate is added to the logit of the byte value that the candidate proposes. In the nibble form the gate is added to the logit of the candidate's high nibble, and to the logit of its low nibble when the high nibble that was coded equals the candidate's. Candidates that agree add up. A candidate that is not available contributes nothing.</p>
+
+<p>Sixteen local candidates per byte need no memory beyond the last 32 bytes. Ten are the bytes at distances 1, 2, 3, 4, 6, 8, 12, 16, 24 and 32. Two are the constants 0x00 and 0xFF. Four are linear extrapolations, \((2\,x_{s} - x_{2s}) \bmod 256\) for strides \(s\) of 1, 2, 4 and 8, which continue an arithmetic sequence of bytes.</p>
+
+<p>The direct-copy cache supplies the other candidates. It is a small tagged cache with one table per context length. The stateful models use contexts of 2, 3, 4 and 6 bytes, with 256 or 512 sets of 4 ways. An entry holds a byte, an 8-bit tag and a valid bit. At every step the cache records that the current context was followed by the current byte, moving that entry to the front of its set, and then reads the set addressed by a hash of the last \(n\) bytes. Each way whose tag matches yields one candidate, so four tables of four ways give up to 16 copy candidates. In NC-1 and NC-2 an entry holds a pair of bytes, since a step predicts two. NC-1 has contexts of 2 and 4 bytes with 128 sets of 2 ways (4 candidates per byte, 1,536&nbsp;B per block), and NC-2 has four context lengths with 256 sets of 2 ways (8 candidates per byte, 6,144&nbsp;B). The cache is deterministic and has no trained parameters. Its hit rate on the CPU corpus is 59.2% in NC-1, rising to 68.0% in NC-4 and NC-5. On the GPU corpus it is 26.4% rising to 39.7%.</p>
+
+<!--src: shared explorer diagram; mechanism facts from ml_b2 §1.4-1.5 (direct-copy SRAM) and §5.5 (hit rates)-->
+<figure id="fig-ml-direct-copy" class="wide">
+{{diagram:x-direct-copy}}
+<figcaption>One of the four tables of the direct-copy cache in the stateful models, as drawn in the explorer. A hash of the last bytes selects a set, matching tags yield candidate bytes, and the network supplies one gate per candidate. Nothing in the cache is trained.</figcaption>
+</figure>
+
+<p>The direct-copy cache and the hash memory of {ref:ml-hash-attn} are both look-ups keyed by context, and they differ in what is learned. In the copy cache the key is a hash of literal bytes and the content is a literal next byte. In the hash memory both the key and the content are trained projections of the hidden state. For the stateless models the copy cache is the only state that adapts to the block, and {ref:ml-ladder} shows that for them copy memory was worth more than weights.</p>
+
+<h4>Zero-skip</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:zero-skip|Zero-skip on the second feed-forward matrix}</p></aside>
+<p>After ReLU², normalisation and 4-bit rounding, most hidden activations are exactly zero. On the CPU corpus the fraction is 86.7% for NC-1, 86.6% and 92.0% for the two hidden layers of NC-2, and 96.3%, 98.7% and 99.4% for the feed-forward networks of NC-3, NC-4 and NC-5. A zero activation contributes nothing to a ternary sum. To let the hardware skip work in blocks, the three stateful models are trained with a penalty (a group-L1 term with weight 0.012) that pushes aligned groups of 32 hidden channels to zero together. A whole group of 32 columns of the second feed-forward matrix can then be left idle for that byte {via:uarch-lane|group gating in the lane}. The fraction of all-zero groups is 37.9%, 71.0% and 84.8% for NC-3, NC-4 and NC-5 on the CPU corpus, and 36.3%, 80.6% and 93.1% on the GPU corpus. The penalty is off in NC-1 and NC-2. On networks that small it raised the training loss by 0.18 to 0.20&nbsp;bpb and left only 0.4% of the groups at zero. What these fractions save in power is a hardware question, answered in {ref:signoff-power}.</p>
+
+<h4>What the reported numbers include</h4>
+
+<p>Every compression number for the design points and for the 29-file general corpus is the byte length of a real coded stream. The ten-set figures of {ref:ml-hash-attn} are cross-entropies where marked, and a figure given as a training loss is not a coded size. The coder is a bit-exact binary arithmetic coder in software, with a 32-bit range and probabilities scaled to \(2^{28}\), which codes each byte as 8 binary decisions starting from the most significant bit. Each block carries a header of 4&nbsp;B at 4&nbsp;KB and 2&nbsp;B at 512&nbsp;B, and a block that would expand is stored raw, so the ceiling is 8.0078&nbsp;bpb at 4&nbsp;KB and 8.0312&nbsp;bpb at 512&nbsp;B. At the start of each block the recurrent state, the convolution delay line, the hash tables and the copy cache are cleared, so every block decodes independently.</p>
+
+<div class="callout open"><span class="k">Not established</span>
+<p>Every compression number comes from the software model. No lane of the five designs was simulated compressing and restoring data ({ref:signoff-verif}). Six differences between the model as evaluated and the hardware as costed are known, and the effect of none of them on compression has been measured.</p>
+<ul>
+<li><strong>Entropy coder.</strong> The lane codes nibbles with an asymmetric-numeral-system coder (ANS) {cite:ans,interleaved} whose probabilities are integers in 64ths, each at least 1/64 {via:uarch-lane|the coder in the lane}. It cannot spend less than 0.39 bits on a nibble, or 0.77&nbsp;bpb on a byte, so no block can exceed 10.4× in hardware. The software coder has 28-bit probabilities and no such floor. No corpus was coded with the lane's coder.</li>
+<li><strong>Output of the stateful models.</strong> The hardware plans give every design point two nibble softmaxes and two coder steps per byte. NC-3, NC-4 and NC-5 were trained and scored with a 256-way output, and no nibble version of them was trained.</li>
+<li><strong>Fixed-point arithmetic.</strong> The normaliser, the scale of the activation quantiser and the softmax are computed in floating point in every evaluation. The lane computes them in fixed point from small look-up tables.</li>
+<li><strong>Tables in ROM.</strong> The embedding tables, convolution coefficients, normaliser gains and biases are 32-bit floating-point values in every evaluation. At 4 bits per value the six tables of NC-3, NC-4 and NC-5 would occupy 80, 166 and 394&nbsp;KB. The hardware plans budget 12, 18 and 48&nbsp;KB of ROM, which is about the size of the byte table alone, and how the other five tables would be realised is not documented.</li>
+<li><strong>State memory.</strong> The hardware plans for NC-3, NC-4 and NC-5 provide about 9, 17 and 17&nbsp;KB of hash and copy state per block, where the trained models use 12.5, 25 and 33&nbsp;KB {via:cir-sram|the memories}. The hardware figures are derived from the tables and lane descriptions of the hardware plans and from a memory list written for an earlier design.</li>
+<li><strong>Weight count.</strong> By the counts in the lane descriptions, the matrix macros tiled for NC-2 to NC-5 hold fewer weights than the trained models, 83,712 against 105,612 for NC-3. The difference was not reconciled against netlists.</li>
+</ul>
+</div>
+
+<p>The weight counts quoted for the design points count entries of ternary matrices only. The look-up tables hold a further 9,734 and 11,276 values in NC-1 and NC-2, and 160,212, 332,748 and 788,736 values in NC-3, NC-4 and NC-5. In NC-3 the tables hold more values than the matrices.</p>
+
+<h3 id="ml-pruned">What the hardware removed</h3>
+
+<p>{ref:tab-ml-pruned} lists what was taken out of the model, what replaced it, why, and what the change did to compression. It has three groups. In the first the hardware asked for a removal and compression improved or did not change. These are the cases where an expensive operation turned out to be unnecessary for this task. In the second the removal has a measured cost that was accepted. In the third an idea was rejected because it compressed worse, whatever its appeal in hardware.</p>
+
+<!--src: ml_a_origins §3 (rejected alternatives) and §1.5; ml_b1 §3 R1-R27 and Appendix A15, A36-A46; ml_b2 §6.1-6.6-->
+<div class="tbl wide" id="tab-ml-pruned"><p class="cap">What was removed or rejected, and what each decision did to compression. Every row is measured on general file data, with the test set named in the last column.</p>
+{{table:pruned}}
+</div>
+
+<p>Two entries need more than a line. The first is the mixture of experts. A mixture stores several copies of the matrices, called experts, and a router selects one copy per block. The stored model is large while the active model, which sets the energy per byte, stays small. In the cost model a mixture reached the compression of a larger single model at 1.9× to 3.2× lower read energy. That is well short of the 3.5× to 13× first projected, because a fixed front-end and back-end cost of 70 to 139&nbsp;pJ per byte does not shrink with the active model. The gain also required the writer to compress each block with every expert and keep the shortest result. With a single pass through the router's choice, a mixture lost to one expert of the same active size in the smaller of two pairs (3.510 against 3.479&nbsp;bpb on the 29-file general corpus) and gained 0.029&nbsp;bpb in the larger (3.106 against 3.135).</p>
+
+<p>The decision against mixtures came from the system level. Blocks routed to different experts pass through different matrices. At the rate of a memory interface that means a queue per expert, a crossbar, and reordering of blocks on the way out, and a memory interface must return data in order {via:uarch-controller|the in-order requirement at the controller}. Without those queues a 32-expert design was 22 times too large for the area budget. All five design points have one expert.</p>
+
+<p>The second is the pair of rows about the front end. The models that entered the HBM phase carried 112 to 181&nbsp;KB of ROM per lane and a 25&nbsp;KB copy memory per stream. Both were inherited from the file-compression designs, where such memory was small beside a model of several megabytes. Beside a predictor of ten to twenty thousand weights they were most of the area, and {ref:ml-ladder} describes how the first cost roll-up based on layout exposed them.</p>
+
+<h3 id="ml-ladder">The Pareto exploration and the five-point ladder</h3>
+
+<p>The five design points came out of a loop between training and physical design. A cost model said which models were affordable, those models were trained, their blocks were built one level down, and the measured cost replaced the model. The loop ran several times, and each pass moved the search. A model in this size range trains in minutes on one consumer GPU (90 to 870&nbsp;s per model on the CPU corpus), so every new cost measurement could be answered with new models. This section follows the reasoning of the loop, which is not always the order in which its steps were taken, because the ladder is its result and the loop is a method that can be reused.</p>
+
+<h4>The first target and a 21.6× miss</h4>
+
+<p>The first budget for the HBM codec was energy. The codec was to spend about 10% of the energy of the memory interface, taken as 4.0&nbsp;pJ/bit for HBM3E throughout this study (an assumption, see {ref:arch-hbm3e}), with a second tier at 100%. The design that represented the 10% tier, a feed-forward mixture of 32 experts with 64&nbsp;×&nbsp;128 matrices, was estimated at 0.36&nbsp;pJ/bit, 9.1% of the interface, at 3.396&nbsp;bpb on the 29-file general corpus.</p>
+
+<p>Costed in retrospect with a model calibrated on extracted layouts, that design came to 7.82&nbsp;pJ/bit at 3&nbsp;nm and 0.40&nbsp;V, about 21.6 times the early estimate, which had been labelled 3&nbsp;nm and 0.45&nbsp;V when it was made, and to 19.56&nbsp;pJ/bit at 7&nbsp;nm, the node this study uses ({ref:fig-ml-miss}). No layout of that design exists. Both figures are outputs of the cost model, and the 3&nbsp;nm one is the 7&nbsp;nm one scaled by 0.40. The matrix products, the part the early estimate had modelled with care, were off by a factor of 1.7. The memories of the front and back end were off by 24× because the estimate had omitted a 25&nbsp;KB copy memory with 4-way recency logic, about 120&nbsp;KB of ROM and the entropy coder. The row rescale and the normaliser had been omitted altogether, and on 64&nbsp;×&nbsp;128 matrices their multipliers cost six times the matrix products. Wires, leakage and the routing between experts had also been left out.</p>
+
+<!--src: ml_b1 §5 item 1 and Appendix H20(d) "10% model post-mortem"-->
+<figure id="fig-ml-miss">
+{{chart:miss}}
+<figcaption>Energy of the first 10%-tier design, by part. The early estimate counted almost only matrix products. In the cost model calibrated on extracted layouts the memories and the normalising arithmetic are 5.77 of 7.82&nbsp;pJ/bit. All three rows are model outputs for one design. The 7&nbsp;nm row is 2.5 times the 3&nbsp;nm row.</figcaption>
+</figure>
+
+<p>The lesson concerns where the cost of a small model lies. In a model with millions of weights the matrices dominate. In a model with thousands of weights the fixed blocks around them dominate, and the search had been optimising the smaller term. On small models the normaliser and the row rescale took 40 to 43% of the energy and the matrix products 4 to 6%. The first costs calibrated on layout had already shown where the energy went, before the comparison of {ref:fig-ml-miss} was worked out. Training acquired the 65% sparsity target, the zero-skip penalty and power-of-two scales in response to them ({ref:ml-ternary}, {ref:ml-coding}). The budget of the next subsection was then set, the mixtures were dropped, the front end was audited byte by byte and the lean models were trained, with the cost model rebuilt from extracted layouts of hardened blocks {via:cir-macros|the hardened macros}. The 21.6× comparison was computed for the old design after NC-1 had been chosen.</p>
+
+<h4>The budget: half a PHY and break-even energy</h4>
+
+<p>The governing budget was then set from the system side {via:arch-placement|why the PHY sets the budget}. The codec must run at the throughput of the memory interface, at 7&nbsp;nm with no scaling to a smaller node, in at most half the area of the PHY, at break-even energy. With the PHY of a 1&nbsp;TB/s HBM3E stack taken as 16&nbsp;mm<sup>2</sup>, which is an assumption of this study, half a PHY is 8&nbsp;mm<sup>2</sup> per TB/s. Break-even means that the codec may spend at most the interface energy that compression saves. A codec at \(b\) bpb sends \(b/8\) of the bits, so it saves \(4.0\,(1 - b/8)\)&nbsp;pJ per uncompressed bit. The limit was first set at 2.35&nbsp;pJ/bit and then at 1.75&nbsp;pJ/bit, which by this formula correspond to 3.3 and 4.5&nbsp;bpb, as the candidate models became smaller and their compression weaker.</p>
+
+<p>Two hardware facts turned this budget into a model size. The earlier chip was bit-serial and needed about 400 gate delays per byte, and reaching the interface rate required a bit-parallel datapath that processes one byte per clock at 3.1× the matrix area {via:uarch-bitpar|bit-parallel against bit-serial}. At that area, with each layer cut into four pipeline stages, only a model of 8 to 16 thousand weights with almost no memory came near 8 to 10&nbsp;mm<sup>2</sup> per TB/s. The models under study had 68 thousand to 1.86 million weights. The search moved to 9 to 25 thousand weights, and predicting two bytes per step was introduced to halve the number of lanes.</p>
+
+<h4>A lean front end sized against area</h4>
+
+<p>The audit of the front end found 272 to 400&nbsp;KB of copy memory per lane (17 to 25&nbsp;KB for each of 16 interleaved streams) and 112 to 181&nbsp;KB of ROM per lane, around predictors of 9 to 25 thousand weights. In the cost model the copy memory added 26 to 36&nbsp;mm<sup>2</sup> per TB/s, and the ROM added 3 to 4&nbsp;mm<sup>2</sup> per TB/s and 8 to 10&nbsp;pJ/b. For the stateless family all of it was removed, leaving the byte embeddings and the nibble table (4.75&nbsp;KB of ROM in NC-1), and copy memory was added back only where a measurement justified it ({ref:fig-ml-lean}). The stateful points were not rebuilt in this way. NC-3 to NC-5 keep the six embedding tables, and NC-4 and NC-5 keep the full inherited copy cache of 17,408&nbsp;B per stream.</p>
+
+<p>Removing the ROM cost nothing on binary, floating-point, audio and executable files. The mean over the 29 files still rose from 3.81 to 4.76&nbsp;bpb, almost all of it on repetitive text and logs that had lost their copy path. A copy cache of 384&nbsp;B returned 0.28&nbsp;bpb and one of 1,536&nbsp;B returned 0.62&nbsp;bpb. Behind the 1,536&nbsp;B cache a 48&nbsp;→&nbsp;96 network compressed slightly better than a 64&nbsp;→&nbsp;128 network (4.335 against 4.346&nbsp;bpb) in about 20% less area. Among the candidates under 10&nbsp;mm<sup>2</sup> per TB/s, area spent on copy entries bought more compression than area spent on width. Restoring the exact normaliser ({ref:ml-ternary}) then gave the configuration that became NC-1.</p>
+
+<!--src: ml_b2 §6.1 (inherited front end), §6.2-6.3 (lean and copy study), §6.4 (exact normaliser), §6.5 (copy scaling); 29-file general corpus, 4 KB with bypass-->
+<figure id="fig-ml-lean">
+{{chart:lean}}
+<figcaption>The stateless candidates on the 29-file general corpus as the front end was rebuilt. Removing all memory and moving to two bytes per step costs 1.1&nbsp;bpb. A copy cache of 1,536&nbsp;B and the exact normaliser recover 0.76&nbsp;bpb of it, and 6,144&nbsp;B behind a wider network recovers most of the rest. The two coloured bars are the configurations that became NC-1 and NC-2.</figcaption>
+</figure>
+
+<p>The stateless family ends where more weights stop helping. Behind the same 1,536&nbsp;B copy cache a network with 5.2 times the weights improved the mean by 0.025&nbsp;bpb. Enlarging the copy cache behind that network to 6,144&nbsp;B gave 3.938&nbsp;bpb, the configuration that became NC-2, and 12,288&nbsp;B gave 3.852&nbsp;bpb. That largest stateless model had been expected to reach about 3.60&nbsp;bpb. It fell short because a stateless predictor has nothing except the copy cache that adapts to the block. A small stateful model was proposed as the midpoint between the stateless family and the large stateful models, and it became NC-3. The two largest points are the one-expert stateful models from the comparison with mixtures, at widths 162 and 384. On the 29-file general corpus the wider one was 0.190&nbsp;bpb better for 4.35 times the weights.</p>
+
+<p>Three candidates left the ladder on the way. A lean model at one byte per step and a two-layer lean model each compressed 0.018&nbsp;bpb better than NC-1 at 4&nbsp;KB (4.175 and 4.176 against 4.193&nbsp;bpb) and cost about 20% more area, and both were dropped as not worth it. The mixtures were removed for the reason given in {ref:ml-pruned}. The 12,288&nbsp;B variant of NC-2 was not carried to the memory corpora.</p>
+
+<h4>What routing did to the budget</h4>
+
+<p>The lean models were sized on a roll-up of bare macros. Timing of the first routed macros had already shown gate delays about twice the pre-layout figure and moved the operating point from 0.50–0.55&nbsp;V to 0.62–0.70&nbsp;V at about 2&nbsp;GHz {via:cir-ntv|the operating points}, and at 0.70&nbsp;V the roll-up put NC-1 at about 8.5&nbsp;mm<sup>2</sup> per TB/s and 2.22&nbsp;pJ/bit, close to the budget. Then every remaining block was hardened and the lane and one pseudo-channel bank were placed and routed. The roll-up scaled from that routed bank puts NC-1 at 18.3&nbsp;mm<sup>2</sup> per TB/s and 4.6&nbsp;pJ/bit at 0.70&nbsp;V by the same timing-tool method, and at 4.0&nbsp;pJ/bit from stimulus-based power {via:uarch-rollup|the full roll-up}.</p>
+
+<p>In the routed layout at 7&nbsp;nm NC-1 is larger than the whole reference PHY, where the budget was half of it, and no design point meets the target of 8&nbsp;mm<sup>2</sup> per TB/s. At 0.70&nbsp;V it spends 1.8 times its break-even energy on seen CPU workloads and 2.2 times on unseen ones by the stimulus-based figure, and 2.1 and 2.5 times by the timing-tool figure. At 0.50&nbsp;V it spends 1.9&nbsp;pJ/bit by the stimulus-based figure, which is under the break-even of 2.22&nbsp;pJ/bit at its compression on seen CPU workloads and slightly above the 1.86&nbsp;pJ/bit at its compression on unseen ones, and it then occupies 61.6&nbsp;mm<sup>2</sup> per TB/s. The larger points are positioned for an HBM4 base die or a 3&nbsp;nm I/O chiplet, where more area is available {via:arch-placement|the three placements}. Layout optimisation, with an estimated 15 to 20% of whitespace to recover, was deferred ({ref:outlook-future}).</p>
+
+<p>{ref:tab-ml-feedback} collects every exchange of this kind between the model and the levels below and above it, in both directions.</p>
+
+<!--src: ml_b1 §4.1-4.2 cross-level links; hw_b_hub_part2 §1.6 reasoning chain and §8 item 1; ml_a_origins §4-->
+<div class="tbl wide" id="tab-ml-feedback"><p class="cap">Exchanges between the model and the other levels. The first group lists measurements and rules that changed the model. The second lists model results that changed the hardware. Compression figures in this table are from general file data unless a row names a memory corpus.</p>
+{{table:feedback}}
+</div>
+
+<h4>The five points</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:home|The five points on one frontier}, with area, energy and latency at each supply voltage.</p></aside>
+<p>{ref:tab-ml-ladder} gives the ladder as it was frozen. The two stateless points differ in width and copy memory. The three stateful points are one graph at three widths. The area, energy and latency of each point at each static operating point are in {ref:uarch-rollup}, and the compression of each is in {ref:ml-results}.</p>
+
+<!--src: ml_b2 §1.1 ladder, §1.5 feature table, §1.6 matrices, §1.7 per-stream state-->
+<div class="tbl wide" id="tab-ml-ladder"><p class="cap">The five design points. State is what one block needs while it is being coded and is cleared between blocks.</p>
+{{table:ladder}}
+</div>
+
+<h3 id="ml-ft">Training for faulty rows</h3>
+
+<p>At low supply voltage the delay of a gate varies widely from one transistor to the next, and in a design with thousands of matrix rows a few rows will be too slow for the clock on any given die. The conventional remedy is to slow the clock until the slowest plausible row passes, which costs throughput and with it lanes and area {via:cir-variation|variation-aware margining}. A lossless codec allows another remedy. Encoder and decoder are the same lanes on the same die, so a fault that is permanent and known changes the predictor in the same way for both, and the coded stream still decodes exactly. A row that is found to be slow can be forced to output zero from then on, and the model can be trained to lose little when that happens.</p>
+
+<h4>The fault model</h4>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>{x:variation|Replica margining and the row clamp}</p></aside>
+<p>A fault is one output row of a ternary matrix, that is, one neuron's sum, clamped to zero permanently on one chip. The output matrix is excluded. This leaves 96, 384, 838, 1,778 and 3,664 rows that can be clamped in NC-1 to NC-5. Rows were preferred to larger units because with 1% of rows bad, a clamp on 32-row tiles would disable 27.5% of the tiles. The model assumes that a self-test at start-up finds every marginal row. Transient errors are outside it, and a row that passes the test and fails later would corrupt data.</p>
+
+<p>The clamp matters more than the training. On a 2.1&nbsp;M-weight model with 0.5% of rows faulty, rows left stuck at a wrong value raised the result from 2.9987 to 5.9816&nbsp;bpb on general files. The same rows clamped to zero gave 3.0016&nbsp;bpb, a loss of 0.003&nbsp;bpb, with no fault training at all. A second set of five fault maps, the one plotted in {ref:fig-ml-faultcurve}, gave 3.0105&nbsp;bpb.</p>
+
+<h4>Training with per-chip masks</h4>
+
+<p>Training reduces what remains. Each training sequence receives a random mask of dead rows that stays fixed for the whole sequence, which imitates one chip. Dropout, which changes the mask at every position, performed worse. {ref:fig-ml-faultcurve} shows the effect on the 2.1&nbsp;M-weight model. At 5% dead rows the loss fell from 0.171&nbsp;bpb without fault training to 0.053&nbsp;bpb with it, and the worst of five simulated chips improved from 3.417 to 3.051&nbsp;bpb. Clamping units of 15 weights, a finer grain than a row, was better at high fault rates and was not carried into the final ladder.</p>
+
+<!--src: ml_b1 §7 F10 and Appendix H5-H6 (2.1M model, five chips per point, general files)-->
+<figure id="fig-ml-faultcurve">
+{{chart:faultcurve}}
+<figcaption>Compression against the fraction of rows clamped to zero, for a 2.1&nbsp;M-weight model on general files. Training with permanent per-chip masks flattens the curve. The two trained models received 8,000 further training steps, so their small advantage with no faults says nothing about the masks. The design fractions used later are 1.2% and 4.0%.</figcaption>
+</figure>
+
+<p>Five pairs of models, with and without fault training, were measured on general files. On the three-suite mean at 4&nbsp;KB the fault-trained model was better with no faults in all five pairs, by 0.003 to 0.015&nbsp;bpb. Below that level the result is mixed. The fault-trained version of the NC-2 variant with a 12,288&nbsp;B copy cache was 0.034&nbsp;bpb worse on the binary suite and no better at 512&nbsp;B, and on the pages of the fault grid it was 0.010&nbsp;bpb worse at 512&nbsp;B. Four of the five fault-trained models are further fine-tunes of the first version, so their gain may be additional training. The fifth pair, an earlier NC-5 with 9-bit keys, was trained from the start on 1,200&nbsp;MB in both versions, and its fault-trained version was 0.011&nbsp;bpb better in one run of each.</p>
+
+<h4>How many rows</h4>
+
+<p>The fault rate to design for was set by a yield rule from the system level. The codec may multiply the failure rate of the memory package by at most 1.01, which was translated into a codec yield of 99.95%. If the timing margin is set at 3.0 standard deviations of local variation, 99.95% of dies have at most 1.2% of their rows clamped, and at 2.5 standard deviations at most 4.0% {via:cir-variation|how the fractions were derived}. Every design point was evaluated at those two fractions on 10 random permanent fault maps. Two inputs to this chain are assumptions. The yield target rests on a package failure rate taken as 5 to 10%, and the two fractions were read from a Monte Carlo study of an earlier chip.</p>
+
+<!--src: ml_b2 §5.2 (CPU corpus 10-seed fault grid, all five design points) and §5.1 (faultable rows, realised fractions)-->
+<div class="tbl" id="tab-ml-fault"><p class="cap">Compression cost of clamped rows on the CPU corpus, 4&nbsp;KB pages, for all five design points.</p>
+{{table:fault}}
+</div>
+
+<p>{ref:tab-ml-fault} gives the cost on the CPU corpus. At 1.2% of rows the mean loss is 0.004 to 0.010&nbsp;bpb and the worst of ten maps loses 0.023&nbsp;bpb, which is less than 1% of the compressed size for every design point. At 4.0% the mean is 0.012 to 0.034&nbsp;bpb and the worst map loses 0.050&nbsp;bpb. On the GPU corpus the same grid gave means of 0.002 to 0.006&nbsp;bpb at 1.2%, with a worst map of 0.028&nbsp;bpb, and 0.007 to 0.022&nbsp;bpb at 4.0%, with a worst map of 0.040&nbsp;bpb.</p>
+
+<p>Two cautions apply. NC-1 has 96 rows, so a 1.2% map clamps none to three of them (two of the ten maps clamp no row), and ten maps do not resolve the tail. On the GPU corpus its worst map at 1.2% (0.028&nbsp;bpb) is worse than its worst map at 4.0% (0.012&nbsp;bpb). And all five models in the table were trained with fault masks. A comparison with and without fault training exists only on the 29-file general corpus, for NC-1, a variant of NC-2 with a 12,288&nbsp;B copy cache, and NC-4. There fault training reduced the mean loss at 1.2% from 0.003–0.011&nbsp;bpb to 0.002–0.006&nbsp;bpb, and the loss on the worst map from 0.013–0.038&nbsp;bpb to 0.006–0.025&nbsp;bpb. At 4.0% the mean loss fell from 0.008–0.049&nbsp;bpb to 0.007–0.035&nbsp;bpb. The worst map improved for the two larger models and became worse for NC-1 (0.021 to 0.029&nbsp;bpb). An earlier hardware table carried values for NC-5 that were interpolated from a grid measured at other fault rates. The measured grid in {ref:tab-ml-fault} replaces them.</p>
+
+<h4>What it buys and what is not built</h4>
+
+<p>Tolerating 1.2% of clamped rows lets the datapath be timed at 3.0 instead of 4.8 standard deviations of local variation, provided a replica path tracks the global shift of the die. On the first roll-up of NC-1 lanes the replica alone, with no clamping, reduced the area per TB/s by 13.9% at 0.70&nbsp;V, 15.8% at 0.62&nbsp;V, 25.1% at 0.55&nbsp;V and 33.3% at 0.45&nbsp;V. The tighter margin that the clamp permits removed a further 6.8%, 7.2%, 7.2% and 13.1% of what remained. Together they give 19.7%, 21.8%, 30.5% and 42.1%. Most of the saving therefore comes from the replica, which was not built. These percentages are for lanes built from the first version of the macros and exclude the controller, the I/O banking and the replica. The Monte Carlo timing behind them was run on that first version. A later Monte Carlo study did not cover the final 48&nbsp;×&nbsp;96 matrix-vector macro, which fills every lane. No routed bank was produced under both timing policies ({ref:cir-variation}).</p>
+
+<div class="callout open"><span class="k">Not established</span><p>The compression cost of clamped rows is measured. The hardware that would clamp them is not built. The start-up self-test, the per-row clamp latches and the row gating are absent from every hardened macro and layout, and the replica path is a placeholder. The fault maps are random draws, and none was derived from the timing of a placed design. The scheme is safe only if the self-test catches every row that could fail later under temperature, supply droop or ageing. A test at reduced supply was proposed for that purpose and is not implemented.</p></div>
+
+<h3 id="ml-results">Compression results on memory data</h3>
+
+<p>The five design points were trained and evaluated on two corpora of memory pages, which are kept apart throughout. The CPU corpus holds pages captured from 21 workloads, of which 20 are scored and one, an encryption workload, is an incompressible control. The GPU corpus holds device-memory pages from 19 workloads, of which 18 are scored and one is a random-number control. One set of five models was trained from scratch for each corpus, with the same architectures and the same recipe. How the pages were collected, the training recipe and the configuration of the baselines are standard practice and are described in {ref:meth-corpora}, {ref:meth-training} and {ref:meth-baselines}.</p>
+
+<p>Two protocol terms are needed here. On <em>seen</em> workloads the model is tested on held-out pages, 20% of each workload's unique pages, of workloads whose other pages were in the training set. On <em>unseen</em> workloads the whole workload is held out of training. Every figure is an unweighted mean of per-workload bpb, and a ratio is 8 divided by that mean.</p>
+
+<h4>A result that was too good</h4>
+
+<p>The first results on memory pages were better than those reported here. NC-5 reached 1.469&nbsp;bpb, a ratio of 5.45×, as a mean over 21 traces. A ratio that high on real memory was treated as a warning, and the construction of the pages was audited before anything else was done. The audit found that the traces were falsely sparse. One workload consisted entirely of zero pages. Six others had 36 to 81% of trivial pages, all zero or one repeated value. Duplicates had not been removed before the split into training and test pages, so test pages had exact copies in the training set. In one workload 3,684 non-trivial pages reduced to 195 unique ones.</p>
+
+<p>The corpus was rebuilt with three filters. The all-zero workload was dropped. Trivial pages were removed, on the grounds that a one-bit bypass in hardware handles them. Exact duplicates were removed before the split, with a check that no test page occurs in training. Of 104,477 raw pages, 54,727 unique non-trivial pages remained. {ref:fig-ml-hygiene} shows the effect. Every codec lost about a third of its ratio, the baselines included, and the best result fell from 5.45× to 3.44×. The earlier means include the all-zero workload and the later ones do not; like for like the loss is an estimated 27 to 34%, the per-workload values of the first extraction not having been kept. The ordering of the codecs did not change. The episode set a rule for the rest of the work: a ratio above 2× is audited before it is reported ({ref:meth-audits} lists the audits that were made, and the results above 2× that have none), and the construction of the corpus is part of the result ({ref:meth-corpora}).</p>
+
+<!--src: ml_b1 §2 (corpus switch and hygiene audit) and §7 before/after table; ml_b2 §3.2 page counts-->
+<figure id="fig-ml-hygiene">
+{{chart:hygiene}}
+<figcaption>The same codecs before and after trivial and duplicate pages were removed from the CPU corpus (4&nbsp;KB pages, seen workloads). The raw traces flattered every codec by 0.9 to 1.6&nbsp;bpb. The bars before are means over 21 workloads, including the all-zero workload that was then dropped, and the bars after are means over 20. Results after this point use only the cleaned corpus.</figcaption>
+</figure>
+
+<p>Two checks stand behind every ratio above 2× in this section. The pages contain no trivial or duplicate content and no test page occurs in the training split, which is asserted by hash. The size is the byte count of an arithmetic-coded stream with its headers, never a cross-entropy. For the seen workloads at 4&nbsp;KB the averaging was also repeated in a second harness, built for the published baselines, which read the same per-page sizes and gave 2.2465× to 3.4464× for the 2.25× to 3.44× of the main evaluation. That harness codes nothing again, and it holds no unseen and no 512&nbsp;B results.</p>
+
+<h4>CPU corpus</h4>
+
+<!--src: ml_b2 §4.1 (master table) and §4.12 (published hardware compressors, hbm_sys_sim/published_baselines_study.json); CPU corpus only-->
+<figure id="fig-ml-cpu-bars" class="wide">
+{{chart:cpu-bars}}
+<figcaption>Compression ratio on the CPU corpus, 4&nbsp;KB pages, mean over 20 workloads. Published hardware compressors work on 64&nbsp;B lines or 128&nbsp;B blocks with 64&nbsp;B of metadata per page, and the HyComp bar {cite:hycomp} is an oracle that picks the best of four schemes for each block. On seen workloads all five points are above every hardware compressor and four are above software zstd&nbsp;−19. On unseen workloads none is above zstd&nbsp;−19 and the two stateless points are below zstd&nbsp;−3.</figcaption>
+</figure>
+
+<!--src: ml_b2 §4.1 master table; win counts from ml_b1 §5 (per-workload wins against zstd -19); CPU corpus only-->
+<div class="tbl wide" id="tab-ml-cpu"><p class="cap">CPU corpus, 20 scored workloads. One codec per row. The mean ratios above 2× are audited as described in {ref:meth-audits}.</p>
+{{table:cpu}}
+</div>
+
+<aside class="mnote go"><span class="k">In the explorer</span><p>Each design point has a summary page: {x:nc1|NC-1}, {x:nc2|NC-2}, {x:nc3|NC-3}, {x:nc4|NC-4}, {x:nc5|NC-5}.</p></aside>
+<p><strong>NC-1</strong>, with 14,592 weights, compresses 4&nbsp;KB pages of seen workloads to 3.556&nbsp;bpb, a ratio of 2.25×. That is level with software zstd&nbsp;−19 at 3.541&nbsp;bpb. The difference of 0.015&nbsp;bpb is smaller than the 0.038&nbsp;bpb by which the zstd&nbsp;−19 figure moves when every test page is scored instead of 64 per workload, and NC-1 wins on 10 of the 20 workloads. It is well ahead of every published line- and word-level hardware memory compressor measured on the same pages, the best of which reaches 1.45×. At 512&nbsp;B NC-1 loses 0.106&nbsp;bpb where zstd&nbsp;−19 loses 0.908&nbsp;bpb, and it wins on 18 of 20 workloads. On unseen workloads NC-1 reaches 4.284&nbsp;bpb at 4&nbsp;KB, a ratio of 1.87×, which is behind zstd&nbsp;−3 at 3.792&nbsp;bpb. At 512&nbsp;B it is level with zstd&nbsp;−19 (4.445 against 4.449&nbsp;bpb).</p>
+
+<p><strong>NC-2</strong>, with 76,800 weights, reaches 3.260&nbsp;bpb (2.45×) on seen workloads and wins on 15 of 20. On unseen workloads it reaches 4.207&nbsp;bpb. Its 5.3 times as many weights and four times the copy memory are worth 0.30&nbsp;bpb on seen workloads and 0.08&nbsp;bpb on unseen ones.</p>
+
+<p><strong>NC-3</strong>, with 105,612 weights, reaches 2.785&nbsp;bpb (2.87×) on seen workloads and 3.688&nbsp;bpb (2.17×) on unseen ones. The step from NC-2, which adds the recurrent state, the hash memory and a larger copy cache and returns to one byte per step, is worth about half a bit per byte in both protocols, for 1.4 times the weights. NC-3 wins against zstd&nbsp;−19 on 19 of 20 seen workloads at 4&nbsp;KB and on all 20 at 512&nbsp;B.</p>
+
+<p><strong>NC-4</strong>, with 427,356 weights, reaches 2.491&nbsp;bpb (3.21×) on seen workloads and has the best unseen result of the ladder, 3.645&nbsp;bpb (2.19×). <strong>NC-5</strong>, with 1,861,632 weights, reaches 2.323&nbsp;bpb (3.44×) on seen workloads and 3.696&nbsp;bpb (2.16×) on unseen ones. The unseen figures for NC-4 and NC-5 come from five-fold cross-validation over workloads, where NC-1 to NC-3 use leave-one-workload-out. On NC-1, where both were run, five-fold was 0.029&nbsp;bpb worse. The 0.009&nbsp;bpb by which NC-5 trails NC-3 on unseen workloads is smaller than that protocol effect.</p>
+
+<!--src: ml_b2 §4.1; frontier.json params; CPU corpus only-->
+<figure id="fig-ml-pareto-cpu">
+{{chart:pareto-cpu}}
+<figcaption>Compression ratio against model size on the CPU corpus, 4&nbsp;KB pages. Circles are seen workloads and squares, in the same colours and at the same sizes, are unseen workloads. On seen workloads every step up the ladder buys compression. On unseen workloads the curve is flat beyond NC-3. Points open the design point in the explorer.</figcaption>
+</figure>
+
+<p>{ref:fig-ml-pareto-cpu} shows the two protocols against model size. The gap between seen and unseen workloads grows with size: 0.73, 0.95, 0.90, 1.15 and 1.37&nbsp;bpb for NC-1 to NC-5. The unseen column carries the main limitation of the CPU results. On unseen workloads at 4&nbsp;KB no design point beats software zstd&nbsp;−19 on the mean (3.645&nbsp;bpb at best against 3.541), and the two stateless points are behind zstd&nbsp;−3. By category, all five points beat zstd&nbsp;−19 on graph and floating-point workloads, and the three stateful points also on AI workloads. All five lose on database and cloud workloads (3.075&nbsp;bpb at best against 2.402), on the media and bio category (4.184 against 4.005) and on integer workloads (2.368 against 1.999).</p>
+
+<p>At 512&nbsp;B the comparison changes, because zstd&nbsp;−19 itself rises to 4.449&nbsp;bpb. All five points are at or below it on the unseen mean, and NC-3 beats it in all six categories. The case for the codec on unseen CPU data therefore rests on two things: the short block that low-latency access requires {via:uarch-trimode|the 512&nbsp;B mode}, and the comparison with the published line- and word-level hardware compressors, none of which reaches 1.5× on these pages. An LZ compressor in hardware is the stronger reference. LZ4 on whole pages reaches 1.53×, and a design at the level of zstd&nbsp;−3 would reach 2.11× at 4&nbsp;KB, above NC-1 and NC-2 on unseen workloads, and 1.67× at 512&nbsp;B, below all five points. zstd&nbsp;−19 is a software reference and is not a design that fits in a memory interface.</p>
+
+<p>The largest per-workload ratios come from workloads whose pages resemble each other closely. On seen pages of a columnar database the five points reach 9.0×, 10.7×, 14.0×, 25.4× and 56.1×, where zstd&nbsp;−19 reaches 9.1× and zstd&nbsp;−3 6.8×, so NC-1 is behind zstd&nbsp;−19. A managed-runtime heap gives 4.8× to 30.4× against 8.9× for zstd&nbsp;−19 (NC-1 and NC-2 are behind it), and a compiler 3.65× to 9.63× against 6.15× (NC-1 to NC-3 are behind it). With the same three workloads held out the five points reach 3.9× to 5.9×, 3.2× to 4.9× and 2.9× to 4.1×, below zstd&nbsp;−3 in every case. The seen protocol is optimistic for such workloads, because near-identical neighbouring pages survive exact de-duplication and fall on both sides of the split. Ratios above 10.4× are also beyond what the lane's coder can deliver, since its probability resolution sets a floor of 0.77&nbsp;bpb ({ref:ml-coding}). Per-workload tables are in {ref:appx-cpu}.</p>
+
+<h4>GPU corpus</h4>
+
+<!--src: ml_b2 §4.7 (GPU master table); GPU corpus only-->
+<figure id="fig-ml-gpu-bars" class="wide">
+{{chart:gpu-bars}}
+<figcaption>Compression ratio on the GPU corpus, 4&nbsp;KB pages, mean over 18 workloads. No codec reaches 2×. All five points are above zstd&nbsp;−19 on seen workloads. On unseen workloads the three stateful points remain above it and the two stateless points fall below.</figcaption>
+</figure>
+
+<!--src: ml_b2 §4.7 master table; win counts from ml_b1 §5; GPU corpus only-->
+<div class="tbl wide" id="tab-ml-gpu"><p class="cap">GPU corpus, 18 scored workloads. One codec per row.</p>
+{{table:gpu}}
+</div>
+
+<p>GPU memory is harder to compress. Eleven of the 18 scored workloads are tensors from language-model and vision workloads, and no codec reaches 2× on the corpus mean. The published hardware compressors gain almost nothing: BDI and FPC reach 1.03×, C-Pack 1.09× and BPC 1.16× {cite:bdi,fpc,cpack,bpc}. HyComp was not run on this corpus. DFloat11 {cite:dfloat11}, a Huffman code for the exponents of 16-bit floating-point values, was fitted per workload on that workload's training pages and reaches 1.18×. zstd&nbsp;−19 reaches 1.33×.</p>
+
+<p>NC-1 reaches 1.38× on seen workloads and NC-5 reaches 1.60×. On unseen workloads at 4&nbsp;KB the two stateless points (1.27× and 1.28×) fall behind zstd&nbsp;−19, and the three stateful points stay ahead of it (1.37×, 1.37× and 1.35×). At 512&nbsp;B all five are ahead of zstd&nbsp;−19 in both protocols, since it drops to 1.18×. These ratios are the inputs of the GPU capacity studies {via:arch-gpu|what 1.4× to 1.6× buys a GPU}.</p>
+
+<p>As a transfer test, the models trained on the CPU corpus were run without retraining on the weights and the key-value cache of an open language model held in 16-bit floating point. On the weights NC-1 to NC-5 needed 5.840, 5.919, 5.530, 5.461 and 5.464&nbsp;bpb (1.35× to 1.46×), against 6.437&nbsp;bpb for zstd&nbsp;−19. DFloat11, the Huffman code for the floating-point exponent, was scored on the same two sets in the second harness, with its code table fitted to the pages it codes and not charged to the result. It reaches 1.46× on the weights, level with NC-4 and NC-5. On the key-value cache NC-1 and NC-2 were behind zstd&nbsp;−19 (6.69 against 6.43&nbsp;bpb), the stateful points were ahead of it (6.200, 5.990 and 5.976&nbsp;bpb, 1.29× to 1.34×), and the exponent code was ahead of all five at 1.38×.</p>
+
+<h4>Where larger models lose</h4>
+
+<p>On unseen GPU workloads NC-5 is worse than NC-3 by 0.107&nbsp;bpb on the mean, and the reason is concentrated in three workloads with strongly structured buffers. On a ray-tracing bounding-volume hierarchy NC-5 needs 5.090&nbsp;bpb and NC-3 3.989. On a deferred-rendering geometry buffer the figures are 4.947 and 3.854, and on a sparse matrix stored in compressed-row form 4.087 and 3.457. These three workloads contribute 0.157&nbsp;bpb to the mean gap. On the other 15 NC-5 is better by 0.060&nbsp;bpb on average, and it is the better model on 12 of the 18. The CPU corpus shows the same pattern in a single workload, again a bounding-volume hierarchy, where NC-5 is 0.805&nbsp;bpb worse than NC-3 (4.007 against 3.203). NC-5 is the better model on 13 of the 20 CPU workloads.</p>
+
+<p>The two models were not held out in the same way. NC-3 was trained with one workload removed at a time, and NC-5 in five folds with three to five workloads removed together, so part of the difference between them may be protocol. NC-4 and NC-5 share the five-fold protocol, and on the two graphics workloads NC-5 is 0.74&nbsp;bpb worse than NC-4.</p>
+
+<!--src: ml_b2 §4.8 (GPU per-category bpb at 4 KB, graphics column); GPU corpus only-->
+<figure id="fig-ml-graphics">
+{{chart:graphics}}
+<figcaption>Graphics buffers in the GPU corpus (two workloads, 4&nbsp;KB pages). With the workloads in the training set the larger the model the better, down to 1.38&nbsp;bpb. With them held out every point is worse than zstd&nbsp;−19, only NC-3 is ahead of LZ4, and NC-5 falls furthest.</figcaption>
+</figure>
+
+<p>{ref:fig-ml-graphics} shows the graphics category on its own. When the graphics workloads are in the training set NC-3, NC-4 and NC-5 compress them well (1.86, 1.53 and 1.38&nbsp;bpb). NC-2 (2.59&nbsp;bpb) is level with zstd&nbsp;−19 (2.58&nbsp;bpb), and NC-1 (3.09&nbsp;bpb) is behind both zstd&nbsp;−19 and zstd&nbsp;−3 (2.86&nbsp;bpb). When they are held out every point is worse than zstd&nbsp;−19 and zstd&nbsp;−3, and only NC-3 is ahead of LZ4 (4.03&nbsp;bpb). NC-5 goes from the best seen result to the second-worst unseen one. We read this as the larger models fitting the buffer layouts of their training workloads more closely. That reading has not been tested by a separate experiment. On these results NC-3 is the safer choice for a workload unlike anything in training, and {ref:arch-nogain} takes up the cases where compression does not pay.</p>
+
+<h4>Limits of these results</h4>
+
+<ul>
+<li>The seen protocol is optimistic. Near-identical neighbouring pages remain after exact de-duplication, and some workloads have few test pages (39 and 51 in the two smallest).</li>
+<li>Every model was trained once, with one random seed, and the order of the training data was not fixed between runs. No confidence intervals exist.</li>
+<li>An unseen workload still belongs to a category that is represented in training. No whole category was held out.</li>
+<li>The unseen figures for NC-4 and NC-5 use five-fold cross-validation, which was 0.029&nbsp;bpb (CPU) and 0.027&nbsp;bpb (GPU) worse than leave-one-out when both were run on NC-1. The models trained for the unseen protocol also saw fewer training bytes (350 to 450&nbsp;MB against 600 and 750&nbsp;MB) and were trained without fault masks.</li>
+<li>Ratios are computed on non-trivial, de-duplicated pages. Trivial pages were 29.12% of the pages of the 21 kept workloads (35.5% of all 104,477 raw pages) and exact duplicates 18.8% of the rest, so the capacity gain of a memory system is not 8/bpb. {via:arch-hbm3e|how capacity is computed at the system level}</li>
+<li>The zstd baselines are software. A hardware LZ compressor at the level of zstd&nbsp;−3 was estimated at 0.2 to 0.4&nbsp;pJ/bit, 4 to 10 times less than the stateless candidates in the same early roll-up (1.24 to 2.04&nbsp;pJ/bit), in about the same area. At 4&nbsp;KB on general files it also had the lower total of interface and codec energy, about 2.25 against 3.19&nbsp;pJ/bit. Against such a design the case for the neural codec is short blocks and binary, floating-point and tensor data.</li>
+<li>Every figure comes from the software model. The six known differences from the hardware, among them a coder that cannot go below 0.77&nbsp;bpb on a byte, are listed in {ref:ml-coding}.</li>
+<li>The encryption control on the CPU corpus stays at 7.94 to 7.98&nbsp;bpb at 4&nbsp;KB for every codec and at the ceiling at 512&nbsp;B. The random-number control on the GPU corpus does not behave as a control for the models, which at 4&nbsp;KB code it at 7.20 to 7.49&nbsp;bpb when it is seen and 7.36 to 7.58&nbsp;bpb when it is held out, against 7.65&nbsp;bpb for zstd&nbsp;−19. Both are excluded from the means.</li>
+</ul>

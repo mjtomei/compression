@@ -1,10 +1,10 @@
-\monographappendix{A}{Complete Per-Workload CPU (21 WL) \& GPU (19 WL) Tables}{Per-Workload Tables}
+\paperappendix{A}{Per-Workload Compression Tables \& Simulator Configurations}{Per-Workload Tables \& Simulators}
 
-Tables~\ref{tab:app-cpu} and~\ref{tab:app-gpu} report the complete per-workload $4\,\text{KB}$ bit-exact compression scores (bits per byte; lower is better) across all 21 clean CPU/LLC workloads and all 19 clean GPU HBM workloads, preserving every unique page count and stripped trivial-page percentage for full auditability.
+Tables~\ref{tab:app-cpu} and~\ref{tab:app-gpu} report complete per-workload $4\,\text{KB}$ bit-exact compression scores (bits per byte; lower is better) across all 21 clean CPU/LLC workloads and 19 clean GPU HBM workloads ($0\%$ SHA-256 train/test overlap). Table~\ref{tab:app-sims} summarizes the three full-system architectural simulators evaluated in Chapter~5.
 
 \begin{table}[!ht]
 \centering
-\caption{\textbf{Complete 21-workload clean CPU/LLC per-workload 4\,KB compression scores (bpb; $0\%$ SHA-256 train/test overlap).}}
+\caption{\textbf{Complete 21-workload clean CPU/LLC per-workload 4\,KB compression scores (bpb; $0\%$ SHA-256 overlap).}}
 \label{tab:app-cpu}
 \scriptsize
 \setlength{\tabcolsep}{3.4pt}
@@ -45,7 +45,7 @@ Tables~\ref{tab:app-cpu} and~\ref{tab:app-gpu} report the complete per-workload 
 
 \begin{table}[!ht]
 \centering
-\caption{\textbf{Complete 19-workload clean GPU HBM per-workload 4\,KB compression scores (Stage~1 Intra, bpb; $0\%$ SHA-256 overlap).}}
+\caption{\textbf{Complete 19-workload clean GPU HBM per-workload 4\,KB compression scores (bpb; $0\%$ SHA-256 overlap).}}
 \label{tab:app-gpu}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
@@ -82,52 +82,28 @@ Tables~\ref{tab:app-cpu} and~\ref{tab:app-gpu} report the complete per-workload 
 }
 \end{table}
 
-\monographappendix{B}{Regularized Naming Map \& Artifact Reproducibility Index}{Naming Map \& Artifacts}
-
-Table~\ref{tab:app-alias} maps the regularized monograph codec names (\texttt{NC-1}--\texttt{NC-5}) to their exact repository identifiers, and Table~\ref{tab:app-artifacts} indexes every machine-readable JSON, RTL, SPICE, and companion report backing this monograph.
-
 \begin{table}[!ht]
 \centering
-\caption{\textbf{Regularized monograph codec names vs.\ exact repository identifiers.}}
-\label{tab:app-alias}
+\caption{\textbf{Configuration and calibration summary of the three full-system architectural simulators (Ch.~5).}}
+\label{tab:app-sims}
 \scriptsize
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{@{}l l r l@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}p{2.6cm} p{3.9cm} Y p{3.1cm}@{}}
 \toprule
-\textbf{Paper Name} & \textbf{Repository ID} & \textbf{Params} & \textbf{Config Summary} \\
+\textbf{Architectural Model} & \textbf{Engine \& Workloads} & \textbf{Key Microarchitectural Modeling Details} & \textbf{Calibration / Scope} \\
 \midrule
-\texttt{NC-1} & \texttt{U0\_K2\_1L} (\#1) & 14{,}592 & $K{=}2$, 1L, 1.5\,KB Copy \\
-\texttt{NC-2} & \texttt{D1\_K2\_2L\_6KB} (\#5a) & 76{,}800 & $K{=}2$, 2L, 6.0\,KB Copy \\
-\texttt{NC-3} & \texttt{D2\_Dense\_1L\_HFV3} (\#5c) & 105{,}612 & $d{=}78, k_b{=}8$, HashAttn+MinGRU \\
-\texttt{NC-4} & \texttt{D3\_Dense\_1L\_d162} (\#6a) & 427{,}356 & $d{=}162, k_b{=}9$, HashAttn+MinGRU \\
-\texttt{NC-5} & \texttt{D5\_Dense\_1L\_d384} (\#7) & 1{,}861{,}632 & $d{=}384, k_b{=}10$, HashAttn+MinGRU \\
+\textbf{HBM3E Memory System} &
+  Cycle-accurate 32-PC HBM3E sim; 21 large LLC traces ($268.4\text{M}$ acc., $274$--$787\,\text{MB}$ WS) &
+  JEDEC JESD238A timing ($1\,\text{TB/s}$), $8\,\text{KB}$/PC 4-way MTC ($256\,\text{MB}$ cov., natively overflowed $2.1$--$6.1\times$), $64\,\text{KB}$ slab Log-GC ($15$--$75\%$) \& segregated $K{=}4..32$ \texttt{zsmalloc}, Regime~1 vs.\ Regime~2 lane queues, $3.5$--$4.5\,\text{pJ/b}$ HBM3E energy. &
+  Native MTC overflow ($2.1$--$6.1\times$), $643$ compactions, 11 baselines \\
+\textbf{64-Core OoO CPU + CXL 3.0} &
+  C++17 closed-loop \texttt{SimpleO3} + 32-PC HBM3E + CXL; 21 traces + 3 4-app mixes &
+  64 cores (\texttt{ROB=512}, 4-wide @ $3.0\,\text{GHz}$, 32 MSHRs/core, deg=2 stride prefetcher), $128\,\text{KB}$/PC DBC ($5\,\text{ns}$ hit), working-set-scaled $1\%$ MTC, $36\,\text{GB}$ HBM3E + $64\,\text{GB/s}$, $300\,\text{ns}$ CXL~3.0 (Uniform $\alpha{=}0.0$ \& Zipfian $\alpha{=}0.5$). &
+  \textbf{CMU-SAFARI Ramulator~2.0~\cite{luo2023ramulator2}: $1.55\%$ MAE} across 6 traces \\
+\textbf{Full-System GPU (SM90 + LLM)} &
+  \texttt{Accel-Sim}~\cite{khairy2020accelsim} \texttt{SM90\_H200} (136 runs) + NVBit~1.8~\cite{villa2019nvbit} (64 runs) + H200 LLM &
+  132 SMs, 64 warps/SM, 32-PC HBM3E, GPU-retrained ratios across 8 kernels + 8 real RTX-3080-captured CUDA \texttt{.tracez} ($2\text{M}$ insts/kernel); H200-style $141\,\text{GB}$ ($4.8\,\text{TB/s}$) serving \& FP32-AdamW training across Llama-3-8B/70B/405B \& Mixtral-8$\times$7B. &
+  Real NVBit~1.8 hardware traces; honest FP32 mantissa ratios \\
 \bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[!ht]
-\centering
-\caption{\textbf{Master reproducibility and companion artifact manifest (repository root: \texttt{/home/matt/compression/}).}}
-\label{tab:app-artifacts}
-\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}l l l@{}}
-\toprule
-\textbf{Monograph Scope} & \textbf{Primary Machine-Readable Data / Code} & \textbf{Detailed Source Report} \\
-\midrule
-Clean 21-WL CPU/LLC Pareto & \texttt{results/hbm\_phy\_7nm\_memtrace\_pareto\_results.json} & \texttt{HBM\_PHY\_7NM\_MEMTRACE\_PARETO\_REPORT.md} \\
-Clean 19-WL GPU HBM Pareto & \texttt{results/hbm\_phy\_7nm\_gpu\_pareto\_results.json} & \texttt{HBM\_PHY\_7NM\_GPU\_PARETO\_REPORT.md} \\
-v2 10/10 Hardened 7\,nm Macros & \texttt{results/hbm\_phy\_7nm\_macros\_v2\_hardened.json} & \texttt{HBM\_PHY\_7NM\_MACROS\_V2\_REPORT.md} \\
-32-PC I/O Banking \& Tri-Mode Ctrl & \texttt{results/hbm3e\_1tbps\_io\_banking\_signoff.json} & \texttt{HBM3E\_1TBPS\_IO\_BANKING\_REPORT.md} \\
-SPICE MC v2 \& E2E Transients & \texttt{fc\_signoff/mc/*.png}, \texttt{results/hbm\_phy\_7nm\_final\_feature\_table.json} & \texttt{fc\_signoff/mc/HBM\_PHY\_7NM\_\{MC\_V2,E2E\_SPICE\}\_*.md} \\
-32-PC Verification \& \texttt{.sdf} GLS & \texttt{results/hbm\_pareto\_32pc\_verification.json}, \texttt{fc\_signoff/hbm\_pareto\_gls/phase1*.json} & \texttt{fc\_signoff/HBM\_PARETO\_32PC\_VERIFICATION\_REPORT.md} \\
-Model~1 (HBM3E Large-Footprint) & \texttt{results/hbm3e\_compressed\_capacity\_bw\_sim\_large.json} & \texttt{HBM3E\_COMPRESSED\_CAPACITY\_BW\_SIM\_LARGE\_REPORT.md} \\
-Model~2 (64c CPU+CXL+Ramulator) & \texttt{results/cpu\_cxl\_fullsys\_compressed\_hbm3e\_large.json} & \texttt{CPU\_CXL\_FULLSYS\_COMPRESSED\_HBM3E\_LARGE\_REPORT.md} \\
-Model~3 (GPU \texttt{Accel-Sim}+NVBit+LLM) & \texttt{results/gpu\_fullsys\_compressed\_hbm3e\_step2\_gpu\_retrained.json} & \texttt{GPU\_FULLSYS\_COMPRESSED\_HBM3E\_STEP2\_REPORT.md} \\
-Companion Interactive Explorer & \texttt{reports/HBM\_Pareto\_Interactive\_Architecture.html} & 5-level interactive 7\,nm/3\,nm silicon explorer \\
-Companion Standalone Reports & \texttt{LM\_Waferscale\_Architecture\_Report.pdf}, \texttt{Cache\_Compression\_Results\_Report.pdf}, \texttt{vLLM\_Lossless\_MDL\_Report.pdf} & Separate self-contained tracks \\
-\bottomrule
-\end{tabular}%
-}
+\end{tabularx}
 \end{table}

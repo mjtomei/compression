@@ -1,0 +1,2502 @@
+{
+ "lane-area": {
+  "type": "stack",
+  "w": 920,
+  "normalize": true,
+  "series": [
+   {
+    "name": "Matrix-vector macros",
+    "color": "s1"
+   },
+   {
+    "name": "Head macros",
+    "color": "s3"
+   },
+   {
+    "name": "Normaliser, softmax and entropy-coder macros",
+    "color": "s4"
+   },
+   {
+    "name": "Memory area models",
+    "color": "s2"
+   },
+   {
+    "name": "Routing channels, clock tree, glue cells, unused",
+    "color": "mute"
+   }
+  ],
+  "rows": [
+   {
+    "label": "NC-1, 0.064 mm²",
+    "values": [
+     4720.2,
+     7883.7,
+     13492.8,
+     9662.5,
+     28626.2
+    ]
+   },
+   {
+    "label": "NC-2, 0.162 mm²",
+    "values": [
+     56642.1,
+     15767.3,
+     22015.8,
+     12961.0,
+     54976.6
+    ]
+   },
+   {
+    "label": "NC-3, 0.182 mm²",
+    "values": [
+     75522.8,
+     7883.7,
+     13138.6,
+     24797.7,
+     60615.6
+    ]
+   },
+   {
+    "label": "NC-4, 0.759 mm²",
+    "values": [
+     396494.9,
+     15767.3,
+     17400.1,
+     48988.8,
+     280177.0
+    ]
+   },
+   {
+    "label": "NC-5, 2.425 mm²",
+    "values": [
+     1359411.0,
+     31534.6,
+     17400.1,
+     61959.2,
+     954314.1
+    ]
+   }
+  ],
+  "fmt": "{:,.0f}",
+  "unit": " µm²",
+  "row_name": "Lane tile",
+  "x": {
+   "label": "Share of the lane tile outline",
+   "max": 100,
+   "ticks": [
+    0,
+    25,
+    50,
+    75,
+    100
+   ]
+  },
+  "aria": "Share of each lane tile's outline taken by matrix-vector macros, head macros, the other macros, memory area models and everything else, for the five design points."
+ },
+ "nc1-shares": {
+  "type": "stack",
+  "w": 920,
+  "totals": false,
+  "series": [
+   {
+    "name": "Matrix-vector macro",
+    "color": "s1"
+   },
+   {
+    "name": "Head macros",
+    "color": "s3"
+   },
+   {
+    "name": "Normaliser, softmax and entropy-coder macros",
+    "color": "s4"
+   },
+   {
+    "name": "Memories (area model; energy assumed)",
+    "color": "s2"
+   },
+   {
+    "name": "Wiring between macros; for area, channels and unused",
+    "color": "mute"
+   }
+  ],
+  "rows": [
+   {
+    "label": "Area, 64,385 µm²",
+    "values": [
+     7.3,
+     12.2,
+     21.0,
+     15.0,
+     44.5
+    ]
+   },
+   {
+    "label": "Energy, 63.3 pJ per cycle",
+    "values": [
+     20.9,
+     19.5,
+     46.8,
+     8.0,
+     4.8
+    ]
+   }
+  ],
+  "fmt": "{:.1f}",
+  "unit": "%",
+  "row_name": "NC-1 lane",
+  "x": {
+   "label": "Share of the NC-1 lane (%)",
+   "max": 100,
+   "ticks": [
+    0,
+    20,
+    40,
+    60,
+    80,
+    100
+   ]
+  },
+  "aria": "Share of NC-1 lane area and of NC-1 lane energy per cycle by block. The normaliser, softmax and entropy-coder macros take about a fifth of the area and almost half of the energy."
+ },
+ "stages": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Block"
+   },
+   {
+    "label": "Per lane",
+    "num": true
+   },
+   {
+    "label": "Stages",
+    "num": true
+   },
+   {
+    "label": "What the stages hold"
+   },
+   {
+    "label": "Slowest stage",
+    "sub": "ps, 0.70 V",
+    "num": true
+   },
+   {
+    "label": "Fmax",
+    "sub": "GHz, 0.70 / 0.50 V",
+    "num": true
+   },
+   {
+    "label": "Energy per cycle",
+    "sub": "pJ each, 0.70 V",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "Matrix-vector macro, 48 → 96",
+    "1",
+    "4",
+    "7:3 counters over each of the four bit planes of a row; the row constant and 3:2 adders down to four rows; 3:2 adders down to three rows; a 10-bit add, a shift by 3, the ReLU clamp and the square look-up",
+    "324.2",
+    "2.889 / 1.315",
+    "13.27"
+   ],
+   [
+    "Normaliser, 96 channels",
+    "1",
+    "6",
+    "96 squares and their sum; leading-one detect and a 32-entry reciprocal-square-root table; 96 multiplies of 4 by 5 bits; shift and clamp to 4 bits",
+    "493.5",
+    "1.930 / 1.047",
+    "10.15"
+   ],
+   [
+    "Output head, 96 → 52",
+    "2",
+    "4",
+    "the same four stages on 3-bit inputs, ending in a shift by 2 and a clamp to 6 signed bits",
+    "352.4",
+    "2.671 / 1.386",
+    "6.16"
+   ],
+   [
+    "Nibble softmax, 16-way",
+    "4",
+    "10",
+    "maximum of 16 logits (2 stages); subtract and exponent table; sum (2 stages) with normalise and reciprocal table; multiply; add and shift; remainder given to the largest symbol; 16 frequencies that sum to 64 and their prefix sums (2 stages)",
+    "429.2",
+    "2.216 / 0.966",
+    "3.60"
+   ],
+   [
+    "Entropy coder",
+    "4",
+    "7",
+    "state read and symbol search; frequency select and renormalise test; reciprocal table; partial products; quotient and decoded state; multiply and refill; remainder, fix-up and state write-back",
+    "437.3",
+    "2.177 / 0.954",
+    "1.28"
+   ],
+   [
+    "One lane",
+    "12",
+    "31",
+    "15.3 ns from input to output at the roll-up's lane clock of 2.021 GHz",
+    "493.5",
+    "1.930 / 0.954",
+    "55.25 in the 12 macros"
+   ]
+  ],
+  "foot": "Stage contents from the macro generators; the normaliser is documented in a five-stage version and placed with six. Slowest stage and Fmax from static timing on extracted parasitics at the typical corner, Fmax with an ideal clock and the flow's allowance for clock uncertainty (22 to 25 ps at 0.70 V). With a propagated clock and no uncertainty the normaliser reaches 2.025 GHz, the matrix-vector macro 2.417 GHz and the head 2.458 GHz. Under the flow's allowance the normaliser does not meet the 2.00 GHz lane clock. Energy from replay of trained-model activations on processor memory traces at 2.00 GHz."
+ },
+ "lanes": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design<br>point"
+   },
+   {
+    "label": "Bytes<br>per step",
+    "num": true
+   },
+   {
+    "label": "Matrix-vector<br>macros",
+    "num": true
+   },
+   {
+    "label": "Heads",
+    "num": true
+   },
+   {
+    "label": "Normal&shy;isers",
+    "num": true
+   },
+   {
+    "label": "Softmax<br>+ coders",
+    "num": true
+   },
+   {
+    "label": "Memory area models"
+   },
+   {
+    "label": "Tile outline",
+    "sub": "µm; area, mm²",
+    "num": true
+   },
+   {
+    "label": "Weight<br>positions",
+    "sub": "placed; trained",
+    "num": true
+   },
+   {
+    "label": "Lane tile"
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "2",
+    "1",
+    "2",
+    "1",
+    "4 + 4",
+    "24 KB copy cache, 4.75 KB ROM",
+    "324.0 × 198.72<br>0.0644",
+    "14,592<br>14,592",
+    "<span class=\"pill ok\">routed</span> {x:nc1-lane-layout|Layout}"
+   ],
+   [
+    "NC-2",
+    "2",
+    "12",
+    "4",
+    "3",
+    "4 + 4",
+    "36 KB copy cache, 5.5 KB ROM",
+    "324.0 × 501.12<br>0.1624",
+    "75,264<br>76,800",
+    "<span class=\"pill ok\">routed</span> {x:nc2-lane-layout|Layout}"
+   ],
+   [
+    "NC-3",
+    "1",
+    "16",
+    "2",
+    "2",
+    "2 + 2",
+    "72 KB hash and copy memory, 12 KB ROM",
+    "324.0 × 561.6<br>0.1820",
+    "83,712<br>105,612",
+    "<span class=\"pill ok\">routed</span> {x:nc3-lane-layout|Layout}"
+   ],
+   [
+    "NC-4",
+    "1",
+    "84",
+    "4",
+    "3",
+    "2 + 2",
+    "80 KB state memory, 72 KB copy cache, 18 KB ROM",
+    "340.416 × 2,229.12<br>0.7588",
+    "407,040<br>427,356",
+    "<span class=\"pill ok\">routed</span> {x:nc4-lane-layout|Layout}"
+   ],
+   [
+    "NC-5",
+    "1",
+    "288",
+    "8",
+    "3",
+    "2 + 2",
+    "112 KB state memory, 72 KB copy cache, 48 KB ROM",
+    "701.568 × 3,456.0<br>2.4246",
+    "1,367,040<br>1,861,632",
+    "<span class=\"pill no\">placed</span> {x:nc5-lane-layout|Layout}"
+   ]
+  ],
+  "foot": "Weight positions are 4,608 per matrix-vector macro and 4,992 per head macro, by multiplication. Every matrix-vector macro in every tile is the NC-1 first layer and every head macro is the first NC-1 head, so for NC-2 to NC-5 the positions hold stand-in weights. The 84 matrix-vector macros of NC-4 are grouped in 7 tiles of 12 and the 288 of NC-5 in 6 stacks of 4 tiles. Memory outlines have assumed area and no layout inside. The NC-5 tile is placed and its routing was not closed."
+ },
+ "bitpar": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Matrix",
+    "sub": "inputs × outputs"
+   },
+   {
+    "label": "Clocks<br>per token",
+    "num": true
+   },
+   {
+    "label": "Area<br>per weight",
+    "sub": "µm²",
+    "num": true
+   },
+   {
+    "label": "Fmax",
+    "sub": "GHz, 0.70 V",
+    "num": true
+   },
+   {
+    "label": "Area per<br>throughput",
+    "sub": "0.70 V",
+    "num": true
+   },
+   {
+    "label": "Energy<br>per weight",
+    "sub": "fJ, 0.70 V",
+    "num": true
+   },
+   {
+    "label": "Fmax",
+    "sub": "GHz, 0.50 V",
+    "num": true
+   },
+   {
+    "label": "Area per<br>throughput",
+    "sub": "0.50 V",
+    "num": true
+   },
+   {
+    "label": "Energy<br>per weight",
+    "sub": "fJ, 0.50 V",
+    "num": true
+   }
+  ],
+  "rows": [
+   {
+    "group": "Bit-parallel: all four bit planes in one clock (adopted)"
+   },
+   [
+    "48 × 96 first layer",
+    "1",
+    "1.084",
+    "2.89",
+    "0.375",
+    "2.65",
+    "1.31",
+    "0.825",
+    "1.18"
+   ],
+   [
+    "96 × 52 output head",
+    "1",
+    "0.786",
+    "2.67",
+    "0.294",
+    "0.97",
+    "1.39",
+    "0.567",
+    "0.46"
+   ],
+   {
+    "group": "Bit-serial: one bit plane per clock, with accumulators (the baseline that was dropped)"
+   },
+   [
+    "96 × 192",
+    "4",
+    "0.667",
+    "1.33",
+    "2.005",
+    "6.57",
+    "0.80",
+    "3.352",
+    "2.81"
+   ],
+   [
+    "192 × 192",
+    "4",
+    "0.429",
+    "0.69",
+    "2.471",
+    "2.95",
+    "0.51",
+    "3.377",
+    "1.43"
+   ],
+   [
+    "80 × 256",
+    "4",
+    "0.757",
+    "1.01",
+    "2.998",
+    "7.74",
+    "0.69",
+    "4.413",
+    "3.30"
+   ],
+   [
+    "256 × 80, zero-skip",
+    "4",
+    "0.396",
+    "0.92",
+    "1.724",
+    "2.39",
+    "0.60",
+    "2.622",
+    "1.15"
+   ],
+   [
+    "256 × 162, zero-skip",
+    "4",
+    "0.421",
+    "0.71",
+    "2.363",
+    "2.73",
+    "0.45",
+    "3.784",
+    "1.35"
+   ]
+  ],
+  "ours": [
+   0,
+   1
+  ],
+  "foot": "Area per throughput is in µm² per weight per Gtoken/s; energy per weight is per token. All seven macros were placed and routed with the same cells, rules and flow and timed on extracted parasitics at the typical corner. Weights include zeros. The two forms are different matrices, and no matrix was built both ways. Energy is a static estimate at an assumed toggle rate (0.25 for first layers, 0.05 for the head, 0.08 for the three second-layer matrices). Of the five bit-serial macros, the first two carry NC-2's own matrices, the next two were built for NC-3 and carry a crop of NC-4's weights, and the last is NC-4's second-layer matrix; NC-4's first-layer bit-serial macro never routed."
+ },
+ "bitpar-area": {
+  "type": "hbar",
+  "w": 608,
+  "rows": [
+   {
+    "head": "Bit-parallel"
+   },
+   {
+    "label": "48 × 96 first layer",
+    "value": 0.3754,
+    "color": "s1",
+    "bold": true
+   },
+   {
+    "label": "96 × 52 output head",
+    "value": 0.2944,
+    "color": "s1",
+    "bold": true
+   },
+   {
+    "head": "Bit-serial"
+   },
+   {
+    "label": "96 × 192",
+    "value": 2.0047,
+    "color": "mute"
+   },
+   {
+    "label": "192 × 192",
+    "value": 2.471,
+    "color": "mute"
+   },
+   {
+    "label": "80 × 256",
+    "value": 2.9981,
+    "color": "mute"
+   },
+   {
+    "label": "256 × 80, zero-skip",
+    "value": 1.7237,
+    "color": "mute"
+   },
+   {
+    "label": "256 × 162, zero-skip",
+    "value": 2.3631,
+    "color": "mute"
+   }
+  ],
+  "fmt": "{:.2f}",
+  "row_name": "Matrix",
+  "value_name": "µm² per weight per Gtoken/s",
+  "x": {
+   "label": "Area per unit of throughput at 0.70 V (µm² per weight per Gtoken/s)",
+   "max": 3.4,
+   "ticks": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  "aria": "Area per unit of throughput for two bit-parallel and five bit-serial matrix macros at 0.70 V. The bit-parallel macros need 0.29 and 0.38 square micrometres per weight per gigatoken per second, the bit-serial macros 1.72 to 3.00."
+ },
+ "bitser": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Bit-serial macros",
+    "sub": "mm² per TB/s",
+    "num": true
+   },
+   {
+    "label": "Bit-serial macros",
+    "sub": "pJ/bit",
+    "num": true
+   },
+   {
+    "label": "Tiles of bit-parallel macros",
+    "sub": "mm² per TB/s",
+    "num": true
+   },
+   {
+    "label": "Tiles of bit-parallel macros",
+    "sub": "pJ/bit",
+    "num": true
+   },
+   {
+    "label": "Area ratio",
+    "num": true
+   },
+   {
+    "label": "Energy ratio",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "NC-2",
+    "175",
+    "19.6",
+    "43.3",
+    "11.2",
+    "4.0×",
+    "1.75×"
+   ],
+   [
+    "NC-3",
+    "444",
+    "49.7",
+    "124.0",
+    "28.5",
+    "3.6×",
+    "1.74×"
+   ],
+   [
+    "NC-4",
+    "2,298",
+    "211",
+    "383.0",
+    "104",
+    "6.0×",
+    "2.03×"
+   ],
+   [
+    "NC-5",
+    "8,261",
+    "724",
+    "1,392",
+    "347",
+    "5.9×",
+    "2.09×"
+   ]
+  ],
+  "foot": "0.70 V, 7 nm, replica-timed lanes. Both columns are roll-ups from hardened macros, with static-estimate energy. The bit-parallel values are those of the comparison's own source table; the roll-up constants of {ref:tab-uarch-rollup} differ in the last digit for NC-2 to NC-4 (43.4, 123.9 and 382.8) and carry 1,137.0 mm² per TB/s for NC-5."
+ },
+ "earlier": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Earlier chip, matrix datapath"
+   },
+   {
+    "label": "Matrix energy",
+    "sub": "nJ per byte",
+    "num": true
+   },
+   {
+    "label": "Chip energy",
+    "sub": "nJ per byte",
+    "num": true
+   },
+   {
+    "label": "Matrix area",
+    "sub": "mm²",
+    "num": true
+   },
+   {
+    "label": "Die",
+    "sub": "mm²",
+    "num": true
+   },
+   {
+    "label": "Throughput",
+    "sub": "MB/s",
+    "num": true
+   },
+   {
+    "label": "Clock period",
+    "sub": "ns, whole chip",
+    "num": true
+   },
+   {
+    "label": "Toggles per net<br>per cycle",
+    "sub": "first-layer matrix",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "Bit-parallel, synthesised, one unbalanced tree per row (baseline)",
+    "81.8",
+    "85.74",
+    "5.86",
+    "15.476",
+    "112.8",
+    "8.86",
+    "3.92"
+   ],
+   [
+    "Bit-serial, four cycles per byte",
+    "10.9",
+    "15.39",
+    "3.09",
+    "11.405",
+    "113.4",
+    "2.21",
+    "0.32"
+   ]
+  ],
+  "ours": [
+   1
+  ],
+  "foot": "The earlier chip is the 2.03-million-weight, two-layer language-model compressor built from standard cells without pipeline registers inside the matrices. Ratios: 7.5× in matrix energy, 5.57× in chip energy, 1.9× in matrix area. The clock period is that of the whole chip; the first-layer matrix itself has a delay of 7.17 ns in the bit-parallel form and 0.89 ns per bit in the bit-serial form. The activity column is the figure that the flow reports from simulated switching, and its source does not define it."
+ },
+ "status": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Lanes per channel",
+    "sub": "0.70 V, 2.00 GHz lane clock",
+    "num": true
+   },
+   {
+    "label": "Lane tile",
+    "sub": "µm"
+   },
+   {
+    "label": "Multi-lane tile",
+    "sub": "µm"
+   },
+   {
+    "label": "Bank",
+    "sub": "µm; mm²"
+   },
+   {
+    "label": "32-channel top",
+    "sub": "mm; mm²"
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "8",
+    "<span class=\"pill ok\">routed</span><br>324.0 × 198.72<br>static timing only at 2.00 GHz",
+    "<span class=\"pill na\">not used</span>",
+    "<span class=\"pill ok\">routed</span><br>343.872 × 1,848.96; 0.6358<br>passes timing-annotated simulation at 0.40 GHz only with the test bench clocked from inside the bank; 1 of 5 subtests at 1.20 GHz {x:nc1-bank-layout|Layout}",
+    "<span class=\"pill part\">placed</span><br>11.014 × 1.901; 20.94<br>routing not closed {x:nc1-chip-layout|Layout}"
+   ],
+   [
+    "NC-2",
+    "8",
+    "<span class=\"pill ok\">routed</span><br>324.0 × 501.12<br>own cells timed, macros as stubs",
+    "<span class=\"pill na\">not used</span>",
+    "<span class=\"pill part\">routed once</span><br>343.872 × 4,466.88; 1.5360<br>closed before the clock repair at 343.1 × 4,199.0; the rebuilt version has no confirmed violation count, and its one completed timing simulation failed",
+    "<span class=\"pill no\">planned</span><br>11.014 × 4.519; 49.77"
+   ],
+   [
+    "NC-3",
+    "16",
+    "<span class=\"pill ok\">routed</span><br>324.0 × 561.6<br>own cells timed, macros as stubs",
+    "<span class=\"pill ok\">routed</span><br>four lanes, 336.96 × 2,298.24",
+    "<span class=\"pill no\">not closed</span><br>361.152 × 9,573.12; 3.4574<br>17.28 µm wider than the pitch {x:nc3-bank-layout|Layout}",
+    "<span class=\"pill no\">not started</span><br>11.591 × 9.625; 111.57"
+   ],
+   [
+    "NC-4",
+    "16",
+    "<span class=\"pill ok\">routed</span><br>340.416 × 2,229.12<br>own cells timed at 1.20 GHz only, macros as stubs",
+    "<span class=\"pill ok\">routed</span><br>two lanes, 708.48 × 2,246.4",
+    "<span class=\"pill no\">not started</span><br>732.672 × 18,558.72; 13.597<br>2.13 times the pitch",
+    "<span class=\"pill no\">not started</span><br>23.480 × 18.611; 436.98"
+   ],
+   [
+    "NC-5",
+    "16",
+    "<span class=\"pill no\">placed</span><br>701.568 × 3,456.0<br>routing not closed",
+    "<span class=\"pill na\">none</span>",
+    "<span class=\"pill na\">none</span>",
+    "<span class=\"pill na\">none</span><br>the planned chip has two channels"
+   ]
+  ],
+  "foot": "Outlines are those given to the place-and-route tool. Routed means detailed routing finished with no design-rule violations in the router's check; no block has layout-versus-schematic. Routed is not a timing result: no lane has a timing-annotated simulation with the repaired macros, and the lane counts assume a 2.00 GHz lane clock at which no lane is shown to run. At the 1.20 GHz of its one passing check, 16 NC-4 lanes carry 19.2 of the 31.25 GB/s per channel. Areas of unbuilt levels are the planned outlines multiplied out."
+ },
+ "ctrl-ab": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Controller"
+   },
+   {
+    "label": "What compression<br>buys"
+   },
+   {
+    "label": "States",
+    "num": true
+   },
+   {
+    "label": "Metadata",
+    "sub": "per block"
+   },
+   {
+    "label": "Overhead",
+    "sub": "4 KB; 512 B",
+    "num": true
+   },
+   {
+    "label": "Cells",
+    "sub": "synthesised",
+    "num": true
+   },
+   {
+    "label": "Outline",
+    "sub": "µm",
+    "num": true
+   },
+   {
+    "label": "Fmax",
+    "sub": "GHz",
+    "num": true
+   },
+   {
+    "label": "32 channels",
+    "sub": "mm²",
+    "num": true
+   },
+   {
+    "label": "Energy",
+    "sub": "pJ/bit",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "Bandwidth only<br>(baseline, dropped)",
+    "fewer beats on the pins; addresses stay fixed",
+    "15",
+    "1 byte",
+    "0.024%<br>0.195%",
+    "12,384",
+    "128.736 × 58.32",
+    "1.271",
+    "0.451",
+    "0.083"
+   ],
+   [
+    "Capacity and bandwidth<br>(adopted)",
+    "fewer beats and more blocks per stack; three modes",
+    "21",
+    "32-bit descriptor",
+    "0.098%<br>0.781%",
+    "14,975",
+    "155.52 × 69.12",
+    "1.415",
+    "0.678",
+    "0.103"
+   ]
+  ],
+  "ours": [
+   1
+  ],
+  "foot": "Both were placed and routed and timed at 0.70 V. Cell counts are after synthesis; as routed the capacity controller has 33,735 cells, of which 2,014 are tie cells, 17,894 buffers and 2,002 flops. The bandwidth-only controller has no pass-through path; hardened like for like, before that path was added to the capacity controller, the two macros were 7,508 and 8,930 µm². Overhead is the share of capacity that the metadata occupies. Area for 32 channels adds the cache and buffer memories and the replica as area models and a 20% allowance. Energy is the analytic figure added per bit, from static estimates; the replay of real transitions gives the controller 3.6 to 4.2 pJ per cycle against the 15.8 pJ that the analytic figure assumes."
+ },
+ "ctrl-parts": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Part"
+   },
+   {
+    "label": "Exists as"
+   },
+   {
+    "label": "Evidence"
+   }
+  ],
+  "rows": [
+   [
+    "Controller logic: mode resolver, address split, cache control, allocator, lane dispatch, pass-through path",
+    "<span class=\"pill ok\">placed and routed</span>",
+    "155.52 × 69.12 µm, 33,735 cells as routed (14,975 after synthesis), 2,002 flops, no design-rule violations; 8 of 8 subtests in timing-annotated simulation at 0.70 V at 1.20 and 1.415 GHz and at 0.50 V at 0.342 GHz; static timing at 0.70 V only"
+   ],
+   [
+    "Lane arbiter between the controller and eight lanes",
+    "<span class=\"pill ok\">placed and routed</span>",
+    "about 255 cells with 34 flops in the NC-1 bank"
+   ],
+   [
+    "Translation cache memory, 8 KB of lines and their tags",
+    "<span class=\"pill part\">area model</span>",
+    "75.6 × 45.36 µm outline with pins, sized for 8 KB of lines and 1.125 KB of tags where the tag words of the RTL total 0.56 KB; assumed density, no bit cells, no access time"
+   ],
+   [
+    "Beat buffer memory, 8 KB",
+    "<span class=\"pill part\">area model</span>",
+    "69.12 × 43.2 µm outline"
+   ],
+   [
+    "Timing replica (canary)",
+    "<span class=\"pill part\">area model</span>",
+    "21.6 × 23.76 µm outline; the controller only filters the code it would report. The controller's 4.8σ clocks and the lanes' 3.0σ clocks assume it"
+   ],
+   [
+    "Boot test, row mask latches and row gating",
+    "<span class=\"pill no\">not built</span>",
+    "in no macro, and their area, estimated at 0.4%, is in no roll-up. Compression cost measured in the software model: 0.004 to 0.010 bpb on average over ten fault maps at 3.0σ, up to 0.023 bpb for the worst map on processor data"
+   ],
+   [
+    "Clock gate for idle lanes",
+    "<span class=\"pill part\">enable only</span>",
+    "the controller drives the enable; the gate cell is outside the macro and the lane macros contain none"
+   ],
+   [
+    "N-way wrapper for low voltage",
+    "<span class=\"pill part\">RTL</span>",
+    "simulated at N = 2, 3 and 6; never placed; moves 1 TB/s in pass-through only"
+   ],
+   [
+    "Engine that relocates blocks during compaction",
+    "<span class=\"pill no\">not built</span>",
+    "the controller raises a request and names a slab; nothing acts on it"
+   ],
+   [
+    "Free lists and size classes",
+    "<span class=\"pill no\">simulation only</span>",
+    "capacity model in the system simulator"
+   ],
+   [
+    "Second transaction buffer (ping-pong)",
+    "<span class=\"pill no\">proposal</span>",
+    "a formula in the reports; the state machine takes one request at a time"
+   ]
+  ]
+ },
+ "rates": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Compressed<br>4 KB block",
+    "sub": "bursts",
+    "num": true
+   },
+   {
+    "label": "4 KB write",
+    "sub": "controller cycles",
+    "num": true
+   },
+   {
+    "label": "4 KB read",
+    "sub": "controller cycles",
+    "num": true
+   },
+   {
+    "label": "4 KB<br>write rate",
+    "sub": "GB/s",
+    "num": true
+   },
+   {
+    "label": "4 KB<br>read rate",
+    "sub": "GB/s",
+    "num": true
+   },
+   {
+    "label": "512 B<br>write / read",
+    "sub": "cycles",
+    "num": true
+   },
+   {
+    "label": "512 B rates",
+    "sub": "write / read, GB/s",
+    "num": true
+   },
+   {
+    "label": "Raw beats per<br>beat on the pins",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "67 of 128",
+    "276 (230.0 ns)",
+    "206 (171.7 ns)",
+    "569.9",
+    "763.5",
+    "48 / 36",
+    "409.6 / 546.1",
+    "1.91×"
+   ],
+   [
+    "NC-2",
+    "63 of 128",
+    "268 (223.3 ns)",
+    "202 (168.3 ns)",
+    "586.9",
+    "778.6",
+    "46 / 35",
+    "427.4 / 561.7",
+    "2.03×"
+   ],
+   [
+    "NC-3",
+    "57 of 128",
+    "256 (213.3 ns)",
+    "196 (163.3 ns)",
+    "614.4",
+    "802.5",
+    "46 / 35",
+    "427.4 / 561.7",
+    "2.25×"
+   ],
+   [
+    "NC-4",
+    "50 of 128",
+    "242 (201.7 ns)",
+    "189 (157.5 ns)",
+    "649.9",
+    "832.2",
+    "44 / 34",
+    "446.8 / 578.3",
+    "2.56×"
+   ],
+   [
+    "NC-5",
+    "47 of 128",
+    "236 (196.7 ns)",
+    "186 (155.0 ns)",
+    "666.5",
+    "845.6",
+    "44 / 34",
+    "446.8 / 578.3",
+    "2.72×"
+   ],
+   [
+    "Pass-through",
+    "128 of 128",
+    "132 (110.0 ns)",
+    "132 (110.0 ns)",
+    "1,191.6",
+    "1,191.6",
+    "–",
+    "–",
+    "1.00×"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "32 copies of the controller RTL at 1.20 GHz with a behavioural stand-in for the codec and zero-latency models of the lanes and the HBM. Rates are for 32 channels. The compressed sizes are constants taken from each design point's ratio on the 29-file corpus, so these rows measure the controller's protocol and no compressor. The pass-through row is a burst of 128 beats with no codec. Target: 1,000 GB/s. All rates assume a 1.20 GHz controller clock, which is above the 1.151 GHz of the controller's replica-set clock and three times the 0.40 GHz at which the routed NC-1 bank passes timing-annotated simulation at 0.70 V."
+ },
+ "alloc": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Allocator"
+   },
+   {
+    "label": "NC-1",
+    "sub": "steady / exact",
+    "num": true
+   },
+   {
+    "label": "NC-1, short traces",
+    "sub": "exact",
+    "num": true
+   },
+   {
+    "label": "NC-3",
+    "sub": "steady / exact",
+    "num": true
+   },
+   {
+    "label": "NC-5",
+    "sub": "steady / exact",
+    "num": true
+   },
+   {
+    "label": "Space lost",
+    "sub": "NC-1"
+   },
+   {
+    "label": "State per channel",
+    "num": true
+   }
+  ],
+  "rows": [
+   {
+    "group": "Bump pointer with a compaction threshold (RTL policy; relocation only simulated)"
+   },
+   [
+    "Compaction at 50% dead, the RTL default",
+    "1.76 / 1.76",
+    "1.68",
+    "2.26 / 2.26",
+    "2.74 / 2.74",
+    "24.7% dead",
+    "16 B"
+   ],
+   [
+    "Compaction at 15% dead",
+    "2.03 / 2.03",
+    "1.97",
+    "2.58 / 2.58",
+    "3.11 / 3.11",
+    "9.0% dead",
+    "16 B"
+   ],
+   {
+    "group": "Size classes with free lists (simulation only)"
+   },
+   [
+    "4 classes, powers of two",
+    "1.54 / 1.53",
+    "1.24",
+    "1.89 / 1.86",
+    "2.21 / 2.18",
+    "46.9% in slots",
+    "32 B"
+   ],
+   [
+    "8 classes, uniform",
+    "1.94 / 1.90",
+    "1.27",
+    "2.36 / 2.30",
+    "2.69 / 2.63",
+    "17.0%",
+    "64 B"
+   ],
+   [
+    "16 classes, geometric",
+    "1.96 / 1.91",
+    "1.08",
+    "2.50 / 2.41",
+    "2.95 / 2.81",
+    "12.8%",
+    "128 B"
+   ],
+   [
+    "16 classes, uniform",
+    "2.07 / 2.01",
+    "1.11",
+    "2.58 / 2.49",
+    "2.98 / 2.87",
+    "7.7%",
+    "128 B"
+   ],
+   [
+    "32 classes, geometric",
+    "2.09 / 2.00",
+    "0.91",
+    "2.67 / 2.51",
+    "3.17 / 2.94",
+    "4.7%",
+    "256 B"
+   ],
+   [
+    "32 classes, uniform: 4, 8, … 128 bursts",
+    "2.13 / 2.04",
+    "0.88",
+    "2.70 / 2.54",
+    "3.21 / 3.01",
+    "3.4%",
+    "256 B"
+   ],
+   [
+    "32 classes, uniform, 16 KB slabs",
+    "2.01 / 1.98",
+    "1.61",
+    "2.55 / 2.50",
+    "3.08 / 3.03",
+    "3.4%",
+    "256 B"
+   ],
+   {
+    "group": "Baseline under the same simulated bump pointer"
+   },
+   [
+    "zstd-19 on 4 KB blocks, compaction at 50% dead",
+    "1.77",
+    "–",
+    "–",
+    "–",
+    "–",
+    "–"
+   ]
+  ],
+  "ours": [
+   7
+  ],
+  "foot": "Net capacity gain in 4 KB mode on the clean processor-memory traces, normalised to a 36 GB stack, 20-workload average, seen workloads. Steady excludes the partly filled slabs at the end of each class; exact counts every slab committed by the trace across 32 channels. Short traces have working sets of 3.5 to 54.6 MB (26.5 MB on average), the others 274 to 787 MB. All rows are system-simulator results: block sizes are drawn from measured distributions and rewrites follow a model calibrated with zstd-3, and the traces are not compressed."
+ },
+ "capacity": {
+  "type": "hbar",
+  "w": 608,
+  "rows": [
+   {
+    "head": "NC-1, 4 KB blocks, before allocation"
+   },
+   {
+    "label": "Codec ratio on the traces",
+    "value": 2.25,
+    "color": "nc1"
+   },
+   {
+    "label": "After rounding to 32 B bursts",
+    "value": 2.23,
+    "color": "nc1"
+   },
+   {
+    "head": "Net of allocation"
+   },
+   {
+    "label": "Bump pointer, compaction at 50%, as simulated",
+    "value": 1.76,
+    "color": "nc1",
+    "bold": true
+   },
+   {
+    "label": "Bump pointer, compaction at 15%",
+    "value": 2.03,
+    "color": "nc1"
+   },
+   {
+    "label": "32 size classes, steady state",
+    "value": 2.13,
+    "color": "nc1"
+   },
+   {
+    "label": "32 size classes, every slab counted",
+    "value": 2.04,
+    "color": "nc1"
+   },
+   {
+    "label": "The same on short traces",
+    "value": 0.88,
+    "color": "nc1"
+   },
+   {
+    "head": "Baseline"
+   },
+   {
+    "label": "zstd-19 ratio on 4 KB blocks",
+    "value": 2.26,
+    "color": "mute"
+   },
+   {
+    "label": "zstd-19, bump pointer at 50%",
+    "value": 1.77,
+    "color": "mute"
+   }
+  ],
+  "fmt": "{:.2f}",
+  "unit": "×",
+  "row_name": "Step",
+  "value_name": "Capacity gain",
+  "x": {
+   "label": "Capacity gain of the stack (×)",
+   "max": 2.6,
+   "ticks": [
+    0,
+    0.5,
+    1,
+    1.5,
+    2,
+    2.5
+   ]
+  },
+  "ref": [
+   {
+    "value": 1.0,
+    "label": "no gain"
+   }
+  ],
+  "aria": "Capacity gain for NC-1 in 4 KB mode from the codec's ratio of 2.25 down to 1.76 net with a simulated bump pointer and compaction at 50 percent, 2.13 with 32 size classes, and 0.88 when every partly filled slab is counted on short traces; zstd-19 nets 1.77 under the same simulated policy."
+ },
+ "trimode-latency": {
+  "type": "hbar",
+  "w": 608,
+  "rows": [
+   {
+    "label": "Pass-through",
+    "value": 35.8,
+    "color": "mute"
+   },
+   {
+    "label": "512 B block stored raw",
+    "value": 50.0,
+    "color": "mute"
+   },
+   {
+    "head": "512 B mode"
+   },
+   {
+    "label": "Compressed, table entry cached",
+    "value": 170.8,
+    "color": "nc1",
+    "bold": true
+   },
+   {
+    "label": "Compressed, table entry fetched",
+    "value": 205.8,
+    "color": "nc1"
+   },
+   {
+    "head": "4 KB mode"
+   },
+   {
+    "label": "As one block on one lane",
+    "value": 1057.4,
+    "color": "nc1",
+    "bold": true
+   },
+   {
+    "label": "One lane, table entry fetched",
+    "value": 1092.4,
+    "color": "nc1"
+   },
+   {
+    "head": "4 KB page split over lanes: latency model only, not in the RTL"
+   },
+   {
+    "label": "As eight 512 B blocks on eight lanes",
+    "value": 170.8,
+    "color": "nc1"
+   },
+   {
+    "label": "As four 1 KB blocks on four lanes",
+    "value": 297.4,
+    "color": "nc1"
+   }
+  ],
+  "fmt": "{:,.1f}",
+  "unit": " ns",
+  "row_name": "Read",
+  "value_name": "Modelled latency",
+  "x": {
+   "label": "Modelled read latency, NC-1 at 0.70 V (ns)",
+   "max": 1250,
+   "ticks": [
+    0,
+    250,
+    500,
+    750,
+    1000
+   ]
+  },
+  "ref": [
+   {
+    "value": 35.0,
+    "label": "raw access, 35 ns (assumed)"
+   }
+  ],
+  "aria": "Modelled read latency for NC-1 at 0.70 V by mode: 35.8 nanoseconds in pass-through, 170.8 for a 512-byte block, 1,057.4 for a 4-kilobyte block decoded on one lane."
+ },
+ "modes": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Mode"
+   },
+   {
+    "label": "What the controller does"
+   },
+   {
+    "label": "Read latency",
+    "sub": "ns, model, 0.70 V",
+    "num": true
+   },
+   {
+    "label": "Codec ratio",
+    "sub": "seen / unseen workloads",
+    "num": true
+   },
+   {
+    "label": "Net capacity,<br>bump pointer<br>at 50%",
+    "sub": "as simulated",
+    "num": true
+   },
+   {
+    "label": "Metadata",
+    "sub": "share of capacity",
+    "num": true
+   },
+   {
+    "label": "What it costs"
+   }
+  ],
+  "rows": [
+   [
+    "Pass-through (baseline)",
+    "registers the command and steers beats through a 256-bit multiplexer; lanes, cache and buffer idle",
+    "35.8",
+    "1.00× / 1.00×",
+    "1.00×",
+    "0",
+    "no capacity or bandwidth gain; idle lanes still leak"
+   ],
+   [
+    "512 B blocks",
+    "translates, then decodes 256 steps on one lane",
+    "170.8",
+    "2.19× / 1.80×",
+    "1.94×",
+    "0.781%",
+    "eight descriptors per 4 KB page; a 512 B block cannot shrink below one 32 B burst in sixteen"
+   ],
+   [
+    "4 KB blocks",
+    "translates, then decodes 2,048 steps on one lane",
+    "1,057.4 on one lane",
+    "2.25× / 1.87×",
+    "1.76×",
+    "0.098%",
+    "six times the latency of 512 B mode on one lane; more dead space in slabs"
+   ]
+  ],
+  "ours": [
+   1,
+   2
+  ],
+  "foot": "NC-1 at 0.70 V on the clean processor-memory corpus. Latency is the banking model with a 35 ns raw access and a cached table entry, at the roll-up's lane clock of 2.021 GHz. The banking model assumes 15 clocks of pipeline fill where the simulator's formula assumes 36; with 36 the two compressed rows are 181 and 1,068 ns. The pass-through row adds the one controller cycle of the RTL; in the routed NC-1 bank that path takes about 1.25 ns. Codec ratios are the ladder values of {ref:ml-results}. Net capacity is the system-simulator result on the large traces with a bump pointer and compaction at 50%, which includes the relocation that the RTL only requests."
+ },
+ "nway": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Supply"
+   },
+   {
+    "label": "Controllers",
+    "sub": "per channel (all)",
+    "num": true
+   },
+   {
+    "label": "DRAM banks<br>each",
+    "num": true
+   },
+   {
+    "label": "Fmax",
+    "sub": "GHz, typical",
+    "num": true
+   },
+   {
+    "label": "Replica-set<br>clock",
+    "sub": "GHz, 4.8σ local",
+    "num": true
+   },
+   {
+    "label": "Beat rate,<br>one<br>controller",
+    "sub": "TB/s",
+    "num": true
+   },
+   {
+    "label": "Beat rate,<br>N<br>controllers",
+    "sub": "TB/s",
+    "num": true
+   },
+   {
+    "label": "Pass-<br>through<br>in RTL",
+    "sub": "TB/s",
+    "num": true
+   },
+   {
+    "label": "Compressed<br>in RTL,<br>4 KB; 512 B",
+    "sub": "wr / rd, TB/s",
+    "num": true
+   },
+   {
+    "label": "512 B<br>read<br>in RTL",
+    "sub": "ns",
+    "num": true
+   },
+   {
+    "label": "Controllers<br>and<br>memories",
+    "sub": "mm²",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "0.70 V",
+    "1 (32)",
+    "16",
+    "1.415",
+    "1.151",
+    "1.18",
+    "1.18",
+    "1.192",
+    "0.587 / 0.779<br>0.427 / 0.562",
+    "29.2",
+    "0.68"
+   ],
+   [
+    "0.62 V",
+    "1 (32)",
+    "16",
+    "1.064",
+    "0.799",
+    "0.82",
+    "0.82",
+    "not run",
+    "not run",
+    "–",
+    "0.68"
+   ],
+   [
+    "0.55 V",
+    "2 (64)",
+    "8",
+    "0.765",
+    "0.540",
+    "0.55",
+    "1.11",
+    "1.072",
+    "0.528 / 0.701<br>0.385 / 0.506",
+    "64.8",
+    "1.36"
+   ],
+   [
+    "0.50 V",
+    "3 (96)",
+    "6, 5, 5",
+    "0.512",
+    "0.342",
+    "0.35",
+    "1.05",
+    "1.019",
+    "0.502 / 0.666<br>0.365 / 0.480",
+    "102.3",
+    "2.03"
+   ],
+   [
+    "0.45 V",
+    "6 (192)",
+    "3, 3, 3, 3, 2, 2",
+    "0.342",
+    "0.179",
+    "0.18",
+    "1.10",
+    "1.066",
+    "0.525 / 0.697<br>0.383 / 0.503",
+    "195.5",
+    "4.56"
+   ]
+  ],
+  "foot": "Beat rates are 32 channels × 32 B per cycle × the clock × the number of controllers per channel. Fmax at 0.70 V is static timing on the routed controller; at lower supplies it is a delay-ratio projection from that value (0.50 V interpolated). The clock column is a Monte Carlo result on the netlist before the reset repair, for a clock set by the timing replica with a 4.8σ local margin; the replica is not built. With a conventional 4.8σ margin the clocks are 1.062, 0.696, 0.438, 0.254 and 0.120 GHz, and 1 TB/s of beats would need 3, 4 and 9 controllers per channel at 0.55, 0.50 and 0.45 V. The 0.70 V simulations ran at 1.200 GHz. The RTL columns are simulations of the wrapper in which the clock period is a label set to the clock column's value; no netlist was timed in them. The compressed column gives write and read rates, 4 KB mode on the first line and 512 B mode on the second; they are those of the unmodified state machine with the burst counts of NC-2 (63 of 128 for a 4 KB block, 8 of 16 for a 512 B block). The 512 B read latency uses the same counts, and NC-1 takes one cycle more. At 0.62 V one controller per channel misses 1 TB/s and the point is left out of the roll-up. Only the first row is placed and routed."
+ },
+ "rollup": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Operating point"
+   },
+   {
+    "label": "Controllers<br>× lanes",
+    "sub": "per channel",
+    "num": true
+   },
+   {
+    "label": "Lane clock",
+    "sub": "GHz, roll-up constant",
+    "num": true
+   },
+   {
+    "label": "Area",
+    "sub": "mm² per TB/s",
+    "num": true
+   },
+   {
+    "label": "Area",
+    "sub": "× budget",
+    "num": true
+   },
+   {
+    "label": "Energy",
+    "sub": "pJ/bit, static",
+    "num": true
+   },
+   {
+    "label": "Energy",
+    "sub": "× break-even",
+    "num": true
+   },
+   {
+    "label": "Power",
+    "sub": "W, logic",
+    "num": true
+   },
+   {
+    "label": "512 B decode",
+    "sub": "ns, model",
+    "num": true
+   },
+   {
+    "label": "4 KB decode",
+    "sub": "ns, one lane",
+    "num": true
+   }
+  ],
+  "rows": [
+   {
+    "group": "Reference and budgets"
+   },
+   [
+    "Assumed PHY",
+    "–",
+    "–",
+    "16.0",
+    "2.0×",
+    "4.0",
+    "–",
+    "–",
+    "–",
+    "–"
+   ],
+   [
+    "Budget",
+    "–",
+    "–",
+    "8.0",
+    "1.0×",
+    "2.22–2.84",
+    "1.0×",
+    "–",
+    "–",
+    "–"
+   ],
+   {
+    "group": "NC-1: 2 bytes per step; break-even 2.22 pJ/bit at 3.556 bpb"
+   },
+   [
+    "NC-1, 0.70 V",
+    "1 × 8",
+    "2.021",
+    "18.3",
+    "2.3×",
+    "4.625",
+    "2.08×",
+    "29.6",
+    "144.5",
+    "1,031.2"
+   ],
+   [
+    "NC-1, 0.55 V",
+    "2 × 9",
+    "0.879",
+    "42.1",
+    "5.3×",
+    "2.578",
+    "1.16×",
+    "16.5",
+    "332.2",
+    "2,370.9"
+   ],
+   [
+    "NC-1, 0.50 V",
+    "3 × 9",
+    "0.600",
+    "61.6",
+    "7.7×",
+    "2.031",
+    "0.91×",
+    "13.0",
+    "486.7",
+    "3,473.3"
+   ],
+   [
+    "NC-1, 0.45 V",
+    "6 × 8",
+    "0.348",
+    "106.1",
+    "13.3×",
+    "1.656",
+    "0.75×",
+    "10.6",
+    "839.1",
+    "5,988.5"
+   ],
+   {
+    "group": "NC-2: 2 bytes per step; break-even 2.37 pJ/bit at 3.260 bpb"
+   },
+   [
+    "NC-2, 0.70 V",
+    "1 × 8",
+    "2.021",
+    "43.4",
+    "5.4×",
+    "11.200",
+    "4.73×",
+    "71.7",
+    "153.9",
+    "1,040.6"
+   ],
+   [
+    "NC-2, 0.55 V",
+    "2 × 9",
+    "0.879",
+    "99.7",
+    "12.5×",
+    "6.219",
+    "2.62×",
+    "39.8",
+    "353.8",
+    "2,392.5"
+   ],
+   [
+    "NC-2, 0.50 V",
+    "3 × 9",
+    "0.600",
+    "146.0",
+    "18.2×",
+    "4.906",
+    "2.07×",
+    "31.4",
+    "518.3",
+    "3,505.0"
+   ],
+   [
+    "NC-2, 0.45 V",
+    "6 × 8",
+    "0.348",
+    "251.5",
+    "31.4×",
+    "4.000",
+    "1.69×",
+    "25.6",
+    "893.7",
+    "6,043.1"
+   ],
+   {
+    "group": "NC-3: 1 byte per step; break-even 2.61 pJ/bit at 2.785 bpb"
+   },
+   [
+    "NC-3, 0.70 V",
+    "1 × 16",
+    "2.021",
+    "123.9",
+    "15.5×",
+    "28.500",
+    "10.9×",
+    "182.4",
+    "272.1",
+    "2,045.5"
+   ],
+   [
+    "NC-3, 0.55 V",
+    "2 × 18",
+    "0.879",
+    "285.0",
+    "35.6×",
+    "15.875",
+    "6.09×",
+    "101.6",
+    "625.7",
+    "4,703.1"
+   ],
+   [
+    "NC-3, 0.50 V",
+    "3 × 18",
+    "0.600",
+    "417.0",
+    "52.1×",
+    "12.500",
+    "4.79×",
+    "80.0",
+    "916.7",
+    "6,890.0"
+   ],
+   [
+    "NC-3, 0.45 V",
+    "6 × 16",
+    "0.348",
+    "718.3",
+    "89.8×",
+    "10.200",
+    "3.91×",
+    "65.3",
+    "1,580.5",
+    "11,879.3"
+   ],
+   {
+    "group": "NC-4: 1 byte per step; break-even 2.75 pJ/bit at 2.491 bpb"
+   },
+   [
+    "NC-4, 0.70 V",
+    "1 × 16",
+    "2.021",
+    "382.8",
+    "47.9×",
+    "104.0",
+    "37.8×",
+    "665.6",
+    "272.1",
+    "2,045.5"
+   ],
+   [
+    "NC-4, 0.55 V",
+    "2 × 18",
+    "0.879",
+    "880.7",
+    "110×",
+    "57.930",
+    "21.0×",
+    "370.8",
+    "625.7",
+    "4,703.1"
+   ],
+   [
+    "NC-4, 0.50 V",
+    "3 × 18",
+    "0.600",
+    "1,288.5",
+    "161×",
+    "45.625",
+    "16.6×",
+    "292.0",
+    "916.7",
+    "6,890.0"
+   ],
+   [
+    "NC-4, 0.45 V",
+    "6 × 16",
+    "0.348",
+    "2,219.5",
+    "277×",
+    "37.225",
+    "13.5×",
+    "238.2",
+    "1,580.5",
+    "11,879.3"
+   ],
+   {
+    "group": "NC-5: 1 byte per step; break-even 2.84 pJ/bit at 2.323 bpb"
+   },
+   [
+    "NC-5, 0.70 V",
+    "1 × 16",
+    "2.021",
+    "1,137.0",
+    "142×",
+    "347.0",
+    "122×",
+    "2,220.8",
+    "273.1",
+    "2,046.5"
+   ],
+   [
+    "NC-5, 0.55 V",
+    "2 × 18",
+    "0.879",
+    "2,616.0",
+    "327×",
+    "193.3",
+    "68.1×",
+    "1,237.1",
+    "628.0",
+    "4,705.3"
+   ],
+   [
+    "NC-5, 0.50 V",
+    "3 × 18",
+    "0.600",
+    "3,827.0",
+    "478×",
+    "154.0",
+    "54.3×",
+    "985.6",
+    "920.0",
+    "6,893.3"
+   ],
+   [
+    "NC-5, 0.45 V",
+    "6 × 16",
+    "0.348",
+    "6,592.0",
+    "824×",
+    "124.2",
+    "43.8×",
+    "794.9",
+    "1,586.2",
+    "11,885.1"
+   ]
+  ],
+  "ours": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21
+  ],
+  "foot": "7 nm, one supply rail, lanes clocked from a 3.0σ replica, capacity controller. The PHY area of 16 mm² and the interface energy of 4.0 pJ/bit are assumptions; the budget is the author's constraint of 50% of that area and break-even energy. Lanes in the stack are 32 times the product in the second column. Every value is a modelled roll-up. The lane-clock column and both decode columns use the constants of the roll-up and of the system models, 2.021, 0.879, 0.600 and 0.348 GHz; the second Monte Carlo study, with the replica at 3.0σ, gives 2.002, 0.871, 0.595 and 0.345 GHz. The areas are fixed constants at 0.70 V; those at the lower supplies equal them multiplied by the ratio of the second study's lane clocks, 2.30, 3.366 and 5.80, to within 0.15%, and no closed 32-channel layout stands behind them. Energy is the static timing-tool estimate at a toggle rate of 0.25, and a value at or below 1.00× break-even meets the energy budget for the ratio on seen processor-memory workloads. Power is that energy × 0.80 × 8 W at 1 TB/s, and the 0.80 factor is not supported by the transistor-level cross-check. The energies of NC-2 to NC-5 assume zero-skip gating that the placed macros do not contain. Decode latency is (block bytes ÷ bytes per step + pipeline cycles) ÷ lane clock; it excludes the HBM access and the table look-up and assumes that a block advances on every clock."
+ },
+ "rollup-area": {
+  "type": "line",
+  "w": 608,
+  "h": 320,
+  "x": {
+   "label": "Static supply point, with the number of controllers per channel",
+   "cats": [
+    "0.70 V, N = 1",
+    "0.55 V, N = 2",
+    "0.50 V, N = 3",
+    "0.45 V, N = 6"
+   ]
+  },
+  "series": [
+   {
+    "name": "NC-1",
+    "color": "nc1",
+    "values": [
+     18.3,
+     42.1,
+     61.6,
+     106.1
+    ]
+   },
+   {
+    "name": "NC-2",
+    "color": "nc2",
+    "values": [
+     43.4,
+     99.7,
+     146.0,
+     251.5
+    ]
+   },
+   {
+    "name": "NC-3",
+    "color": "nc3",
+    "values": [
+     123.9,
+     285.0,
+     417.0,
+     718.3
+    ]
+   },
+   {
+    "name": "NC-4",
+    "color": "nc4",
+    "values": [
+     382.8,
+     880.7,
+     1288.5,
+     2219.5
+    ]
+   },
+   {
+    "name": "NC-5",
+    "color": "nc5",
+    "values": [
+     1137.0,
+     2616.0,
+     3827.0,
+     6592.0
+    ]
+   }
+  ],
+  "y": {
+   "label": "Area (mm² per TB/s, log scale)",
+   "scale": "log",
+   "min": 5,
+   "max": 10000,
+   "ticks": [
+    10,
+    100,
+    1000,
+    10000
+   ],
+   "fmt": "{:,g}"
+  },
+  "fmt": "{:,.1f}",
+  "unit": " mm²",
+  "ref": [
+   {
+    "value": 8,
+    "label": "budget, 8"
+   },
+   {
+    "value": 16,
+    "label": "assumed PHY, 16"
+   }
+  ],
+  "aria": "Modelled area per terabyte per second for the five design points at four supply points, on a logarithmic scale. Every point lies above the 8 square-millimetre budget; NC-1 at 0.70 V is the lowest at 18.3."
+ },
+ "rollup-energy": {
+  "type": "line",
+  "w": 608,
+  "h": 320,
+  "x": {
+   "label": "Static supply point",
+   "cats": [
+    "0.70 V",
+    "0.55 V",
+    "0.50 V",
+    "0.45 V"
+   ]
+  },
+  "series": [
+   {
+    "name": "NC-1",
+    "color": "nc1",
+    "values": [
+     4.625,
+     2.578,
+     2.031,
+     1.656
+    ]
+   },
+   {
+    "name": "NC-2",
+    "color": "nc2",
+    "values": [
+     11.2,
+     6.219,
+     4.906,
+     4.0
+    ]
+   },
+   {
+    "name": "NC-3",
+    "color": "nc3",
+    "values": [
+     28.5,
+     15.875,
+     12.5,
+     10.2
+    ]
+   },
+   {
+    "name": "NC-4",
+    "color": "nc4",
+    "values": [
+     104.0,
+     57.93,
+     45.625,
+     37.225
+    ]
+   },
+   {
+    "name": "NC-5",
+    "color": "nc5",
+    "values": [
+     347.0,
+     193.3,
+     154.0,
+     124.2
+    ]
+   }
+  ],
+  "y": {
+   "label": "Energy (pJ per bit, log scale)",
+   "scale": "log",
+   "min": 1,
+   "max": 500,
+   "ticks": [
+    1,
+    10,
+    100
+   ],
+   "fmt": "{:,g}"
+  },
+  "fmt": "{:,.3f}",
+  "unit": " pJ/bit",
+  "ref": [
+   {
+    "value": 2.22,
+    "label": "break-even for NC-1, seen workloads, 2.22"
+   }
+  ],
+  "aria": "Modelled energy per bit for the five design points at four supply points, on a logarithmic scale. Only NC-1 at 0.50 and 0.45 V falls below its break-even of 2.22 picojoules per bit."
+ },
+ "est-routed": {
+  "type": "dumbbell",
+  "w": 608,
+  "pitch": 32,
+  "a_name": "Hardened macros with a 20% allowance",
+  "b_name": "Roll-up constant, called routed in its source",
+  "rows": [
+   {
+    "label": "NC-1",
+    "a": 11.2,
+    "b": 18.3
+   },
+   {
+    "label": "NC-2",
+    "a": 33.7,
+    "b": 43.3
+   },
+   {
+    "label": "NC-3",
+    "a": 96.4,
+    "b": 124.0
+   },
+   {
+    "label": "NC-4",
+    "a": 297,
+    "b": 383.0
+   },
+   {
+    "label": "NC-5",
+    "a": 1078,
+    "b": 1392
+   }
+  ],
+  "fmt": "{:,.1f}",
+  "unit": "",
+  "row_name": "Design point",
+  "x": {
+   "label": "Area at 0.70 V (mm² per TB/s, log scale)",
+   "scale": "log",
+   "min": 5,
+   "max": 3000,
+   "ticks": [
+    10,
+    100,
+    1000
+   ],
+   "fmt": "{:,g}"
+  },
+  "ref": [
+   {
+    "value": 8,
+    "label": "budget, 8"
+   }
+  ],
+  "aria": "Area per terabyte per second at 0.70 V for the five design points, estimated from hardened macros with a 20 percent allowance and in the roll-up constant that its source calls routed. NC-1 moves from 11.2 to 18.3, NC-5 from 1,078 to 1,392."
+ },
+ "bases": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design<br>point"
+   },
+   {
+    "label": "Hardened macros<br>+ 20%, estimate",
+    "sub": "mm² per TB/s",
+    "num": true
+   },
+   {
+    "label": "Roll-up<br>constant",
+    "sub": "mm² per TB/s",
+    "num": true
+   },
+   {
+    "label": "Lanes alone,<br>from tile outlines",
+    "sub": "lanes × mm² = mm²",
+    "num": true
+   },
+   {
+    "label": "32-channel<br>floorplan",
+    "sub": "mm²",
+    "num": true
+   },
+   {
+    "label": "Constant<br>against",
+    "sub": "lanes; floorplan",
+    "num": true
+   },
+   {
+    "label": "Floorplan status"
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "11.2",
+    "18.3",
+    "256 × 0.0644 = 16.48<br>16.1 per TB/s",
+    "20.94<br>20.4 per TB/s",
+    "+13.7%<br>−10.5%",
+    "<span class=\"pill part\">placed</span> routing not closed"
+   ],
+   [
+    "NC-2",
+    "33.7",
+    "43.4",
+    "256 × 0.1624 = 41.56<br>40.6 per TB/s",
+    "49.77<br>48.6 per TB/s",
+    "+6.9%<br>−10.7%",
+    "<span class=\"pill no\">planned</span> with the repaired bank"
+   ],
+   [
+    "NC-3",
+    "96.4",
+    "123.9",
+    "512 × 0.1820 = 93.16<br>91.0 per TB/s",
+    "111.57<br>109.0 per TB/s",
+    "+36.2%<br>+13.7%",
+    "<span class=\"pill no\">planned</span> bank not closed"
+   ],
+   [
+    "NC-4",
+    "297.0",
+    "382.8",
+    "512 × 0.7588 = 388.52<br>379.4 per TB/s",
+    "436.98<br>426.7 per TB/s",
+    "+0.9%<br>−10.3%",
+    "<span class=\"pill no\">planned</span> bank not started"
+   ],
+   [
+    "NC-5",
+    "1,078",
+    "1,137.0",
+    "512 × 2.4246 = 1,241.40<br>1,212.3 per TB/s",
+    "–",
+    "−6.2%<br>–",
+    "<span class=\"pill na\">none</span>"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "0.70 V. The first two columns are the roll-up's own values. The third multiplies the lane count for 32 channels by the lane tile outline of {ref:tab-uarch-lanes} and adds no controller, channel or spine; the NC-5 tile is placed and not routed. The fourth is the outline of the 32-channel floorplan. Both are for builds of 256 or 512 lanes at a 2.00 GHz lane clock, which carry 1.024 TB/s, and the second line of each cell divides by that rate. The fifth column is the roll-up constant relative to those per-TB/s values, lanes alone on the first line and the floorplan on the second. Budget: 8.0 mm² per TB/s."
+ },
+ "path": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Step"
+   },
+   {
+    "label": "What the number rests on"
+   },
+   {
+    "label": "Area",
+    "sub": "mm² per TB/s",
+    "num": true
+   },
+   {
+    "label": "Energy",
+    "sub": "pJ/bit",
+    "num": true
+   },
+   {
+    "label": "Kind"
+   }
+  ],
+  "rows": [
+   {
+    "group": "0.70 V"
+   },
+   [
+    "First roll-up",
+    "the first hardened macros (matrix, 96 × 64 head, four-stage softmax, three-stage coder) with two-phase latches and a shift-only normaliser; lane clock 2.27 GHz set by the head, deeper softmax and coder assumed",
+    "7.71",
+    "1.99",
+    "roll-up of routed macros"
+   ],
+   [
+    "Later variants on the same basis",
+    "routed matrix-vector and head macros; exact normaliser and deeper coder still analytic",
+    "7.4 to 8.5",
+    "2.1 to 2.2",
+    "estimate"
+   ],
+   [
+    "Banking roll-up, the 59.3% figure",
+    "256 analytic lanes of 34,417 µm² and 32 controllers",
+    "9.49",
+    "2.33",
+    "estimate"
+   ],
+   [
+    "All five macros hardened",
+    "macro areas with a 20% allowance; static-estimate energy",
+    "11.2",
+    "4.43",
+    "roll-up of routed macros"
+   ],
+   [
+    "Lane tiles routed",
+    "256 lanes of 64,385 µm², nothing else",
+    "16.48",
+    "–",
+    "routed geometry"
+   ],
+   [
+    "Banks with the capacity controller",
+    "the first routed lane and a planned bank",
+    "18.85",
+    "4.60",
+    "roll-up of routed tiles"
+   ],
+   [
+    "Roll-up constant used downstream",
+    "fixed in the system simulator; no derivation is given",
+    "18.3",
+    "4.625",
+    "model"
+   ],
+   [
+    "Routed bank × 32",
+    "0.6120 mm² per channel as first closed",
+    "19.58",
+    "–",
+    "routed geometry"
+   ],
+   [
+    "Routed bank × 32 after the clock repair",
+    "0.6358 mm² per channel",
+    "20.35",
+    "–",
+    "routed geometry"
+   ],
+   [
+    "32-channel floorplan after the clock repair",
+    "11.014 × 1.901 mm outline, placed",
+    "20.94",
+    "–",
+    "placed geometry"
+   ],
+   [
+    "Stimulus-based power, processor traces",
+    "replay on routed macros at a 2.00 GHz lane clock, rolled up to 32 channels",
+    "–",
+    "3.96 lane, 4.01 system",
+    "measured per macro"
+   ],
+   [
+    "Stimulus-based power, GPU traces",
+    "the same",
+    "–",
+    "4.46 lane, 4.51 system",
+    "measured per macro"
+   ],
+   {
+    "group": "0.50 V"
+   },
+   [
+    "All five macros hardened",
+    "macro areas with a 20% allowance",
+    "27.1",
+    "1.90",
+    "roll-up of routed macros"
+   ],
+   [
+    "Roll-up constant used downstream",
+    "864 lanes and 96 controllers",
+    "61.6",
+    "2.03",
+    "model"
+   ],
+   [
+    "Stimulus-based power, processor traces",
+    "replay at 0.595 GHz, the lane clock of the second Monte Carlo study; one controller per channel",
+    "–",
+    "1.90 lane, 1.91 system",
+    "measured per macro"
+   ],
+   [
+    "Stimulus-based power, GPU traces",
+    "the same",
+    "–",
+    "2.12 lane, 2.13 system",
+    "measured per macro"
+   ]
+  ],
+  "foot": "NC-1. Budgets: 8.0 mm² per TB/s and 2.22 pJ/bit. The areas in the geometry rows are for the 32-channel build, which carries 1.02 TB/s. No row has a routed 32-channel layout behind it. The stimulus-based rows are sums of macro energies replayed one at a time; the repaired normaliser does not meet the 2.00 GHz lane clock under the flow's own uncertainty allowance, and no lane has a timing-annotated simulation with the repaired macros. The 2.22 pJ/bit is the break-even for seen processor-memory workloads; it is 1.86 for unseen ones and 1.10 for GPU memory."
+ },
+ "ledger": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Quantity"
+   },
+   {
+    "label": "Basis"
+   },
+   {
+    "label": "Design points"
+   },
+   {
+    "label": "Caveat that travels with it"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Measured on placed-and-routed blocks"
+   },
+   [
+    "Leaf-macro area, timing and static energy",
+    "<span class=\"pill ok\">routed</span>",
+    "the five macro types, with NC-1 weights",
+    "typical-process corners only; Monte Carlo covered four of the five macro types as they stood before the hold repair and never the 48 × 96 matrix-vector macro"
+   ],
+   [
+    "Controller area, timing and energy per mode",
+    "<span class=\"pill ok\">routed</span>",
+    "one macro shared by all",
+    "static timing at 0.70 V only; simulated with extracted delays and replayed at 0.50 V and 0.342 GHz"
+   ],
+   [
+    "Lane tile outline, wire length, wire capacitance",
+    "<span class=\"pill ok\">routed</span>",
+    "NC-1, NC-2, NC-3, NC-4",
+    "tiles of NC-2 to NC-4 are structural chains with stand-in weights; no lane has a timing-annotated simulation with the repaired macros, and the NC-4 lane's own cells pass at 1.20 GHz only"
+   ],
+   [
+    "Bank outline",
+    "<span class=\"pill ok\">routed</span>",
+    "NC-1; NC-2 before the clock repair",
+    "the NC-1 bank passes timing-annotated simulation at 0.40 GHz only with a test bench clocked from inside the bank and passes 1 of 5 subtests at 1.20 GHz; no bank has an interface timing budget"
+   ],
+   [
+    "Energy per macro under trace stimulus",
+    "<span class=\"pill ok\">replay</span>",
+    "NC-1 at 0.70 and 0.50 V",
+    "macros replayed one at a time at 2.00 GHz, never as a lane; the repaired normaliser does not meet that clock under the flow's uncertainty allowance"
+   ],
+   [
+    "Controller cycle counts per transaction",
+    "<span class=\"pill ok\">RTL</span>",
+    "all five, by burst count",
+    "codec, lanes and HBM are zero-latency stand-ins; compressed traffic reaches 41 to 85% of 1 TB/s at an assumed 1.20 GHz controller clock"
+   ],
+   {
+    "group": "Arithmetic on measured parts"
+   },
+   [
+    "Lane and 32-channel energy from stimulus",
+    "<span class=\"pill part\">sum</span>",
+    "NC-1 at 0.70 and 0.50 V",
+    "memory energy assumed; bank figures at 1.20 GHz scaled from a 0.40 GHz run"
+   ],
+   [
+    "Share of a lane by block",
+    "<span class=\"pill part\">sum</span>",
+    "all five",
+    "memories are assumed outlines"
+   ],
+   [
+    "Area of lanes alone and of floorplans",
+    "<span class=\"pill part\">product</span>",
+    "NC-1 to NC-4; NC-5 lanes only",
+    "no top is routed"
+   ],
+   {
+    "group": "Modelled"
+   },
+   [
+    "Area per TB/s at every supply",
+    "<span class=\"pill no\">model</span>",
+    "all five",
+    "constants; lower supplies by the ratio of lane clocks; the NC-4 constant leaves nothing above its placed lane tiles and the NC-5 constant is below them"
+   ],
+   [
+    "Lane counts and clocks below 0.70 V",
+    "<span class=\"pill no\">model</span>",
+    "all five",
+    "Monte Carlo scaling made before the hold repair; the clocks assume a replica and boot-time row masks that are not built; no lane or bank was built at these counts"
+   ],
+   [
+    "Controllers per channel above one",
+    "<span class=\"pill no\">RTL</span>",
+    "all five",
+    "wrapper simulated; never placed or timed; N of 2, 3 and 6 assumes the replica and moves 1 TB/s in pass-through only"
+   ],
+   [
+    "Energy of NC-2 to NC-5",
+    "<span class=\"pill no\">model</span>",
+    "four",
+    "static estimate with assumed gating; no replay"
+   ],
+   [
+    "Memory, ROM and replica area and energy",
+    "<span class=\"pill no\">model</span>",
+    "all five",
+    "assumed density; no memory compiler"
+   ],
+   [
+    "Decode latency",
+    "<span class=\"pill no\">model</span>",
+    "all five",
+    "formula; no simulation decodes data through a lane"
+   ],
+   [
+    "3 nm values",
+    "<span class=\"pill no\">model</span>",
+    "all five",
+    "scalar projection, treated in {ref:arch}"
+   ]
+  ]
+ }
+}

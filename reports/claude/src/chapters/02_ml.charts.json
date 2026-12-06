@@ -1,0 +1,1561 @@
+{
+ "actwidth": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Activation width"
+   },
+   {
+    "label": "bpb",
+    "num": true
+   },
+   {
+    "label": "Change",
+    "num": true,
+    "sub": "from 8 bits"
+   },
+   {
+    "label": "Bit flips",
+    "num": true,
+    "sub": "per activation per byte"
+   },
+   {
+    "label": "Unchanged activations",
+    "num": true,
+    "sub": "from one byte to the next"
+   }
+  ],
+  "rows": [
+   [
+    "8 bits",
+    "2.6959",
+    "0",
+    "2.01",
+    "44.6%"
+   ],
+   [
+    "6 bits",
+    "2.7386",
+    "+0.043",
+    "1.18",
+    "58.4%"
+   ],
+   [
+    "5 bits",
+    "2.7415",
+    "+0.046",
+    "0.87",
+    "65.2%"
+   ],
+   [
+    "4 bits (adopted)",
+    "2.7952",
+    "+0.099",
+    "0.59",
+    "73.3%"
+   ],
+   [
+    "3 bits",
+    "2.9996",
+    "+0.304",
+    "0.34",
+    "82.2%"
+   ]
+  ],
+  "ours": [
+   3
+  ],
+  "foot": "A 23&nbsp;M-weight ternary model on the ten-set file benchmark, 400 steps of quantisation-aware training at each width. Bit flips count the bits that toggle in an activation register from one input byte to the next."
+ },
+ "isolation": {
+  "type": "hbar",
+  "fmt": "{:.3f}",
+  "unit": "",
+  "aria": "Bits per byte of six predictors of equal size on the ten-set file benchmark",
+  "x": {
+   "label": "Bits per byte, ten-set file benchmark, 4 KB blocks (lower is better)",
+   "max": 4.2
+  },
+  "rows": [
+   {
+    "head": "Reference"
+   },
+   {
+    "label": "zstd −19",
+    "value": 3.869,
+    "color": "mute"
+   },
+   {
+    "head": "About 1.9 M parameters each"
+   },
+   {
+    "label": "Byte transformer, softmax attention",
+    "value": 3.1256,
+    "color": "mute"
+   },
+   {
+    "label": "Hash memory, first version (memory starved)",
+    "value": 3.1185,
+    "color": "s1"
+   },
+   {
+    "label": "Convolution + MinGRU, no attention",
+    "value": 3.056,
+    "color": "mute"
+   },
+   {
+    "label": "Hash memory, frozen random keys",
+    "value": 2.9814,
+    "color": "s1"
+   },
+   {
+    "label": "Hash memory, learned keys, always-on access",
+    "value": 2.8764,
+    "color": "s1",
+    "bold": true
+   }
+  ],
+  "note": "Arithmetic-coded size on 16 blocks per set, equal training steps for the five networks. Blue bars use the hash-indexed memory; grey bars do not."
+ },
+ "pruned": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Removed or rejected"
+   },
+   {
+    "label": "Used instead"
+   },
+   {
+    "label": "Reason"
+   },
+   {
+    "label": "Effect on compression"
+   },
+   {
+    "label": "Test set"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Removed for the hardware; compression improved or did not change"
+   },
+   [
+    "Softmax attention over every earlier byte",
+    "Hash-indexed memory, one write and one read per head per byte",
+    "Work and state grow with position; floating-point products. {via:uarch-lane}",
+    "3.126 → 2.876 at equal size; the same network with no memory scored 3.056",
+    "Ten-set"
+   ],
+   [
+    "GRU recurrence",
+    "MinGRU with a convolution in front",
+    "A <i>d</i>&nbsp;×&nbsp;<i>d</i> matrix on the previous state sits in the one-cycle loop",
+    "1.906 → 1.892 (text), 3.516 → 3.452 (binary); the convolution was added in the same step",
+    "Ten-set"
+   ],
+   [
+    "Learned write and read gates on the memory",
+    "Write and read on every byte",
+    "An early SPICE estimate put a slot access at 3.77&nbsp;fJ, so skipping saves little. {via:cir-sram}",
+    "3.026 → 2.735 at 23&nbsp;M weights; 2.899 → 2.876 at 1.85&nbsp;M",
+    "Ten-set"
+   ],
+   [
+    "Separate key and query projections",
+    "One shared projection",
+    "One ternary matrix fewer",
+    "−0.023",
+    "Sweep"
+   ],
+   [
+    "Two-way memory with recency order",
+    "One slot per address",
+    "Simpler SRAM word",
+    "2.2452 against 2.2434: no gain",
+    "Sweep"
+   ],
+   [
+    "Matrix-valued recurrent state (gated delta rule)",
+    "Hash-indexed SRAM",
+    "A 64&nbsp;×&nbsp;64 8-bit state rewritten every byte",
+    "2.889 → 2.826 (three-suite mean)",
+    "29-file"
+   ],
+   [
+    "256-way output on the small models",
+    "Two 16-way nibble outputs",
+    "Sixteen-symbol alphabet for the coder. {via:uarch-lane}",
+    "3.548 with 39&nbsp;K active weights → 3.455 with 16&nbsp;K and 3.396 with 33&nbsp;K, in 32-expert mixtures",
+    "29-file"
+   ],
+   [
+    "ROM-heavy front end, 112 to 181&nbsp;KB per lane",
+    "Byte embeddings and a nibble table, under 6&nbsp;KB (NC-1 and NC-2 only)",
+    "+3 to 4&nbsp;mm<sup>2</sup> per TB/s, +8 to 10&nbsp;pJ/b in the cost model. {via:uarch-rollup}",
+    "No loss on binary, floating-point, audio and executable files",
+    "29-file"
+   ],
+   {
+    "group": "Removed for the hardware at a measured cost"
+   },
+   [
+    "Activations wider than 4 bits",
+    "4-bit activations",
+    "Adder width and switching. {via:cir-cells}",
+    "+0.099 from 8 bits at 23&nbsp;M weights; +0.024 with ReLU² at 6.7&nbsp;M",
+    "Ten-set; 29-file"
+   ],
+   [
+    "Gated feed-forward with SiLU",
+    "ReLU²",
+    "No look-up table and no gating multiply; 96.5% exact zeros",
+    "+0.012 at 1.5 times the width",
+    "Sweep"
+   ],
+   [
+    "Averaging or counting memory slots",
+    "Overwrite",
+    "Three to six times the SRAM bits and a read-modify-write. {via:cir-sram}",
+    "+0.009 against slots of three times the bits, +0.037 against six times",
+    "Ten-set"
+   ],
+   [
+    "A second block",
+    "One block",
+    "Nine serial matrices instead of five in the decode loop. {via:uarch-interleave}",
+    "+0.022 to +0.054",
+    "Sweep"
+   ],
+   [
+    "One byte per step on the stateless models",
+    "Two bytes per step",
+    "Half the lanes per TB/s. {via:uarch-lane}",
+    "+0.050",
+    "29-file"
+   ],
+   [
+    "17 to 25&nbsp;KB of copy memory per stream",
+    "1.5 and 6.1&nbsp;KB in NC-1 and NC-2, 8.7&nbsp;KB in NC-3; NC-4 and NC-5 keep 17.4&nbsp;KB, the inherited cache at one byte per step",
+    "+26 to 36&nbsp;mm<sup>2</sup> per TB/s in the cost model. {via:cir-sram}",
+    "+0.95 with none; 384&nbsp;B returned 0.28 and 1,536&nbsp;B returned 0.62",
+    "29-file"
+   ],
+   [
+    "Natural sparsity, about 38% zero weights",
+    "65% zeros forced in every row",
+    "About 30% less die area (estimate). {via:cir-macros}",
+    "+0.05 to +0.11 on matrices up to 192 wide; not re-measured on the final ladder",
+    "29-file, earlier suite"
+   ],
+   [
+    "Mixture of experts",
+    "One expert",
+    "In-order delivery: experts need queues, a crossbar and reordering. {via:uarch-controller}",
+    "−0.031 and +0.029 against two one-pass mixtures; gave up 1.9× to 3.2× lower read energy at equal bpb in the cost model",
+    "29-file"
+   ],
+   {
+    "group": "Tried and rejected on compression"
+   },
+   [
+    "Gate-level and LUT6 networks trained directly",
+    "Ternary matrices",
+    "1.24&nbsp;bpb lost between relaxed and hard gates",
+    "3.50 to 6.46 against 2.89 (the 2.89 is on a different slice)",
+    "Ten-set"
+   ],
+   [
+    "One stage with every sub-block in parallel",
+    "Recurrent stage first",
+    "Memory keys saw a single byte",
+    "+0.548 (+0.504 against two parallel layers)",
+    "Sweep"
+   ],
+   [
+    "Shift-only normaliser",
+    "Exact RMS normaliser",
+    "Had saved 45 to 47% of modelled energy",
+    "+0.142 (NC-1 configuration), +0.19 to +0.24 (stateful)",
+    "29-file"
+   ],
+   [
+    "Conditional bias between the two bytes of a step",
+    "Independent outputs",
+    "Fitted the training data only",
+    "3.900 → 3.935",
+    "29-file"
+   ],
+   [
+    "Zero-skip groups on NC-1 and NC-2",
+    "Off",
+    "Only 0.4% of groups were zero",
+    "+0.18 to +0.20 in training loss",
+    "Training run"
+   ],
+   [
+    "Shared weight codebooks",
+    "Not adopted",
+    "Adder sharing was 4 to 5×, far below the estimate",
+    "+0.098 at 256 codes",
+    "6.7&nbsp;M-weight model"
+   ]
+  ],
+  "foot": "Effect is the change in bits per byte caused by the choice in the second column (negative or a falling arrow is better). In the last group the effect is the cost of the rejected option in the first column. Test sets: <b>Ten-set</b>, the early file benchmark; <b>Sweep</b>, short training runs on general files (1,200 to 1,500 steps), comparable only within one sweep; <b>29-file</b>, the 29-file general corpus. None of these numbers is comparable with the memory-data results of {ref:ml-results}."
+ },
+ "miss": {
+  "type": "stack",
+  "fmt": "{:.2f}",
+  "unit": " pJ/bit",
+  "totals": false,
+  "pitch": 38,
+  "aria": "Energy per bit of the first HBM prototype in the early estimate and in the cost model calibrated on extracted layouts",
+  "x": {
+   "label": "Codec energy, pJ per uncompressed bit"
+  },
+  "series": [
+   {
+    "name": "Ternary matrix products",
+    "color": "s1"
+   },
+   {
+    "name": "Front- and back-end memories",
+    "color": "s2"
+   },
+   {
+    "name": "Normalise, rescale, ReLU²",
+    "color": "s3"
+   },
+   {
+    "name": "Wires, leakage, routing",
+    "color": "s4"
+   }
+  ],
+  "rows": [
+   {
+    "label": "Early estimate, 3 nm: 0.36",
+    "values": [
+     0.22,
+     0.14,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "label": "Calibrated on layout, 3 nm 0.40 V: 7.82",
+    "values": [
+     0.38,
+     3.5,
+     2.27,
+     1.68
+    ]
+   },
+   {
+    "label": "Calibrated on layout, 7 nm 0.40 V: 19.56",
+    "values": [
+     0.94,
+     8.75,
+     5.67,
+     4.2
+    ]
+   }
+  ],
+  "note": "Totals in the row labels are the source totals; the parts are rounded to two decimals. The early estimate was labelled 3 nm and 0.45 V when it was made. The reference HBM3E interface energy is 4.0 pJ/bit."
+ },
+ "feedback": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "What was measured or required"
+   },
+   {
+    "label": "Where"
+   },
+   {
+    "label": "What changed"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Hardware measurements and system rules that changed the model"
+   },
+   [
+    "Decoding is one loop: byte <i>t</i>&nbsp;+&nbsp;1 needs byte <i>t</i>",
+    "{via:uarch-interleave}",
+    "One block with five serial ternary matrices; depth traded for width"
+   ],
+   [
+    "Accumulator width and toggling grow with activation bits",
+    "{via:cir-cells}",
+    "4-bit activations: 0.59 bit flips per activation per byte instead of 2.01"
+   ],
+   [
+    "An early SPICE estimate put a 16-bit SRAM slot access at 3.77&nbsp;fJ",
+    "{via:cir-sram}",
+    "Memory written and read on every byte; learned access gates removed"
+   ],
+   [
+    "Rows fail timing at low supply; a boot test can clamp them",
+    "{via:cir-variation}",
+    "Training with permanent row clamps ({ref:ml-ft})"
+   ],
+   [
+    "Normaliser and row rescale took 40 to 43% of energy on small models, matrix products 4 to 6%",
+    "{via:uarch-rollup}",
+    "65% zero weights, zero-skip groups, power-of-two scales; a shift-only normaliser tried and withdrawn"
+   ],
+   [
+    "A cost model calibrated on extracted layouts gave 7.82&nbsp;pJ/bit where 0.36 had been estimated",
+    "{via:uarch-rollup}",
+    "Lean front end in NC-1 and NC-2: under 6&nbsp;KB of ROM, copy memory counted in bytes"
+   ],
+   [
+    "Bit-serial pipeline needed about 400 gate delays per byte",
+    "{via:uarch-bitpar}",
+    "Bit-parallel datapath, one byte per clock at 3.1× the matrix area; inside the budget below only 8 to 16&nbsp;K weights fit"
+   ],
+   [
+    "Budget of half a PHY and break-even energy at 7&nbsp;nm",
+    "{via:arch-placement}",
+    "Models of 9 to 25&nbsp;K weights; two bytes per step"
+   ],
+   [
+    "In-order delivery, no queues or reordering",
+    "{via:uarch-controller}",
+    "Mixture of experts removed"
+   ],
+   [
+    "Hardened weight cell: 1.07&nbsp;µm<sup>2</sup> and 1.77&nbsp;fJ per weight",
+    "{via:cir-macros}",
+    "Every lean candidate sized below 10&nbsp;mm<sup>2</sup> per TB/s before it was trained"
+   ],
+   [
+    "Yield rule: package failure rate multiplied by at most 1.01",
+    "{via:cir-variation}",
+    "Fault evaluation at 1.2% and 4.0% clamped rows on 10 fault maps"
+   ],
+   [
+    "Routed lane and bank: 8.5 → 18.3&nbsp;mm<sup>2</sup> per TB/s and 2.2 → 4.6&nbsp;pJ/bit at 0.70&nbsp;V (4.0&nbsp;pJ/bit from stimulus-based power)",
+    "{via:uarch-rollup}",
+    "The half-PHY target is missed at 7&nbsp;nm; the larger points are positioned for a base die or an I/O chiplet. {via:arch-placement}"
+   ],
+   {
+    "group": "Model results that changed the hardware"
+   },
+   [
+    "Two bytes per step cost 0.050&nbsp;bpb",
+    "{via:uarch-lane}",
+    "Half the lanes per TB/s"
+   ],
+   [
+    "Under 10&nbsp;mm<sup>2</sup> per TB/s, copy entries bought more compression than width (48&nbsp;→&nbsp;96 against 64&nbsp;→&nbsp;128)",
+    "{via:cir-macros}",
+    "Matrix macros hardened at 48&nbsp;×&nbsp;96"
+   ],
+   [
+    "120&nbsp;KB of ROM was worth nothing; 384&nbsp;B of copy memory was worth 0.28&nbsp;bpb",
+    "{via:cir-sram}",
+    "Front end of NC-1 and NC-2 rebuilt around a small copy SRAM"
+   ],
+   [
+    "36.3 to 93.1% of 32-channel groups are zero (CPU and GPU corpora)",
+    "{via:uarch-lane}",
+    "Group gating on the second feed-forward matrix"
+   ],
+   [
+    "1.2% clamped rows cost 0.002 to 0.010&nbsp;bpb (CPU and GPU corpora)",
+    "{via:cir-variation}",
+    "Roll-up timing margin cut from 4.8σ to 3.0σ of local variation, assuming a replica path that was not built"
+   ],
+   [
+    "Stateless models stopped at 3.852&nbsp;bpb on the 29-file corpus",
+    "{via:uarch-lane}",
+    "A stateful midpoint, NC-3, added to the ladder"
+   ]
+  ]
+ },
+ "lean": {
+  "type": "hbar",
+  "fmt": "{:.3f}",
+  "unit": "",
+  "aria": "Bits per byte of the stateless candidates on the 29-file general corpus as the front end was rebuilt",
+  "x": {
+   "label": "Bits per byte, 29-file general corpus, 4 KB blocks (lower is better)",
+   "max": 5.4
+  },
+  "rows": [
+   {
+    "head": "Inherited front end"
+   },
+   {
+    "label": "25 KB copy memory, about 120 KB ROM",
+    "value": 3.8096,
+    "color": "mute"
+   },
+   {
+    "head": "Lean, one hidden layer"
+   },
+   {
+    "label": "No copy memory",
+    "value": 4.9541,
+    "color": "mute"
+   },
+   {
+    "label": "1,536 B copy memory",
+    "value": 4.3353,
+    "color": "mute"
+   },
+   {
+    "label": "1,536 B, exact normaliser (NC-1)",
+    "value": 4.1934,
+    "color": "nc1",
+    "bold": true
+   },
+   {
+    "head": "Lean, two hidden layers"
+   },
+   {
+    "label": "1,536 B copy memory",
+    "value": 4.1685,
+    "color": "mute"
+   },
+   {
+    "label": "6,144 B copy memory (NC-2)",
+    "value": 3.9378,
+    "color": "nc2",
+    "bold": true
+   },
+   {
+    "label": "12,288 B copy memory",
+    "value": 3.8516,
+    "color": "mute"
+   }
+  ],
+  "note": "The inherited front end predicts one byte per step with a 10,752-weight network. The lean models predict two bytes per step, with 48 → 96 units in the one-layer group and 96 → 192 → 192 in the two-layer group."
+ },
+ "ladder": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Bytes per step",
+    "num": true
+   },
+   {
+    "label": "Ternary weights",
+    "num": true
+   },
+   {
+    "label": "Predictor"
+   },
+   {
+    "label": "State kept per block"
+   },
+   {
+    "label": "What it adds to the point above"
+   }
+  ],
+  "rows": [
+   [
+    "{x:nc1|NC-1}",
+    "2",
+    "14,592",
+    "8 context bytes × 6-wide embeddings (48) → 96 → 104 outputs; nibble distributions",
+    "Copy cache of 2- and 4-byte contexts, 128 sets × 2 ways: 1,536&nbsp;B",
+    "The smallest predictor that kept a copy path; sized to the half-PHY budget on the first cost roll-up"
+   ],
+   [
+    "{x:nc2|NC-2}",
+    "2",
+    "76,800",
+    "8 × 12-wide embeddings (96) → 192 → 192 (residual) → 112 outputs; nibble distributions",
+    "Copy cache of 2-, 3-, 4- and 6-byte contexts, 256 sets × 2 ways: 6,144&nbsp;B",
+    "5.3× the weights and 4× the copy memory; the end of the stateless family"
+   ],
+   [
+    "{x:nc3|NC-3}",
+    "1",
+    "105,612",
+    "Six summed embeddings (width 78) → causal convolution → MinGRU → 8 hash heads beside a 78 → 256 → 78 feed-forward → 256-way byte distribution",
+    "MinGRU state, 78 channels; 650-value delay line; hash tables 4,096&nbsp;B; copy cache 8,704&nbsp;B",
+    "State that adapts inside the block: recurrence and hash-indexed attention, for 1.4× the weights"
+   ],
+   [
+    "{x:nc4|NC-4}",
+    "1",
+    "427,356",
+    "The same graph at width 162, feed-forward 162 → 768 → 162, 9-bit hash keys",
+    "162 channels; 1,350-value delay line; hash tables 8,192&nbsp;B; copy cache 17,408&nbsp;B",
+    "4.0× the weights, twice the table entries"
+   ],
+   [
+    "{x:nc5|NC-5}",
+    "1",
+    "1,861,632",
+    "The same graph at width 384, feed-forward 384 → 1,536 → 384, 10-bit hash keys",
+    "384 channels; 3,200-value delay line; hash tables 16,384&nbsp;B; copy cache 17,408&nbsp;B",
+    "4.4× the weights, twice the hash entries"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "All five use ternary weights with 65% zeros per row, 4-bit activations, the exact RMS normaliser, ReLU² and 16 local candidates per byte. NC-1 and NC-2 round their scales to powers of two; NC-3 to NC-5 add zero-skip groups. Weights count ternary matrices only; embedding tables, convolution kernels, normaliser gains and biases are extra ({ref:ml-coding})."
+ },
+ "faultcurve": {
+  "type": "line",
+  "h": 280,
+  "aria": "Bits per byte against the fraction of permanently dead matrix rows for a model trained without faults and two trained with clamps",
+  "x": {
+   "label": "Rows clamped to zero on the chip, %",
+   "cats": [
+    "0",
+    "0.5",
+    "2",
+    "5",
+    "10",
+    "20"
+   ]
+  },
+  "y": {
+   "label": "Bits per byte (lower is better)",
+   "min": 2.9,
+   "max": 3.7
+  },
+  "fmt": "{:.3f}",
+  "unit": " bpb",
+  "series": [
+   {
+    "name": "no fault training",
+    "color": "mute",
+    "values": [
+     2.9987,
+     3.0105,
+     3.0315,
+     3.1697,
+     3.2633,
+     3.5993
+    ]
+   },
+   {
+    "name": "trained, row clamps",
+    "color": "s1",
+    "values": [
+     2.9833,
+     2.9881,
+     3.0043,
+     3.036,
+     3.1171,
+     3.3191
+    ]
+   },
+   {
+    "name": "trained, 15-weight clamps",
+    "color": "s2",
+    "values": [
+     2.9945,
+     2.9985,
+     3.0083,
+     3.0278,
+     3.0705,
+     3.2311
+    ]
+   }
+  ],
+  "note": "A 2.1 M-weight model on general files, mean of five simulated chips per point. The x positions are categories, not a linear scale."
+ },
+ "fault": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Rows",
+    "num": true,
+    "sub": "that can be clamped"
+   },
+   {
+    "label": "1.2% of rows clamped",
+    "num": true,
+    "sub": "mean (worst of 10 maps)"
+   },
+   {
+    "label": "4.0% of rows clamped",
+    "num": true,
+    "sub": "mean (worst of 10 maps)"
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "96",
+    "+0.0054 <small>(+0.0142)</small>",
+    "+0.0124 <small>(+0.0208)</small>"
+   ],
+   [
+    "NC-2",
+    "384",
+    "+0.0040 <small>(+0.0180)</small>",
+    "+0.0188 <small>(+0.0278)</small>"
+   ],
+   [
+    "NC-3",
+    "838",
+    "+0.0075 <small>(+0.0133)</small>",
+    "+0.0273 <small>(+0.0396)</small>"
+   ],
+   [
+    "NC-4",
+    "1,778",
+    "+0.0102 <small>(+0.0228)</small>",
+    "+0.0335 <small>(+0.0500)</small>"
+   ],
+   [
+    "NC-5",
+    "3,664",
+    "+0.0084 <small>(+0.0103)</small>",
+    "+0.0320 <small>(+0.0436)</small>"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "Added bits per byte on the CPU corpus, 4&nbsp;KB pages, for models trained on all workloads with fault masks in the last 40% of training. Each value is the change from the same model with no clamped rows on the same 32 pages per workload, so adding it to a headline bpb does not give a measured number. Averaged over the ten maps, the fraction of rows actually clamped was 0.96 to 1.35% and 3.96 to 4.09%. Two of the ten 1.2% maps of NC-1 clamp no row, so its mean at 1.2% averages eight faulty maps and two fault-free ones."
+ },
+ "hygiene": {
+  "type": "dumbbell",
+  "fmt": "{:.2f}",
+  "unit": "",
+  "a_name": "Raw trace pages",
+  "b_name": "Trivial and duplicate pages removed",
+  "aria": "Bits per byte before and after removing trivial and duplicate pages from the CPU corpus",
+  "x": {
+   "label": "Bits per byte, CPU corpus, 4 KB pages, workloads seen in training",
+   "max": 5.6
+  },
+  "rows": [
+   {
+    "label": "LZ4",
+    "a": 3.633,
+    "b": 5.245
+   },
+   {
+    "label": "zstd −3",
+    "a": 2.53,
+    "b": 3.792
+   },
+   {
+    "label": "zstd −19",
+    "a": 2.338,
+    "b": 3.541
+   },
+   {
+    "label": "NC-1",
+    "a": 2.375,
+    "b": 3.556
+   },
+   {
+    "label": "NC-2",
+    "a": 2.15,
+    "b": 3.26
+   },
+   {
+    "label": "NC-3",
+    "a": 1.782,
+    "b": 2.785
+   },
+   {
+    "label": "NC-4",
+    "a": 1.595,
+    "b": 2.491
+   },
+   {
+    "label": "NC-5",
+    "a": 1.469,
+    "b": 2.323
+   }
+  ]
+ },
+ "cpu-bars": {
+  "type": "hbar",
+  "w": 920,
+  "fmt": "{:.2f}",
+  "unit": "×",
+  "row_gap": 8,
+  "aria": "Compression ratio on the CPU corpus at 4 KB for published hardware compressors, software LZ codecs and the five design points",
+  "x": {
+   "label": "Compression ratio, CPU corpus, 4 KB pages (1× = uncompressed)",
+   "min": 1,
+   "max": 3.6
+  },
+  "label_w": 262,
+  "rows": [
+   {
+    "head": "Published hardware memory compressors"
+   },
+   {
+    "label": "BDI, LCP packing",
+    "value": 1.0566,
+    "color": "mute"
+   },
+   {
+    "label": "BDI, Compresso packing",
+    "value": 1.1353,
+    "color": "mute"
+   },
+   {
+    "label": "BPC",
+    "value": 1.2279,
+    "color": "mute"
+   },
+   {
+    "label": "FPC, Compresso packing",
+    "value": 1.2313,
+    "color": "mute"
+   },
+   {
+    "label": "LZ4 on 1 KB blocks",
+    "value": 1.2901,
+    "color": "mute"
+   },
+   {
+    "label": "C-Pack",
+    "value": 1.36,
+    "color": "mute"
+   },
+   {
+    "label": "HyComp, best-of oracle",
+    "value": 1.4505,
+    "color": "mute"
+   },
+   {
+    "head": "LZ on whole pages, run in software"
+   },
+   {
+    "label": "LZ4",
+    "value": 1.525291235295239,
+    "color": "mute"
+   },
+   {
+    "label": "zstd −3",
+    "value": 2.1098715615686894,
+    "color": "mute"
+   },
+   {
+    "label": "zstd −19",
+    "value": 2.259440223684582,
+    "color": "mute"
+   },
+   {
+    "head": "This work, workloads seen in training"
+   },
+   {
+    "label": "NC-1",
+    "value": 2.2499085974632282,
+    "color": "nc1",
+    "bold": true
+   },
+   {
+    "label": "NC-2",
+    "value": 2.4542888697999756,
+    "color": "nc2",
+    "bold": true
+   },
+   {
+    "label": "NC-3",
+    "value": 2.8729440494146377,
+    "color": "nc3",
+    "bold": true
+   },
+   {
+    "label": "NC-4",
+    "value": 3.2122063842601887,
+    "color": "nc4",
+    "bold": true
+   },
+   {
+    "label": "NC-5",
+    "value": 3.4441191665231616,
+    "color": "nc5",
+    "bold": true
+   },
+   {
+    "head": "This work, unseen workloads"
+   },
+   {
+    "label": "NC-1",
+    "value": 1.86737004271609,
+    "color": "nc1"
+   },
+   {
+    "label": "NC-2",
+    "value": 1.9015021867275146,
+    "color": "nc2"
+   },
+   {
+    "label": "NC-3",
+    "value": 2.169432693350689,
+    "color": "nc3"
+   },
+   {
+    "label": "NC-4",
+    "value": 2.1947873799725652,
+    "color": "nc4"
+   },
+   {
+    "label": "NC-5",
+    "value": 2.164326488650813,
+    "color": "nc5"
+   }
+  ],
+  "note": "The hardware compressors were run in a separate harness on the same pages (4&nbsp;KB only, harmonic mean of per-workload ratios, 64&nbsp;B of metadata per page). That harness also lists LZ4 on whole pages as a hardware system, at 1.53×. For the five design points it re-averages the per-page sizes of the main evaluation and gives 2.2465× to 3.4464× on seen workloads; it codes nothing again."
+ },
+ "cpu": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Codec"
+   },
+   {
+    "label": "Ternary weights",
+    "num": true
+   },
+   {
+    "label": "Seen, 4&nbsp;KB",
+    "num": true,
+    "sub": "bpb (ratio)"
+   },
+   {
+    "label": "Seen, 512&nbsp;B",
+    "num": true,
+    "sub": "bpb (ratio)"
+   },
+   {
+    "label": "Unseen, 4&nbsp;KB",
+    "num": true,
+    "sub": "bpb (ratio)"
+   },
+   {
+    "label": "Unseen, 512&nbsp;B",
+    "num": true,
+    "sub": "bpb (ratio)"
+   },
+   {
+    "label": "Workloads won against zstd −19",
+    "num": true,
+    "sub": "of 20, in column order"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Software LZ codecs (nothing is trained, so seen and unseen coincide)"
+   },
+   [
+    "LZ4",
+    "",
+    "5.245 <small>(1.53×)</small>",
+    "5.708 <small>(1.40×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   [
+    "zstd −3",
+    "",
+    "3.792 <small>(2.11×)</small>",
+    "4.783 <small>(1.67×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   [
+    "zstd −19",
+    "",
+    "3.541 <small>(2.26×)</small>",
+    "4.449 <small>(1.80×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   [
+    "zstd −19 + 112&nbsp;KB dictionary",
+    "",
+    "3.537 <small>(2.26×)</small>",
+    "4.286 <small>(1.87×)</small>",
+    "3.591 <small>(2.23×)</small>",
+    "4.459 <small>(1.79×)</small>",
+    ""
+   ],
+   {
+    "group": "This work"
+   },
+   [
+    "{x:nc1|NC-1}",
+    "14,592",
+    "3.556 <small>(2.25×)</small>",
+    "3.662 <small>(2.18×)</small>",
+    "4.284 <small>(1.87×)</small>",
+    "4.445 <small>(1.80×)</small>",
+    "10 / 18 / 5 / 12"
+   ],
+   [
+    "{x:nc2|NC-2}",
+    "76,800",
+    "3.260 <small>(2.45×)</small>",
+    "3.376 <small>(2.37×)</small>",
+    "4.207 <small>(1.90×)</small>",
+    "4.416 <small>(1.81×)</small>",
+    "15 / 20 / 6 / 10"
+   ],
+   [
+    "{x:nc3|NC-3}",
+    "105,612",
+    "2.785 <small>(2.87×)</small>",
+    "2.837 <small>(2.82×)</small>",
+    "3.688 <small>(2.17×)</small>",
+    "3.954 <small>(2.02×)</small>",
+    "19 / 20 / 7 / 15"
+   ],
+   [
+    "{x:nc4|NC-4}",
+    "427,356",
+    "2.491 <small>(3.21×)</small>",
+    "2.533 <small>(3.16×)</small>",
+    "3.645 <small>(2.19×)</small>†",
+    "3.931 <small>(2.03×)</small>†",
+    "20 / 20 / 9 / 14"
+   ],
+   [
+    "{x:nc5|NC-5}",
+    "1,861,632",
+    "2.323 <small>(3.44×)</small>",
+    "2.351 <small>(3.40×)</small>",
+    "3.696 <small>(2.16×)</small>†",
+    "3.989 <small>(2.01×)</small>†",
+    "20 / 20 / 8 / 14"
+   ]
+  ],
+  "ours": [
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "foot": "Unweighted mean of per-workload bpb over the 20 scored workloads; up to 64 test pages per workload at 4&nbsp;KB (39 and 51 in the two smallest workloads) and 256 blocks at 512&nbsp;B; block headers and raw bypass included. Seen: 20% of each workload's unique pages held out. Unseen: the whole workload held out, leave-one-workload-out for NC-1 to NC-3 and † five-fold by workload for NC-4 and NC-5. The dictionary row uses a dictionary built from all workloads (seen columns) or from the other 20 (unseen columns)."
+ },
+ "pareto-cpu": {
+  "type": "scatter",
+  "h": 360,
+  "mr": 22,
+  "aria": "Compression ratio on the CPU corpus against the number of ternary weights for the five design points, seen and unseen workloads",
+  "x": {
+   "label": "Ternary weights, thousands (log scale)",
+   "scale": "log",
+   "min": 10,
+   "max": 2600,
+   "ticks": [
+    10,
+    20,
+    50,
+    100,
+    200,
+    500,
+    1000,
+    2000
+   ]
+  },
+  "y": {
+   "label": "Compression ratio, 4 KB pages",
+   "min": 1.2,
+   "max": 3.6
+  },
+  "annots": [
+   {
+    "type": "hline",
+    "y": 2.259,
+    "label": "zstd −19, software: 2.26×"
+   },
+   {
+    "type": "hline",
+    "y": 1.4505,
+    "label": "best published line- or word-level hardware compressor (HyComp oracle): 1.45×"
+   }
+  ],
+  "series": [
+   {
+    "name": "Workloads seen in training",
+    "color": "nc4",
+    "shape": "o",
+    "connect": true,
+    "bold": true,
+    "points": [
+     {
+      "x": 14.592,
+      "y": 2.25,
+      "color": "nc1",
+      "go": "nc1",
+      "tip": "NC-1 · seen workloads\n14,592 ternary weights\n3.556 bpb = 2.25×",
+      "label": "NC-1",
+      "lp": "tl"
+     },
+     {
+      "x": 76.8,
+      "y": 2.454,
+      "color": "nc2",
+      "go": "nc2",
+      "tip": "NC-2 · seen workloads\n76,800 ternary weights\n3.260 bpb = 2.45×",
+      "label": "NC-2",
+      "lp": "tl"
+     },
+     {
+      "x": 105.612,
+      "y": 2.873,
+      "color": "nc3",
+      "go": "nc3",
+      "tip": "NC-3 · seen workloads\n105,612 ternary weights\n2.785 bpb = 2.87×",
+      "label": "NC-3",
+      "lp": "tl"
+     },
+     {
+      "x": 427.356,
+      "y": 3.212,
+      "color": "nc4",
+      "go": "nc4",
+      "tip": "NC-4 · seen workloads\n427,356 ternary weights\n2.491 bpb = 3.21×",
+      "label": "NC-4",
+      "lp": "tl"
+     },
+     {
+      "x": 1861.632,
+      "y": 3.444,
+      "color": "nc5",
+      "go": "nc5",
+      "tip": "NC-5 · seen workloads\n1,861,632 ternary weights\n2.323 bpb = 3.44×",
+      "label": "NC-5",
+      "lp": "tl"
+     }
+    ]
+   },
+   {
+    "name": "Unseen workloads",
+    "color": "nc4",
+    "shape": "sq",
+    "connect": true,
+    "points": [
+     {
+      "x": 14.592,
+      "y": 1.867,
+      "color": "nc1",
+      "go": "nc1",
+      "tip": "NC-1 · unseen workloads\n14,592 ternary weights\n4.284 bpb = 1.87×",
+      "label": "NC-1 unseen",
+      "lp": "none"
+     },
+     {
+      "x": 76.8,
+      "y": 1.902,
+      "color": "nc2",
+      "go": "nc2",
+      "tip": "NC-2 · unseen workloads\n76,800 ternary weights\n4.207 bpb = 1.90×",
+      "label": "NC-2 unseen",
+      "lp": "none"
+     },
+     {
+      "x": 105.612,
+      "y": 2.169,
+      "color": "nc3",
+      "go": "nc3",
+      "tip": "NC-3 · unseen workloads\n105,612 ternary weights\n3.688 bpb = 2.17×",
+      "label": "NC-3 unseen",
+      "lp": "none"
+     },
+     {
+      "x": 427.356,
+      "y": 2.195,
+      "color": "nc4",
+      "go": "nc4",
+      "tip": "NC-4 · unseen workloads\n427,356 ternary weights\n3.645 bpb = 2.19×",
+      "label": "NC-4 unseen",
+      "lp": "none"
+     },
+     {
+      "x": 1861.632,
+      "y": 2.164,
+      "color": "nc5",
+      "go": "nc5",
+      "tip": "NC-5 · unseen workloads\n1,861,632 ternary weights\n3.696 bpb = 2.16×",
+      "label": "NC-5 unseen",
+      "lp": "none"
+     }
+    ]
+   }
+  ]
+ },
+ "gpu-bars": {
+  "type": "hbar",
+  "w": 920,
+  "fmt": "{:.2f}",
+  "unit": "×",
+  "row_gap": 8,
+  "aria": "Compression ratio on the GPU corpus at 4 KB for published hardware compressors, software codecs and the five design points",
+  "x": {
+   "label": "Compression ratio, GPU corpus, 4 KB pages (1× = uncompressed)",
+   "min": 1,
+   "max": 1.7
+  },
+  "label_w": 262,
+  "rows": [
+   {
+    "head": "Published hardware memory compressors"
+   },
+   {
+    "label": "FPC",
+    "value": 1.025010250102501,
+    "color": "mute"
+   },
+   {
+    "label": "BDI",
+    "value": 1.0267994660642776,
+    "color": "mute"
+   },
+   {
+    "label": "C-Pack",
+    "value": 1.091807350592988,
+    "color": "mute"
+   },
+   {
+    "label": "BPC",
+    "value": 1.1640088464672331,
+    "color": "mute"
+   },
+   {
+    "head": "Software codecs"
+   },
+   {
+    "label": "LZ4",
+    "value": 1.095125323404197,
+    "color": "mute"
+   },
+   {
+    "label": "DFloat11",
+    "value": 1.1770071650311171,
+    "color": "mute"
+   },
+   {
+    "label": "zstd −3",
+    "value": 1.3039297181881897,
+    "color": "mute"
+   },
+   {
+    "label": "zstd −19",
+    "value": 1.3250298131707963,
+    "color": "mute"
+   },
+   {
+    "head": "This work, workloads seen in training"
+   },
+   {
+    "label": "NC-1",
+    "value": 1.379025029304282,
+    "color": "nc1",
+    "bold": true
+   },
+   {
+    "label": "NC-2",
+    "value": 1.4181882644921113,
+    "color": "nc2",
+    "bold": true
+   },
+   {
+    "label": "NC-3",
+    "value": 1.5320387605806427,
+    "color": "nc3",
+    "bold": true
+   },
+   {
+    "label": "NC-4",
+    "value": 1.5760441292356187,
+    "color": "nc4",
+    "bold": true
+   },
+   {
+    "label": "NC-5",
+    "value": 1.6028530784796937,
+    "color": "nc5",
+    "bold": true
+   },
+   {
+    "head": "This work, unseen workloads"
+   },
+   {
+    "label": "NC-1",
+    "value": 1.268472125325046,
+    "color": "nc1"
+   },
+   {
+    "label": "NC-2",
+    "value": 1.2760595281769893,
+    "color": "nc2"
+   },
+   {
+    "label": "NC-3",
+    "value": 1.371695072185453,
+    "color": "nc3"
+   },
+   {
+    "label": "NC-4",
+    "value": 1.3684570646595964,
+    "color": "nc4"
+   },
+   {
+    "label": "NC-5",
+    "value": 1.3469600794706447,
+    "color": "nc5"
+   }
+  ],
+  "note": "The hardware compressors work on 128&nbsp;B lines. DFloat11 was fitted per workload on that workload's training pages. HyComp was not run on this corpus."
+ },
+ "gpu": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Codec"
+   },
+   {
+    "label": "Ternary weights",
+    "num": true
+   },
+   {
+    "label": "Seen, 4&nbsp;KB",
+    "num": true,
+    "sub": "bpb (ratio)"
+   },
+   {
+    "label": "Seen, 512&nbsp;B",
+    "num": true,
+    "sub": "bpb (ratio)"
+   },
+   {
+    "label": "Unseen, 4&nbsp;KB",
+    "num": true,
+    "sub": "bpb (ratio)"
+   },
+   {
+    "label": "Unseen, 512&nbsp;B",
+    "num": true,
+    "sub": "bpb (ratio)"
+   },
+   {
+    "label": "Workloads won against zstd −19",
+    "num": true,
+    "sub": "of 18, in column order"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Published hardware memory compressors (nothing is trained)"
+   },
+   [
+    "BDI",
+    "",
+    "7.791 <small>(1.03×)</small>",
+    "7.771 <small>(1.03×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   [
+    "FPC",
+    "",
+    "7.805 <small>(1.03×)</small>",
+    "7.798 <small>(1.03×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   [
+    "C-Pack",
+    "",
+    "7.327 <small>(1.09×)</small>",
+    "7.356 <small>(1.09×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   [
+    "BPC",
+    "",
+    "6.873 <small>(1.16×)</small>",
+    "6.825 <small>(1.17×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   {
+    "group": "Software codecs"
+   },
+   [
+    "LZ4",
+    "",
+    "7.305 <small>(1.10×)</small>",
+    "7.431 <small>(1.08×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   [
+    "DFloat11 ‡",
+    "",
+    "6.797 <small>(1.18×)</small>",
+    "6.809 <small>(1.17×)</small>",
+    "n/a",
+    "n/a",
+    ""
+   ],
+   [
+    "zstd −3",
+    "",
+    "6.135 <small>(1.30×)</small>",
+    "6.912 <small>(1.16×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   [
+    "zstd −19",
+    "",
+    "6.038 <small>(1.33×)</small>",
+    "6.763 <small>(1.18×)</small>",
+    "same",
+    "same",
+    ""
+   ],
+   [
+    "zstd −19 + dictionary",
+    "",
+    "6.045 <small>(1.32×)</small>",
+    "6.726 <small>(1.19×)</small>",
+    "6.047 <small>(1.32×)</small>",
+    "6.745 <small>(1.19×)</small>",
+    ""
+   ],
+   {
+    "group": "This work (retrained from scratch on GPU pages)"
+   },
+   [
+    "{x:nc1|NC-1}",
+    "14,592",
+    "5.801 <small>(1.38×)</small>",
+    "5.851 <small>(1.37×)</small>",
+    "6.307 <small>(1.27×)</small>",
+    "6.349 <small>(1.26×)</small>",
+    "13 / 17 / 8 / 15"
+   ],
+   [
+    "{x:nc2|NC-2}",
+    "76,800",
+    "5.641 <small>(1.42×)</small>",
+    "5.695 <small>(1.40×)</small>",
+    "6.269 <small>(1.28×)</small>",
+    "6.333 <small>(1.26×)</small>",
+    "14 / 18 / 10 / 15"
+   ],
+   [
+    "{x:nc3|NC-3}",
+    "105,612",
+    "5.222 <small>(1.53×)</small>",
+    "5.299 <small>(1.51×)</small>",
+    "5.832 <small>(1.37×)</small>",
+    "5.885 <small>(1.36×)</small>",
+    "18 / 18 / 11 / 15"
+   ],
+   [
+    "{x:nc4|NC-4}",
+    "427,356",
+    "5.076 <small>(1.58×)</small>",
+    "5.153 <small>(1.55×)</small>",
+    "5.846 <small>(1.37×)</small>†",
+    "5.887 <small>(1.36×)</small>†",
+    "18 / 18 / 12 / 15"
+   ],
+   [
+    "{x:nc5|NC-5}",
+    "1,861,632",
+    "4.991 <small>(1.60×)</small>",
+    "5.061 <small>(1.58×)</small>",
+    "5.939 <small>(1.35×)</small>†",
+    "5.947 <small>(1.35×)</small>†",
+    "18 / 18 / 12 / 14"
+   ]
+  ],
+  "ours": [
+   9,
+   10,
+   11,
+   12,
+   13
+  ],
+  "foot": "Unweighted mean of per-workload bpb over the 18 scored workloads; 64 test pages per workload at 4&nbsp;KB and 256 blocks at 512&nbsp;B, with the same framing and protocols as the CPU table; † five-fold by workload. The hardware compressors work on 128&nbsp;B lines, and HyComp was not run on this corpus. The dictionary row uses a dictionary built from all 19 workloads (seen columns) or from the other 18 (unseen columns). ‡ DFloat11 is a Huffman code for the exponent field of 16-bit floating-point values, fitted here per workload on that workload's training pages."
+ },
+ "graphics": {
+  "type": "dumbbell",
+  "fmt": "{:.2f}",
+  "unit": "",
+  "a_name": "Workload seen in training",
+  "b_name": "Workload unseen",
+  "aria": "Bits per byte on GPU graphics buffers for the five design points, seen and unseen, with zstd -19 and LZ4 as reference lines",
+  "x": {
+   "label": "Bits per byte, GPU corpus, graphics buffers (2 workloads), 4 KB pages",
+   "max": 5.6
+  },
+  "ref": [
+   {
+    "value": 2.5822,
+    "label": "zstd −19: 2.58",
+    "anchor": "end"
+   }
+  ],
+  "rows": [
+   {
+    "label": "NC-1",
+    "a": 3.0879,
+    "b": 5.1259
+   },
+   {
+    "label": "NC-2",
+    "a": 2.5905,
+    "b": 4.915
+   },
+   {
+    "label": "NC-3",
+    "a": 1.8631,
+    "b": 3.9215
+   },
+   {
+    "label": "NC-4",
+    "a": 1.5348,
+    "b": 4.2824
+   },
+   {
+    "label": "NC-5",
+    "a": 1.3818,
+    "b": 5.0188
+   }
+  ],
+  "note": "On the same two workloads zstd&nbsp;−3 needs 2.86&nbsp;bpb and LZ4 4.03&nbsp;bpb. NC-1 to NC-3 are held out one workload at a time and NC-4 and NC-5 in five folds."
+ }
+}

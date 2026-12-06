@@ -1,0 +1,122 @@
+{
+ "limits": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Level"
+   },
+   {
+    "label": "What the evidence is"
+   },
+   {
+    "label": "What it does not cover"
+   },
+   {
+    "label": "What would close the gap"
+   }
+  ],
+  "rows": [
+   [
+    "Compression",
+    "Exact coded sizes from a binary arithmetic coder in software, on test pages of 21 CPU and 19 GPU workloads, with headers and a raw fallback",
+    "A decode pass. The hardware entropy coder and its probability resolution, which by our arithmetic bounds NC-1 at about 0.77&nbsp;bpb on any byte. The nibble output stage that the roll-ups of NC-3 to NC-5 assume, in place of the 256-way stage they were scored with. Integer embedding tables. Repeated training runs",
+    "A bit-exact model of the hardware encoder and decoder in the scoring loop, with a round trip on every test page"
+   ],
+   [
+    "Generalisation",
+    "Two protocols: workloads seen in training, and workloads withheld from it entirely",
+    "Workloads from other machines and applications. The weights are wired in at design time, so a workload that was not in training gets the held-out ratio",
+    "Corpora from many systems; a study of which parts of the predictor would have to be changeable after fabrication"
+   ],
+   [
+    "Circuits",
+    "Five routed macros timed on extracted parasitics; Monte Carlo timing with 200 samples per macro and voltage, run before the macros' clock trees were rebuilt; replayed activity for NC-1 at 0.70 and 0.50&nbsp;V",
+    "Any slow corner. Native timing at 0.55 and 0.45&nbsp;V. Monte Carlo of the final matrix macro, which fills every lane, or of any repaired macro. Laid-out memories: the lanes assume outlines 4.2 to 6.0 times denser than the eight-transistor banks we did lay out. The replica, boot test and clamp latches, which every lane clock rate assumes. A margin that the macros setting the lane clock can use: the 3.0σ margin relies on clamping rows, and the entropy coder and the normaliser have none",
+    "Slow-corner and native-voltage libraries; memories from a compiler or hardened at the assumed density; the variation scheme built and simulated in a bank"
+   ],
+   [
+    "Physical design",
+    "NC-1: its own macros, a routed lane and a routed pseudo-channel bank. NC-2 to NC-4: routed lanes assembled from NC-1's matrix macro",
+    "A bank that passes timing simulation at its target clock, or at any clock with the stimulus timed from its own clock pin (NC-1 passes at one third of the target at 0.70&nbsp;V with a test bench clocked from inside the bank). A timing simulation of any lane with the repaired macros. A routed 32-channel top level. Macros with the weights of NC-2 to NC-5 or of NC-1's second output head. A lane or bank simulation that compresses and restores data. Layout-versus-schematic, antenna, electromigration, voltage-drop, scan and electrostatic-discharge checks",
+    "The remaining steps of the flow for one design point, carried to the top level, before any roll-up is quoted for the others"
+   ],
+   [
+    "Controller",
+    "Synthesised and routed for one controller per channel; register-transfer simulation of 32 channels with a stand-in codec",
+    "A relocation engine behind the allocator's compaction request. A placed bank with more than one controller. Automatic choice of mode: the gain reported for mode selection uses the best mode per workload, chosen after the fact",
+    "Relocation in the RTL and in the capacity results; an interleaved bank in layout; a mode policy evaluated without hindsight"
+   ],
+   [
+    "Budgets",
+    "An area budget of half a PHY and an energy budget at break-even, both set against working values for HBM",
+    "A cited source for the 16&nbsp;mm<sup>2</sup> PHY, the 4.0&nbsp;pJ/bit interface energy or the placement envelopes. A term for the higher toggle rate of compressed data on the wires. Against them no design point meets the area budget at 7&nbsp;nm, and NC-1 is above break-even at 0.70 and 0.55&nbsp;V",
+    "Reference values from a memory vendor's design data; the budgets re-evaluated with them"
+   ],
+   [
+    "System",
+    "A trace-driven model of one HBM3E stack, a closed-loop CPU model with a CXL tier, cycle-level GPU kernels and an analytical cluster model",
+    "The codec itself, which enters each model as constants. Any 3&nbsp;nm implementation: two scaling constants stand in for one. The factor of 0.80 applied to timing-tool energy, where the two measured points give 0.87 and 0.94. A full-system simulator checked on the compressed path",
+    "Replayed-activity power for every operating point used; a second simulator on the compressed path; cluster results reproduced in cycle-level simulation"
+   ]
+  ],
+  "foot": "Each row is developed where it applies: {ref:ml-results}, {ref:cir-variation}, {ref:signoff-ledger}, {ref:uarch-controller}, {ref:meth-budgets}, {ref:meth-audits} and {ref:arch-nogain}."
+ },
+ "links": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Decision"
+   },
+   {
+    "label": "Where the constraint came from"
+   },
+   {
+    "label": "What it changed, and at what cost"
+   }
+  ],
+  "rows": [
+   [
+    "Attention as one table write and one table read per head at each byte",
+    "Circuits and microarchitecture: a scan over earlier positions, an exponential and a division do not fit a pipeline stage",
+    "The ML architecture of NC-3 to NC-5. State becomes a table of 4 to 16&nbsp;KB per stream that is cleared with each block. {via:ml-hash-attn}"
+   ],
+   [
+    "Ternary weights with 65% zeros, four-bit activations",
+    "Circuits: with weights fixed, a matrix is wiring and adder trees, and a zero weight is no wire",
+    "The training recipe. Forcing 65% zeros cost 0.05 to 0.11&nbsp;bpb in the study that set it, on the general corpus, and was not measured again on the final models. {via:ml-ternary}"
+   ],
+   [
+    "Two bytes per step in NC-1 and NC-2",
+    "Microarchitecture: lanes per pseudo-channel",
+    "The predictor: the second byte is predicted without the first, for 0.050&nbsp;bpb on the general corpus, and the lane count halves. {via:uarch-lane}"
+   ],
+   [
+    "One network per design point, no mixture of experts",
+    "System: sending blocks to different experts needs buffering and reordering at interface rate, whose cost was never estimated",
+    "The model family. A mixture had been ahead on energy at equal compression in the cost model. {via:ml-pruned}"
+   ],
+   [
+    "Clamp the slowest rows and margin for 3.0σ, not 4.8σ",
+    "ML: a lossless codec tolerates rows forced to zero if encoder and decoder share the map, at a mean cost of at most 0.010&nbsp;bpb on the memory corpora with 1.2% of rows clamped",
+    "Circuit margin, and through it lane count. With a replica path the lanes needed for NC-1 fall by 19.7% at 0.70&nbsp;V and 42.1% at 0.45&nbsp;V, in Monte Carlo on the first macro generation. The replica alone gives 13.9% and 33.3%; the tighter margin that the clamp permits gives the rest. {via:cir-variation}"
+   ],
+   [
+    "Bit-parallel matrix products",
+    "Physical design: routed bit-serial macros needed 4.6 to 10.2 times the area per unit of throughput",
+    "The lane pipeline, and a reversal of the choice made on an earlier chip, where bit-serial matrices had cut energy 7.5 times. {via:uarch-bitpar}"
+   ],
+   [
+    "Three access modes per region of memory",
+    "System: a decoder that produces bytes in sequence adds latency that some data cannot absorb, and no fixed mode gains on the CPU model when the working set fits in HBM",
+    "The controller, which carries a pass-through path and two block sizes. {via:uarch-trimode}"
+   ],
+   [
+    "Several controllers per channel at low supply",
+    "Circuits: on one rail the controller slows with the lanes and falls behind the interface",
+    "The bank: two, three or six controllers at 0.55, 0.50 and 0.45&nbsp;V, in RTL and area arithmetic. {via:uarch-interleave}"
+   ]
+  ]
+ }
+}
