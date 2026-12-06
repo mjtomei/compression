@@ -45,4 +45,21 @@ All metrics are **bit-exact Binary AC** (`4 KB` with bypass + `4 B` hdr on `64` 
 
 ## 2. Stage 2 — GPU Inter-Workload Option C CV (`19`-Fold LOO on `U0/D1/D2` + `5`-Fold on `D3/D5`)
 
-*Running now on `legion-wsl` RTX 3080 — matching the exact CPU Option C strategy (`U0` 19-fold LOO + `U0` 5-fold sanity, `D1`/`D2` 19-fold LOO, `D3`/`D5` Domain-Stratified 5-Fold).*
+Zero data leakage: each fold trains from scratch strictly on the other GPU workloads' `train_4kb.bin` splits and evaluates bit-exact `4 KB` & `512 B` Binary AC on the held-out GPU workload(s)' `20%` test pages.
+
+| Model / Codec | CV Mode | **Unseen 4 KB `avg18`** (`Ratio`) | Unseen 4 KB `avg19` | **Unseen 512 B `avg18`** (`Ratio`) | Intra → Inter `Δ4KB` | `llm_infer` | `llm_train` | `vision_diff` | `hpc_graph` | `graphics` | `adversarial` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `BDI` / `LZ4` | — | `7.791` / `7.305` (`1.10×`) | `7.803` / `7.342` | `7.771` / `7.431` (`1.08×`) | — | `8.00` | `8.01` | `8.01` | `7.08` | `4.03` | `8.01` |
+| `BPC` / `DFloat11` | — | `6.873` / `6.797` (`1.18×`) | `6.907` / `6.838` | `6.825` / `6.809` (`1.18×`) | — | `6.55` | `6.52` | `7.29` | `5.97` | `6.77` | `7.58` |
+| `zstd -3` / `zstd -19` | — | `6.135` / `6.038` (`1.33×`) | `6.215` / `6.123` | `6.912` / `6.763` (`1.18×`) | — | `6.66` | `6.95` | `7.42` | `5.51` | `2.58` | `7.65` |
+| **`#1 U0_K2_1L`** | **19-LOO** | **`6.3068`** (`1.268×`) | `6.3740` | **`6.3491`** (`1.260×`) | `+0.506` | `6.572` | `6.828` | `7.313` | `5.695` | `5.126` | `7.583` |
+| *`#1 U0_K2_1L` (sanity)* | *5-Fold* | *`6.3335`* (`1.263×`) | *`6.3951`* | *`6.3795`* (`1.254×`) | *`+0.027 vs LOO`* | *`6.568`* | *`6.870`* | *`7.316`* | *`5.722`* | *`5.220`* | *`7.504`* |
+| **`#5a D1_K2_2L_6KB`** | **19-LOO** | **`6.2693`** (`1.276×`) | `6.3358` | **`6.3327`** (`1.263×`) | `+0.628` | `6.558` | `6.751` | `7.285` | `5.731` | `4.915` | `7.533` |
+| **`#5c D2_Dense_1L_HFV3`** | **19-LOO** | **`5.8322`** (`1.372×`) | `5.9126` | **`5.8854`** (`1.359×`) | `+0.610` | **`6.320`** | **`6.215`** | **`6.832`** | **`5.403`** | `3.922` | **`7.361`** |
+| `#6a D3_Dense_1L_d162` | 5-Fold | *running* | — | *running* | — | — | — | — | — | — | — |
+| `#7 D5_Dense_1L_d384` | 5-Fold | *running* | — | *running* | — | — | — | — | — | — | — |
+
+**GPU Batch 1 Key Findings:**
+1. **`#5c D2_Dense_1L_HFV3` (`105.6K`) beats `zstd -19` AND `DFloat11` ZERO-SHOT on 100% unseen GPU workloads:** `5.832 (1.372×)` vs `zstd -19 = 6.038` (`-0.205 bpb`) and `DFloat11 = 6.797` (`-0.965 bpb`) at `4 KB`, and **`5.885 (1.359×)` vs `zstd -19 = 6.763` (`-0.877 bpb`!)** at `512 B`, winning 4/5 unseen GPU categories outright (`llm_infer`, `llm_train`, `vision_diff`, `hpc_graph_vec`).
+2. **Online adaptation jump (`D1 → D2`):** `-0.437 bpb` on unseen GPU workloads (matching CPU's `-0.520 bpb`).
+3. **5-Fold Sanity Check:** `U0` 5-fold (`6.334`) tracks 19-fold LOO (`6.307`) to exact `+0.027 bpb` conservative agreement (matching CPU's `+0.029 bpb`).
