@@ -1,0 +1,160 @@
+\monographchapter{Part I --- Co-Design Process, Architecture, \& Headline Insights}
+{Headline Codec \& Full-System Insights}
+{Headline Insights}
+{%
+\begin{itemize}
+  \item \textbf{Clean Compression Dominance:} On deduplicated real memory traffic, \texttt{NC-1}--\texttt{NC-5} achieve \textbf{$2.25$--$3.44\times$} intra ($1.87$--$2.19\times$ unseen zero-shot) on 21 CPU/LLC workloads and \textbf{$1.38$--$1.60\times$} on 19 GPU HBM workloads---even tiny \texttt{NC-1} beats \texttt{BPC}, \texttt{DFloat11}, and \texttt{zstd -19} on GPU traffic.
+  \item \textbf{HBM3E \& CPU+CXL Wins:} At $274$--$787\,\text{MB}$ scale, MTC stays at $97.4\%$ and GC write-amp at $1.004\times$, sustaining \textbf{$1.70$--$1.94\times$} HBM3E bandwidth ($-25\%$ raw / $-38\%$ cap-norm energy), \textbf{$1.11\times$} HBM-resident CPU IPC via Tri-Mode, and \textbf{up to $2.46\times$} CXL capacity-spill speedup.
+  \item \textbf{GPU LLM System Enablements:} Inline compression halves H200-style GPU count on Llama-3-70B inference ($2\to 1$ GPU, $-24.4\%$ energy) and training ($16\to 8$ GPUs, $-13.1\%$ energy), eliminates Llama-3-405B OOMs, and doubles maximum serving batch size ($2\times$, up to $1.28\times$ tok/s).
+\end{itemize}
+}
+
+\section{Headline Codec Pareto Frontier (Clean CPU \& GPU)}
+\label{sec:ch3-codec}
+
+All compression measurements enforce strict three-filter data hygiene (dropping trivial constant/zero pages and deduplicating unique $4\,\text{KB}$ pages before splitting for $0\%$ SHA-256 overlap; methodology in Ch.~6). Table~\ref{tab:ch3-codec} and Fig.~\ref{fig:ch3-codec} summarize the resulting five-point frontier across both real CPU/LLC ($54{,}727$ unique pages, $224.2\,\text{MB}$) and real GPU HBM ($154{,}514$ unique pages, $632.9\,\text{MB}$) corpora.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Headline lossless compression ratios (4\,KB bit-exact Binary AC) across clean 21-WL CPU/LLC and 19-WL GPU HBM corpora.} CPU Inter-CV evaluates 100\% unseen workloads (21-fold LOO for \texttt{NC-1}--\texttt{NC-3}, conservative domain-stratified 5-fold for \texttt{NC-4}--\texttt{NC-5}); GPU Stage~2 Inter-CV is actively running (\texttt{[TBD]}).}
+\label{tab:ch3-codec}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r c c c c c c@{}}
+\toprule
+\textbf{Codec / Baseline} & \textbf{Params} & \textbf{CPU Intra 4\,KB} & \textbf{CPU Unseen Inter} & \textbf{CPU Intra 512\,B} & \textbf{GPU Intra 4\,KB} & \textbf{GPU Intra 512\,B} & \textbf{$3.0\sigma$ \texttt{FT} $\Delta$4\,KB} \\
+ & (\texttt{sp65}) & (\texttt{avg20} bpb / $\times$) & (\texttt{avg20} bpb / $\times$) & (\texttt{avg20} bpb / $\times$) & (\texttt{avg18} bpb / $\times$) & (\texttt{avg18} bpb / $\times$) & (CPU / GPU bpb) \\
+\midrule
+\texttt{BDI} / \texttt{FPC} & --- & \multicolumn{3}{c}{\emph{1.05--1.06$\times$ net HBM (Ch.~4)}} & 7.791 (1.03$\times$) & 7.771 (1.03$\times$) & --- \\
+\texttt{LZ4} & --- & 5.245 (1.52$\times$) & 5.245 (1.52$\times$) & 5.708 (1.40$\times$) & 7.305 (1.10$\times$) & 7.431 (1.08$\times$) & --- \\
+\texttt{BPC} / \texttt{DFloat11} & --- & \multicolumn{3}{c}{\emph{BPC 1.19$\times$, HyComp 1.39$\times$ net HBM}} & 6.873 / 6.797 (1.18$\times$) & 6.825 / 6.809 & --- \\
+\texttt{zstd -3} & --- & 3.792 (2.11$\times$) & 3.792 (2.11$\times$) & 4.783 (1.67$\times$) & 6.135 (1.30$\times$) & 6.912 (1.16$\times$) & --- \\
+\texttt{zstd -19} & --- & 3.541 (2.26$\times$) & 3.541 (2.26$\times$) & 4.449 (1.80$\times$) & 6.038 (1.33$\times$) & 6.763 (1.18$\times$) & --- \\
+\midrule
+\textbf{\texttt{NC-1}} (1.5\,KB Copy) & 14.6K & \textbf{3.556 (2.25$\times$)} & 4.284 (1.87$\times$) & \textbf{3.662 (2.19$\times$)} & \textbf{5.801 (1.38$\times$)} & \textbf{5.851 (1.37$\times$)} & +0.0054 / +0.0043 \\
+\textbf{\texttt{NC-2}} (6.0\,KB Copy) & 76.8K & \textbf{3.260 (2.45$\times$)} & 4.207 (1.90$\times$) & \textbf{3.376 (2.37$\times$)} & \textbf{5.641 (1.42$\times$)} & \textbf{5.695 (1.41$\times$)} & +0.0040 / +0.0023 \\
+\textbf{\texttt{NC-3}} ($O(1)$ HashAttn) & 105.6K & \textbf{2.785 (2.87$\times$)} & \textbf{3.688 (2.17$\times$)} & \textbf{2.837 (2.82$\times$)} & \textbf{5.222 (1.53$\times$)} & \textbf{5.299 (1.51$\times$)} & +0.0075 / +0.0057 \\
+\textbf{\texttt{NC-4}} ($O(1)$ HashAttn) & 427.4K & \textbf{2.491 (3.21$\times$)} & \textbf{3.645 (2.19$\times$)} & \textbf{2.533 (3.16$\times$)} & \textbf{5.076 (1.58$\times$)} & \textbf{5.153 (1.55$\times$)} & +0.0102 / +0.0060 \\
+\textbf{\texttt{NC-5}} ($O(1)$ HashAttn) & 1.86M & \textbf{2.323 (3.44$\times$)} & 3.696 (2.16$\times$) & \textbf{2.351 (3.40$\times$)} & \textbf{4.991 (1.60$\times$)} & \textbf{5.061 (1.58$\times$)} & +0.0084 / +0.0052 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+Four structural insights stand out from the clean codec frontier:
+\begin{enumerate}
+  \item \textbf{Even $14.6\text{K}$-param \texttt{NC-1} beats classical hardware and software baselines:} On CPU/LLC, \texttt{NC-1} ($2.25\times$) beats \texttt{LZ4} ($1.52\times$) and \texttt{zstd -3} ($2.11\times$) at $4\,\text{KB}$ and beats \texttt{zstd -19} ($2.19\times$ vs.\ $1.80\times$) at $512\,\text{B}$. On real GPU HBM traffic, \texttt{NC-1} ($1.38\times$) beats \emph{every} classical and GPU baseline including \texttt{BPC} ($1.16\times$), \texttt{DFloat11} ($1.18\times$), and \texttt{zstd -19} ($1.33\times$).
+  \item \textbf{$O(1)$ Hash Attention unlocks zero-shot generalization:} Moving from stateless \texttt{NC-2} to $O(1)$-attention \texttt{NC-3} cuts unseen-workload CPU error by $-0.520\,\text{bpb}$, beating \texttt{zstd -3} zero-shot at $4\,\text{KB}$ ($3.688$ vs.\ $3.792\,\text{bpb}$) and beating \texttt{zstd -19} zero-shot at $512\,\text{B}$ ($3.954$ vs.\ $4.449\,\text{bpb}$). \texttt{NC-4} is the overall unseen winner ($3.645\,\text{bpb}$, $2.19\times$).
+  \item \textbf{Near-lossless $512\,\text{B}$ granularity:} Whereas \texttt{zstd -19} loses $0.91\,\text{bpb}$ ($20.4\%$ ratio) when shrinking from $4\,\text{KB}$ to $512\,\text{B}$ blocks, our neural codecs lose only $0.03$--$0.11\,\text{bpb}$ ($97.3$--$99.1\%$ ratio retention), making $512\,\text{B}$ low-latency mode practical.
+  \item \textbf{Honest FP32 mantissa floor on GPUs:} While LLM BF16 weights ($1.43$--$1.52\times$), BF16 KV caches ($1.38$--$1.47\times$), sparse matrices ($2.59$--$4.84\times$), and graphics ($2.17$--$5.8\times$) compress strongly, FP32 AdamW moments, 3D stencils, and cuFFT carry high mantissa entropy ($1.12$--$1.43\times$), which our GPU evaluations model honestly rather than using optimistic CPU proxies.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=5.5pt,
+  width=0.98\columnwidth,
+  height=4.0cm,
+  ylabel={\sffamily\scriptsize Clean 4\,KB Compression Ratio ($\times$)},
+  symbolic x coords={LZ4, BPC, DF11, zstd-19, NC-1, NC-2, NC-3, NC-4, NC-5},
+  xtick=data,
+  x tick label style={font=\sffamily\tiny, rotate=25, anchor=east},
+  y tick label style={font=\sffamily\scriptsize},
+  ymin=0.8, ymax=3.85,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[fill=navy!80!white, draw=navy] coordinates {
+  (LZ4, 1.52) (BPC, 1.19) (DF11, 1.01) (zstd-19, 2.26) (NC-1, 2.25) (NC-2, 2.45) (NC-3, 2.87) (NC-4, 3.21) (NC-5, 3.44)
+};
+\addlegendentry{CPU/LLC Intra (21 WL)}
+
+\addplot[fill=tealaccent!70!white, draw=tealaccent] coordinates {
+  (LZ4, 1.52) (BPC, 1.19) (DF11, 1.01) (zstd-19, 2.26) (NC-1, 1.87) (NC-2, 1.90) (NC-3, 2.17) (NC-4, 2.19) (NC-5, 2.16)
+};
+\addlegendentry{CPU/LLC Unseen Inter-CV}
+
+\addplot[fill=amberaccent!80!white, draw=amberaccent] coordinates {
+  (LZ4, 1.10) (BPC, 1.16) (DF11, 1.18) (zstd-19, 1.33) (NC-1, 1.38) (NC-2, 1.42) (NC-3, 1.53) (NC-4, 1.58) (NC-5, 1.60)
+};
+\addlegendentry{GPU HBM Stage~1 (19 WL)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Headline clean 4\,KB compression ratios across CPU/LLC and GPU HBM.} Notice the $O(1)$-attention jump on unseen CPU workloads from \texttt{NC-2} ($1.90\times$) to \texttt{NC-3}/\texttt{NC-4} ($2.17$--$2.19\times$), and that \texttt{NC-1} already exceeds all GPU baselines.}
+\label{fig:ch3-codec}
+\end{figure}
+
+\section{Headline Full-System Insights Across Three Models}
+\label{sec:ch3-sys}
+
+Detailed sweeps appear in Chapters~4--5 and simulator calibration in Chapter~6; Table~\ref{tab:ch3-sys} and Fig.~\ref{fig:ch3-sys} distill the four system-level discoveries across all three architectural models:
+
+\begin{enumerate}
+  \item \textbf{Memory-System Scale Invariance \& Bandwidth Amplification (Model~1):} Across 21 large-footprint ($274$--$787\,\text{MB}$) real LLC traces that natively overflow the 32-PC MTC by $2.1$--$6.1\times$ and trigger $643$ multi-generation slab compactions, MTC hit rate holds at \textbf{$97.4\%$} (\texttt{4\,KB}) and GC write amplification stays at \textbf{$1.004\times$} ($1.000\times$ with segregated $K{=}32$ \texttt{zsmalloc}). Under Regime~2 pin-saturating sizing, 3\,nm \texttt{NC-1} ($0.55\,\text{V}$, $26.3\,\text{mm}^2$) sustains \textbf{$1{,}372\,\text{GB/s}$ ($1.70\times$)} vs.\ $806\,\text{GB/s}$ uncompressed while cutting system memory energy by \textbf{$25.1\%$ raw ($4.86\to 3.64\,\text{pJ/b}$) and $38.1\%$ capacity-normalized}; 3\,nm \texttt{NC-3} reaches \textbf{$1{,}564\,\text{GB/s}$ ($1.94\times$)}.
+  \item \textbf{Tri-Mode Solves Latency Crossover \& Unlocks $2.46\times$ CXL-Spill Speedup (Model~2):} On a 64-core OoO CPU validated within $1.55\%$ MAE of CMU-SAFARI Ramulator~2.0, fixed \texttt{4\,KB} compression suffers read-amplification penalties on random pointer-chasing workloads when memory fits in HBM. Tri-Mode eliminates every regression, raising HBM-resident geomean IPC to \textbf{$1.111\times$} ($1.322\times$ on high-MPKI workloads, $\ge 0.987\times$ worst-case). When working sets exceed the $36\,\text{GB}$ HBM3E stack and spill to $64\,\text{GB/s}$, $300\,\text{ns}$ CXL~3.0, keeping traffic resident in compressed HBM delivers \textbf{$2.20$--$2.46\times$ geomean} (peak \textbf{$11.79\times$}) uniform and \textbf{$1.64$--$2.04\times$} hot-cold Zipfian speedups---and \textbf{$3.13$--$4.31\times$} on consolidated four-application cloud server mixes.
+  \item \textbf{GPU Near-Threshold Latency Cliff Discovery (Model~3, Tier~A):} Cycle-accurate \texttt{SM90\_H200} simulation exposed a sharp Little's-Law warp-MLP cliff when running 3\,nm chiplet \texttt{NC-3}/\texttt{NC-4} at $0.50\,\text{V}$ ($917\,\text{ns}$ decode $\Rightarrow 0.58\times$ slowdown). Raising the chiplet operating point to $0.70\,\text{V}$ ($272\,\text{ns}$) eliminates the cliff (\textbf{$1.89\times$ jump} to $1.10\times$ 8-kernel geomean), while 7\,nm on-chip \texttt{NC-1} ($0.70\,\text{V}$, $145\,\text{ns}$) hits $1.172\times$ geomean and $1.31$--$1.33\times$ on real hardware-captured NVBit \texttt{gemv\_bf16}.
+  \item \textbf{Multi-GPU LLM Consolidation \& Batch Doubling (Model~3, Tier~B):} Because classical hardware codecs (\texttt{BPC}, \texttt{HyComp}, \texttt{CXL-LZ4}) fail to clear multi-GPU capacity thresholds on dense BF16 weights and KV caches, and software \texttt{DFloat11} burns SM compute ($+20$--$34\%$ energy) while leaving KV caches and training states uncompressed, inline neural compression unlocks cluster-level wins unavailable to prior art: \textbf{$2\to 1$ GPU ($-24.4\%$ energy)} on Llama-3-70B 32K inference, \textbf{$2\times$ maximum serving batch size} ($11\to 22$, up to $1.28\times$ tok/s), \textbf{OOM elimination} on Llama-3-405B (TP=8, BS=32), \textbf{$4\to 2$ GPUs} on Mixtral-8$\times$7B 128K, and \textbf{$16\to 8$ GPUs ($-13.1\%$ energy)} on Llama-3-70B FP32-AdamW training.
+\end{enumerate}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Headline full-system architectural wins across all three simulation models (detailed breakdowns in Chapters~4--5).}}
+\label{tab:ch3-sys}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c@{}}
+\toprule
+\textbf{Architectural Model \& Scenario} & \textbf{Best Classical / Prior} & \textbf{Our Hero Design Point} & \textbf{Key Perf.\ Metric} & \textbf{Capacity / GPUs} & \textbf{Energy Impact} \\
+\midrule
+HBM3E Pin-Sat.\ BW ($274$--$787\,\text{MB}$) & \texttt{HyComp} $1{,}087\,\text{GB/s}$ & 3\,nm \texttt{NC-1}@0.55V / \texttt{NC-3}@0.50V & \textbf{1{,}372 / 1{,}564\,GB/s} & $2.13\times$ / $2.70\times$ net & \textbf{$-25.1\%$ raw / $-38.1\%$ cap} \\
+64c CPU Single-Tier HBM ($\le 36\,\text{GB}$) & \texttt{HyComp} $0.76\times$; \texttt{LZ4} $0.86\times$ & 3\,nm \texttt{NC-1} Tri-Mode & \textbf{1.111$\times$ geomean IPC} & $\ge 0.99\times$ all 20 WLs & Low-E bypass on random \\
+64c CPU + CXL Spill ($72$--$108\,\text{GB}$, Unif) & \texttt{HyComp} $1.30$--$1.63\times$ & \texttt{NC-1}--\texttt{NC-4} 4\,KB R2 & \textbf{2.20--2.46$\times$} (pk $11.8\times$) & $0\%$ CXL spill @ $2$--$3\times$ & Up to $10.6\times$ IPC/Mem-W \\
+64c CPU 4-App Cloud Mixes ($72$/$108\,\text{GB}$) & \texttt{CXL-LZ4} $1.17$--$1.93\times$ & 3\,nm \texttt{NC-1} / \texttt{NC-4} 4\,KB & \textbf{3.13--4.31$\times$ agg.\ IPC} & $2\times$--$3\times$ consolidation & $13.1$--$14.0$ IPC/Mem-W \\
+GPU Llama-3-70B 32K BS=1 (Infer) & \texttt{BPC} 2 GPUs; \texttt{DF11} 1 GPU ($+20\%$ E) & 3\,nm \texttt{NC-1}@0.55V R2 & \textbf{33.7\,tok/s/GPU} ($1.33\times$) & \textbf{$2\to 1$ GPU ($-50\%$)} & \textbf{$-24.4\%$ cluster mJ/tok} \\
+GPU Llama-3-70B 32K BS=8 (TP=2) & \texttt{BPC} MaxBS 14; \texttt{DF11} $+33.6\%$ E & 3\,nm \texttt{NC-1}@0.55V / \texttt{NC-3}@0.70V & \textbf{339 / 351\,tok/s} ($1.28\times$) & \textbf{MaxBS $11\to 20/22$ ($2\times$)} & \textbf{$-13.7\%$} (\texttt{NC-1}) \\
+GPU Llama-3-405B 32K BS=32 (TP=8) & Uncomp \textbf{OOM}; \texttt{DF11} $747$ t/s & 3\,nm \texttt{NC-1}@0.55V R2 & \textbf{870\,tok/s} ($1.16\times$ DF11) & \textbf{OOM eliminated} & \textbf{$-34.9\%$} vs.\ \texttt{DF11} \\
+GPU Llama-3-70B Training (BS=4, 4K) & Uncomp 16 GPUs; \texttt{DF11} $+12.6\%$ E & 3\,nm \texttt{NC-3}@0.70V R2 & Full FP32 AdamW + grads & \textbf{$16\to 8$ GPUs ($-50\%$)} & \textbf{$-13.1\%$ cluster mJ/tok} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=8pt,
+  width=0.98\columnwidth,
+  height=4.0cm,
+  ylabel={\sffamily\scriptsize Improvement vs.\ Uncompressed Baseline ($\times$)},
+  symbolic x coords={HBM BW, CPU HBM, CXL Spill, 4-App Mix, GPU MaxBS, GPU Consol},
+  xtick=data,
+  x tick label style={font=\sffamily\tiny, rotate=20, anchor=east},
+  y tick label style={font=\sffamily\scriptsize},
+  ymin=0, ymax=5.7,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray},
+  nodes near coords,
+  every node near coord/.append style={font=\sffamily\tiny}
+]
+\addplot[fill=slate!55!white, draw=slate] coordinates {
+  (HBM BW, 1.35) (CPU HBM, 0.76) (CXL Spill, 1.63) (4-App Mix, 1.93) (GPU MaxBS, 1.27) (GPU Consol, 1.00)
+};
+\addlegendentry{Best Classical HW (\texttt{BPC}/\texttt{HyComp}/\texttt{LZ4})}
+
+\addplot[fill=tealaccent!85!white, draw=tealaccent!90!black] coordinates {
+  (HBM BW, 1.94) (CPU HBM, 1.11) (CXL Spill, 2.46) (4-App Mix, 4.31) (GPU MaxBS, 2.00) (GPU Consol, 2.00)
+};
+\addlegendentry{This Work (\texttt{NC-1}--\texttt{NC-4})}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Cross-stack system gains vs.\ best classical hardware compressors.} \emph{GPU Consol} shows $2.0\times$ GPU reduction ($2\to 1$ inference, $16\to 8$ training) on Llama-3-70B, which \texttt{BPC}/\texttt{HyComp}/\texttt{LZ4} fail to unlock.}
+\label{fig:ch3-sys}
+\end{figure}

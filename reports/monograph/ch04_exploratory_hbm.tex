@@ -1,0 +1,278 @@
+\monographchapter{Part II --- Full-System Evaluations \& Exploratory Design Studies}
+{Exploratory Codec Pareto \& Large-Footprint HBM3E Studies}
+{Exploratory Codec \& HBM3E Studies}
+{%
+\begin{itemize}
+  \item \textbf{Per-Category CPU \& GPU Codecs:} \texttt{NC-1}--\texttt{NC-5} achieve $36.3$--$93.1\%$ \texttt{Chunk32} dynamic sparsity, $\le 0.010\,\text{bpb}$ $3.0\sigma$ fault degradation across 10 seeds, and zero-shot GPU BF16 weight/KV dominance over \texttt{zstd -19} even when trained strictly on CPU traces.
+  \item \textbf{Scale-Invariant Memory Management:} Across $274$--$787\,\text{MB}$ Pass-2 traces, real 32-PC MTC stays at $97.4\%$ (\texttt{4\,KB}) / $90.4\%$ (\texttt{512\,B}), log-structured GC holds $1.004\times$ WA, and segregated $K{=}32$ \texttt{zsmalloc} delivers $2.13$--$3.21\times$ steady-state net capacity at $1.000\times$ WA.
+  \item \textbf{Placement \& Baseline Sweeps:} Across all $5\times 4\times 3$ placements and 11 published hardware baselines, 3\,nm \texttt{NC-1}@0.55V Regime~2 reaches $1{,}372\,\text{GB/s}$ at $3.64\,\text{pJ/b}$ ($-25\%$ raw / $-38\%$ cap-norm energy), while \texttt{NC-3}@0.50V chiplet reaches $1{,}564\,\text{GB/s}$.
+\end{itemize}
+}
+
+\section{Per-Category Codec Studies, Sparsity, \& Fault Sensitivity}
+\label{sec:ch4-codec-studies}
+
+Tables~\ref{tab:ch4-cpu-cat} and~\ref{tab:ch4-gpu-cat} break down clean $4\,\text{KB}$ compression performance by domain across all 21 CPU/LLC workloads (both Intra and 100\%-unseen Inter-CV) and all 19 GPU HBM workloads (Stage~1 Intra).
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Clean 21-workload CPU/LLC per-category breakdown (4\,KB Binary AC, bpb; lower is better).} Top half: Intra-workload (known datacenter fleet, $0\%$ SHA-256 overlap). Bottom half: 100\%-unseen Inter-workload CV (21-fold LOO on \texttt{NC-1}--\texttt{NC-3}, 5-fold on \texttt{NC-4}--\texttt{NC-5}).}
+\label{tab:ch4-cpu-cat}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}l c c c c c c c c c@{}}
+\toprule
+\textbf{Codec (Mode)} & \texttt{avg20} & \texttt{avg21} & \texttt{modern\_ai} & \texttt{db\_cloud} & \texttt{media\_bio} & \texttt{graph} & \texttt{classic\_fp} & \texttt{classic\_int} & \texttt{crypto} \\
+ & (bpb) & (bpb) & (4 WLs) & (5 WLs) & (5 WLs) & (3 WLs) & (1 WL) & (2 WLs) & (1 WL) \\
+\midrule
+\texttt{LZ4} & 5.245 & 5.374 & 6.748 & 3.889 & 5.512 & 5.479 & 7.980 & 3.244 & 7.950 \\
+\texttt{zstd -3} & 3.792 & 3.989 & 5.164 & 2.590 & 4.376 & 3.522 & 5.422 & 2.179 & 7.942 \\
+\texttt{zstd -19} & 3.541 & 3.750 & 4.987 & 2.402 & 4.005 & 3.162 & 5.343 & 1.999 & 7.942 \\
+\textbf{\texttt{NC-1}} (Intra) & 3.556 & 3.766 & 4.635 & 2.847 & 4.030 & 2.548 & 4.510 & 3.016 & 7.964 \\
+\textbf{\texttt{NC-2}} (Intra) & 3.260 & 3.484 & 4.527 & 2.352 & 3.696 & 2.436 & 4.398 & 2.570 & 7.961 \\
+\textbf{\texttt{NC-3}} (Intra) & 2.785 & 3.030 & 4.058 & 1.728 & 3.172 & 2.282 & 4.298 & 1.907 & 7.945 \\
+\textbf{\texttt{NC-4}} (Intra) & 2.491 & 2.750 & 3.904 & 1.363 & 2.809 & 2.047 & 4.098 & 1.547 & 7.945 \\
+\textbf{\texttt{NC-5}} (Intra) & \textbf{2.323} & \textbf{2.591} & \textbf{3.829} & \textbf{1.160} & \textbf{2.625} & \textbf{1.868} & \textbf{4.043} & \textbf{1.286} & 7.944 \\
+\midrule
+\textbf{\texttt{NC-1}} (21-LOO Inter) & 4.284 & 4.460 & 5.417 & 3.680 & 4.973 & 3.000 & 4.924 & 3.414 & 7.973 \\
+\textbf{\texttt{NC-2}} (21-LOO Inter) & 4.207 & 4.387 & 5.436 & 3.612 & 4.830 & 2.917 & 4.905 & 3.268 & 7.975 \\
+\textbf{\texttt{NC-3}} (21-LOO Inter) & 3.688 & 3.891 & \textbf{4.767} & 3.108 & 4.207 & 2.830 & 4.596 & 2.509 & 7.950 \\
+\textbf{\texttt{NC-4}} (5-Fold Inter) & \textbf{3.645} & \textbf{3.851} & 4.781 & \textbf{3.075} & \textbf{4.184} & 2.757 & \textbf{4.472} & \textbf{2.368} & 7.962 \\
+\textbf{\texttt{NC-5}} (5-Fold Inter) & 3.696 & 3.899 & 4.811 & 3.080 & 4.285 & \textbf{2.755} & 4.585 & 2.501 & 7.960 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Clean 19-workload GPU HBM per-category breakdown (Stage~1 Intra, 4\,KB Binary AC, bpb; Stage~2 Option~C Inter-CV \texttt{[TBD]}).}}
+\label{tab:ch4-gpu-cat}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l c c c c c c c c@{}}
+\toprule
+\textbf{Codec / Baseline} & \texttt{avg18} & \texttt{avg18} & \texttt{llm\_infer} & \texttt{llm\_train} & \texttt{vision\_diff} & \texttt{hpc\_graph} & \texttt{graphics} & \texttt{adv\_rng} \\
+ & (bpb) & (Ratio) & (5 WLs) & (4 WLs) & (2 WLs) & (5 WLs) & (2 WLs) & (1 WL) \\
+\midrule
+\texttt{BDI} & 7.791 & 1.027$\times$ & 7.999 & 8.008 & 8.003 & 7.239 & 8.008 & 8.008 \\
+\texttt{LZ4} & 7.305 & 1.095$\times$ & 8.000 & 8.008 & 8.008 & 7.076 & 4.033 & 8.008 \\
+\texttt{BPC} & 6.873 & 1.164$\times$ & 6.981 & 6.942 & 7.721 & 5.967 & 7.881 & 7.519 \\
+\texttt{DFloat11} & 6.797 & 1.177$\times$ & 6.546 & 6.521 & 7.292 & 7.082 & 6.769 & 7.580 \\
+\texttt{zstd -3} & 6.135 & 1.304$\times$ & 6.650 & 6.944 & 7.419 & 5.771 & 2.859 & 7.653 \\
+\texttt{zstd -19} & 6.038 & 1.325$\times$ & 6.662 & 6.953 & 7.416 & 5.512 & 2.582 & 7.652 \\
+\midrule
+\textbf{\texttt{NC-1}} ($14.6\text{K}$) & \textbf{5.801} & \textbf{1.379$\times$} & 6.326 & 6.440 & 7.264 & 5.266 & 3.088 & 7.492 \\
+\textbf{\texttt{NC-2}} ($76.8\text{K}$) & \textbf{5.641} & \textbf{1.418$\times$} & 6.273 & 6.353 & 7.101 & 5.076 & 2.591 & 7.453 \\
+\textbf{\texttt{NC-3}} ($105.6\text{K}$) & \textbf{5.222} & \textbf{1.532$\times$} & 6.001 & 6.052 & 6.736 & 4.517 & 1.863 & 7.227 \\
+\textbf{\texttt{NC-4}} ($427.4\text{K}$) & \textbf{5.076} & \textbf{1.576$\times$} & 5.955 & 6.010 & 6.647 & 4.238 & 1.535 & 7.208 \\
+\textbf{\texttt{NC-5}} ($1.86\text{M}$) & \textbf{4.991} & \textbf{1.603$\times$} & \textbf{5.925} & \textbf{5.990} & \textbf{6.589} & \textbf{4.064} & \textbf{1.382} & 7.199 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Two subtle patterns emerge across these studies:
+\begin{itemize}
+  \item \textbf{Finite-corpus bias-variance on Inter-CV:} On CPU/LLC, \texttt{NC-5} ($1.86\text{M}$) dominates Intra-workload compression ($2.323\,\text{bpb}$, $3.44\times$), whereas \texttt{NC-4} ($427\text{K}$, $3.645\,\text{bpb}$) and \texttt{NC-3} ($105.6\text{K}$, $3.688\,\text{bpb}$) generalize best on unseen workloads when trained on only 16--20 traces ($\sim 140$--$170\,\text{MB}$). Cross-checking \texttt{NC-1} under 5-fold CV ($4.313\,\text{bpb}$) vs.\ 21-fold LOO ($4.284\,\text{bpb}$) confirms our 5-fold estimator is conservative by $+0.029\,\text{bpb}$.
+  \item \textbf{Cross-domain zero-shot transfer \& \texttt{Chunk32} sparsity:} Even when trained strictly on CPU LLC traces (zero GPU data), \texttt{NC-1}--\texttt{NC-5} beat \texttt{zstd -19} zero-shot on Llama-3 BF16 weights ($5.84$--$5.46$ vs.\ $6.44\,\text{bpb}$) and KV caches at $512\,\text{B}$ ($6.73$--$6.03$ vs.\ $7.15\,\text{bpb}$). Meanwhile, $\text{ReLU}^2$ pushes \texttt{Chunk32} dynamic block-skip sparsity to $37.9\%$ (\texttt{NC-3}), $71.0\%$ (\texttt{NC-4}), and $84.8\%$ (\texttt{NC-5}) on CPU---and up to \textbf{$93.1\%$} on GPU HBM (Fig.~\ref{fig:ch4-gpu-ft}).
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=6pt,
+  width=0.98\columnwidth,
+  height=4.0cm,
+  ylabel={\sffamily\scriptsize GPU 4\,KB Compression Ratio ($\times$)},
+  symbolic x coords={LLM Inf, LLM Trn, Vision, HPC/Gr, Graphics},
+  xtick=data,
+  x tick label style={font=\sffamily\tiny},
+  y tick label style={font=\sffamily\scriptsize},
+  ymin=0.8, ymax=6.3,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[fill=slate!55!white, draw=slate] coordinates {
+  (LLM Inf, 1.15) (LLM Trn, 1.15) (Vision, 1.04) (HPC/Gr, 1.34) (Graphics, 1.02)
+};
+\addlegendentry{\texttt{BPC}}
+
+\addplot[fill=amberaccent!75!white, draw=amberaccent] coordinates {
+  (LLM Inf, 1.22) (LLM Trn, 1.23) (Vision, 1.10) (HPC/Gr, 1.13) (Graphics, 1.18)
+};
+\addlegendentry{\texttt{DFloat11}}
+
+\addplot[fill=steelblue!75!white, draw=steelblue] coordinates {
+  (LLM Inf, 1.26) (LLM Trn, 1.24) (Vision, 1.10) (HPC/Gr, 1.52) (Graphics, 2.59)
+};
+\addlegendentry{\texttt{NC-1} ($14.6\text{K}$)}
+
+\addplot[fill=tealaccent!85!white, draw=tealaccent!90!black] coordinates {
+  (LLM Inf, 1.35) (LLM Trn, 1.34) (Vision, 1.21) (HPC/Gr, 1.97) (Graphics, 5.79)
+};
+\addlegendentry{\texttt{NC-5} ($1.86\text{M}$)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Clean GPU HBM compression ratio across all five GPU workload domains.} Unlike \texttt{DFloat11} (BF16-only), \texttt{NC-1}--\texttt{NC-5} compress LLM inference, training, vision, HPC/graph, and graphics uniformly; $3.0\sigma$ \texttt{FT\_BootClamp} adds only $+0.0023$ to $+0.0060\,\text{bpb}$.}
+\label{fig:ch4-gpu-ft}
+\end{figure}
+
+\section{Large-Footprint HBM3E Memory-System Characterization}
+\label{sec:ch4-hbm}
+
+Using 21 Pass-2 large-footprint DynamoRIO LLC traces ($10\text{M}$--$15\text{M}$ accesses each, $268.4\text{M}$ total, $274$--$787\,\text{MB}$ unique working sets; mean $437.5\,\text{MB}$), our cycle-accurate HBM3E simulator natively overflows the 32-PC hardware MTC ($128$--$256\,\text{MB}$ coverage) by $2.1$--$6.1\times$ and exercises hundreds of multi-generation $64\,\text{KB}$ slab compactions.
+
+\subsection{MTC Overflow, Log-GC Thresholds, \& Segregated \texttt{zsmalloc}}
+\label{sec:ch4-gc}
+
+Fig.~\ref{fig:ch4-gc} summarizes our steady-state allocator and MTC sweeps:
+\begin{itemize}
+  \item \textbf{Real 32-PC MTC Hit Rate:} Default $8\,\text{KB}$/PC ($256\,\text{MB}$ coverage) holds \textbf{$97.41\%$} (\texttt{4\,KB}) and \textbf{$90.43\%$} (\texttt{512\,B}); even under extreme working-set-proportional $1.0\%$ MTC coverage ($32\,\text{GB}$ full-stack equivalent), hit rates stay at $82.5\%$ with only $0.40\%$ metadata BW overhead ($+6.1\,\text{ns}$). Single-rail $N$-way splitting ($N{=}1\to 6$) alters MTC hit rate by $<0.3\,\text{pp}$.
+  \item \textbf{Multi-Generation Slab GC vs.\ $K{=}32$ \texttt{zsmalloc}:} Because $98.7\%$--$98.9\%$ of overwrites fit in-place, default $50\%$ Log-GC triggers $642.8$ compactions on \texttt{NC-1} at \textbf{$\text{WA} = 1.004\times$} ($0.7\,\text{ns}$ live interference, $1.76\times$ net cap); tightening the CSR GC threshold to $15\%$ recovers $2.03\times$ (\texttt{NC-1}) / $2.58\times$ (\texttt{NC-3}) / $3.11\times$ (\texttt{NC-5}) at $1.036\times$ WA. Switching the $64\,\text{KB}$ slab allocator to segregated uniform $K{=}32$ \texttt{zsmalloc} ($256\,\text{B}$/PC hardware state) eliminates GC entirely (\textbf{$\text{WA} = 1.000\times$, $0.0\,\text{ns}$ interference}) and converges to \textbf{$2.13\times$ (\texttt{NC-1}), $2.70\times$ (\texttt{NC-3}), and $3.21\times$ (\texttt{NC-5})} steady-state net capacity.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=6.5pt,
+  width=0.98\columnwidth,
+  height=3.9cm,
+  ylabel={\sffamily\scriptsize Steady-State Net HBM Capacity ($\times$, Clean \texttt{avg20})},
+  symbolic x coords={LogGC 75\%, LogGC 50\%, LogGC 15\%, zs K=8, zs K=16, zs K=32},
+  xtick=data,
+  x tick label style={font=\sffamily\tiny, rotate=18, anchor=east},
+  y tick label style={font=\sffamily\scriptsize},
+  ymin=1.2, ymax=3.55,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[fill=steelblue!75!white, draw=steelblue] coordinates {
+  (LogGC 75\%, 1.61) (LogGC 50\%, 1.76) (LogGC 15\%, 2.03) (zs K=8, 1.94) (zs K=16, 2.07) (zs K=32, 2.13)
+};
+\addlegendentry{\texttt{NC-1}}
+
+\addplot[fill=tealaccent!80!white, draw=tealaccent] coordinates {
+  (LogGC 75\%, 2.06) (LogGC 50\%, 2.26) (LogGC 15\%, 2.58) (zs K=8, 2.36) (zs K=16, 2.58) (zs K=32, 2.70)
+};
+\addlegendentry{\texttt{NC-3}}
+
+\addplot[fill=navy!85!white, draw=navy] coordinates {
+  (LogGC 75\%, 2.51) (LogGC 50\%, 2.74) (LogGC 15\%, 3.11) (zs K=8, 2.69) (zs K=16, 2.98) (zs K=32, 3.21)
+};
+\addlegendentry{\texttt{NC-5}}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Steady-state net HBM capacity across $64\,\text{KB}$ slab allocators ($274$--$787\,\text{MB}$ Pass-2 traces).} Segregated $K{=}32$ \texttt{zsmalloc} achieves zero write amplification ($\text{WA}{=}1.000\times$) and reaches $2.13$--$3.21\times$ net capacity.}
+\label{fig:ch4-gc}
+\end{figure}
+
+\subsection{Regime~1 vs.\ Regime~2 Placements \& 11 Published Baselines}
+\label{sec:ch4-baselines}
+
+Table~\ref{tab:ch4-placements} contrasts matched-area Regime~1 vs.\ Regime~2 operating points across 7\,nm and 3\,nm placements, while Table~\ref{tab:ch4-baselines} and Fig.~\ref{fig:ch4-r1r2} compare our frontier head-to-head against 11 published hardware memory-compression systems on the exact same Pass-2 traces.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Matched-area Regime~1 ($1.0\times$ Cap+Energy) vs.\ Regime~2 ($R_{\text{eff}}\times$ Pin-Saturating BW) trade-offs (Pass-2 \texttt{traces\_large/}).}}
+\label{tab:ch4-placements}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c c c@{}}
+\toprule
+\textbf{Candidate (\texttt{Model @ Vdd})} & \textbf{Tier \& Regime} & \textbf{Area} & \textbf{Logic W} & \textbf{W/mm$^2$} & \textbf{Net Cap} & \textbf{Sat.\ BW} & \textbf{Lat @ 100\%} & \textbf{Net Sys E (pJ/b)} \\
+ & & ($\text{mm}^2$) & (Pk / 1TB) & & (4K / 512) & (4K GB/s) & (mean/p99 ns) & (Raw / $\Delta$ CapNorm) \\
+\midrule
+Uncompressed HBM3E & On-Chip Baseline & 0.0 & 0.0 / 0.0 & 0.00 & 1.00$\times$ / 1.00$\times$ & 806 & 5808 / 8618 & 4.86 (+0.04) \\
+\textbf{3\,nm \texttt{NC-1} @ 0.55\,V (2.0$\times$)} & On-Chip $\cdot$ \textbf{Reg.\ 2} & \textbf{26.3} & 16.5 / 8.2 & 0.63 & 1.76$\times$ / 1.94$\times$ & \textbf{1{,}372} & \textbf{2566 / 5109} & \textbf{3.64 ($-2.24$)} \\
+3\,nm \texttt{NC-2} @ 0.55\,V (1.0$\times$) & On-Chip $\cdot$ Reg.\ 1 & 31.1 & 19.9 / 19.9 & 0.64 & 1.91$\times$ / 2.09$\times$ & 817 & 5806 / 9528 & 4.94 ($-1.19$) \\
+3\,nm \texttt{NC-1} @ 0.45\,V (1.0$\times$) & On-Chip $\cdot$ Reg.\ 1 & 33.1 & 5.3 / 5.3 & \textbf{0.16} & 1.76$\times$ / 1.94$\times$ & 620 & 10979 / 22582 & \textbf{3.29 ($-2.60$)} \\
+7\,nm \texttt{NC-1} @ 0.70\,V (2.0$\times$) & On-Chip $\cdot$ \textbf{Reg.\ 2} & 36.6 & 59.2 / 29.6 & 1.62 & 1.76$\times$ / 1.94$\times$ & \textbf{1{,}378} & \textbf{2431 / 5033} & 6.33 (+0.45) \\
+7\,nm \texttt{NC-1} @ 0.50\,V (1.0$\times$) & HBM4 Base $\cdot$ Reg.\ 1 & 61.6 & 13.0 / 13.0 & 0.21 & 1.76$\times$ / 1.94$\times$ & 701 & 7894 / 17817 & 4.84 ($-1.05$) \\
+3\,nm \texttt{NC-2} @ 0.50\,V (1.0$\times$) & HBM4 Base $\cdot$ Reg.\ 1 & 45.5 & 15.7 / 15.7 & 0.34 & 1.91$\times$ / 2.09$\times$ & 706 & 7796 / 17544 & 5.07 ($-1.06$) \\
+\textbf{3\,nm \texttt{NC-3} @ 0.50\,V (2.5$\times$)} & I/O Chiplet $\cdot$ \textbf{Reg.\ 2} & 325.2 & 100.0 / 40.0 & 0.31 & \textbf{2.25$\times$} / 2.45$\times$ & \textbf{1{,}564} & \textbf{2533 / 4766} & 7.70 (+0.54) \\
+3\,nm \texttt{NC-4} @ 0.50\,V (1.0$\times$) & I/O Chiplet $\cdot$ Reg.\ 1 & 402.0 & 146.0 / 146.0 & 0.36 & \textbf{2.53$\times$} / 2.71$\times$ & 782 & 6590 / 11417 & 20.82 (+12.77) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Head-to-head comparison against 11 published hardware memory-compression systems on Pass-2 \texttt{traces\_large/} ($K{=}32$ \texttt{zsmalloc} where applicable).}}
+\label{tab:ch4-baselines}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c c c@{}}
+\toprule
+\textbf{Compressed Memory System} & \textbf{Venue / Scheme} & \textbf{Clean Net Cap} & \textbf{R2 Lat @ 100\%} & \textbf{Sat.\ BW R1 / R2} & \textbf{Sys E (pJ/b)} & \textbf{Llama-3 W / KV} \\
+ & & (\texttt{avg20} / \texttt{avg21}) & (mean / p99 ns) & (GB/s) & ($\Delta$ CapNorm) & (Zero-shot / GPU) \\
+\midrule
+Uncompressed HBM3E & JEDEC JESD238A & 1.00$\times$ / 1.00$\times$ & 5808 / 8618 & 806 / 806 & 4.86 (+0.04) & 1.00$\times$ / 1.00$\times$ \\
+\texttt{LCP-BDI}~\cite{pekhimenko2013lcp} & MICRO '13 & 1.05$\times$ / 1.05$\times$ & 5394 / 8654 & 828 / 837 & 4.91 (+0.05) & 1.00$\times$ / 1.00$\times$ \\
+\texttt{Compresso-BDI / FPC}~\cite{choukse2018compresso} & MICRO '18 & 1.06$\times$ / 1.06$\times$ & 5383 / 8654 & 834 / 841 & 4.94 (+0.07) & 1.00$\times$ / 1.00$\times$ \\
+\texttt{Buddy Compression}~\cite{choukse2020buddy} & ISCA '20 & 1.08$\times$ / 1.08$\times$ & 5210 / 8651 & 840 / 859 & 4.97 (+0.07) & 1.00$\times$ / 1.00$\times$ \\
+\texttt{BPC} ($K{=}32$ zs)~\cite{kim2016bpc} & ISCA '16 & 1.19$\times$ / 1.18$\times$ & 4425 / 7850 & 842 / 958 & 4.54 ($-0.47$) & 1.12$\times$ / 1.12$\times$ \\
+\texttt{IBM MXT}~\cite{tremaine2001mxt} & HPCA '01 & 1.26$\times$ / 1.24$\times$ & 4102 / 7404 & 847 / 1000 & 4.54 ($-0.55$) & 0.98$\times$ / 0.98$\times$ \\
+\texttt{C-Pack} ($K{=}32$ zs)~\cite{chen2010cpack} & TVLSI '10 & 1.32$\times$ / 1.30$\times$ & 3812 / 7196 & 839 / 1050 & 4.16 ($-0.99$) & 1.00$\times$ / 1.00$\times$ \\
+\texttt{HyComp-Best} ($K{=}32$)~\cite{arunkumar2015hycomp} & ISCA '15 & 1.39$\times$ / 1.37$\times$ & 3544 / 6961 & 843 / 1087 & 4.08 ($-1.13$) & 1.12$\times$ / 1.12$\times$ \\
+\texttt{HW ZRAM / CXL-LZ4} & Modern CXL & 1.47$\times$ / 1.44$\times$ & 3653 / 6745 & 844 / 1093 & 4.07 ($-1.30$) & 1.00$\times$ / 1.00$\times$ \\
+\texttt{DFloat11 / ZipNN}~\cite{zhang2025dfloat11} & NeurIPS '25 (SW) & 1.01$\times$ / 1.01$\times$ & 5800 / 8675 & 799 / 803 & 7.91 (+3.09) & 1.41$\times$ / 1.33$\times$ \\
+\texttt{zstd -3} ($K{=}32$, SW upper) & SW Reference & 2.00$\times$ / 1.91$\times$ & 2723 / 5339 & 841 / 1333 & 4.83 ($-1.31$) & 1.17$\times$ / 1.18$\times$ \\
+\midrule
+\textbf{\texttt{NC-1} @ 0.70\,V (7\,nm)} & This Work & \textbf{2.13$\times$} / 2.02$\times$ & \textbf{2422 / 4987} & 842 / \textbf{1377} & 6.34 (+0.18) & 1.43$\times$ / 1.38$\times$ \\
+\textbf{\texttt{NC-1} @ 0.55\,V (3\,nm)} & This Work & \textbf{2.13$\times$} / 2.03$\times$ & 2563 / 5091 & 808 / \textbf{1364} & \textbf{3.65 ($-2.51$)} & 1.43$\times$ / 1.38$\times$ \\
+\textbf{\texttt{NC-2} @ 0.55\,V (3\,nm)} & This Work & \textbf{2.32$\times$} / 2.18$\times$ & 2366 / 4661 & 818 / \textbf{1458} & 4.94 ($-1.50$) & 1.44$\times$ / 1.39$\times$ \\
+\textbf{\texttt{NC-3} @ 0.50\,V (3\,nm)} & This Work & \textbf{2.70$\times$} / 2.50$\times$ & 2529 / 4797 & 774 / \textbf{1566} & 7.22 (+0.25) & 1.51$\times$ / 1.47$\times$ \\
+\textbf{\texttt{NC-4} @ 0.50\,V (3\,nm)} & This Work & \textbf{3.00$\times$} / 2.74$\times$ & 2317 / 4235 & 783 / \textbf{1652} & 20.32 (+12.56) & 1.52$\times$ / 1.47$\times$ \\
+\textbf{\texttt{NC-5} @ 0.50\,V (3\,nm)} & This Work & \textbf{3.21$\times$} / 2.91$\times$ & \textbf{2224 / 4072} & 790 / \textbf{1696} & 63.58 (+54.86) & 1.53$\times$ / 1.48$\times$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.98\columnwidth,
+  height=4.0cm,
+  xlabel={\sffamily\scriptsize Offered Host Bandwidth (\% of $1\,\text{TB/s}$)},
+  ylabel={\sffamily\scriptsize Delivered Logical BW (GB/s)},
+  xmin=20, xmax=255,
+  ymin=150, ymax=2150,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  tick label style={font=\sffamily\scriptsize},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[thick, dashed, color=slate, mark=square*, mark size=1.8pt] coordinates {
+  (25, 232) (50, 423) (75, 577) (100, 680) (150, 761) (200, 794) (250, 806)
+};
+\addlegendentry{Uncompressed HBM3E / Pass-Through (806\,GB/s)}
+
+\addplot[thick, color=amberaccent, mark=triangle*, mark size=2pt] coordinates {
+  (25, 233) (50, 426) (75, 585) (100, 697) (150, 789) (200, 826) (250, 841)
+};
+\addlegendentry{7\,nm \texttt{NC-1}@0.70V Reg.~1 ($1.0\times$ lanes)}
+
+\addplot[thick, color=steelblue, mark=*, mark size=2pt] coordinates {
+  (25, 240) (50, 456) (75, 650) (100, 820) (150, 1111) (200, 1288) (250, 1372)
+};
+\addlegendentry{3\,nm \texttt{NC-1}@0.55V Reg.~2 (1{,}372\,GB/s, $-25\%$ E)}
+
+\addplot[thick, color=tealaccent, mark=diamond*, mark size=2.3pt] coordinates {
+  (25, 241) (50, 461) (75, 660) (100, 840) (150, 1156) (200, 1405) (250, 1564)
+};
+\addlegendentry{3\,nm \texttt{NC-3}@0.50V Chiplet Reg.~2 (1{,}564\,GB/s)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Cycle-accurate HBM3E load-saturation curves.} Regime~2 pin-saturating sizing unlocks $1.70\times$ (\texttt{NC-1}) to $1.94\times$ (\texttt{NC-3}) delivered logical bandwidth while cutting queueing latency at $100\%$ load by more than $2.2\times$ ($5{,}808\to 2{,}533\,\text{ns}$).}
+\label{fig:ch4-r1r2}
+\end{figure}

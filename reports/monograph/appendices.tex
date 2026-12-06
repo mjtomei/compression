@@ -1,0 +1,133 @@
+\monographappendix{A}{Complete Per-Workload CPU (21 WL) \& GPU (19 WL) Tables}{Per-Workload Tables}
+
+Tables~\ref{tab:app-cpu} and~\ref{tab:app-gpu} report the complete per-workload $4\,\text{KB}$ bit-exact compression scores (bits per byte; lower is better) across all 21 clean CPU/LLC workloads and all 19 clean GPU HBM workloads, preserving every unique page count and stripped trivial-page percentage for full auditability.
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Complete 21-workload clean CPU/LLC per-workload 4\,KB compression scores (bpb; $0\%$ SHA-256 train/test overlap).}}
+\label{tab:app-cpu}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r r | c c | c c c c c | c@{}}
+\toprule
+\textbf{Workload} & \textbf{Category} & \textbf{Uniq.} & \textbf{Triv.} & \texttt{LZ4} & \texttt{zstd} & \textbf{\texttt{NC-1}} & \textbf{\texttt{NC-2}} & \textbf{\texttt{NC-3}} & \textbf{\texttt{NC-4}} & \textbf{\texttt{NC-5}} & \textbf{\texttt{NC-3}} \\
+ & & Pages & (\%) & & \texttt{-19} & Intra & Intra & Intra & Intra & Intra & \textbf{21-LOO} \\
+\midrule
+\texttt{audio\_whisper\_cpp} & \texttt{media\_bio} & 1{,}508 & 79.7 & 3.793 & 2.422 & 2.555 & 2.422 & 2.022 & 1.750 & 1.589 & 2.737 \\
+\texttt{columnar\_duckdb} & \texttt{db\_cloud} & 1{,}421 & 13.5 & 3.167 & 0.879 & 0.889 & 0.746 & 0.570 & 0.315 & 0.142 & 1.476 \\
+\texttt{crypto\_aes\_sha256}$^\dagger$ & \texttt{adv\_crypto} & 5{,}213 & 36.4 & 7.949 & 7.942 & 7.964 & 7.961 & 7.945 & 7.945 & 7.944 & 7.950 \\
+\texttt{gapbs\_bfs} & \texttt{graph} & 1{,}598 & 0.9 & 4.242 & 2.389 & 2.155 & 2.017 & 1.843 & 1.663 & 1.505 & 2.538 \\
+\texttt{gapbs\_cc} & \texttt{graph} & 1{,}564 & 0.0 & 4.975 & 2.261 & 1.848 & 1.762 & 1.645 & 1.427 & 1.313 & 2.042 \\
+\texttt{gapbs\_pr} & \texttt{graph} & 2{,}204 & 0.0 & 7.219 & 4.837 & 3.641 & 3.529 & 3.358 & 3.052 & 2.785 & 3.911 \\
+\texttt{gcc\_compile} & \texttt{classic\_int} & 3{,}687 & 3.0 & 2.402 & 1.302 & 2.193 & 1.788 & 1.362 & 1.071 & 0.831 & 2.068 \\
+\texttt{genomics\_minimap2} & \texttt{media\_bio} & 8{,}766 & 0.0 & 5.352 & 2.674 & 2.520 & 2.378 & 2.269 & 2.118 & 2.088 & 3.540 \\
+\texttt{graphics\_bvh\_raytrace} & \texttt{media\_bio} & 779 & 58.3 & 4.037 & 2.665 & 3.326 & 2.593 & 1.915 & 1.490 & 1.260 & 3.203 \\
+\texttt{json\_kv\_parse} & \texttt{db\_cloud} & 4{,}671 & 0.0 & 4.466 & 3.098 & 3.762 & 3.233 & 2.222 & 1.660 & 1.315 & 3.299 \\
+\texttt{llm\_bf16\_infer} & \texttt{modern\_ai} & 195 & 9.5 & 8.008 & 6.358 & 5.756 & 5.900 & 5.338 & 5.263 & 5.231 & 5.822 \\
+\texttt{llm\_fp32\_infer} & \texttt{modern\_ai} & 370 & 11.7 & 7.267 & 4.601 & 3.903 & 3.815 & 3.321 & 3.204 & 3.167 & 4.019 \\
+\texttt{llm\_q4km\_llamacpp} & \texttt{modern\_ai} & 3{,}989 & 11.6 & 3.952 & 2.268 & 2.532 & 2.166 & 1.649 & 1.293 & 1.112 & 2.723 \\
+\texttt{media\_img\_proc} & \texttt{media\_bio} & 548 & 76.2 & 7.538 & 6.378 & 6.081 & 5.725 & 5.043 & 4.378 & 4.002 & 6.392 \\
+\texttt{npb\_cg} & \texttt{classic\_fp} & 1{,}206 & 80.8 & 7.980 & 5.343 & 4.510 & 4.398 & 4.298 & 4.098 & 4.043 & 4.596 \\
+\texttt{rpc\_protobuf\_lpm} & \texttt{db\_cloud} & 2{,}897 & 0.1 & 5.789 & 4.307 & 4.391 & 3.796 & 3.235 & 3.001 & 2.854 & 5.048 \\
+\texttt{runtime\_py\_gc\_heap} & \texttt{db\_cloud} & 2{,}810 & 0.0 & 2.110 & 0.897 & 1.664 & 1.276 & 0.795 & 0.416 & 0.263 & 1.884 \\
+\texttt{sqlite\_olap} & \texttt{db\_cloud} & 1{,}691 & 0.0 & 3.913 & 2.829 & 3.530 & 2.708 & 1.817 & 1.423 & 1.224 & 3.833 \\
+\texttt{vector\_hnsw\_rag} & \texttt{modern\_ai} & 255 & 69.3 & 7.765 & 6.721 & 6.349 & 6.226 & 5.925 & 5.856 & 5.807 & 6.505 \\
+\texttt{video\_x264\_yuv} & \texttt{media\_bio} & 5{,}983 & 3.0 & 6.838 & 5.888 & 5.670 & 5.361 & 4.611 & 4.310 & 4.183 & 5.165 \\
+\texttt{zstd\_compress} & \texttt{classic\_int} & 3{,}372 & 0.1 & 4.086 & 2.696 & 3.839 & 3.353 & 2.452 & 2.022 & 1.740 & 2.951 \\
+\midrule
+\textbf{Mean (\texttt{avg20} clean)} & 20 WLs & 49{,}514 & --- & 5.245 & 3.541 & \textbf{3.556} & \textbf{3.260} & \textbf{2.785} & \textbf{2.491} & \textbf{2.323} & \textbf{3.688} \\
+\bottomrule
+\multicolumn{12}{@{}l@{}}{\scriptsize $^\dagger$Adversarial incompressible control (excluded from \texttt{avg20}, included in \texttt{avg21}).}
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Complete 19-workload clean GPU HBM per-workload 4\,KB compression scores (Stage~1 Intra, bpb; $0\%$ SHA-256 overlap).}}
+\label{tab:app-gpu}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r | c c c | c c c c c@{}}
+\toprule
+\textbf{GPU HBM Workload} & \textbf{Category} & \textbf{Uniq.} & \texttt{BPC} & \texttt{DF11} & \texttt{zstd} & \textbf{\texttt{NC-1}} & \textbf{\texttt{NC-2}} & \textbf{\texttt{NC-3}} & \textbf{\texttt{NC-4}} & \textbf{\texttt{NC-5}} \\
+ & & Pages & & & \texttt{-19} & (14.6K) & (76.8K) & (105.6K) & (427.4K) & (1.86M) \\
+\midrule
+\texttt{gpu\_adversarial\_rng\_curand}$^\dagger$ & \texttt{adv\_rng} & 8{,}192 & 7.519 & 7.580 & 7.652 & 7.492 & 7.453 & 7.226 & 7.208 & 7.199 \\
+\texttt{gpu\_dit\_diffusion\_fp16} & \texttt{vision\_diff} & 8{,}192 & 7.596 & 7.345 & 7.355 & 7.138 & 7.000 & 6.648 & 6.558 & 6.480 \\
+\texttt{gpu\_gfx\_bvh\_raytrace} & \texttt{graphics} & 8{,}191 & 7.758 & 6.861 & 2.463 & 3.681 & 3.039 & 2.047 & 1.669 & 1.475 \\
+\texttt{gpu\_gfx\_gbuffer\_rgba\_z} & \texttt{graphics} & 8{,}192 & 8.004 & 6.678 & 2.701 & 2.495 & 2.142 & 1.679 & 1.400 & 1.289 \\
+\texttt{gpu\_graph\_bfs\_pr} & \texttt{hpc\_graph} & 8{,}192 & 3.359 & 6.227 & 3.579 & 2.843 & 2.703 & 2.348 & 2.162 & 2.062 \\
+\texttt{gpu\_hpc\_fft\_fp32} & \texttt{hpc\_graph} & 8{,}192 & 7.314 & 7.382 & 7.505 & 6.963 & 6.891 & 6.424 & 6.185 & 6.077 \\
+\texttt{gpu\_hpc\_spmv\_csr} & \texttt{hpc\_graph} & 8{,}192 & 4.967 & 7.144 & 2.938 & 3.084 & 2.700 & 1.894 & 1.653 & 1.500 \\
+\texttt{gpu\_hpc\_stencil3d\_fp32} & \texttt{hpc\_graph} & 8{,}192 & 7.040 & 7.383 & 7.406 & 6.839 & 6.575 & 6.061 & 5.580 & 5.115 \\
+\texttt{gpu\_llm\_bf16\_activations} & \texttt{llm\_infer} & 8{,}192 & 6.501 & 5.987 & 6.394 & 5.760 & 5.711 & 5.370 & 5.337 & 5.318 \\
+\texttt{gpu\_llm\_bf16\_kvcache} & \texttt{llm\_infer} & 8{,}192 & 6.559 & 5.811 & 6.487 & 5.811 & 5.750 & 5.460 & 5.434 & 5.426 \\
+\texttt{gpu\_llm\_bf16\_weights} & \texttt{llm\_infer} & 7{,}059 & 6.447 & 5.573 & 6.354 & 5.577 & 5.575 & 5.317 & 5.273 & 5.247 \\
+\texttt{gpu\_llm\_fp8\_weights\_kv} & \texttt{llm\_infer} & 8{,}192 & 7.994 & 7.524 & 6.832 & 7.146 & 7.023 & 6.716 & 6.681 & 6.633 \\
+\texttt{gpu\_llm\_int4\_awq\_gptq} & \texttt{llm\_infer} & 8{,}192 & 7.406 & 7.833 & 7.244 & 7.333 & 7.307 & 7.139 & 7.049 & 6.998 \\
+\texttt{gpu\_train\_adamw\_moments} & \texttt{llm\_train} & 8{,}192 & 7.258 & 7.449 & 7.418 & 7.188 & 7.058 & 6.670 & 6.601 & 6.574 \\
+\texttt{gpu\_train\_bf16\_grads} & \texttt{llm\_train} & 8{,}192 & 6.518 & 5.747 & 6.486 & 5.766 & 5.682 & 5.468 & 5.403 & 5.376 \\
+\texttt{gpu\_train\_bwd\_activations} & \texttt{llm\_train} & 8{,}192 & 6.485 & 5.759 & 6.407 & 5.715 & 5.641 & 5.349 & 5.338 & 5.320 \\
+\texttt{gpu\_train\_fp32\_master\_wt} & \texttt{llm\_train} & 8{,}192 & 7.507 & 7.129 & 7.501 & 7.092 & 7.030 & 6.721 & 6.697 & 6.690 \\
+\texttt{gpu\_vector\_ivfpq\_hnsw} & \texttt{hpc\_graph} & 8{,}192 & 7.153 & 7.274 & 6.128 & 6.602 & 6.510 & 5.858 & 5.610 & 5.564 \\
+\texttt{gpu\_vit\_conv\_fp16} & \texttt{vision\_diff} & 8{,}192 & 7.845 & 7.239 & 7.477 & 7.390 & 7.202 & 6.825 & 6.736 & 6.697 \\
+\midrule
+\textbf{Mean (\texttt{avg18} clean)} & 18 WLs & 146{,}322 & 6.873 & 6.797 & 6.038 & \textbf{5.801} & \textbf{5.641} & \textbf{5.222} & \textbf{5.076} & \textbf{4.991} \\
+\bottomrule
+\multicolumn{11}{@{}l@{}}{\scriptsize $^\dagger$Adversarial control (excluded from \texttt{avg18}, included in \texttt{avg19}).}
+\end{tabular}%
+}
+\end{table}
+
+\monographappendix{B}{Regularized Naming Map \& Artifact Reproducibility Index}{Naming Map \& Artifacts}
+
+Table~\ref{tab:app-alias} maps the regularized monograph codec names (\texttt{NC-1}--\texttt{NC-5}) to their exact repository identifiers, and Table~\ref{tab:app-artifacts} indexes every machine-readable JSON, RTL, SPICE, and companion report backing this monograph.
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Regularized monograph codec names vs.\ exact repository identifiers.}}
+\label{tab:app-alias}
+\scriptsize
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}l l r l@{}}
+\toprule
+\textbf{Paper Name} & \textbf{Repository ID} & \textbf{Params} & \textbf{Config Summary} \\
+\midrule
+\texttt{NC-1} & \texttt{U0\_K2\_1L} (\#1) & 14{,}592 & $K{=}2$, 1L, 1.5\,KB Copy \\
+\texttt{NC-2} & \texttt{D1\_K2\_2L\_6KB} (\#5a) & 76{,}800 & $K{=}2$, 2L, 6.0\,KB Copy \\
+\texttt{NC-3} & \texttt{D2\_Dense\_1L\_HFV3} (\#5c) & 105{,}612 & $d{=}78, k_b{=}8$, HashAttn+MinGRU \\
+\texttt{NC-4} & \texttt{D3\_Dense\_1L\_d162} (\#6a) & 427{,}356 & $d{=}162, k_b{=}9$, HashAttn+MinGRU \\
+\texttt{NC-5} & \texttt{D5\_Dense\_1L\_d384} (\#7) & 1{,}861{,}632 & $d{=}384, k_b{=}10$, HashAttn+MinGRU \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{\textbf{Master reproducibility and companion artifact manifest (repository root: \texttt{/home/matt/compression/}).}}
+\label{tab:app-artifacts}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Monograph Scope} & \textbf{Primary Machine-Readable Data / Code} & \textbf{Detailed Source Report} \\
+\midrule
+Clean 21-WL CPU/LLC Pareto & \texttt{results/hbm\_phy\_7nm\_memtrace\_pareto\_results.json} & \texttt{HBM\_PHY\_7NM\_MEMTRACE\_PARETO\_REPORT.md} \\
+Clean 19-WL GPU HBM Pareto & \texttt{results/hbm\_phy\_7nm\_gpu\_pareto\_results.json} & \texttt{HBM\_PHY\_7NM\_GPU\_PARETO\_REPORT.md} \\
+v2 10/10 Hardened 7\,nm Macros & \texttt{results/hbm\_phy\_7nm\_macros\_v2\_hardened.json} & \texttt{HBM\_PHY\_7NM\_MACROS\_V2\_REPORT.md} \\
+32-PC I/O Banking \& Tri-Mode Ctrl & \texttt{results/hbm3e\_1tbps\_io\_banking\_signoff.json} & \texttt{HBM3E\_1TBPS\_IO\_BANKING\_REPORT.md} \\
+SPICE MC v2 \& E2E Transients & \texttt{fc\_signoff/mc/*.png}, \texttt{results/hbm\_phy\_7nm\_final\_feature\_table.json} & \texttt{fc\_signoff/mc/HBM\_PHY\_7NM\_\{MC\_V2,E2E\_SPICE\}\_*.md} \\
+32-PC Verification \& \texttt{.sdf} GLS & \texttt{results/hbm\_pareto\_32pc\_verification.json}, \texttt{fc\_signoff/hbm\_pareto\_gls/phase1*.json} & \texttt{fc\_signoff/HBM\_PARETO\_32PC\_VERIFICATION\_REPORT.md} \\
+Model~1 (HBM3E Large-Footprint) & \texttt{results/hbm3e\_compressed\_capacity\_bw\_sim\_large.json} & \texttt{HBM3E\_COMPRESSED\_CAPACITY\_BW\_SIM\_LARGE\_REPORT.md} \\
+Model~2 (64c CPU+CXL+Ramulator) & \texttt{results/cpu\_cxl\_fullsys\_compressed\_hbm3e\_large.json} & \texttt{CPU\_CXL\_FULLSYS\_COMPRESSED\_HBM3E\_LARGE\_REPORT.md} \\
+Model~3 (GPU \texttt{Accel-Sim}+NVBit+LLM) & \texttt{results/gpu\_fullsys\_compressed\_hbm3e\_step2\_gpu\_retrained.json} & \texttt{GPU\_FULLSYS\_COMPRESSED\_HBM3E\_STEP2\_REPORT.md} \\
+Companion Interactive Explorer & \texttt{reports/HBM\_Pareto\_Interactive\_Architecture.html} & 5-level interactive 7\,nm/3\,nm silicon explorer \\
+Companion Standalone Reports & \texttt{LM\_Waferscale\_Architecture\_Report.pdf}, \texttt{Cache\_Compression\_Results\_Report.pdf}, \texttt{vLLM\_Lossless\_MDL\_Report.pdf} & Separate self-contained tracks \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

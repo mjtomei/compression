@@ -1,0 +1,277 @@
+\monographchapter{Part I --- Co-Design Process, Architecture, \& Headline Insights}
+{Hardware-First Codec \& Memory System Architecture}
+{Codec \& System Architecture}
+{%
+\begin{itemize}
+  \item \textbf{Hardware-Optimized $O(1)$ Attention:} \texttt{NC-3}--\texttt{NC-5} replace quadratic softmax attention with constant-time 100\% Tied-Key (\texttt{q=k}) \texttt{1R1W} Hash-Indexed SRAM paired in parallel with multiplier-free \texttt{MultiScaleCausalConv} + \texttt{MinGRU} recurrence.
+  \item \textbf{Physical-Feedback Pruning:} Real 7\,nm P\&R proved tiled bit-parallel arrays (\texttt{BitPar\_TDM1}) beat bit-serial CSE (\texttt{BitSer\_TDM4}) by \textbf{$4.2$--$9.8\times$ in $\text{mm}^2$/(TB/s)} and \textbf{$2.1$--$2.8\times$ in fJ/wt}, locking our five-point \texttt{NC-1}--\texttt{NC-5} ladder.
+  \item \textbf{Variation Awareness \& Adaptive Block Size:} Combining per-channel replica delay tracking with boot-time slow-row masking (\texttt{FT\_BootClamp}) cuts near-$V_t$ area by \textbf{up to $53\%$}, while Tri-Mode (\texttt{Pass-Through} / \texttt{512\,B} / \texttt{4\,KB}) and single-rail $N$-way interleaving solve autoregressive latency and multi-voltage scaling.
+\end{itemize}
+}
+
+\section{The Five-Point Ternary Codec Frontier (\texttt{NC-1}--\texttt{NC-5})}
+\label{sec:ch2-ladder}
+
+Every codec in our five-point frontier (Table~\ref{tab:ch2-ladder}) is a \textbf{cold-block, autoregressive byte predictor} coupled to a zero-divider binary/nibble entropy coder (\texttt{tANS} / binary AC). Every linear projection uses BitNet b1.58 ternary weights $W_q \in \{-1,0,+1\}^{M\times K}$ pruned to $65\%$ structural sparsity (\texttt{sp65}) multiplied by symmetric 4-bit integer activations (\texttt{A4}: $\text{INT4} \in [-7,+7]$), eliminating all hardware multipliers in favor of shift-free adder trees.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{The five-point ternary neural codec Pareto ladder (\texttt{NC-1}--\texttt{NC-5}).} All models use single-expert ($E{=}1$) dense routing, \texttt{sp65} ternary weights, \texttt{A4} activations, \texttt{ExactNorm}, $\text{ReLU}^2$ FFN sparsity, and \texttt{4b} nibble softmax + \texttt{tANS}. Hardware footprints reflect 7\,nm ASAP7 full-bank Design~B ($1\,\text{TB/s}$, $0.70\,\text{V}$ Replica $3.0\sigma$; see Ch.~7).}
+\label{tab:ch2-ladder}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}l l r c c r r Y@{}}
+\toprule
+\textbf{Codec} & \textbf{Arch.\ Backbone} & \textbf{Params} & \textbf{Bytes/Cyc} & \textbf{State / SRAM} & \textbf{7\,nm Area} & \textbf{7\,nm Energy} & \textbf{Target Deployment Tier} \\
+ & \textbf{(Sequence Mixer)} & (\texttt{sp65}) & ($K$) & \textbf{per Lane} & ($\text{mm}^2$/TB) & (pJ/bit) & \\
+\midrule
+\textbf{\texttt{NC-1}} & 1L Local + Direct Copy & 14.6K & $K{=}2$ & 1.5\,KB Copy & \textbf{9.49} & \textbf{2.33} & On-Chip HBM3E PHY ($59.3\%$ of $16\,\text{mm}^2$ PHY) \\
+\textbf{\texttt{NC-2}} & 2L Local + Direct Copy & 76.8K & $K{=}2$ & 6.0\,KB Copy & \textbf{27.11} & \textbf{3.26} & HBM4 Base Die / Compact 3\,nm On-Chip \\
+\textbf{\texttt{NC-3}} & 1L \texttt{O(1)} HashAttn + \texttt{MinGRU} & 105.6K & $K{=}1$ & 8b Hash ($d{=}78$) & $\sim$65--85$^*$ & $\sim$6.2$^*$ & HBM4 Base Die (3\,nm) / Dedicated I/O Chiplet \\
+\textbf{\texttt{NC-4}} & 1L \texttt{O(1)} HashAttn + \texttt{MinGRU} & 427.4K & $K{=}1$ & 9b Hash ($d{=}162$) & 229.73 & 22.10 & Dedicated 3\,nm I/O Chiplet ($65$--$75\,\text{mm}^2$ @ 3\,nm) \\
+\textbf{\texttt{NC-5}} & 1L \texttt{O(1)} HashAttn + \texttt{MinGRU} & 1.86M & $K{=}1$ & 10b Hash ($d{=}384$) & 681.02 & 72.19 & CXL / Storage Tier ($64$--$128\,\text{GB/s}$) \\
+\bottomrule
+\multicolumn{8}{@{}p{\textwidth}@{}}{\scriptsize $^*$Scaled to 3\,nm ($0.312\times$ area, $0.50\times$ logic energy, Ch.~7), \texttt{NC-1} shrinks to $3.0$--$5.7\,\text{mm}^2$/TB, \texttt{NC-2} to $8.5$--$31.1\,\text{mm}^2$/TB, and \texttt{NC-3} to $20$--$28\,\text{mm}^2$/TB ($14$--$17\,\text{W}$), fitting cleanly inside a $121\,\text{mm}^2$ HBM4 logic base die or dedicated I/O chiplet.}
+\end{tabularx}
+\end{table*}
+
+\subsection{Hardware-Optimized $O(1)$ Attention \& Sequence Mixing}
+\label{sec:ch2-o1attn}
+
+Standard Transformer compressors (\texttt{NNCP}, \texttt{TRACE}, \texttt{LLMZip}) fail inside memory interfaces because softmax attention requires $O(L)$ KV-cache reads and $Q K^\top$ dot products per byte. As shown in Fig.~\ref{fig:ch2-codec}, our frontier spans a two-tier hardware-optimized mixing spectrum:
+\begin{itemize}
+  \item \textbf{Ultra-Lean PHY Edge (\texttt{NC-1}, \texttt{NC-2}):} Processes $K{=}2$ bytes per cycle using multiplier-free local bigram/context mixing plus a tiny $1.5$--$6.0\,\text{KB}$ direct byte-copy SRAM. With only 14.6K parameters, a complete \texttt{NC-1} lane closes at $19{,}750\,\mu\text{m}^2$ ($0.020\,\text{mm}^2$) in 7\,nm silicon.
+  \item \textbf{$O(1)$ Tied-Key Hash Attention + \texttt{RecThenPar} (\texttt{NC-3}--\texttt{NC-5}):} Scales compression dramatically while keeping per-byte compute and memory access strictly $O(1)$. Stage~1 builds local causal state via a 3-branch \texttt{MultiScaleCausalConv} (kernels $4,8,16$) feeding a multiplier-free \texttt{MinGRU}~\cite{feng2024mingru}. Stage~2 runs two branches in \emph{parallel} (zero extra critical-path hops): (i) \textbf{100\% Tied-Key (\texttt{q=k}) \texttt{1R1W} Inline Hash-Indexed Attention}, which hashes the sign bits of the normalized state into an 8--10-bit address for a single SRAM read (at $t$) and write (at $t{-}1$) with \emph{zero} $Q K^\top$ dot products and \emph{zero} KV scan; and (ii) a sparse $\text{ReLU}^2$ FFN with \textbf{\texttt{Chunk32} zero-skip gating} (skipping $36$--$93\%$ of 32-column chunks dynamically).
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  blk/.style={draw=navy,fill=softbg,rounded corners=2pt,align=center,inner sep=3pt,line width=0.6pt},
+  sram/.style={draw=tealaccent,fill=tealaccent!10!white,rounded corners=2pt,align=center,inner sep=3pt,line width=0.6pt},
+  ent/.style={draw=amberaccent,fill=warmbg,rounded corners=2pt,align=center,inner sep=3.5pt,line width=0.6pt},
+  arr/.style={-{Stealth[length=4pt,width=3.5pt]},thick,navy}
+]
+\node[blk, minimum width=1.6cm] (in) {\textbf{Byte $b_{t-1}$}\\Bigram Hash\\(0 mult)};
+\node[blk, right=3.5mm of in, minimum width=2.2cm] (rec) {\textbf{Stage 1: Recurrence}\\\texttt{ExactNorm}$\to$\texttt{Conv}\\\texttt{MinGRU} (W1.58)};
+\node[sram, above right=2mm and 4.5mm of rec, minimum width=2.8cm] (hash) {\textbf{$O(1)$ Tied-Key Hash Attn}\\\texttt{q=k} (8--10b sign hash)\\\texttt{1R1W} SRAM (0 $QK^\top$)};
+\node[blk, below right=2mm and 4.5mm of rec, minimum width=2.8cm] (ffn) {\textbf{$\text{ReLU}^2$ Ternary FFN}\\Hardwired \texttt{BitPar\_TDM1}\\\texttt{Chunk32} skip ($36$--$93\%$)};
+\node[ent, below=5.5mm of ffn, xshift=-1.65cm, minimum width=5.6cm] (head) {\textbf{Logit Head} (\texttt{W1.58}) $\to$ \textbf{4b Nibble Softmax} $\to$ \textbf{\texttt{tANS} Coder}};
+
+\draw[arr] (in) -- (rec);
+\draw[arr] (rec.east) -- ++(2mm,0) |- (hash.west);
+\draw[arr] (rec.east) -- ++(2mm,0) |- (ffn.west);
+\draw[arr] (hash.east) -- ++(2.5mm,0) |- ([yshift=1.5pt]head.east);
+\draw[arr] (ffn.east) -- ++(1.5mm,0) |- ([yshift=-1.5pt]head.east);
+\end{tikzpicture}%
+}
+\caption{\textbf{Hardware-optimized \texttt{RecThenPar} codec pipeline (\texttt{NC-3}--\texttt{NC-5}).} Stage~1 builds causal state before Stage~2 executes $O(1)$ \texttt{1R1W} Tied-Key Hash Attention and $\text{ReLU}^2$/\texttt{Chunk32} FFN in parallel. \texttt{NC-1}/\texttt{NC-2} fold this into a $K{=}2$ B/cyc local-context + direct-copy pipeline for minimum PHY area.}
+\label{fig:ch2-codec}
+\end{figure}
+
+As Chapter~3 shows, stepping from stateless \texttt{NC-2} ($76.8\text{K}$) to $O(1)$-attention \texttt{NC-3} ($105.6\text{K}$) slashes unseen zero-shot CPU compression error by \textbf{$-0.520\,\text{bpb}$} ($4.207\to 3.688\,\text{bpb}$), beating \texttt{zstd -3} zero-shot without paying quadratic attention cost.
+
+\subsection{Physical-Feedback Pruning: Why \texttt{BitPar\_TDM1} Dominates \texttt{BitSer\_TDM4}}
+\label{sec:ch2-bitpar}
+
+Early exploration tested four intuitively appealing optimizations that real 7\,nm physical closure decisively eliminated:
+\begin{itemize}
+  \item \textbf{MoE routing, dedicated copy-heads, and multi-stream crossbars:} Added routing congestion, unbalanced SRAM ports, and control area that lost to single-expert ($E{=}1$) dense arrays at iso-$\text{mm}^2$/TB.
+  \item \textbf{Two-phase latches (\texttt{LAT2P}):} SPICE Monte Carlo (Ch.~7) revealed $1.17$--$1.31\times$ worse local mismatch $\sigma_{\text{loc}}$ and $50$--$80\,\text{ps}$ $2 t_{\text{nov}}$ deadtime compared to custom quad flip-flops (\texttt{TCFF\_1F\_QUAD}).
+  \item \textbf{Bit-serial CSE (\texttt{BitSer\_TDM4}) vs.\ Tiled Bit-Parallel (\texttt{BitPar\_TDM1}):} Although 4-cycle bit-serial common-subexpression elimination shrinks single-tile static area ($0.40$--$0.76\,\mu\text{m}^2/\text{wt}$ vs.\ $0.79$--$1.08\,\mu\text{m}^2/\text{wt}$), sustaining a fixed $1\,\text{TB/s}$ HBM interface scales with \emph{throughput-normalized area} $A_{\text{bw}} = (\mu\text{m}^2/\text{wt})\times \text{TDM}/F_{\max}$. Because \texttt{BitSer\_TDM4} pays $\text{TDM}{=}4$ \emph{and} $1.9$--$3.8\times$ lower $F_{\max}$ plus 4-cycle SIPO/accumulator/PISO clocking energy, Fig.~\ref{fig:ch2-bitpar} shows that \textbf{tiled \texttt{BitPar\_TDM1} dominates \texttt{BitSer\_TDM4} by $4.2$--$9.8\times$ in area per TB/s and $2.1$--$2.8\times$ in energy per weight} at $0.70\,\text{V}$ ($2.9$--$8.0\times$ at $0.50\,\text{V}$). All five full-chip layouts therefore lock onto tiled \texttt{BitPar\_TDM1}.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.98\columnwidth,
+  height=4.0cm,
+  xlabel={\sffamily\scriptsize Area per Throughput ($\mu\text{m}^2 / (\text{wt}\cdot\text{Gtok/s})$, lower is better)},
+  ylabel={\sffamily\scriptsize Energy per Weight (fJ/wt)},
+  xmin=0, xmax=3.3,
+  ymin=0, ymax=8.8,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  tick label style={font=\sffamily\scriptsize},
+  legend style={at={(0.98,0.04)},anchor=south east,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[only marks, mark=*, mark size=3.2pt, color=tealaccent] coordinates {
+  (0.414, 2.80) % w1 0.70V
+  (0.306, 1.14) % head 0.70V
+};
+\addlegendentry{Pass-1 \texttt{BitPar\_TDM1} (0.70\,V)}
+
+\addplot[only marks, mark=square*, mark size=2.8pt, color=crimson] coordinates {
+  (2.005, 6.57) % d1_w1
+  (2.471, 2.95) % d1_w2
+  (2.998, 7.74) % d2_w1
+  (1.724, 2.39) % d2_w2
+  (2.363, 2.73) % d3_w2
+};
+\addlegendentry{Pass-2 \texttt{BitSer\_TDM4} CSE (0.70\,V)}
+
+\node[font=\sffamily\tiny\bfseries, color=tealaccent!90!black, anchor=west] at (axis cs:0.46, 2.80) {\texttt{w1} (2.62\,GHz)};
+\node[font=\sffamily\tiny\bfseries, color=tealaccent!90!black, anchor=west] at (axis cs:0.35, 1.14) {\texttt{head} (2.57\,GHz)};
+\node[font=\sffamily\tiny, color=crimson, anchor=south] at (axis cs:2.00, 6.70) {\texttt{d1\_w1}};
+\node[font=\sffamily\tiny, color=crimson, anchor=north] at (axis cs:2.95, 7.55) {\texttt{d2\_w1}};
+\node[font=\sffamily\tiny, color=crimson, anchor=north] at (axis cs:1.72, 2.22) {\texttt{d2\_w2}};
+\node[font=\sffamily\tiny, color=crimson, anchor=south] at (axis cs:2.42, 3.05) {\texttt{d1/d3\_w2}};
+
+\draw[-{Stealth[length=4pt]}, thick, navy, dashed] (axis cs:1.75, 5.2) -- (axis cs:0.55, 3.1)
+  node[midway, above, sloped, font=\sffamily\tiny\bfseries, color=navy] {$4.2$--$9.8\times$ smaller area/TB};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Measured 7\,nm native \texttt{.spef} proof: tiled \texttt{BitPar\_TDM1} strictly dominates \texttt{BitSer\_TDM4} CSE} on both throughput-normalized silicon area and energy per weight at $0.70\,\text{V}$ SLVT (all 10 hardened macros detailed in Ch.~7).}
+\label{fig:ch2-bitpar}
+\end{figure}
+
+\subsection{Variation-Aware Circuit-to-Algorithm Area Reduction}
+\label{sec:ch2-variation}
+
+Operating at near-threshold voltages ($0.55$--$0.45\,\text{V}$) slashes dynamic energy by $>2\times$, but conventional synchronous zero-defect ($4.8\sigma$) guardbanding imposes $1.65$--$2.78\times$ OCV delay penalties, forcing $1.3$--$2.6\times$ more parallel lanes to sustain $1\,\text{TB/s}$. We eliminate most of this area tax through a three-layer variation-aware design (SPICE Monte Carlo and 80-point Gauss-Hermite proofs in Ch.~7):
+\begin{enumerate}
+  \item \textbf{Circuit \& Pipeline Mismatch Budgeting:} Locking \texttt{TCFF\_1F\_QUAD} ($1.17$--$1.31\times$ tighter $\sigma_{\text{loc}}$), budgeting pipeline depth via $1/\sqrt{D}$ averaging, and exploiting metal-RC dilution on larger macros.
+  \item \textbf{Per-Channel Wide Replica Delay Tracking ($500\,\mu\text{m}^2$/PC = $0.016\,\text{mm}^2$ across 32 PCs):} Tracks die-to-die global shift ($\rho = 0.69$--$0.93$) across our evaluated static operating voltage points ($0.70, 0.62, 0.55, 0.50, 0.45\,\text{V}$), reducing residual correlation to $\rho_{\text{res}} \le 0.05$.
+  \item \textbf{Variation-Aware Training \& Boot-Time Row Masking (\texttt{FT\_BootClamp}):} At boot BIST, any weight row exceeding the $2.5$--$3.0\sigma$ local timing budget ($0.20$--$1.20\%$ of rows at $Y_{\text{ft}}{=}99.95\%$ die yield, i.e., $\le 1.01\times$ HBM+CoWoS package failure rate) is permanently clamped to zero in both encoder and decoder---guaranteeing \textbf{zero silent data corruption} while incurring $\le 0.010\,\text{bpb}$ compression loss.
+\end{enumerate}
+
+As shown in Fig.~\ref{fig:ch2-variation}, replacing $4.8\sigma$ synchronous guardbands with $3.0\sigma$ replica-tracked \texttt{FT\_BootClamp} raises \texttt{NC-1} operating frequency from $1.62\to 2.02\,\text{GHz}$ at $0.70\,\text{V}$ (\textbf{$-20\%$ area}), $0.74\to 1.06\,\text{GHz}$ at $0.55\,\text{V}$ (\textbf{$-31\%$ area}), and cuts area at $0.45\,\text{V}$ by \textbf{$42.1\%$} on the full-chip roll-up ($77.9\to 45.1\,\text{mm}^2$/TB) and \textbf{up to $52.8\%$--$54.5\%$ ($\approx 53\%$)} on the v2 lane-limiting \texttt{tANS}/\texttt{ExactNorm} macros ($0.166\to 0.352$--$0.365\,\text{GHz}$).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=7.5pt,
+  width=0.98\columnwidth,
+  height=3.85cm,
+  ylabel={\sffamily\scriptsize Normalized Area per TB/s (Sync $4.8\sigma = 1.0$)},
+  symbolic x coords={0.70V, 0.62V, 0.55V, 0.45V (v1), 0.45V (v2)},
+  xtick=data,
+  ymin=0, ymax=1.18,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  tick label style={font=\sffamily\scriptsize},
+  legend style={at={(0.98,0.97)},anchor=north east,font=\sffamily\tiny,fill=white,draw=bordergray},
+  nodes near coords,
+  every node near coord/.append style={font=\sffamily\tiny, rotate=0, anchor=south}
+]
+\addplot[fill=slate!55!white, draw=slate] coordinates {
+  (0.70V, 1.00) (0.62V, 1.00) (0.55V, 1.00) (0.45V (v1), 1.00) (0.45V (v2), 1.00)
+};
+\addlegendentry{Conventional Sync $4.8\sigma$}
+
+\addplot[fill=tealaccent!80!white, draw=tealaccent!90!black] coordinates {
+  (0.70V, 0.80) (0.62V, 0.78) (0.55V, 0.69) (0.45V (v1), 0.58) (0.45V (v2), 0.47)
+};
+\addlegendentry{Replica + \texttt{FT\_BootClamp} ($3.0\sigma$, $Y_{\text{ft}}{=}99.95\%$)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Variation-aware area savings across static voltage operating points.} Replacing $4.8\sigma$ synchronous guardbands with replica tracking + \texttt{FT\_BootClamp} cuts silicon area per TB/s by $20\%$ at $0.70\,\text{V}$, $31\%$ at $0.55\,\text{V}$, and $42\%$--$53\%$ at $0.45\,\text{V}$ for $\le 0.010\,\text{bpb}$ loss.}
+\label{fig:ch2-variation}
+\end{figure}
+
+\section{Memory System Architecture: Tri-Mode, Banking, \& Placement Tiers}
+\label{sec:ch2-sysarch}
+
+\subsection{32-PC Zero-Crossbar Shoreline \& Adaptive Tri-Mode Control}
+\label{sec:ch2-trimode}
+
+A JEDEC HBM3E stack~\cite{jedec2024hbm3e} exposes 16 channels $\times$ 2 pseudo-channels (32 independent PCs) along an $11.004\,\text{mm}$ shoreline ($343.87\,\mu\text{m}$/PC), transferring atomic $32\,\text{B}$ (\texttt{BL8}) bursts at $38.4\,\text{GB/s}$ peak ($31.25\,\text{GB/s}$ sustained) per PC. Each PC instantiates an independent codec bank and hardened Tri-Mode controller (\textbf{Design~B}, \texttt{pc\_hbm3e\_ctrl\_cap\_bw}) with \textbf{zero inter-channel crossbar} and \textbf{zero global reorder buffer} (Fig.~\ref{fig:ch2-arch}).
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  box/.style={draw=navy,fill=softbg,rounded corners=2pt,align=center,inner sep=3.5pt,line width=0.6pt},
+  sram/.style={draw=tealaccent,fill=tealaccent!10!white,rounded corners=2pt,align=center,inner sep=3pt,line width=0.6pt},
+  tier/.style={draw=steelblue,fill=white,rounded corners=3pt,align=left,inner sep=4.5pt,line width=0.65pt},
+  arr/.style={-{Stealth[length=4.5pt,width=3.5pt]},thick,navy}
+]
+% Left: Single PC Bank Block Diagram
+\node[box, minimum width=6.6cm, fill=navy!8!white] (host) {\textbf{Host / NoC AXI 256-bit (32\,B) + \texttt{mode[1:0]} (32 Independent PCs, $344\,\mu\text{m}$ Pitch)}};
+
+\node[box, below=4.5mm of host, xshift=-1.6cm, minimum width=3.3cm] (lanes) {\textbf{8$\times$ \texttt{NC-1} Codec Lanes}\\16 interleaved streams/lane\\Gated (\texttt{clk\_en=0}) in PT!};
+
+\node[box, below=4.5mm of host, xshift=2.1cm, minimum width=2.4cm, fill=amberaccent!12!white, draw=amberaccent] (pt) {\textbf{Direct 256b PT Mux}\\Mode \texttt{2'b00}: $+0.83\,\text{ns}$\\$0.015\,\text{pJ/b}$, 0 MTC/Codec};
+
+\node[box, below=5.5mm of lanes, xshift=1.6cm, minimum width=3.6cm, fill=steelblue!12!white] (ctrl) {\textbf{Tri-Mode Design~B Ctrl}\\($155.5\times 69.1\,\mu\text{m}$, $1.415\,\text{GHz}$)\\32b BTT + 64\,KB Slab Alloc\\Single-Rail $N$-Way ($N{=}1,2,3,6$)};
+
+\node[sram, left=3mm of ctrl, minimum width=1.45cm] (mtc) {\textbf{9.1\,KB MTC}\\4-way PLRU\\256\,MB cov};
+\node[sram, right=3mm of ctrl, minimum width=1.45cm] (bb) {\textbf{8.0\,KB Buf}\\Ping-pong\\+500$\mu\text{m}^2$ Rep};
+
+\node[box, below=4.5mm of ctrl, minimum width=6.6cm, fill=tealaccent!12!white, draw=tealaccent] (phy) {\textbf{HBM3E PHY / MC (32b DQ + 4b ECC @ 9.6\,Gbps = 38.4\,GB/s/PC, 16 DRAM Banks)}};
+
+\draw[arr] ([xshift=-1.6cm]host.south) -- (lanes.north);
+\draw[arr] ([xshift=2.1cm]host.south) -- (pt.north);
+\draw[arr] (lanes.south) -- ([xshift=-0.8cm]ctrl.north);
+\draw[arr] (pt.south) |- ([yshift=2pt]ctrl.east |- ctrl.north) -- ([xshift=1.2cm]ctrl.north);
+\draw[arr, <->] (mtc.east) -- (ctrl.west);
+\draw[arr, <->] (ctrl.east) -- (bb.west);
+\draw[arr] (ctrl.south) -- (phy.north);
+
+% Right: 3 Deployment Tiers + 2 Operating Regimes
+\node[tier, right=8mm of host.north east, anchor=north west, text width=8.2cm] (t1) {%
+  {\bfseries\color{navy}Tier 1 --- On-Chip HBM3E PHY (Host SoC / GPU Die)}\\[-1pt]
+  \scriptsize $\le 16\,\text{mm}^2$ shoreline budget; zero UCIe hop. \textbf{\texttt{NC-1}} ($9.49\,\text{mm}^2$ @ 7\,nm; $3.0$--$13.1\,\text{mm}^2$ @ 3\,nm) and 3\,nm \textbf{\texttt{NC-2}} fit natively, unlocking \textbf{Regime~2 pin-saturating BW} ($1.70\times$ HBM3E BW) and net energy savings ($-25\%$ @ $0.55\,\text{V}$).};
+
+\node[tier, below=3mm of t1, text width=8.2cm] (t2) {%
+  {\bfseries\color{tealaccent}Tier 2 --- HBM4 Logic Base Die ($121\,\text{mm}^2$, $15$--$20\,\text{W}$ Cap)}\\[-1pt]
+  \scriptsize Compresses DRAM core traffic behind standard $1.0\times$ PHY pins (\textbf{Regime~1: Capacity + Core Energy}). Hosts 7\,nm \texttt{NC-1} ($0.50\,\text{V}$) or 3\,nm \texttt{NC-1}/\texttt{NC-2}/\texttt{NC-3} ($\le 45\,\text{mm}^2$, $\le 16\,\text{W}$) with zero host-die area change.};
+
+\node[tier, below=3mm of t2, text width=8.2cm] (t3) {%
+  {\bfseries\color{amberaccent}Tier 3 --- Dedicated 3\,nm Compression I/O Chiplet (Coldplate)}\\[-1pt]
+  \scriptsize High thermal headroom ($\sim 1+\,\text{W/mm}^2$, $+0.5\,\text{pJ/b}$ UCIe). Hosts \textbf{\texttt{NC-3}} and \textbf{\texttt{NC-4}} ($2.7$--$3.2\times$ CPU, $1.53$--$1.58\times$ GPU) in \textbf{Regime~2} ($1.94\times$ BW) for CXL-spill servers and multi-GPU LLM training/serving consolidation.};
+\end{tikzpicture}%
+}
+\caption{\textbf{Left:} Zero-crossbar per-pseudo-channel Tri-Mode Design~B bank ($343.87\,\mu\text{m}$ pitch $\times 32$ PCs $= 11.004\,\text{mm}$). \textbf{Right:} Three physical deployment tiers and two sizing regimes (\textbf{Regime~1}: $1.0\times$ capacity/energy; \textbf{Regime~2}: $R_{\text{eff}}\times$ pin-saturating max-BW).}
+\label{fig:ch2-arch}
+\end{figure*}
+
+Each PC maps its $1\,\text{GB}$ physical DRAM slice into $16{,}384 \times 64\,\text{KB}$ row-aligned slabs indexed by a compact \textbf{32-bit Block Translation Table (BTT)} descriptor (\texttt{14b slab\_id}, \texttt{11b offset\_32B}, \texttt{7b len\_code}, where \texttt{127 = BYPASS} raw). Exactly 8 descriptors pack into a single $32\,\text{B}$ HBM burst; an on-die $9.125\,\text{KB}$ 4-way Metadata Translation Cache (MTC) covers $256\,\text{MB}$ across 32 PCs in \texttt{4\,KB} mode ($>97\%$ hit rate, $<0.5\%$ metadata BW). Compared against a bandwidth-only reference controller (Design~A, dropped), Design~B adds only $+0.227\,\text{mm}^2$/TB and $+0.020\,\text{pJ/b}$ while enabling full $2$--$3.4\times$ capacity expansion and zero-overhead Pass-Through.
+
+To solve the inherent decode latency of autoregressive neural codecs, Design~B implements \textbf{Adaptive Tri-Mode Operation} (Table~\ref{tab:ch2-modes}), selected via global CSR kill-switch, per-request AXI \texttt{USER} bits, or an 8-entry Region Mode Table (RMT):
+\begin{itemize}
+  \item \textbf{\texttt{2'b00} Consumer Pass-Through:} Bypasses both codec and MTC via a direct 256-bit mux, asserts \texttt{codec\_clk\_en = 0}, and adds only 1 cycle ($+0.83\,\text{ns}$) and $0.0149\,\text{pJ/b}$.
+  \item \textbf{\texttt{2'b01} \texttt{512\,B} Low-Latency Mode:} Retains $97.3\%$ of \texttt{4\,KB}'s compression ratio ($2.19\times$ vs.\ $2.25\times$ on \texttt{NC-1}) while cutting decode latency by $6.2\times$ ($1{,}057\to 171\,\text{ns}$ single-lane) and eliminating \texttt{4\,KB} read amplification on random pointer-chasing workloads.
+  \item \textbf{\texttt{2'b10} \texttt{4\,KB} Max-Capacity Mode:} Minimizes BTT DRAM overhead ($0.098\%$) and maximizes compression ratio; splitting \texttt{4\,KB} across $8\times 512\,\text{B}$ parallel lanes combines \texttt{4\,KB} metadata compactness with \texttt{512\,B}-class latency ($171\,\text{ns}$). Incompressible blocks set \texttt{BYPASS=1} with zero expansion and zero codec cycles on read ($50\,\text{ns}$).
+\end{itemize}
+
+\subsection{Single-Rail $N$-Way Bank Interleaving \& Sizing Regimes}
+\label{sec:ch2-nway}
+
+Running codecs at lower static voltages ($0.55$--$0.45\,\text{V}$) slows the controller below the $1.20\,\text{GHz}$ HBM3E cadence. Rather than introducing a complex dual-rail power delivery network (PDN) and level shifters, we keep the entire subsystem on a \textbf{single \texttt{VDD\_CORE} rail} and instantiate $N$ identical bank-interleaved copies of the hardened 256-bit controller statically partitioned across the 16 DRAM banks per PC ($0.70\,\text{V}: N{=}1$, $0.55\,\text{V}: N{=}2$, $0.50\,\text{V}: N{=}3$, $0.45\,\text{V}: N{=}6$; Table~\ref{tab:ch2-modes}). Because bank groups own disjoint slabs and BTT slices, interleaving requires zero cross-controller coherence and $<25\,\mu\text{m}^2$ of glue logic, sustaining $\ge 1.02\,\text{TB/s}$ down to $0.45\,\text{V}$.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Tri-Mode Design~B operating modes (top) and single-rail $N$-way bank-interleaved multi-voltage scaling (bottom).}}
+\label{tab:ch2-modes}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+\textbf{Tri-Mode (\texttt{NC-1} @ $0.70\,\text{V}$)} & \textbf{BTT OH} & \textbf{CPU Ratio} & \textbf{Rd Lat} & \textbf{Ctrl Adder} \\
+\midrule
+\texttt{2'b00} Pass-Through & 0.00\% & $1.00\times$ & \textbf{35.8\,ns} & \textbf{0.015\,pJ/b} \\
+\texttt{2'b01} \texttt{512\,B} (\texttt{BYPASS=1}) & 0.78\% & $1.00\times$ & 50.0\,ns & 0.025\,pJ/b \\
+\texttt{2'b01} \texttt{512\,B} Compressed & 0.78\% & $2.19\times$ & \textbf{170.8\,ns} & 0.103\,pJ/b \\
+\texttt{2'b10} \texttt{4\,KB} ($8{\times}512\,\text{B}$ par) & \textbf{0.10\%} & $2.19\times$ & \textbf{170.8\,ns} & 0.103\,pJ/b \\
+\texttt{2'b10} \texttt{4\,KB} ($1$ lane serial) & \textbf{0.10\%} & \textbf{2.25$\times$} & 1057\,ns & 0.103\,pJ/b \\
+\midrule
+\textbf{Single-Rail Static $V_{\text{DD}}$} & \textbf{$N$/PC} & \textbf{Ctrl $F_{\max}$} & \textbf{Sust.\ BW} & \textbf{32-PC Infra} \\
+\midrule
+$0.70\,\text{V}$ SLVT & $N{=}1$ & 1.415\,GHz & 1.23\,TB/s & 0.68\,mm$^2$ \\
+$0.55\,\text{V}$ SLVT & $N{=}2$ & 0.765\,GHz & 1.33\,TB/s & 1.36\,mm$^2$ \\
+$0.50\,\text{V}$ SLVT & $N{=}3$ & 0.512\,GHz & 1.33\,TB/s & 2.03\,mm$^2$ \\
+$0.45\,\text{V}$ SLVT & $N{=}6$ & 0.342\,GHz & 1.78\,TB/s & 4.56\,mm$^2$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Finally, every deployment tier operates in one of two lane-sizing regimes: \textbf{Regime~1 ($1.0\times$ Capacity+Energy)} sizes codec lanes to match $1.0\,\text{TB/s}$ logical host traffic so HBM pins run at $1/R_{\text{eff}}$ utilization, saving DRAM+PHY energy; \textbf{Regime~2 ($R_{\text{eff}}\times$ Pin-Saturating Max-BW)} over-provisions codec lanes on the host die or I/O chiplet to saturate the physical HBM3E pins, amplifying delivered logical bandwidth up to $1.70$--$1.94\times$.

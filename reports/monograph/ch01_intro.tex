@@ -1,0 +1,180 @@
+\monographchapter{Part I --- Co-Design Process, Architecture, \& Headline Insights}
+{Introduction \& The Bottom-Up Silicon-First Thesis}
+{Introduction \& Co-Design Thesis}
+{%
+\begin{itemize}
+  \item \textbf{The Compression Pareto Gap:} Classical hardware codecs plateau at $1.03$--$1.39\times$ on real deduplicated memory traffic, whereas prior neural compressors rely on GPU-bound softmax Transformers incompatible with $1\,\text{TB/s}$ HBM interfaces.
+  \item \textbf{Bottom-Up Silicon-First Process:} Iterating upward from 7\,nm custom macros, variation-aware near-threshold engineering, and physical place-and-route feedback---rather than adapting GPU models post-hoc---unlocked our five-point ternary Pareto frontier (\texttt{NC-1}--\texttt{NC-5}).
+  \item \textbf{End-to-End Enablement:} Filling this Pareto gap fits \texttt{NC-1} into $59.3\%$ of a 7\,nm HBM3E PHY, sustains $1.70$--$1.94\times$ HBM3E bandwidth, delivers up to $2.46\times$ CXL-spill CPU speedups, and halves H200-style GPU count on Llama-3-70B inference and training.
+\end{itemize}
+}
+
+\section{The Memory Compression Pareto Gap}
+\label{sec:ch1-gap}
+
+Modern datacenter processors and frontier AI accelerators are increasingly governed by the cost, capacity, and energy of High-Bandwidth Memory (HBM3E/HBM4). Across both multi-core server CPUs (where working sets spill onto $64\,\text{GB/s}$, $300\,\text{ns}$ CXL~3.0 links) and multi-GPU LLM clusters (where model weights, KV caches, and optimizer states force multi-GPU tensor parallelism or small batch sizes), every incremental doubling of effective HBM capacity and pin bandwidth translates directly into fewer sockets, fewer GPUs, and lower cluster energy.
+
+Yet the design space of lossless memory compression sits polarized at two unusable extremes:
+\begin{itemize}
+  \item \textbf{Classical hardware pattern codecs}---\texttt{BDI}~\cite{pekhimenko2012bdi}, \texttt{FPC}~\cite{alameldeen2004fpc}, \texttt{C-Pack}~\cite{chen2010cpack}, \texttt{BPC}~\cite{kim2016bpc}, \texttt{HyComp}~\cite{arunkumar2015hycomp}, \texttt{IBM MXT}~\cite{tremaine2001mxt}, and hardware \texttt{LZ4}---are tiny and fast ($<15\,\text{ns}$), but plateau at \textbf{$1.03$--$1.39\times$} on clean, deduplicated CPU and GPU memory traffic once trivial zero pages are handled by a 1-bit bypass. Even specialized floating-point schemes such as \texttt{DFloat11}~\cite{zhang2025dfloat11} compress only BF16 weights in software on GPU streaming multiprocessors (SMs), leaving KV caches, activations, and training states untouched while consuming SM compute and energy.
+  \item \textbf{Prior neural lossless compressors}---\texttt{NNCP}~\cite{bellard2021nncp}, \texttt{DZip}~\cite{goyal2020dzip}, \texttt{TRACE}~\cite{mao2022trace}, \texttt{L3TC}~\cite{zhang2024l3tc}, \texttt{FineZip}~\cite{mittu2024finezip}, and LLM compressors~\cite{deletang2024lmic}---achieve strong compression ratios, but execute floating-point models (typically softmax Transformers with $O(L)$ KV-cache scans and $O(L^2)$ attention) at KB/s--MB/s on GPUs. None approach the $\sim 10\,\text{mm}^2$/TB area, $<2.5\,\text{pJ/bit}$ energy, or sub-microsecond latency required inline inside a $1\,\text{TB/s}$ HBM interface.
+\end{itemize}
+
+This monograph bridges that empty middle ground. Rather than taking a GPU neural architecture and attempting to shrink it after the fact, we start from first-principles 7\,nm circuit and physical constraints and build upward into a family of five ternary neural codecs (\texttt{NC-1}--\texttt{NC-5}) that occupy the previously vacant high-ratio, silicon-feasible Pareto frontier.
+
+\section{The Bottom-Up Silicon-First Process}
+\label{sec:ch1-process}
+
+A central contribution of this work is the \textbf{bottom-up, physical-feedback co-design process} itself (Fig.~\ref{fig:ch1-loop}). Early neural hardware studies routinely evaluate algorithmic FLOPs or parameter counts in isolation, only to discover during implementation that weight-fetch SRAMs, quadratic attention scans, bit-serial control overhead, or worst-case $4.8\sigma$ near-threshold process guardbands destroy throughput per square millimeter.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  node distance=3.5mm,
+  stage/.style={draw=navy,fill=softbg,rounded corners=2.5pt,text width=0.90\columnwidth,align=left,inner sep=4.5pt,line width=0.65pt},
+  arr/.style={-{Stealth[length=4.5pt,width=4pt]},thick,steelblue},
+  fb/.style={-{Stealth[length=4pt,width=3.5pt]},dashed,crimson,thick}
+]
+\node[stage] (s1) {\textbf{1. Circuit \& Custom Macro Primitives (7\,nm)}\\[-1pt]
+  Hardwired ternary ($\{-1,0,+1\}$) 1-fin Mirror CMOS adders, quad flip-flops (\texttt{TCFF}), zero multipliers. \emph{Pruned:} \texttt{LAT2P}, \texttt{BitSer\_TDM4} ($4.2$--$9.8\times$ worse $\text{mm}^2$/TB/s).};
+
+\node[stage, below=of s1] (s2) {\textbf{2. Variation-Aware Yield \& Near-$V_t$ Engineering}\\[-1pt]
+  Per-channel replica delay tracking + \texttt{FT\_BootClamp} permanent row masking ($\le 0.010$\,bpb loss @ $99.95\%$ yield) $\Rightarrow$ cuts area \textbf{20\%--53\%} vs.\ $4.8\sigma$ sync.};
+
+\node[stage, below=of s2] (s3) {\textbf{3. Hardware-Optimized Codec Pareto (\texttt{NC-1}--\texttt{NC-5})}\\[-1pt]
+  $O(1)$ Tied-Key Hash-Indexed SRAM Attention + multiplier-free \texttt{MinGRU}, \texttt{ExactNorm}, $\text{ReLU}^2$/\texttt{Chunk32}, 4b \texttt{tANS}. \emph{Pruned:} MoE, Copy-Heads, Multi-Stream.};
+
+\node[stage, below=of s3] (s4) {\textbf{4. Adaptive Block-Size Memory Architecture}\\[-1pt]
+  Tri-Mode (\texttt{Pass-Through} / \texttt{512\,B} / \texttt{4\,KB}) + single-rail $N$-way bank interleaving ($0.70\to 0.45\,\text{V}$) across On-Chip PHY, HBM4 Base Die, \& 3\,nm Chiplet.};
+
+\node[stage, below=of s4] (s5) {\textbf{5. Full-System Architectural Enablement}\\[-1pt]
+  HBM3E Reg.~2 BW ($1.70$--$1.94\times$), CPU+CXL capacity-spill ($2.46\times$ geomean), and GPU LLM consolidation ($2\to 1$ / $16\to 8$ GPUs, $2\times$ batch).};
+
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+\draw[arr] (s4) -- (s5);
+
+% Feedback arrows on right edge
+\draw[fb] ([yshift=3pt]s3.east) -- ++(2.5mm,0) |- ([yshift=-3pt]s1.east);
+\draw[fb] ([yshift=3pt]s5.east) -- ++(4.2mm,0) |- ([yshift=-3pt]s3.east);
+\end{tikzpicture}
+\caption{\textbf{Bottom-up, silicon-first co-design loop.} Physical place-and-route, SPICE variation, and full-system simulator feedback (red dashed) pruned multiple intuitively attractive ML and VLSI choices (\texttt{LAT2P}, MoE, \texttt{BitSer\_TDM4}, $0.50\,\text{V}$ GPU chiplets) to isolate the five-point \texttt{NC-1}--\texttt{NC-5} Pareto frontier.}
+\label{fig:ch1-loop}
+\end{figure}
+
+Iterating bottom-up produced four decisive pivots that explain why our codecs outperform prior neural compression designs in real silicon:
+\begin{enumerate}
+  \item \textbf{Eliminating weight fetches and multipliers at the transistor layer:} By hardwiring ternary BitNet b1.58 weights ($\{-1,0,+1\}$) directly into custom 1-fin Mirror CMOS adder trees with 4-bit activations, every matrix-vector multiply becomes a compact, multiplier-free combinational tree with zero weight SRAM.
+  \item \textbf{Physical-feedback architecture pruning:} Running candidate macros through real 7\,nm OpenROAD place-and-route revealed two non-obvious hardware truths: (i) \emph{tiled bit-parallel} arrays (\texttt{BitPar\_TDM1}) dominate \emph{bit-serial} common-subexpression arrays (\texttt{BitSer\_TDM4}) by \textbf{$4.2$--$9.8\times$ in $\text{mm}^2$/(TB/s)} and \textbf{$2.1$--$2.8\times$ in fJ/weight} at $1\,\text{TB/s}$ throughput; and (ii) dense single-expert ($E{=}1$) networks with \textbf{hardware-optimized $O(1)$ Hash-Indexed SRAM attention} beat sparse MoE, dedicated copy-heads, and multi-stream crossbars on every area-normalized compression metric.
+  \item \textbf{Variation-aware training for area reduction:} Naive near-threshold scaling ($0.55$--$0.45\,\text{V}$) suffers $1.65$--$2.78\times$ synchronous $4.8\sigma$ on-chip variation (OCV) guardbands, inflating lane count and silicon area. Pairing per-channel replica delay tracking with permanent boot-time masking of the slowest $0.2$--$1.2\%$ weight rows (\texttt{FT\_BootClamp}) cuts near-threshold area by \textbf{up to $53\%$} at $99.95\%$ die yield for $\le 0.010\,\text{bpb}$ loss.
+  \item \textbf{Adaptive block-size operation for autoregressive latency:} Autoregressive neural codecs naturally incur higher sequential decode latency than 1-cycle pattern codecs. Supporting dynamic \textbf{Tri-Mode} operation (\texttt{Pass-Through}, \texttt{512\,B}, and \texttt{4\,KB}) inside the memory controller lets latency-critical or incompressible pages bypass compression at $+0.83\,\text{ns}$, while bandwidth- and capacity-bound workloads harvest full neural ratios.
+\end{enumerate}
+
+\section{Headline Results \& Verification Grounding}
+\label{sec:ch1-summary}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.96\textwidth,
+  height=5.0cm,
+  xlabel={\sffamily\footnotesize Effective Clean Memory Compression Ratio ($\times$, CPU/LLC 4\,KB Clean \texttt{avg20})},
+  ylabel={\sffamily\footnotesize CXL Spill Speedup ($\times$, 64c, 96\,GB)},
+  xmin=0.95, xmax=3.68,
+  ymin=0.9, ymax=3.10,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  tick label style={font=\sffamily\scriptsize},
+  legend style={at={(0.015,0.97)},anchor=north west,font=\sffamily\scriptsize,fill=white,fill opacity=0.95,draw=bordergray},
+  clip=false
+]
+% Classical hardware corner
+\addplot[only marks, mark=square*, mark size=2.6pt, color=slate] coordinates {
+  (1.05, 1.04) % LCP-BDI
+  (1.08, 1.04) % Buddy
+  (1.19, 1.18) % BPC
+  (1.26, 1.20) % MXT
+  (1.39, 1.39) % HyComp
+  (1.47, 1.43) % CXL-LZ4
+};
+\addlegendentry{Classical HW Codecs (BDI, BPC, HyComp, MXT, LZ4)}
+
+% SW upper bound
+\addplot[only marks, mark=triangle*, mark size=3.2pt, color=amberaccent] coordinates {
+  (2.00, 1.95) % zstd -3
+};
+\addlegendentry{Classical SW Reference (\texttt{zstd -3})}
+
+% Our Pareto Frontier
+\addplot[thick, mark=*, mark size=3.0pt, color=tealaccent] coordinates {
+  (2.13, 2.05) % NC-1 (U0)
+  (2.32, 2.19) % NC-2 (D1)
+  (2.70, 2.40) % NC-3 (D2)
+  (3.00, 2.53) % NC-4 (D3)
+};
+\addlegendentry{This Work: Inline Ternary Neural Pareto (\texttt{NC-1}--\texttt{NC-4})}
+
+% Shaded "Vacant Pareto Gap" callout
+\draw[dashed, crimson!70!white, thick, rounded corners=3pt] (axis cs:1.58, 1.50) rectangle (axis cs:3.20, 2.66);
+\node[font=\sffamily\scriptsize\bfseries, color=crimson, anchor=south east] at (axis cs:3.18, 1.52) {Previously Vacant Hardware Pareto Region};
+
+% Point labels
+\node[font=\sffamily\tiny, color=slate, anchor=north west] at (axis cs:1.06, 1.05) {BDI/Buddy};
+\node[font=\sffamily\tiny, color=slate, anchor=north] at (axis cs:1.19, 1.15) {BPC};
+\node[font=\sffamily\tiny, color=slate, anchor=south east] at (axis cs:1.39, 1.40) {HyComp};
+\node[font=\sffamily\tiny, color=slate, anchor=north west] at (axis cs:1.47, 1.42) {CXL-LZ4};
+\node[font=\sffamily\tiny, color=amberaccent!90!black, anchor=north west] at (axis cs:2.01, 1.93) {\texttt{zstd -3} (SW)};
+\node[font=\sffamily\scriptsize\bfseries, color=navy, anchor=north west] at (axis cs:2.14, 2.02) {\texttt{NC-1}};
+\node[font=\sffamily\scriptsize\bfseries, color=navy, anchor=south east] at (axis cs:2.32, 2.24) {\texttt{NC-2}};
+\node[font=\sffamily\scriptsize\bfseries, color=navy, anchor=south east] at (axis cs:2.70, 2.45) {\texttt{NC-3}};
+\node[font=\sffamily\scriptsize\bfseries, color=navy, anchor=south] at (axis cs:3.02, 2.68) {\texttt{NC-4} ($2.53\times$ @ 96\,GB)};
+
+% Right-side GPU neural corner annotation
+\node[draw=bordergray, fill=softbg, rounded corners=2pt, font=\sffamily\tiny, align=center, text width=2.9cm] at (axis cs:3.40, 1.18) {\textbf{Prior Neural Codecs}\\(NNCP, TRACE, LLMZip)\\GPU-bound MB/s;\\infeasible in HBM PHY};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Filling the memory-compression Pareto gap.} Classical hardware codecs cluster below $1.5\times$ net capacity (yielding $\le 1.43\times$ CXL-spill speedup), whereas prior neural compressors require full GPUs. Our silicon-first ternary frontier (\texttt{NC-1}--\texttt{NC-4}; \texttt{NC-5} extends to $3.21\times$ net / $3.44\times$ raw for CXL tiers) spans $2.13$--$3.00\times$ steady-state HBM capacity and up to $2.53\times$ geometric-mean CPU+CXL speedup.}
+\label{fig:ch1-pareto}
+\end{figure*}
+
+Every hardware area, clock frequency, latency, and energy figure used throughout Part~I and Part~II is sourced from our \textbf{full pre-silicon ASIC signoff flow} in stock ASAP7 7\,nm (detailed in Chapter~7): 10 physically closed 0-DRC v2 leaf macros, a hardened $1.415\,\text{GHz}$ Tri-Mode memory controller, 43-corner SPICE Monte Carlo yield signoff, bit-exact post-layout \texttt{ngspice-42} transients, 520{,}966-beat 32-pseudo-channel digital verification, and post-route \texttt{.sdf} gate-level simulation. Similarly, all compression ratios and system speedups follow strict three-filter data hygiene ($0\%$ train/test SHA-256 overlap, trivial pages removed) and three independent architectural simulators (detailed in Chapter~6).
+
+Table~\ref{tab:ch1-headline} summarizes the cross-stack headline results detailed across the remainder of this monograph, while Fig.~\ref{fig:ch1-pareto} illustrates how \texttt{NC-1}--\texttt{NC-5} populate the vacant compression-efficiency frontier.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Master cross-stack headline summary.} All silicon numbers come from stock ASAP7 7\,nm pre-silicon signoff (Ch.~7) and conservative 3\,nm scaling; all compression and architectural numbers come from clean deduplicated corpora and three validated simulators (Ch.~6).}
+\label{tab:ch1-headline}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l Y Y@{}}
+\toprule
+\textbf{Evaluation Dimension} & \textbf{Best Classical / Prior Hardware Baseline} & \textbf{This Work (\texttt{NC-1}--\texttt{NC-5} Ternary Neural Frontier)} \\
+\midrule
+\textbf{Clean CPU/LLC Codec (21 WLs, 4\,KB)} &
+  \texttt{HyComp} $1.39\times$, \texttt{LZ4} $1.52\times$, \texttt{zstd -19} $2.26\times$ (SW) &
+  \textbf{$2.25$--$3.44\times$} intra; \textbf{$1.87$--$2.19\times$} 100\%-unseen zero-shot (\texttt{NC-3}/\texttt{NC-4} beat \texttt{zstd -3} zero-shot) \\
+\textbf{Clean GPU HBM Codec (19 WLs, 4\,KB)} &
+  \texttt{BDI} $1.03\times$, \texttt{BPC} $1.16\times$, \texttt{DFloat11} $1.18\times$, \texttt{zstd -19} $1.33\times$ &
+  \textbf{$1.38$--$1.60\times$} Stage~1 (\texttt{NC-1} alone beats \texttt{BPC}, \texttt{DFloat11}, \& \texttt{zstd -19}; Stage~2 Inter-CV \texttt{[TBD]}) \\
+\textbf{7\,nm Silicon Footprint ($1\,\text{TB/s}$ Full-Bank)} &
+  Pattern codecs: $<2\,\text{mm}^2$, ratio $<1.4\times$; prior neural: unbuildable &
+  \textbf{\texttt{NC-1}: $9.49\,\text{mm}^2$/TB} ($59.3\%$ of $16\,\text{mm}^2$ HBM3E PHY); variation-aware training cuts $0.45\,\text{V}$ area \textbf{up to $53\%$} \\
+\textbf{Large-Footprint HBM3E ($274$--$787\,\text{MB}$)} &
+  Uncomp $806\,\text{GB/s}$ ($4.86\,\text{pJ/b}$); \texttt{HyComp} $1.09\,\text{TB/s}$ &
+  \textbf{$1.37$--$1.56\,\text{TB/s}$} (\textbf{$1.70$--$1.94\times$}), \textbf{$-25\%$ raw / $-38\%$ cap-norm energy} ($3.64\,\text{pJ/b}$), $97.4\%$ MTC, $1.004\times$ WA \\
+\textbf{64-Core CPU + CXL 3.0 ($1.55\%$ Ramulator MAE)} &
+  Single-tier pattern codecs $0.60$--$0.76\times$; CXL spill \texttt{HyComp} $1.30$--$1.63\times$ &
+  Single-tier Tri-Mode \textbf{$1.11\times$} geomean IPC ($\ge 0.99\times$ min); CXL spill \textbf{up to $2.46\times$} geomean (peak $11.8\times$; $3.13$--$4.31\times$ mixes) \\
+\textbf{Multi-GPU H200-Style LLM Inference} &
+  \texttt{BPC}/\texttt{HyComp} fail $2\to 1$ GPU cliff; \texttt{DFloat11} $+19.9$--$33.6\%$ energy &
+  \textbf{$2\to 1$ GPU} (\textbf{$-24.4\%$ energy}) on Llama-3-70B; \textbf{$2\times$ MaxBS} ($1.28\times$ tok/s); eliminates OOM on \textbf{Llama-3-405B} \\
+\textbf{Multi-GPU H200-Style LLM Training} &
+  \texttt{DFloat11} $0.87\times$ AdamW, $+12.6$--$18.7\%$ energy, $16$ GPUs &
+  \textbf{$16\to 8$ GPUs} (\textbf{$-13.1\%$ energy}) on Llama-3-70B; $1.09\times$ iso-GPU AdamW speedup on Llama-3-8B \\
+\bottomrule
+\end{tabularx}
+\end{table*}

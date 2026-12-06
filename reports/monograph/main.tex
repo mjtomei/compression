@@ -1,0 +1,310 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+% --- Core typography & layout (ISCA / MICRO conference monograph aesthetic) ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,top=0.68in,bottom=0.68in,left=0.58in,right=0.58in,columnsep=0.22in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[titles]{tocloft}
+\setlength{\cftsecnumwidth}{2.2em}
+\setlength{\cftsubsecnumwidth}{3.1em}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,backgrounds,patterns}
+
+% --- Color Palette (Crisp Architectural Navy / Slate / Teal / Amber / Crimson) ---
+\definecolor{navy}{HTML}{122B49}
+\definecolor{steelblue}{HTML}{2B5B84}
+\definecolor{tealaccent}{HTML}{0E7C7B}
+\definecolor{amberaccent}{HTML}{C96F16}
+\definecolor{crimson}{HTML}{A61C3C}
+\definecolor{slate}{HTML}{4A5568}
+\definecolor{softbg}{HTML}{F4F7FA}
+\definecolor{warmbg}{HTML}{FDF7F0}
+\definecolor{bordergray}{HTML}{CBD5E1}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  citecolor=steelblue,
+  urlcolor=tealaccent,
+  pdftitle={Inline Ternary Neural Memory Compression for HBM3E, HBM4, and CXL Systems},
+  pdfauthor={UNREVIEWED BY HUMAN}
+}
+
+% --- Column & Caption Tightening ---
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\captionsetup{font={small,sf},labelfont={bf,color=navy},skip=4pt}
+\setlist[itemize]{leftmargin=1.1em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.3em,itemsep=1.5pt,topsep=2.5pt,parsep=0pt}
+
+% --- Running Headers & Footers ---
+\pagestyle{fancy}
+\fancyhf{}
+\newcommand{\currentchtitle}{Inline Ternary Neural Memory Compression}
+\fancyhead[L]{\footnotesize\sffamily\color{slate}\currentchtitle}
+\fancyhead[R]{\footnotesize\sffamily\bfseries\color{crimson}UNREVIEWED BY HUMAN \normalfont\color{slate}\textbar\ Dec 2026}
+\fancyfoot[C]{\footnotesize\sffamily\color{slate}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{bordergray}\leaders\hrule height \headrulewidth\hfill}}
+\setlength{\headheight}{19pt}
+\setlength{\headsep}{10pt}
+
+% --- Section Styling ---
+\titleformat{\section}{\sffamily\normalsize\bfseries\color{navy}}{\thesection}{0.55em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titleformat{\subsection}{\sffamily\small\bfseries\color{steelblue}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\titleformat{\subsubsection}{\sffamily\footnotesize\bfseries\color{slate}}{\thesubsubsection}{0.45em}{}
+\titlespacing*{\subsubsection}{0pt}{4pt}{1.5pt}
+
+% --- Custom Chapter Banner & Callout Macros ---
+\newcounter{chapnum}
+\newcommand{\monographchapter}[4]{%
+  % #1 = Part Label (e.g., PART I -- CO-DESIGN, ARCHITECTURE, & INSIGHTS)
+  % #2 = Chapter Title
+  % #3 = Short Running Header Title
+  % #4 = Key Takeaways Bullet List
+  \clearpage
+  \refstepcounter{chapnum}%
+  \setcounter{section}{0}%
+  \renewcommand{\thesection}{\arabic{chapnum}.\arabic{section}}%
+  \renewcommand{\thesubsection}{\arabic{chapnum}.\arabic{section}.\arabic{subsection}}%
+  \renewcommand{\thefigure}{\arabic{chapnum}.\arabic{figure}}%
+  \renewcommand{\thetable}{\arabic{chapnum}.\arabic{table}}%
+  \setcounter{figure}{0}%
+  \setcounter{table}{0}%
+  \renewcommand{\currentchtitle}{Ch.~\arabic{chapnum}: #3}%
+  \addcontentsline{toc}{section}{Chapter \arabic{chapnum}: #2}%
+  \twocolumn[{%
+    \vspace{-6pt}%
+    {\sffamily\scriptsize\bfseries\color{tealaccent}\MakeUppercase{#1}}\\[-1pt]%
+    {\sffamily\Large\bfseries\color{navy}Chapter \arabic{chapnum}: #2}\\[4pt]%
+    {\color{navy}\hrule height 1.2pt}%
+    \vspace{5pt}%
+    \begin{tcolorbox}[colback=softbg,colframe=steelblue!65!white,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt]
+      {\sffamily\footnotesize\bfseries\color{navy}CHAPTER \arabic{chapnum} KEY TAKEAWAYS}\\[-2pt]
+      \footnotesize #4
+    \end{tcolorbox}
+    \vspace{6pt}%
+  }]%
+}
+
+\newcommand{\monographappendix}[3]{%
+  % #1 = Letter (A, B)
+  % #2 = Title
+  % #3 = Short Title
+  \clearpage
+  \onecolumn
+  \setcounter{section}{0}%
+  \renewcommand{\thesection}{#1.\arabic{section}}%
+  \renewcommand{\thefigure}{#1.\arabic{figure}}%
+  \renewcommand{\thetable}{#1.\arabic{table}}%
+  \setcounter{figure}{0}%
+  \setcounter{table}{0}%
+  \renewcommand{\currentchtitle}{Appendix #1: #3}%
+  \addcontentsline{toc}{section}{Appendix #1: #2}%
+  \vspace*{-8pt}%
+  {\noindent\sffamily\scriptsize\bfseries\color{amberaccent}APPENDIX #1}\\[-1pt]%
+  {\noindent\sffamily\Large\bfseries\color{navy}Appendix #1: #2}\\[4pt]%
+  {\color{navy}\hrule height 1.2pt}%
+  \vspace{8pt}%
+}
+
+\newtcolorbox{insightbox}[1]{%
+  colback=warmbg,colframe=amberaccent!80!black,boxrule=0.6pt,arc=2pt,
+  left=5pt,right=5pt,top=3.5pt,bottom=3.5pt,
+  title={\sffamily\scriptsize\bfseries #1},coltitle=white,colbacktitle=amberaccent!85!black,
+  fontupper=\footnotesize
+}
+
+\newtcolorbox{gatebox}[1]{%
+  colback=crimson!5!white,colframe=crimson!75!black,boxrule=0.6pt,arc=2pt,
+  left=5pt,right=5pt,top=3.5pt,bottom=3.5pt,
+  title={\sffamily\scriptsize\bfseries #1},coltitle=white,colbacktitle=crimson!80!black,
+  fontupper=\footnotesize
+}
+
+\begin{document}
+
+% ============================================================================
+% TITLE BANNER, UNREVIEWED NOTICE, ABSTRACT, & CONTENTS (FRONT MATTER)
+% ============================================================================
+\twocolumn[{%
+  \begin{tcolorbox}[colback=crimson!8!white,colframe=crimson,boxrule=0.9pt,arc=2pt,left=8pt,right=8pt,top=3pt,bottom=3pt]
+    \centering\sffamily\footnotesize\bfseries\color{crimson}
+    STATUS: UNREVIEWED BY HUMAN --- TECHNICAL MONOGRAPH DRAFT (DECEMBER 2026) --- LIVE GATES EXPLICITLY MARKED \texttt{[TBD]}
+  \end{tcolorbox}
+  \vspace{6pt}
+  \begin{center}
+    {\sffamily\LARGE\bfseries\color{navy} Inline Ternary Neural Memory Compression for\\[2pt]
+    HBM3E, HBM4, and CXL Systems}\\[6pt]
+    {\sffamily\normalsize\color{steelblue} Bottom-Up Silicon-First Design, Five-Point Codec Pareto Exploration,\\
+    Pre-Silicon 7\,nm ASIC Signoff, and Full-System CPU \& GPU Evaluation}\\[8pt]
+    {\sffamily\small\color{slate} Architectural Technical Monograph (ISCA/MICRO Format) \quad\textbar\quad Companion Explorer: \texttt{HBM\_Pareto\_Interactive\_Architecture.html}}
+  \end{center}
+  \vspace{4pt}
+  {\color{navy}\hrule height 1.2pt}
+  \vspace{6pt}
+  \begin{tcolorbox}[colback=softbg,colframe=navy!70!white,boxrule=0.6pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt]
+    {\sffamily\small\bfseries\color{navy}ABSTRACT}\\[3pt]
+    \small
+    There is a gap in the compression-efficiency Pareto frontier of memory compressors, which holds classical hardware memory compressors with low compression in one corner and heavyweight neural codecs in the other. Classical memory compressors plateau far below $2\times$ compression, while prior neural lossless compressors rely on GPU-bound softmax Transformers whose $O(L)$ KV-cache scans and floating-point matrix multiplies are infeasible inside a high-speed memory interface. We present a bottom-up, silicon-first design of inline ternary neural memory compression. We iterated upward from 7\,nm custom macro design through physical place-and-route feedback and variation-aware near-threshold engineering to produce a five-point codec Pareto frontier (\texttt{NC-1}--\texttt{NC-5}) with designs better suited than competing schemes for compressed HBM memory systems. Every design point is taken through a full pre-silicon ASIC signoff flow across static voltage operating points ($0.70$--$0.45\,\text{V}$) and evaluated across on-chip HBM3E PHY, HBM4 base-die, and 3\,nm I/O-chiplet deployments.
+
+    \vspace{4pt}
+    Our smallest codec fits inside $59.3\%$ of a $16\,\text{mm}^2$ HBM3E PHY at 7\,nm, and the five-point frontier achieves $2.25$--$3.44\times$ compression on 21 CPU/LLC workloads (beating BDI, BPC, HyComp, LZ4, and \texttt{zstd -19}) and $1.38$--$1.60\times$ on 19 GPU HBM workloads (beating BPC, DFloat11, and \texttt{zstd -19}). In our HBM3E memory-system and 64-core CPU+CXL evaluations, inline neural compression sustains $1.70$--$1.94\times$ effective bandwidth (saving up to $25\%$ system memory energy at $0.55\,\text{V}$, or $38\%$ capacity-normalized), improves geometric-mean IPC by $1.11\times$ on HBM-resident workloads, and delivers up to $2.46\times$ geometric-mean speedup when working sets spill to CXL.
+
+    \vspace{4pt}
+    We also demonstrate system-level enablements that come as a result of filling this empty spot on the Pareto frontier. Frontier GPU LLM serving and training are increasingly constrained by HBM capacity and bandwidth---forcing extra GPUs, small batch sizes, or out-of-memory failures even when compute is underutilized. Classical hardware codecs fail to clear multi-GPU capacity cliffs, and software weight-only codecs leave KV caches and training states uncompressed. Our inline neural codecs halve H200-style GPU count on both Llama-3-70B inference ($2\to 1$ GPU, $-24.4\%$ cluster energy) and training ($16\to 8$ GPUs, $-13.1\%$ energy), eliminate out-of-memory failures on Llama-3-405B, and double maximum serving batch size ($2\times$) while improving serving throughput up to $1.28\times$.
+  \end{tcolorbox}
+  \vspace{6pt}
+}]
+
+\section*{Monograph Organization \& Reading Guide}
+This monograph separates \textbf{concepts, architectural insights, and headline results} (Part~I) from \textbf{exhaustive exploratory studies} (Part~II) and \textbf{standard evaluation and pre-silicon ASIC signoff methodologies} (Part~III), allowing architecture readers to absorb the core thesis and system wins rapidly before diving into full workload sweeps or silicon closure evidence.
+
+\begin{itemize}
+  \item \textbf{Part~I --- Co-Design Process, Architecture, \& Headline Insights (Ch.~1--3):} Motivates the compression Pareto gap, details the bottom-up silicon-first process, presents the \texttt{NC-1}--\texttt{NC-5} microarchitecture (hardware-optimized $O(1)$ attention, bit-parallel macro discovery, variation-aware training, and adaptive block-size Tri-Mode operation), and summarizes headline codec, HBM3E, CPU+CXL, and GPU wins.
+  \item \textbf{Part~II --- Full-System Evaluations \& Exploratory Studies (Ch.~4--5):} Reports complete per-category codec studies, large-footprint HBM3E sweeps across all $5\times 4\times 3$ placements and 11 published baselines, 64-core CPU+CXL single-tier and tiered capacity-spill sweeps, and full Tier~A (\texttt{Accel-Sim} + NVBit) and Tier~B multi-GPU LLM studies.
+  \item \textbf{Part~III --- Methodology, Pre-Silicon ASIC Signoff, \& Future Co-Design (Ch.~6--8):} Documents data hygiene, corpus collection, and the three architectural simulators (Ch.~6); presents our complete 7\,nm ASAP7 physical closure, SPICE Monte Carlo/transient signoff, 32-PC verification, and post-route \texttt{.sdf} gate-level simulation including five pre-silicon bug closures (Ch.~7); and discusses related work, open gates, and future co-design horizons (Ch.~8).
+\end{itemize}
+
+\renewcommand{\contentsname}{\sffamily\small\bfseries\color{navy}Contents}
+{\footnotesize\tableofcontents}
+
+\vspace{4pt}
+\begin{tcolorbox}[colback=warmbg,colframe=amberaccent!70!black,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt]
+  {\sffamily\scriptsize\bfseries\color{amberaccent}COMPANION ARTIFACTS \& REGULARIZED NAMING}\\[2pt]
+  \scriptsize
+  Throughout this monograph, the five locked ternary neural codecs are named \textbf{\texttt{NC-1}} through \textbf{\texttt{NC-5}} in ascending parameter and area order; Appendix~B maps each regularized name to its exact repository identifier (\texttt{U0\_K2\_1L}, \texttt{D1\_K2\_2L\_6KB}, \texttt{D2\_Dense\_1L\_HFV3}, \texttt{D3\_Dense\_1L\_d162}, \texttt{D5\_Dense\_1L\_d384}). Companion documents---including the interactive 5-level silicon explorer (\texttt{HBM\_Pareto\_Interactive\_Architecture.html}) and separate standalone reports on wafer-scale compute, cache compression, and \texttt{vLLM} software compression---are kept self-contained and cross-referenced in Chapter~8 and Appendix~B.
+\end{tcolorbox}
+
+% ============================================================================
+% PART I: CO-DESIGN PROCESS, ARCHITECTURE, & HEADLINE INSIGHTS
+% ============================================================================
+\input{ch01_intro}
+\input{ch02_architecture}
+\input{ch03_headline_results}
+
+% ============================================================================
+% PART II: FULL-SYSTEM EVALUATIONS & EXPLORATORY DESIGN STUDIES
+% ============================================================================
+\input{ch04_exploratory_hbm}
+\input{ch05_exploratory_cpu_gpu}
+
+% ============================================================================
+% PART III: METHODOLOGY, PRE-SILICON SIGNOFF, & FUTURE CO-DESIGN HORIZONS
+% ============================================================================
+\input{ch06_methodology}
+\input{ch07_signoff}
+\input{ch08_future_work}
+
+% ============================================================================
+% APPENDICES
+% ============================================================================
+\input{appendices}
+
+% ============================================================================
+% BIBLIOGRAPHY
+% ============================================================================
+\clearpage
+\twocolumn
+\section*{References}
+\renewcommand{\refname}{}
+\vspace{-18pt}
+\begin{thebibliography}{99}
+\footnotesize
+\setlength{\itemsep}{2pt}
+
+\bibitem{pekhimenko2012bdi}
+G.~Pekhimenko et al., ``Base-Delta-Immediate Compression: Practical Data Compression for On-Chip Caches,'' \emph{PACT}, 2012.
+
+\bibitem{pekhimenko2013lcp}
+G.~Pekhimenko et al., ``Linearly Compressed Pages: A Low-Complexity, Low-Latency Main Memory Compression Framework,'' \emph{MICRO}, 2013.
+
+\bibitem{alameldeen2004fpc}
+A.~R.~Alameldeen and D.~A.~Wood, ``Frequent Pattern Compression: A Significance-Based Compression Scheme for L2 Caches,'' Univ.\ Wisconsin Tech.\ Rep.\ 1500, 2004.
+
+\bibitem{chen2010cpack}
+X.~Chen et al., ``C-Pack: A High-Performance Microprocessor Cache Compression Algorithm,'' \emph{IEEE TVLSI}, 2010.
+
+\bibitem{arunkumar2015hycomp}
+A.~Arunkumar et al., ``HyComp: A Hybrid Cache Compression Method for Selection of Data-Type-Specific Compression Methods,'' \emph{MICRO/ISCA}, 2015.
+
+\bibitem{kim2016bpc}
+J.~Kim et al., ``Bit-Plane Compression: Transforming Data for Better Compression in Many-Core Architectures,'' \emph{ISCA}, 2016.
+
+\bibitem{choukse2018compresso}
+E.~Choukse, M.~Erez, and A.~R.~Alameldeen, ``Compresso: Pragmatic Main Memory Compression,'' \emph{MICRO}, 2018.
+
+\bibitem{choukse2020buddy}
+E.~Choukse et al., ``Buddy Compression: Enabling Larger Memory for Deep Learning and HPC Workloads on GPUs,'' \emph{ISCA}, 2020.
+
+\bibitem{tremaine2001mxt}
+R.~B.~Tremaine et al., ``IBM Memory Expansion Technology (MXT),'' \emph{IBM J.\ Res.\ Dev.\ / HPCA}, 2001.
+
+\bibitem{zhang2025dfloat11}
+T.~Zhang et al., ``DFloat11: Lossless LLM Compression for Efficient GPU Inference via Dynamic-Length Float,'' \emph{NeurIPS}, 2025 (see also ZipNN, \emph{NeurIPS} 2024).
+
+\bibitem{bellard2021nncp}
+F.~Bellard, ``NNCP v3: Lossless Data Compression with Neural Networks,'' Technical Note, 2021.
+
+\bibitem{goyal2020dzip}
+M.~Goyal et al., ``DZip: Improved General-Purpose Lossless Compression Based on Novel Neural Networks,'' \emph{DCC}, 2021.
+
+\bibitem{mao2022trace}
+Y.~Mao et al., ``TRACE: A Fast Transformer-Based General-Purpose Lossless Compressor,'' \emph{WWW}, 2022.
+
+\bibitem{deletang2024lmic}
+G.~Del\'etang et al., ``Language Modeling Is Compression,'' \emph{ICLR}, 2024.
+
+\bibitem{mittu2024finezip}
+F.~Mittu et al., ``FineZip: Pushing the Limits of Large Language Models for Practical Lossless Text Compression,'' \emph{arXiv:2409.17141}, 2024.
+
+\bibitem{zhang2024l3tc}
+H.~Zhang et al., ``L3TC: Lossless Text Compression with Linear-Complexity Sequence Models,'' \emph{AAAI}, 2024.
+
+\bibitem{ma2024bitnet}
+S.~Ma et al., ``The Era of 1-bit LLMs: All Large Language Models Are in 1.58 Bits,'' \emph{arXiv:2402.17764}, 2024.
+
+\bibitem{feng2024mingru}
+L.~Feng et al., ``Were RNNs All We Needed?'' \emph{arXiv:2410.01201}, 2024.
+
+\bibitem{clark2016asap7}
+L.~T.~Clark et al., ``ASAP7: A 7-nm FinFET Predictive Process Design Kit,'' \emph{Microelectronics Journal}, 2016.
+
+\bibitem{luo2023ramulator2}
+H.~Luo et al., ``Ramulator 2.0: A Modern, Modular, and Extensible Memory System Simulator,'' \emph{IEEE CAL}, 2023.
+
+\bibitem{khairy2020accelsim}
+M.~Khairy et al., ``Accel-Sim: An Extensible Simulation Framework for Validated GPU Modeling,'' \emph{ISCA}, 2020.
+
+\bibitem{villa2019nvbit}
+O.~Villa et al., ``NVBit: A Dynamic Binary Instrumentation Framework for NVIDIA GPUs,'' \emph{MICRO}, 2019.
+
+\bibitem{jedec2024hbm3e}
+JEDEC Solid State Technology Association, ``High Bandwidth Memory (HBM3 / HBM3E) DRAM Standard (JESD238A),'' 2024.
+
+\bibitem{duda2013ans}
+J.~Duda, ``Asymmetric Numeral Systems: Entropy Coding Combining Speed of Huffman Coding with Compression Rate of Arithmetic Coding,'' \emph{arXiv:1311.2540}, 2013.
+
+\end{thebibliography}
+
+\end{document}

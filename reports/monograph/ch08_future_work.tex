@@ -1,0 +1,63 @@
+\monographchapter{Part III --- Methodology, Pre-Silicon Signoff, \& Future Co-Design}
+{Related Work, Limitations, \& Future Co-Design Horizons}
+{Related Work \& Future Co-Design}
+{%
+\begin{itemize}
+  \item \textbf{Unique Architectural Position:} Unlike pattern codecs ($<1.4\times$), weight-only software codecs (\texttt{DFloat11}), or GPU-bound neural compressors (\texttt{NNCP}/\texttt{TRACE}/\texttt{L3TC}), \texttt{NC-1}--\texttt{NC-5} are the first $1\,\text{TB/s}$ hardware-signed-off ternary neural memory codecs with $O(1)$ SRAM attention.
+  \item \textbf{Exemplar of Full-Stack Co-Design:} Breaking rigid abstraction layers across circuit design, variation-aware training, $O(1)$ sequence modeling, and memory architecture unlocked gains unreachable in any isolated layer.
+  \item \textbf{Future Horizons:} Foreshadows our in-progress \textbf{wafer-scale hardwired-logic} work, automatic runtime/hardware Tri-Mode control, lossless compression stacked on \texttt{FP8}/\texttt{NVFP4}, and CXL~3.1/4.0 pooled fabrics.
+\end{itemize}
+}
+
+\section{Related Work \& Structured Positioning}
+\label{sec:ch8-related}
+
+Table~\ref{tab:ch8-rel} positions our five-point frontier against four distinct bodies of prior work:
+\begin{itemize}
+  \item \textbf{Classical Hardware Memory Compression:} \texttt{BDI}~\cite{pekhimenko2012bdi}, \texttt{LCP}~\cite{pekhimenko2013lcp}, \texttt{FPC}~\cite{alameldeen2004fpc}, \texttt{C-Pack}~\cite{chen2010cpack}, \texttt{HyComp}~\cite{arunkumar2015hycomp}, \texttt{BPC}~\cite{kim2016bpc}, \texttt{Compresso}~\cite{choukse2018compresso}, \texttt{Buddy Compression}~\cite{choukse2020buddy}, and \texttt{IBM MXT}~\cite{tremaine2001mxt} achieve ultra-low latency ($<15\,\text{ns}$) and small area, but plateau at $1.03$--$1.39\times$ on deduplicated traffic and fail to clear multi-GPU LLM capacity cliffs.
+  \item \textbf{Model-Specific Software Weight Codecs:} \texttt{DFloat11} / \texttt{ZipNN}~\cite{zhang2025dfloat11} exploit BF16 exponent redundancy via software Huffman kernels on GPU SMs. While effective on static BF16 weights ($1.41\times$), they leave KV caches, activations, and FP32 training states uncompressed and incur $+12.6$--$33.6\%$ energy overhead from SM decompression.
+  \item \textbf{Neural Lossless Compressors:} \texttt{NNCP}~\cite{bellard2021nncp}, \texttt{DZip}~\cite{goyal2020dzip}, \texttt{TRACE}~\cite{mao2022trace}, \texttt{L3TC}~\cite{zhang2024l3tc}, \texttt{FineZip}~\cite{mittu2024finezip}, and LLM compressors~\cite{deletang2024lmic} prove neural models dominate statistical compression, but execute floating-point Transformers or RNNs on GPUs at KB/s--MB/s. Even linear-complexity software works such as \texttt{L3TC} (RWKV) do not co-design multiplier-free ternary weights, $O(1)$ \texttt{1R1W} hash-indexed SRAM attention, or $1\,\text{TB/s}$ ASIC silicon.
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Structured positioning against prior hardware memory compressors, software weight codecs, and neural lossless compressors.}}
+\label{tab:ch8-rel}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l c c c c c Y@{}}
+\toprule
+\textbf{System / Family} & \textbf{Codec Class} & \textbf{Attn / Mixer} & \textbf{Throughput} & \textbf{Clean CPU / GPU} & \textbf{KV + Train?} & \textbf{Silicon Signoff} \\
+\midrule
+\texttt{BDI / BPC / HyComp}~\cite{pekhimenko2012bdi,kim2016bpc,arunkumar2015hycomp} & Pattern HW & None & $\ge 1\,\text{TB/s}$ & $1.05$--$1.39\times$ / $1.03$--$1.16\times$ & Yes & RTL / Analytical \\
+\texttt{IBM MXT / CXL-LZ4}~\cite{tremaine2001mxt} & Dict.\ LZ HW & None & $0.1$--$1\,\text{TB/s}$ & $1.26$--$1.47\times$ / $1.10\times$ & Yes & Commercial ASIC \\
+\texttt{DFloat11 / ZipNN}~\cite{zhang2025dfloat11} & Huffman SW & None & GPU SM-bound & $1.01\times$ / $1.18\times$ ($1.41\times$ BF16) & \textbf{No} (wt only) & Software CUDA \\
+\texttt{NNCP / TRACE / FineZip}~\cite{bellard2021nncp,mao2022trace,mittu2024finezip} & FP Neural SW & $O(L)$ Softmax & KB/s--MB/s & High (SW) & Offline only & GPU software \\
+\texttt{L3TC}~\cite{zhang2024l3tc} & FP Neural SW & Linear RWKV & MB/s & High (text) & Offline only & GPU software \\
+\textbf{This Work (\texttt{NC-1}--\texttt{NC-5})} & \textbf{Ternary ASIC} & \textbf{$O(1)$ HashAttn} & \textbf{$1.0$--$1.56\,\text{TB/s}$} & \textbf{$2.25$--$3.44\times$ / $1.38$--$1.60\times$} & \textbf{Yes (all)} & \textbf{7\,nm P\&R+SPICE+SDF} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Limitations \& Open Pre-Silicon Gates}
+\label{sec:ch8-limits}
+
+Four honest boundaries frame our current results:
+\begin{enumerate}
+  \item \textbf{High-Entropy Numerical Formats:} Pure random encrypted traffic (\texttt{crypto\_aes\_sha256}, \texttt{cuRAND}) and high-mantissa FP32 arrays (AdamW moments, 3D stencils, cuFFT) inherently limit lossless compression ($1.00$--$1.43\times$); Tri-Mode Pass-Through and incompressible \texttt{BYPASS=1} guarantee zero expansion and near-zero latency overhead on such pages.
+  \item \textbf{Pending GPU Inter-CV \& Phase-2 Top \texttt{.sdf} GLS:} GPU Stage~2 Option~C unseen-workload CV and Phase-2 32-PC \texttt{top\_routed.v} \texttt{.sdf} GLS (post-\texttt{BUG-04/05} CTS closure) are actively finishing and remain tagged \texttt{[TBD]}.
+  \item \textbf{Tri-Mode Policy Oracle vs.\ Runtime Controller:} Chapter~5 evaluates Tri-Mode using an oracle per-workload mode selection; translating that into a lightweight hardware/OS online policy is an active next step (§\ref{sec:ch8-future}).
+  \item \textbf{Predictive vs.\ Commercial Foundry PDK:} ASAP7 7\,nm provides realistic FinFET parasitics and SPICE MC physics, but commercial tapeout requires porting custom cells to a foundry 3\,nm/7\,nm PDK.
+\end{enumerate}
+
+\section{Future Work: Full-Stack Co-Design Horizons}
+\label{sec:ch8-future}
+
+Beyond memory compression itself, this monograph exemplifies the leverage of \textbf{vertical circuit-to-system co-design}: when algorithm structure ($O(1)$ hash attention, ternary weights, $\text{ReLU}^2$ block sparsity), fault-tolerant training (\texttt{FT\_BootClamp}), custom macro layout (\texttt{BitPar\_TDM1}), variation physics, and system memory architecture co-evolve without rigid abstraction walls, previously ``infeasible'' hardware regimes open up. Four natural research directions follow directly from this blueprint:
+
+\begin{enumerate}
+  \item \textbf{Foreshadowing In-Progress Wafer-Scale Compute:} In this monograph, we hardwired compact ternary neural networks next to HBM to alleviate the memory wall. The natural extreme of the exact same co-design philosophy---hardwired ternary logic, hardware-optimized $O(1)$ sequence mixing/attention, near-threshold operation, and variation-aware fault tolerance---is eliminating off-chip weight fetches altogether by embedding entire language models directly into \textbf{wafer-scale hardwired silicon}. Our companion in-progress wafer-scale work explores this regime across mature and advanced process nodes, addressing wafer-level yield, thermal stress, power delivery, and long-context ($L{=}1\text{M}$) attention bounds.
+  \item \textbf{Automatic Runtime \& Hardware Tri-Mode Control:} Closing the gap between our Tri-Mode oracle ($1.11\times$ HBM-resident IPC) and real deployments requires lightweight online controllers---using per-region MPKI, cache-line reuse distance, and compression-ratio telemetry inside the memory controller or OS page-tiering daemon---to dynamically switch pages among \texttt{Pass-Through}, \texttt{512\,B}, and \texttt{4\,KB} modes without manual annotations.
+  \item \textbf{Composing Lossless Compression with Sub-Byte Quantization (\texttt{FP8}/\texttt{NVFP4}):} As AI inference migrates from BF16 toward \texttt{FP8} and 4-bit \texttt{NVFP4}, a natural question is whether lossless compression loses headroom. Early companion experiments in \texttt{vLLM} demonstrate that substantial lossless redundancy remains even on top of 4-bit \texttt{NVFP4} MoE experts and \texttt{FP8} projections, indicating that inline hardware codecs and low-precision quantization compose multiplicatively rather than competing.
+  \item \textbf{CXL 3.1/4.0 Pooled Memory Fabrics \& Commercial Silicon Shuttle:} Integrating \texttt{NC-3}--\texttt{NC-5} into CXL memory-pooling switches enables transparent compressed page sharing and zero-copy collectives across multi-host racks, while porting \texttt{NC-1} and Tri-Mode Design~B to a commercial 3\,nm/7\,nm foundry PDK will validate our SPICE/SDF signoff in fabricated test silicon.
+\end{enumerate}

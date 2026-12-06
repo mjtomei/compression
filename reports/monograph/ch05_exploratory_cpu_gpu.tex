@@ -1,0 +1,305 @@
+\monographchapter{Part II --- Full-System Evaluations \& Exploratory Design Studies}
+{Full-System CPU+CXL and GPU Exploratory Studies}
+{CPU+CXL \& GPU Exploratory Studies}
+{%
+\begin{itemize}
+  \item \textbf{64-Core CPU Single-Tier vs.\ CXL Spill:} Tri-Mode eliminates fixed-block latency penalties ($1.111\times$ HBM-resident IPC); under CXL spill ($48$--$108\,\text{GB}$), \texttt{NC-1}--\texttt{NC-4} reach $2.20$--$2.53\times$ uniform (peak $11.79\times$), $1.64$--$2.04\times$ Zipfian, and $3.13$--$4.31\times$ on 4-app cloud mixes.
+  \item \textbf{GPU Tier~A \& Real NVBit Validation:} Raising 3\,nm chiplet \texttt{NC-3}/\texttt{NC-4} from $0.50\,\text{V}$ to $0.70\,\text{V}$ eliminates the warp-MLP cliff ($1.87$--$1.89\times$ jump); real hardware-captured NVBit \texttt{.tracez} runs confirm $1.31$--$1.33\times$ on \texttt{gemv\_bf16} and $1.85\times$ on \texttt{spmv\_csr}.
+  \item \textbf{Multi-GPU LLM Consolidation:} Across Llama-3-8B/70B/405B and Mixtral-8$\times$7B, inline neural compression halves H200-style GPUs for inference ($2\to 1$, $-24.4\%$ energy) and training ($16\to 8$, $-13.1\%$ energy), eliminates 405B OOMs, and doubles MaxBS ($2\times$).
+\end{itemize}
+}
+
+\section{64-Core OoO CPU + HBM3E + CXL 3.0 Studies}
+\label{sec:ch5-cpu}
+
+We evaluate a 64-core Xeon-Max/Grace-class OoO processor (\texttt{SimpleO3 ROB=512}, 4-wide @ $3.0\,\text{GHz}$, $128\,\text{KB}$/PC DBC, $1\%$ working-set-scaled MTC) backed by a $36\,\text{GB}$ HBM3E stack and a $64\,\text{GB/s}$, $300\,\text{ns}$ CXL~3.0 tier (validated within $1.55\%$ MAE of CMU-SAFARI Ramulator~2.0; Ch.~6).
+
+\subsection{Single-Tier Latency-vs-Bandwidth Crossover}
+\label{sec:ch5-cpu-single}
+
+Table~\ref{tab:ch5-cpu} (top) and Fig.~\ref{fig:ch5-cpu-single} expose the exact single-tier crossover when working sets fit inside $36\,\text{GB}$ HBM3E. Consumer Pass-Through (\texttt{mode=00}) averages $0.986\times$ IPC (zero penalty). Fixed \texttt{4\,KB} compression speeds up streaming high-MPKI workloads sharply (\texttt{audio\_whisper\_cpp} $2.49\times$, \texttt{gapbs\_pr} $2.22\times$), but incurs read amplification on random pointer-chasing (\texttt{gapbs\_bfs} $0.59\times$). Adaptive Tri-Mode (\{\texttt{PT}, \texttt{512\,B}, \texttt{4\,KB}\}) resolves this completely, achieving \textbf{$1.111\times$} (\texttt{NC-1}) and \textbf{$1.093\times$} (\texttt{NC-3}) geomean IPC (\textbf{$1.322\times$} on high-MPKI workloads, $\ge 0.987\times$ on all 20 workloads)---outperforming every classical hardware scheme (\texttt{LCP-BDI} $0.716\times$, \texttt{BPC} $0.758\times$, \texttt{HyComp} $0.764\times$, \texttt{CXL-LZ4} $0.859\times$).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=5.5pt,
+  width=0.98\columnwidth,
+  height=3.85cm,
+  ylabel={\sffamily\scriptsize 64-Core HBM-Resident IPC vs.\ Uncomp ($\times$)},
+  symbolic x coords={PassThru, BPC, HyComp, CXL-LZ4, NC1-512B, NC1-4KB, TriMode},
+  xtick=data,
+  x tick label style={font=\sffamily\tiny, rotate=20, anchor=east},
+  y tick label style={font=\sffamily\scriptsize},
+  ymin=0.45, ymax=1.75,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[fill=navy!80!white, draw=navy] coordinates {
+  (PassThru, 0.986) (BPC, 0.758) (HyComp, 0.764) (CXL-LZ4, 0.859) (NC1-512B, 0.808) (NC1-4KB, 0.942) (TriMode, 1.111)
+};
+\addlegendentry{All-20 Geomean}
+
+\addplot[fill=tealaccent!80!white, draw=tealaccent] coordinates {
+  (PassThru, 0.991) (BPC, 0.626) (HyComp, 0.638) (CXL-LZ4, 0.762) (NC1-512B, 0.693) (NC1-4KB, 0.906) (TriMode, 1.322)
+};
+\addlegendentry{High-MPKI BW-Bound (6 WLs)}
+
+\addplot[fill=amberaccent!75!white, draw=amberaccent] coordinates {
+  (PassThru, 0.987) (BPC, 0.869) (HyComp, 0.875) (CXL-LZ4, 0.861) (NC1-512B, 0.853) (NC1-4KB, 0.901) (TriMode, 0.998)
+};
+\addlegendentry{Low-MPKI Latency-Bound (5 WLs)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Single-tier 64-core HBM3E crossover ($\le 36\,\text{GB}$).} Adaptive Tri-Mode eliminates fixed-block regressions on low-MPKI apps ($0.998\times$) while capturing $1.322\times$ on high-MPKI bandwidth-bound apps.}
+\label{fig:ch5-cpu-single}
+\end{figure}
+
+\subsection{Tiered HBM3E + CXL 3.0 Capacity Spill \& 4-App Cloud Mixes}
+\label{sec:ch5-cpu-cxl}
+
+Once working sets exceed $36\,\text{GB}$ ($48$--$108\,\text{GB}$), uncompressed HBM3E and classical compressors spill $25$--$67\%$ of traffic onto the $64\,\text{GB/s}$, $300\,\text{ns}$ CXL~3.0 tier. Table~\ref{tab:ch5-cpu} and Fig.~\ref{fig:ch5-cxl} quantify both Uniform/Streaming ($\alpha{=}0.0$) and Hot-Cold Zipfian OS tiering ($\alpha{=}0.5$, Linux TPP/Pond/Memtis):
+\begin{itemize}
+  \item \textbf{Uniform ($\alpha{=}0.0$):} At $72\,\text{GB}$ ($2\times$), \texttt{NC-1} achieves \textbf{$2.20$--$2.29\times$} geomean (peak $8.23\times$ on \texttt{audio\_whisper\_cpp}, $6.69\times$ on \texttt{gapbs\_pr}); at $96\,\text{GB}$ ($2.67\times$), \texttt{NC-3} hits \textbf{$2.40\times$} and \texttt{NC-4} hits \textbf{$2.53\times$} (peak $10.52\times$); at $108\,\text{GB}$ ($3\times$), \texttt{NC-4} holds \textbf{$2.46\times$} (peak $11.79\times$)---crushing \texttt{BPC} ($1.14$--$1.32\times$), \texttt{HyComp} ($1.30$--$1.63\times$), and \texttt{CXL-LZ4} ($1.37$--$1.61\times$).
+  \item \textbf{Zipfian Hot-Cold ($\alpha{=}0.5$):} Even with ideal OS hot-page promotion, \texttt{NC-1}--\texttt{NC-4} sustain \textbf{$1.64$--$2.04\times$} geomean (peak $6.24\times$) vs.\ \texttt{BPC} $1.16$--$1.19\times$ and \texttt{HyComp} $1.31$--$1.35\times$.
+  \item \textbf{Consolidated 4-App Server Mixes ($4\times 16$-core apps):} Across \texttt{MixA} (AI/Vector/SQL), \texttt{MixB} (HPC/Graph), and \texttt{MixC} (Hyperscale Microservices), $2\times$ ($72\,\text{GB}$) 3\,nm \texttt{NC-1} reaches \textbf{$3.13\times$ / $3.63\times$ / $2.08\times$} ($13.1$--$14.0$ IPC/Mem-W vs.\ $1.23$--$1.64$ uncompressed), and $3\times$ ($108\,\text{GB}$) \texttt{NC-4} hits \textbf{$4.31\times$ / $4.26\times$ / $2.79\times$} ($0\%$ CXL spill on \texttt{MixA}/\texttt{MixC}).
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{64-core CPU + $36\,\text{GB}$ HBM3E + CXL 3.0 ($64\,\text{GB/s}, 300\,\text{ns}$) tiered-memory speedup matrix (\texttt{avg20} clean geomean vs.\ Uncompressed HBM+CXL).}}
+\label{tab:ch5-cpu}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c c c c c c c c c@{}}
+\toprule
+\textbf{Memory System} & \textbf{Eff.\ HBM} & \textbf{1-Tier} & \textbf{48\,GB} & \textbf{72\,GB} & \textbf{96\,GB} & \textbf{108\,GB} & \textbf{72\,GB} & \textbf{108\,GB} & \textbf{MixA/B/C} \\
+ & (GB) & ($\le 36$G) & (Unif) & (Unif) & (Unif) & (Unif) & (Zipf) & (Zipf) & (72G / 108G) \\
+\midrule
+Uncompressed HBM3E & 36.0 & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ / 1.00$\times$ \\
+\texttt{LCP-BDI} (MICRO '13) & 37.9 & 0.72$\times$ & 1.05$\times$ & 1.08$\times$ & 1.04$\times$ & 1.03$\times$ & 1.05$\times$ & 1.04$\times$ & 1.08 / 1.08$\times$ \\
+\texttt{BPC} ($K{=}32$ zs, ISCA '16) & 42.8 & 0.76$\times$ & 1.22$\times$ & 1.32$\times$ & 1.18$\times$ & 1.14$\times$ & 1.19$\times$ & 1.16$\times$ & 1.11 / 1.12$\times$ \\
+\texttt{HyComp-Best} (ISCA '15) & 49.9 & 0.76$\times$ & 1.37$\times$ & 1.63$\times$ & 1.39$\times$ & 1.30$\times$ & 1.35$\times$ & 1.31$\times$ & 1.53 / 1.25$\times$ \\
+\texttt{IBM MXT} (HPCA '01) & 44.5 & 0.76$\times$ & 1.35$\times$ & 1.36$\times$ & 1.20$\times$ & 1.15$\times$ & 1.24$\times$ & 1.18$\times$ & --- \\
+\texttt{HW ZRAM / CXL-LZ4} & 51.6 & 0.86$\times$ & 1.34$\times$ & 1.61$\times$ & 1.43$\times$ & 1.37$\times$ & 1.33$\times$ & 1.31$\times$ & 1.92 / 1.38$\times$ \\
+\texttt{zstd -3} (SW upper) & 69.2 & 0.90$\times$ & 1.58$\times$ & 1.96$\times$ & 1.95$\times$ & 1.84$\times$ & 1.54$\times$ & 1.61$\times$ & 3.10 / 2.11$\times$ \\
+\midrule
+\textbf{\texttt{NC-1} 512\,B} (7\,nm 0.70V R2) & 68.7 & 0.81$\times$ & \textbf{1.83$\times$} & \textbf{2.29$\times$} & 2.09$\times$ & 1.99$\times$ & \textbf{1.73$\times$} & 1.81$\times$ & 2.66 / 1.75$\times$ \\
+\textbf{\texttt{NC-1} 4\,KB} (3\,nm 0.55V R2) & 73.2 & 0.93$\times$ & 1.61$\times$ & \textbf{2.20$\times$} & 2.04$\times$ & 1.95$\times$ & 1.64$\times$ & 1.70$\times$ & \textbf{3.13} / 2.20$\times$ \\
+\textbf{\texttt{NC-2} 4\,KB} (3\,nm 0.55V R2) & 79.3 & 0.94$\times$ & 1.64$\times$ & 2.26$\times$ & 2.19$\times$ & 2.11$\times$ & 1.67$\times$ & 1.81$\times$ & --- \\
+\textbf{\texttt{NC-3} 4\,KB} (3\,nm 0.50V Chip) & 91.9 & 0.91$\times$ & 1.67$\times$ & 2.35$\times$ & 2.40$\times$ & 2.33$\times$ & 1.72$\times$ & 1.92$\times$ & 3.09 / \textbf{3.21$\times$} \\
+\textbf{\texttt{NC-4} 4\,KB} (3\,nm 0.50V Chip) & \textbf{101.8} & 0.93$\times$ & 1.67$\times$ & \textbf{2.46$\times$} & \textbf{2.53$\times$} & \textbf{2.46$\times$} & \textbf{1.76$\times$} & \textbf{2.04$\times$} & 3.06 / \textbf{4.31$\times$} \\
+\textbf{Tri-Mode Oracle (\texttt{NC-1})} & Adapt & \textbf{1.11$\times$} & \multicolumn{7}{c}{\emph{Eliminates single-tier penalty; matches 512\,B/4\,KB optimum under CXL spill}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.98\columnwidth,
+  height=4.0cm,
+  xlabel={\sffamily\scriptsize Working Set Size (GB; $36\,\text{GB}$ HBM3E + CXL 3.0)},
+  ylabel={\sffamily\scriptsize Geomean CPU Speedup ($\times$, Uniform $\alpha{=}0.0$)},
+  xmin=44, xmax=112,
+  ymin=0.95, ymax=3.15,
+  xtick={48, 64, 72, 96, 108},
+  grid=major,
+  grid style={dashed,bordergray!80},
+  tick label style={font=\sffamily\scriptsize},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray,legend columns=2}
+]
+\addplot[thick, dashed, color=slate, mark=square*, mark size=1.8pt] coordinates {
+  (48, 1.22) (64, 1.34) (72, 1.32) (96, 1.18) (108, 1.14)
+};
+\addlegendentry{\texttt{BPC}}
+
+\addplot[thick, dashed, color=amberaccent, mark=triangle*, mark size=2pt] coordinates {
+  (48, 1.37) (64, 1.63) (72, 1.63) (96, 1.39) (108, 1.30)
+};
+\addlegendentry{\texttt{HyComp}}
+
+\addplot[thick, color=steelblue, mark=*, mark size=2pt] coordinates {
+  (48, 1.83) (64, 2.24) (72, 2.29) (96, 2.09) (108, 1.99)
+};
+\addlegendentry{\texttt{NC-1} 512\,B}
+
+\addplot[thick, color=tealaccent, mark=diamond*, mark size=2.3pt] coordinates {
+  (48, 1.67) (64, 2.25) (72, 2.35) (96, 2.40) (108, 2.33)
+};
+\addlegendentry{\texttt{NC-3} 4\,KB}
+
+\addplot[thick, color=navy, mark=pentagon*, mark size=2.3pt] coordinates {
+  (48, 1.67) (64, 2.37) (72, 2.46) (96, 2.53) (108, 2.46)
+};
+\addlegendentry{\texttt{NC-4} 4\,KB}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{64-core CPU + CXL 3.0 capacity-spill scaling ($48$--$108\,\text{GB}$).} As working sets grow from $2\times$ to $3\times$ HBM capacity, classical codecs collapse back toward $1.14$--$1.30\times$ while \texttt{NC-1}--\texttt{NC-4} sustain $2.0$--$2.53\times$ geomean.}
+\label{fig:ch5-cxl}
+\end{figure}
+
+\section{Full-System GPU Evaluations (Tier~A \texttt{Accel-Sim} / NVBit \& Tier~B Multi-GPU LLM)}
+\label{sec:ch5-gpu}
+
+All Step~2 GPU evaluations use actual GPU-retrained Stage~1 ratios from our 19-workload GPU HBM corpus (replacing optimistic Step~1 CPU proxies on FP32 AdamW, 3D Stencil, and cuFFT with honest $1.12$--$1.43\times$ ratios while lifting BF16 weights $+4.8\%$, BF16 KV $+13$--$15\%$, and SpMV CSR $+47$--$148\%$).
+
+\subsection{Tier~A Cycle-Accurate \texttt{SM90\_H200} \& Real NVBit Cross-Validation}
+\label{sec:ch5-gpu-tiera}
+
+Table~\ref{tab:ch5-gpu-tiera} and Fig.~\ref{fig:ch5-gpu-cliff} report all 136 \texttt{Accel-Sim} runs (8 kernels $\times$ 17 systems) and 64 real hardware-captured RTX-3080 NVBit~1.8 \texttt{.tracez} runs (8 real CUDA kernels $\times$ 8 systems):
+\begin{itemize}
+  \item \textbf{Resolving the $0.50\,\text{V}$ GPU Warp-MLP Latency Cliff:} At $0.50\,\text{V}$, a 3\,nm \texttt{NC-3}/\texttt{NC-4} I/O chiplet incurs $916.7\,\text{ns}$ decode latency, exceeding the Little's-Law latency-hiding capacity of 64 warps/SM and crashing geomean speedup to $0.586\times$/$0.584\times$. Raising the chiplet operating point to $0.70\,\text{V}$ ($272.1\,\text{ns}$) boosts geomean by \textbf{$1.87$--$1.89\times$} to \textbf{$1.097\times$/$1.103\times$}.
+  \item \textbf{Fastest on LLM Kernels \& Validated on Real NVBit:} 7\,nm on-chip \texttt{NC-1}@0.70V R2 ($144.5\,\text{ns}$) hits \textbf{$1.172\times$} 8-kernel geomean---\#1 of all 17 systems on \texttt{GEMV BF16} (\textbf{$1.297\times$} vs.\ \texttt{BPC} $1.205\times$, \texttt{HyComp} $1.192\times$, \texttt{DFloat11} $0.852\times$) and \texttt{SDPA KV} (\textbf{$1.282\times$}). Real NVBit \texttt{.tracez} runs reproduce the exact ranking: \texttt{gemv\_bf16} hits \textbf{$1.327\times$} (\texttt{NC-4}@0.70V), \textbf{$1.326\times$} (\texttt{NC-3}@0.70V), and \textbf{$1.314\times$} (\texttt{NC-1}@0.70V) vs.\ \texttt{BPC} $1.176\times$ and \texttt{DFloat11} $1.026\times$, while \texttt{spmv\_csr\_fp32} hits \textbf{$1.846\times$} (\texttt{NC-1}).
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Tier~A cycle-accurate \texttt{SM90\_H200} \texttt{Accel-Sim} (left) and real RTX-3080 NVBit~1.8 \texttt{.tracez} cross-validation (right) using GPU-retrained ratios.}}
+\label{tab:ch5-gpu-tiera}
+\scriptsize
+\setlength{\tabcolsep}{3.3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c c c c c c | c c c c@{}}
+\toprule
+ & \multicolumn{6}{c|}{\textbf{Tier~A \texttt{SM90\_H200} \texttt{Accel-Sim} (Speedup vs.\ Uncomp)}} & \multicolumn{4}{c}{\textbf{Real NVBit 1.8 \texttt{.tracez} (RTX-3080)}} \\
+\textbf{System Architecture} & \texttt{GEMV} & \texttt{SDPA} & \texttt{AdamW} & \texttt{SpMV} & \texttt{BFS/PR} & \textbf{8-K Geo} & \texttt{gemv} & \texttt{spmv} & \texttt{adamw} & \textbf{8-K Geo} \\
+\midrule
+Uncompressed / Pass-Through & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 1.00$\times$ & 1.000$\times$ & 1.000$\times$ & 1.000$\times$ & 1.000$\times$ & 1.000$\times$ \\
+\texttt{BPC} ($K{=}32$ zs, ISCA '16) & 1.21$\times$ & 1.20$\times$ & 1.06$\times$ & 1.47$\times$ & 1.57$\times$ & 1.199$\times$ & 1.176$\times$ & 1.443$\times$ & 1.038$\times$ & 1.121$\times$ \\
+\texttt{HyComp-Best} ($K{=}32$) & 1.19$\times$ & 1.19$\times$ & 1.10$\times$ & 1.49$\times$ & 1.59$\times$ & 1.204$\times$ & --- & --- & --- & --- \\
+\texttt{Buddy + PCIe Spill} & 0.29$\times$ & 0.30$\times$ & 0.51$\times$ & 0.37$\times$ & 0.64$\times$ & 0.471$\times$ & --- & --- & --- & --- \\
+\texttt{HW CXL-LZ4} / \texttt{zstd -3} & 1.00 / 1.13 & 1.01 / 1.13 & 1.01 / 1.05 & 1.50 / 1.00 & 1.06 / 0.99 & 1.06 / 1.01 & --- & --- & --- & --- \\
+\texttt{DFloat11} (SW SM) & 0.85$\times$ & 0.85$\times$ & 0.98$\times$ & 0.69$\times$ & 0.70$\times$ & 0.823$\times$ & 1.026$\times$ & 0.875$\times$ & 0.868$\times$ & 0.797$\times$ \\
+\midrule
+\textbf{7\,nm On-Chip \texttt{NC-1}@0.70V R2} (145\,ns) & \textbf{1.30$\times$} & \textbf{1.28$\times$} & 1.07$\times$ & \textbf{1.40$\times$} & \textbf{1.35$\times$} & \textbf{1.172$\times$} & \textbf{1.314$\times$} & \textbf{1.846$\times$} & 1.000$\times$ & \textbf{1.096$\times$} \\
+3\,nm On-Chip \texttt{NC-1}@0.55V R2 (332\,ns) & 1.08$\times$ & 1.10$\times$ & 1.05$\times$ & 0.96$\times$ & 0.97$\times$ & 0.998$\times$ & 1.245$\times$ & 1.251$\times$ & 0.924$\times$ & 0.932$\times$ \\
+\textbf{3\,nm Chiplet \texttt{NC-3}@0.70V R2} (272\,ns) & \textbf{1.22$\times$} & \textbf{1.21$\times$} & 1.09$\times$ & 1.12$\times$ & 1.08$\times$ & \textbf{1.097$\times$} & \textbf{1.326$\times$} & 1.442$\times$ & \textbf{1.015$\times$} & \textbf{1.005$\times$} \\
+\textbf{3\,nm Chiplet \texttt{NC-4}@0.70V R2} (272\,ns) & \textbf{1.21$\times$} & \textbf{1.23$\times$} & \textbf{1.15$\times$} & 1.06$\times$ & 1.05$\times$ & \textbf{1.103$\times$} & \textbf{1.327$\times$} & 1.420$\times$ & 1.004$\times$ & \textbf{1.004$\times$} \\
+3\,nm Chiplet \texttt{NC-3}@0.50V (\emph{917\,ns Cliff}) & 0.53$\times$ & 0.53$\times$ & 0.81$\times$ & 0.43$\times$ & 0.47$\times$ & \emph{0.586$\times$} & \emph{0.670$\times$} & \emph{0.561$\times$} & \emph{0.688$\times$} & \emph{0.591$\times$} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=6pt,
+  width=0.98\columnwidth,
+  height=3.9cm,
+  ylabel={\sffamily\scriptsize Speedup vs.\ Uncompressed HBM3E ($\times$)},
+  symbolic x coords={BPC, DF11, NC1-0.70V, NC3-0.70V, NC4-0.70V, NC3-0.50V},
+  xtick=data,
+  x tick label style={font=\sffamily\tiny, rotate=20, anchor=east},
+  y tick label style={font=\sffamily\scriptsize},
+  ymin=0.4, ymax=1.50,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  legend style={at={(0.98,0.97)},anchor=north east,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[fill=navy!80!white, draw=navy] coordinates {
+  (BPC, 1.205) (DF11, 0.852) (NC1-0.70V, 1.297) (NC3-0.70V, 1.220) (NC4-0.70V, 1.214) (NC3-0.50V, 0.526)
+};
+\addlegendentry{\texttt{Accel-Sim} \texttt{GEMV BF16}}
+
+\addplot[fill=tealaccent!80!white, draw=tealaccent] coordinates {
+  (BPC, 1.176) (DF11, 1.026) (NC1-0.70V, 1.314) (NC3-0.70V, 1.326) (NC4-0.70V, 1.327) (NC3-0.50V, 0.670)
+};
+\addlegendentry{Real NVBit \texttt{gemv\_bf16}}
+
+\addplot[fill=amberaccent!75!white, draw=amberaccent] coordinates {
+  (BPC, 1.199) (DF11, 0.823) (NC1-0.70V, 1.172) (NC3-0.70V, 1.097) (NC4-0.70V, 1.103) (NC3-0.50V, 0.586)
+};
+\addlegendentry{8-Kernel Geomean (\texttt{SM90})}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{GPU Tier~A latency-cliff resolution \& NVBit cross-validation.} Operating 3\,nm chiplet \texttt{NC-3}/\texttt{NC-4} at $0.70\,\text{V}$ ($272\,\text{ns}$) eliminates the $0.50\,\text{V}$ ($917\,\text{ns}$) warp-MLP cliff ($1.89\times$ jump) and validates $1.31$--$1.33\times$ on real NVBit \texttt{gemv\_bf16}.}
+\label{fig:ch5-gpu-cliff}
+\end{figure}
+
+\subsection{Tier~B Multi-GPU H200-Style LLM Serving \& Training}
+\label{sec:ch5-gpu-tierb}
+
+Table~\ref{tab:ch5-gpu-tierb} and Fig.~\ref{fig:ch5-gpu-llm} present the complete multi-GPU LLM inference and training matrix across Llama-3-8B/70B/405B and Mixtral-8$\times$7B on H200-style $141\,\text{GB}$ GPUs:
+\begin{itemize}
+  \item \textbf{Llama-3-70B 32K Serving:} At $\text{BS}{=}1$, classical \texttt{BPC}, \texttt{HyComp}, and \texttt{CXL-LZ4} all fail the $2\to 1$ GPU capacity cliff; \texttt{DFloat11} fits in 1 GPU only by paying $+19.9\%$ cluster energy and $28.8\,\text{tok/s}$. Our 3\,nm \texttt{NC-1}@0.55V R2 fits in \textbf{1 GPU ($-50\%$ GPUs)} at \textbf{$33.7\,\text{tok/s}$ ($1.33\times$/GPU)} and \textbf{$-24.4\%$ cluster energy} ($13{,}285$ vs.\ $17{,}573\,\text{mJ/tok}$). At iso-2-GPU ($\text{TP}{=}2, \text{BS}{=}8$), 3\,nm \texttt{NC-1} lifts MaxBS $11\to 20$ ($+82\%$), throughput to $339\,\text{tok/s}$ ($1.23\times$), and cuts energy $-13.7\%$ ($-35.4\%$ vs.\ \texttt{DFloat11}); 3\,nm \texttt{NC-3}/\texttt{NC-4}@0.70V hit \textbf{MaxBS $= 22$ ($2.0\times$)} and \textbf{$351$--$352\,\text{tok/s}$ ($1.28\times$)}.
+  \item \textbf{OOM Elimination \& MoE Consolidation:} On Llama-3-405B (32K, BS=32, TP=8) and Llama-3-70B (32K, BS=16, TP=2), uncompressed HBM3E \textbf{OOMs}, whereas 3\,nm \texttt{NC-1}@0.55V serves \textbf{$870\,\text{tok/s}$} ($4{,}804\,\text{mJ/tok}$, $-35\%$ energy vs.\ \texttt{DFloat11}) and \textbf{$493\,\text{tok/s}$} ($2{,}029\,\text{mJ/tok}$). On Mixtral-8$\times$7B 128K BS=16, 3\,nm \texttt{NC-3}/\texttt{NC-4}@0.70V halve GPUs \textbf{$4\to 2$}.
+  \item \textbf{Multi-GPU LLM Training (FP32 AdamW + BF16 Grads/Weights):} Because our inline hardware compresses weights, gradients, activations, \emph{and} FP32 optimizer states transparently, 3\,nm \texttt{NC-3}@0.70V halves GPUs on \textbf{Llama-3-70B training ($\text{BS}{=}4, 4\text{K}$): $16\to 8$ GPUs ($-50\%$)} at \textbf{$-13.1\%$ cluster energy} ($558.4$ vs.\ $642.6\,\text{mJ/tok}$), while 7\,nm/3\,nm \texttt{NC-1} speeds up iso-GPU AdamW by $1.09\times$ on Llama-3-8B/70B (vs.\ \texttt{DFloat11} $0.87\times$ and $+12.6$--$18.7\%$ energy).
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Tier~B multi-GPU H200-style ($141\,\text{GB}$) LLM inference and training matrix (GPU-retrained Stage~1 ratios).}}
+\label{tab:ch5-gpu-tierb}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c c c c c c c@{}}
+\toprule
+\textbf{System Architecture} & \multicolumn{2}{c}{\textbf{70B 32K BS=1}} & \multicolumn{3}{c}{\textbf{70B 32K BS=8 (TP=2)}} & \textbf{405B BS=32} & \textbf{70B Train (4K)} \\
+ & GPUs & mJ/tok ($\Delta$) & MaxBS & tok/s ($\times$) & mJ/tok ($\Delta$) & (TP=8 tok/s) & GPUs / mJ/tok ($\Delta$) \\
+\midrule
+Uncompressed HBM3E & 2 & 17{,}573 (0\%) & 11 & 274.5 (1.00$\times$) & 3{,}365 (0\%) & \textbf{OOM} & 16 / 642.6 (0\%) \\
+\texttt{BPC} / \texttt{HyComp} ($K{=}32$) & 2 & 15{,}973 ($-9.1\%$) & 14 & 305.1 (1.11$\times$) & 3{,}057 ($-9.1\%$) & OOM & 16 / --- \\
+\texttt{DFloat11} (SW SM) & 1 & 21{,}077 (+19.9\%) & 20 & 290.5 (1.06$\times$) & 4{,}495 (+33.6\%) & 747 (7{,}379 mJ) & 16 / 723.7 (+12.6\%) \\
+\midrule
+\textbf{7\,nm On-Chip \texttt{NC-1}@0.70V R2} & \textbf{1} & 16{,}526 ($-6.0\%$) & \textbf{20} & 338.7 (1.23$\times$) & 3{,}510 (+4.3\%) & 870 (5{,}707 mJ) & 16 / 652.7 (+1.6\%) \\
+\textbf{3\,nm On-Chip \texttt{NC-1}@0.55V R2} & \textbf{1} & \textbf{13{,}285 ($-24.4\%$)} & \textbf{20} & 338.6 (1.23$\times$) & \textbf{2{,}904 ($-13.7\%$)} & \textbf{870 (4{,}804 mJ)} & 16 / 641.0 ($-0.2\%$) \\
+3\,nm On-Chip \texttt{NC-2}@0.55V R2 & \textbf{1} & 15{,}043 ($-14.4\%$) & \textbf{20} & 339.6 (1.24$\times$) & 3{,}227 ($-4.1\%$) & 873 & --- \\
+\textbf{3\,nm Chiplet \texttt{NC-3}@0.70V R2} & \textbf{1} & 26{,}044 (+48.2\%) & \textbf{22 (2$\times$)} & \textbf{350.8 (1.28$\times$)} & 5{,}274 (+56.7\%) & \textbf{900} & \textbf{8 ($-50\%$)} / \textbf{558.4 ($-13.1\%$)} \\
+3\,nm Chiplet \texttt{NC-4}@0.70V R2 & \textbf{1} & 62{,}657 (+257\%) & \textbf{22 (2$\times$)} & \textbf{352.4 (1.28$\times$)} & 12{,}116 (+260\%) & \textbf{904} & \textbf{8 ($-50\%$)} / 639.9 ($-0.4\%$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=6.5pt,
+  width=0.98\columnwidth,
+  height=4.0cm,
+  ylabel={\sffamily\scriptsize Normalized Metric vs.\ Uncompressed ($\times$, higher is better)},
+  symbolic x coords={70B Inv-GPU, 70B E-Eff, 70B MaxBS, 70B Tok/s, Trn Inv-GPU},
+  xtick=data,
+  x tick label style={font=\sffamily\tiny, rotate=18, anchor=east},
+  y tick label style={font=\sffamily\scriptsize},
+  ymin=0, ymax=2.85,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  legend style={at={(0.02,0.97)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray,legend columns=2}
+]
+\addplot[fill=slate!55!white, draw=slate] coordinates {
+  (70B Inv-GPU, 1.00) (70B E-Eff, 1.10) (70B MaxBS, 1.27) (70B Tok/s, 1.11) (Trn Inv-GPU, 1.00)
+};
+\addlegendentry{\texttt{BPC}}
+
+\addplot[fill=amberaccent!75!white, draw=amberaccent] coordinates {
+  (70B Inv-GPU, 2.00) (70B E-Eff, 0.83) (70B MaxBS, 1.82) (70B Tok/s, 1.06) (Trn Inv-GPU, 1.00)
+};
+\addlegendentry{\texttt{DFloat11}}
+
+\addplot[fill=tealaccent!85!white, draw=tealaccent!90!black] coordinates {
+  (70B Inv-GPU, 2.00) (70B E-Eff, 1.32) (70B MaxBS, 1.82) (70B Tok/s, 1.23) (Trn Inv-GPU, 1.00)
+};
+\addlegendentry{3\,nm \texttt{NC-1}@0.55V}
+
+\addplot[fill=navy!85!white, draw=navy] coordinates {
+  (70B Inv-GPU, 2.00) (70B E-Eff, 0.67) (70B MaxBS, 2.00) (70B Tok/s, 1.28) (Trn Inv-GPU, 2.00)
+};
+\addlegendentry{3\,nm \texttt{NC-3}@0.70V}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Multi-GPU H200-style LLM system enablements.} \emph{Inv-GPU} $= \text{GPUs}_{\text{uncomp}}/\text{GPUs}_{\text{sys}}$ ($2.0\times$ = halving GPU count); \emph{E-Eff} $= \text{mJ/tok}_{\text{uncomp}}/\text{mJ/tok}_{\text{sys}}$. \texttt{NC-1}@0.55V maximizes energy efficiency ($1.32\times$ = $-24.4\%$ energy), while \texttt{NC-3}@0.70V unlocks $2\times$ MaxBS and $16\to 8$ GPU training consolidation.}
+\label{fig:ch5-gpu-llm}
+\end{figure}

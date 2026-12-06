@@ -1,0 +1,97 @@
+\monographchapter{Part III --- Methodology, Pre-Silicon Signoff, \& Future Co-Design}
+{Data Hygiene, Corpora, \& Simulation Methodology}
+{Evaluation \& Simulation Methodology}
+{%
+\begin{itemize}
+  \item \textbf{Strict Three-Filter Data Hygiene:} Drops dead zero traces, strips trivial constant/$\ge 95\%$-single-byte pages handled in 1 cycle by hardware bypass, and enforces exact content deduplication before 80/20 splitting for \textbf{$0\%$ SHA-256 train/test overlap}.
+  \item \textbf{Dual Real Memory Corpora:} 21 clean CPU/LLC workloads ($54{,}727$ unique pages, $224.2\,\text{MB}$) + 19 clean GPU HBM workloads ($154{,}514$ unique pages, $632.9\,\text{MB}$), evaluated under both known-fleet Intra and 100\%-unseen Option~C Inter-CV.
+  \item \textbf{Three Calibrated Architectural Simulators:} Pass-2 large-footprint ($274$--$787\,\text{MB}$) HBM3E memory-system simulator, Ramulator-2.0-validated (\textbf{$1.55\%$ MAE}) 64-core CPU+CXL engine, and \texttt{Accel-Sim} \texttt{SM90\_H200} + real NVBit~1.8 \texttt{.tracez} + multi-GPU LLM engine.
+\end{itemize}
+}
+
+\section{Three-Filter Data Hygiene \& Cross-Validation Protocol}
+\label{sec:ch6-hygiene}
+
+Naive evaluation of memory compression benchmarks frequently inflates ratios via two artifacts: (i) zero-filled or constant pages that trivial 1-bit hardware detectors already compress in one cycle, and (ii) duplicate $4\,\text{KB}$ pages leaking between training and test splits. To prevent both artifacts, every CPU and GPU corpus in this monograph passes three mandatory pre-split filters:
+\begin{enumerate}
+  \item \textbf{Filter~A (Dead Workload Removal):} Excluded \texttt{npb\_mg} ($100\%$ zero pages), leaving 20 compressible CPU/LLC workloads plus 1 adversarial control (\texttt{crypto\_aes\_sha256}) = \textbf{21 CPU workloads}, and 18 compressible GPU HBM workloads plus 1 adversarial control (\texttt{gpu\_adversarial\_rng\_curand}) = \textbf{19 GPU workloads}.
+  \item \textbf{Filter~B (Trivial Page Stripping):} Removed all all-zero, constant-\texttt{uint32}, and $\ge 95\%$-single-byte pages ($27{,}683 / 95{,}071 = 29.1\%$ on CPU) prior to neural training and evaluation; full-system simulators credit trivial pages separately via a 1-bit hardware zero/constant bypass.
+  \item \textbf{Filter~C (Exact Content Deduplication Before Split):} Applied exact page-level deduplication (\texttt{np.unique}) prior to deterministic random 80/20 splitting (\texttt{seed=42}), guaranteeing \textbf{$0\%$ SHA-256 content-hash overlap} between train and test splits ($54{,}727$ unique CPU pages = $224.2\,\text{MB}$; $154{,}514$ unique GPU pages = $632.9\,\text{MB}$).
+\end{enumerate}
+
+Every compression score is measured by \textbf{bit-exact Binary Arithmetic Coding} including block headers ($4\,\text{B}$ for $4\,\text{KB}$, $2\,\text{B}$ for $512\,\text{B}$) and lossless bypass fallback. To measure both known datacenter fleets and 100\%-unseen applications, we run \textbf{Stage~1 (Intra-Workload)} and \textbf{Stage~2 Option~C (Inter-Workload CV)}: exact leave-one-out (21-fold CPU / 19-fold GPU LOO) on \texttt{NC-1}--\texttt{NC-3}, and domain-stratified 5-fold CV on \texttt{NC-4}--\texttt{NC-5} (verified conservative by $+0.029\,\text{bpb}$ against 21-fold LOO on \texttt{NC-1}). GPU Stage~2 Option~C is currently running (\texttt{[TBD]}).
+
+\section{Three Full-System Architectural Simulators}
+\label{sec:ch6-sims}
+
+Table~\ref{tab:ch6-sims} summarizes the configuration of all three independent architectural simulators used across Chapters~3--5.
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Configuration and calibration summary of the three full-system architectural simulators.}}
+\label{tab:ch6-sims}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}p{2.6cm} p{3.9cm} Y p{3.1cm}@{}}
+\toprule
+\textbf{Architectural Model} & \textbf{Engine \& Workloads} & \textbf{Key Microarchitectural Modeling Details} & \textbf{Validation / Rigor Gate} \\
+\midrule
+\textbf{Model~1: HBM3E Memory System} &
+  Cycle-accurate 32-PC HBM3E sim; 21 Pass-2 \texttt{traces\_large/} ($268.4\text{M}$ acc., $274$--$787\,\text{MB}$ WS) &
+  Exact 32-PC JEDEC JESD238A timing ($1\,\text{TB/s}$), $8\,\text{KB}$/PC 4-way MTC ($256\,\text{MB}$ cov., natively overflowed $2.1$--$6.1\times$), $64\,\text{KB}$ slab Log-GC ($15$--$75\%$ thresh.) \& segregated $K{=}4..32$ \texttt{zsmalloc}, Regime~1 vs.\ Regime~2 lane queues, $3.5$--$4.5\,\text{pJ/b}$ HBM3E energy. &
+  Native MTC overflow ($2.1$--$6.1\times$), $643$ multi-gen compactions, 11 published baselines \\
+\textbf{Model~2: 64-Core OoO CPU + CXL 3.0} &
+  C++17 closed-loop \texttt{SimpleO3} + 32-PC HBM3E + CXL; 21 Pass-2 \texttt{.llctrc} + 3 4-app mixes &
+  64 cores (\texttt{ROB=512}, 4-wide @ $3.0\,\text{GHz}$, 32 MSHRs/core, deg=2 stride prefetcher), $128\,\text{KB}$/PC DBC ($5\,\text{ns}$ hit), working-set-scaled $1\%$ MTC ($76$--$77\%$ hit = $36\,\text{GB}$ stack), $36\,\text{GB}$ HBM3E + $64\,\text{GB/s}$, $300\,\text{ns}$ CXL~3.0 (Uniform $\alpha{=}0.0$ \& Zipfian $\alpha{=}0.5$). &
+  \textbf{CMU-SAFARI Ramulator~2.0~\cite{luo2023ramulator2}: $1.55\%$ MAE} across 6 real traces ($<2.0\%$ pass) \\
+\textbf{Model~3: Full-System GPU (Tier~A + Tier~B)} &
+  Patched \texttt{Accel-Sim}~\cite{khairy2020accelsim} \texttt{SM90\_H200} (136 runs) + NVBit~1.8~\cite{villa2019nvbit} (64 runs) + Tier~B H200 LLM &
+  \textbf{Tier~A:} 132 SMs, 64 warps/SM, 32-PC HBM3E, GPU-retrained Stage~1 ratios across 8 kernels + 8 real RTX-3080-captured CUDA \texttt{.tracez} ($2\text{M}$ insts/kernel). \textbf{Tier~B:} H200-style $141\,\text{GB}$ ($4.8\,\text{TB/s}$) analytical/calibrated serving \& FP32-AdamW training across Llama-3-8B/70B/405B \& Mixtral-8$\times$7B. &
+  0 NaNs/Infs; real NVBit~1.8 hardware traces; honest FP32 mantissa ratios \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{CMU-SAFARI Ramulator~2.0 Calibration (Model~2)}
+\label{sec:ch6-ramulator}
+
+Before running 64-core sweeps, our C++17 \texttt{SimpleO3} + 32-PC HBM3E engine was calibrated directly against official compiled \textbf{CMU-SAFARI Ramulator~2.0} (\texttt{SimpleO3 ROB=512}, 4-wide, $3.0\,\text{GHz}$, $2\,\text{MB}$/core 16-way LLC, \texttt{HBM3\_32Gb\_8hi} 32-PC) across 6 diverse 8-core \texttt{.llctrc} workloads spanning $2.7$ to $130.0\,\text{MPKI}$. As shown in Fig.~\ref{fig:ch6-ramulator}, per-core IPC matches Ramulator~2.0 within \textbf{$1.55\%$ mean absolute relative error} (\texttt{gapbs\_bfs} $0.08\%$, \texttt{vector\_hnsw\_rag} $0.14\%$, \texttt{columnar\_duckdb} $0.45\%$, \texttt{npb\_cg} $1.22\%$, \texttt{llm\_q4km} $2.07\%$, \texttt{gapbs\_pr} $5.34\%$), clearing our $<2.0\%$ validation threshold.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.96\columnwidth,
+  height=3.85cm,
+  xlabel={\sffamily\scriptsize Official CMU-SAFARI Ramulator 2.0 IPC/core},
+  ylabel={\sffamily\scriptsize Our C++17 \texttt{SimpleO3} IPC/core},
+  xmin=1.3, xmax=3.95,
+  ymin=1.3, ymax=4.25,
+  grid=major,
+  grid style={dashed,bordergray!80},
+  tick label style={font=\sffamily\scriptsize},
+  legend style={at={(0.03,0.96)},anchor=north west,font=\sffamily\tiny,fill=white,draw=bordergray}
+]
+\addplot[dashed, color=slate, domain=1.35:3.8] {x};
+\addlegendentry{Ideal $y{=}x$ ($0\%$ error)}
+
+\addplot[only marks, mark=*, mark size=2.8pt, color=tealaccent] coordinates {
+  (1.606, 1.521) % gapbs_pr
+  (2.598, 2.630) % npb_cg
+  (2.662, 2.660) % gapbs_bfs
+  (2.894, 2.954) % llm_q4km
+  (3.468, 3.484) % duckdb
+  (3.564, 3.568) % hnsw
+};
+\addlegendentry{6 Real \texttt{.llctrc} Traces (\textbf{1.55\% MAE})}
+
+\node[font=\sffamily\tiny, anchor=west] at (axis cs:1.65, 1.50) {\texttt{gapbs\_pr}};
+\node[font=\sffamily\tiny, anchor=south east] at (axis cs:2.55, 2.66) {\texttt{npb\_cg}};
+\node[font=\sffamily\tiny, anchor=north west] at (axis cs:2.69, 2.62) {\texttt{bfs}};
+\node[font=\sffamily\tiny, anchor=north west] at (axis cs:2.94, 2.94) {\texttt{llm\_q4}};
+\node[font=\sffamily\tiny, anchor=north east] at (axis cs:3.90, 3.38) {\texttt{duckdb/hnsw}};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Model~2 validation against official CMU-SAFARI Ramulator~2.0.} Mean absolute relative IPC error across 6 diverse real traces is \textbf{$1.55\%$} (DRAM read latency matches within $0.6$--$6.2\,\text{ns}$).}
+\label{fig:ch6-ramulator}
+\end{figure}
