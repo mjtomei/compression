@@ -1,0 +1,218 @@
+{
+  "schema": "hbm_phy_7nm_gpu_strat5_1.0",
+  "tag": "D3_Dense_1L_d162",
+  "slot": "#6a",
+  "mode": "strat5",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "loo_mb": 350.0,
+  "folds_done": {
+    "fold0": {
+      "held_out": [
+        "gpu_llm_bf16_weights",
+        "gpu_train_bf16_grads",
+        "gpu_hpc_fft_fp32",
+        "gpu_dit_diffusion_fp16"
+      ],
+      "n_train_workloads": 15,
+      "train_s": 291.6,
+      "per_workload": {
+        "gpu_llm_bf16_weights": {
+          "bpb_4kb": 5.3375,
+          "bpb_512b": 5.4656
+        },
+        "gpu_train_bf16_grads": {
+          "bpb_4kb": 5.7182,
+          "bpb_512b": 5.7803
+        },
+        "gpu_hpc_fft_fp32": {
+          "bpb_4kb": 6.9861,
+          "bpb_512b": 7.1256
+        },
+        "gpu_dit_diffusion_fp16": {
+          "bpb_4kb": 6.6642,
+          "bpb_512b": 6.5609
+        }
+      }
+    },
+    "fold1": {
+      "held_out": [
+        "gpu_llm_bf16_kvcache",
+        "gpu_train_bwd_activations",
+        "gpu_hpc_spmv_csr",
+        "gpu_vit_conv_fp16"
+      ],
+      "n_train_workloads": 15,
+      "train_s": 287.9,
+      "per_workload": {
+        "gpu_llm_bf16_kvcache": {
+          "bpb_4kb": 5.4607,
+          "bpb_512b": 5.4809
+        },
+        "gpu_train_bwd_activations": {
+          "bpb_4kb": 5.3553,
+          "bpb_512b": 5.3937
+        },
+        "gpu_hpc_spmv_csr": {
+          "bpb_4kb": 3.8189,
+          "bpb_512b": 3.7747
+        },
+        "gpu_vit_conv_fp16": {
+          "bpb_4kb": 6.8008,
+          "bpb_512b": 6.8405
+        }
+      }
+    },
+    "fold2": {
+      "held_out": [
+        "gpu_llm_bf16_activations",
+        "gpu_train_adamw_moments",
+        "gpu_hpc_stencil3d_fp32",
+        "gpu_gfx_bvh_raytrace"
+      ],
+      "n_train_workloads": 15,
+      "train_s": 277.4,
+      "per_workload": {
+        "gpu_llm_bf16_activations": {
+          "bpb_4kb": 5.3516,
+          "bpb_512b": 5.3878
+        },
+        "gpu_train_adamw_moments": {
+          "bpb_4kb": 7.0139,
+          "bpb_512b": 7.1158
+        },
+        "gpu_hpc_stencil3d_fp32": {
+          "bpb_4kb": 6.4732,
+          "bpb_512b": 6.5659
+        },
+        "gpu_gfx_bvh_raytrace": {
+          "bpb_4kb": 4.8677,
+          "bpb_512b": 5.0141
+        }
+      }
+    },
+    "fold3": {
+      "held_out": [
+        "gpu_llm_fp8_weights_kv",
+        "gpu_train_fp32_master_wt",
+        "gpu_graph_bfs_pr",
+        "gpu_gfx_gbuffer_rgba_z"
+      ],
+      "n_train_workloads": 15,
+      "train_s": 276.6,
+      "per_workload": {
+        "gpu_llm_fp8_weights_kv": {
+          "bpb_4kb": 7.7856,
+          "bpb_512b": 7.7843
+        },
+        "gpu_train_fp32_master_wt": {
+          "bpb_4kb": 6.7821,
+          "bpb_512b": 6.771
+        },
+        "gpu_graph_bfs_pr": {
+          "bpb_4kb": 3.4102,
+          "bpb_512b": 3.4485
+        },
+        "gpu_gfx_gbuffer_rgba_z": {
+          "bpb_4kb": 3.6971,
+          "bpb_512b": 4.0715
+        }
+      }
+    },
+    "fold4": {
+      "held_out": [
+        "gpu_llm_int4_awq_gptq",
+        "gpu_vector_ivfpq_hnsw",
+        "gpu_adversarial_rng_curand"
+      ],
+      "n_train_workloads": 16,
+      "train_s": 276.6,
+      "per_workload": {
+        "gpu_llm_int4_awq_gptq": {
+          "bpb_4kb": 7.4056,
+          "bpb_512b": 7.0374
+        },
+        "gpu_vector_ivfpq_hnsw": {
+          "bpb_4kb": 6.2999,
+          "bpb_512b": 6.3425
+        },
+        "gpu_adversarial_rng_curand": {
+          "bpb_4kb": 7.4024,
+          "bpb_512b": 7.233
+        }
+      }
+    }
+  },
+  "inter_eval_4kb": {
+    "n_non_adversarial": 18,
+    "avg_clean_bpb": 5.846,
+    "avg_clean_ratio": 1.368,
+    "avg_all_bpb": 5.9279,
+    "avg_all_ratio": 1.35,
+    "by_category_bpb": {
+      "gpu_adversarial": 7.4024,
+      "gpu_graphics": 4.2824,
+      "gpu_hpc_graph_vec": 5.3977,
+      "gpu_llm_infer": 6.2682,
+      "gpu_llm_train": 6.2174,
+      "gpu_vision_diff": 6.7325
+    },
+    "per_workload_bpb": {
+      "gpu_adversarial_rng_curand": 7.4024,
+      "gpu_dit_diffusion_fp16": 6.6642,
+      "gpu_gfx_bvh_raytrace": 4.8677,
+      "gpu_gfx_gbuffer_rgba_z": 3.6971,
+      "gpu_graph_bfs_pr": 3.4102,
+      "gpu_hpc_fft_fp32": 6.9861,
+      "gpu_hpc_spmv_csr": 3.8189,
+      "gpu_hpc_stencil3d_fp32": 6.4732,
+      "gpu_llm_bf16_activations": 5.3516,
+      "gpu_llm_bf16_kvcache": 5.4607,
+      "gpu_llm_bf16_weights": 5.3375,
+      "gpu_llm_fp8_weights_kv": 7.7856,
+      "gpu_llm_int4_awq_gptq": 7.4056,
+      "gpu_train_adamw_moments": 7.0139,
+      "gpu_train_bf16_grads": 5.7182,
+      "gpu_train_bwd_activations": 5.3553,
+      "gpu_train_fp32_master_wt": 6.7821,
+      "gpu_vector_ivfpq_hnsw": 6.2999,
+      "gpu_vit_conv_fp16": 6.8008
+    }
+  },
+  "inter_eval_512b": {
+    "n_non_adversarial": 18,
+    "avg_clean_bpb": 5.8867,
+    "avg_clean_ratio": 1.359,
+    "avg_all_bpb": 5.9576,
+    "avg_all_ratio": 1.343,
+    "by_category_bpb": {
+      "gpu_adversarial": 7.233,
+      "gpu_graphics": 4.5428,
+      "gpu_hpc_graph_vec": 5.4514,
+      "gpu_llm_infer": 6.2312,
+      "gpu_llm_train": 6.2652,
+      "gpu_vision_diff": 6.7007
+    },
+    "per_workload_bpb": {
+      "gpu_adversarial_rng_curand": 7.233,
+      "gpu_dit_diffusion_fp16": 6.5609,
+      "gpu_gfx_bvh_raytrace": 5.0141,
+      "gpu_gfx_gbuffer_rgba_z": 4.0715,
+      "gpu_graph_bfs_pr": 3.4485,
+      "gpu_hpc_fft_fp32": 7.1256,
+      "gpu_hpc_spmv_csr": 3.7747,
+      "gpu_hpc_stencil3d_fp32": 6.5659,
+      "gpu_llm_bf16_activations": 5.3878,
+      "gpu_llm_bf16_kvcache": 5.4809,
+      "gpu_llm_bf16_weights": 5.4656,
+      "gpu_llm_fp8_weights_kv": 7.7843,
+      "gpu_llm_int4_awq_gptq": 7.0374,
+      "gpu_train_adamw_moments": 7.1158,
+      "gpu_train_bf16_grads": 5.7803,
+      "gpu_train_bwd_activations": 5.3937,
+      "gpu_train_fp32_master_wt": 6.771,
+      "gpu_vector_ivfpq_hnsw": 6.3425,
+      "gpu_vit_conv_fp16": 6.8405
+    }
+  },
+  "total_elapsed_s": 1452.5
+}
