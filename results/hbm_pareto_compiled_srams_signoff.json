@@ -1,0 +1,2022 @@
+{
+  "schema_version": "hbm3e_pareto_compiled_srams_signoff_v1.0",
+  "generated_utc": "2026-12-06T20:41:42Z",
+  "wsl_deliverable_root": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams",
+  "toolchain": {
+    "host_compute": "windows-wsl (<=4 CPU threads, zero GPU; legion-wsl untouched)",
+    "klayout_python": "0.30.14 (/home/matt/eda/layout_venv/bin/python)",
+    "ngspice": "ngspice-42 (BSIM4 v4.8.2 calibrated ASAP7 RVT/SLVT)",
+    "openroad": "OpenROAD f12e2f4741",
+    "yosys": "Yosys 0.33",
+    "iverilog": "iverilog 12.0"
+  },
+  "summary": {
+    "total_compiled_macros": 15,
+    "sram6t_macros": 9,
+    "viarom_macros": 5,
+    "avfs_canary_macros": 1,
+    "total_memory_kb": 507.125,
+    "total_memory_finfets": 21384400,
+    "blackbox_placeholders_remaining": 0,
+    "lef_zero_diff_passed": "15/15",
+    "standalone_beol_drc_errors": 0,
+    "live_def_merge_tests_passed": 8,
+    "live_def_merge_beol_drc_errors": 0,
+    "opensta_libs_verified": "60/60",
+    "opensta_lefs_verified": "15/15",
+    "iverilog_12_functional_pass": "15/15"
+  },
+  "design_coverage_u0_to_d5": {
+    "u0_k2_1l": [
+      "sram_copy_24kb_6t",
+      "rom_lean_4p75kb",
+      "sram_beatbuf_8kb_6t",
+      "sram_ltag_2kb_6t",
+      "sram_mtc_9kb_6t",
+      "blk_avfs_canary_500"
+    ],
+    "d1_k2_2l_bp": [
+      "sram_copy_36kb_6t",
+      "rom_d1_5p5kb",
+      "sram_beatbuf_8kb_6t",
+      "sram_ltag_2kb_6t",
+      "sram_mtc_9kb_6t",
+      "blk_avfs_canary_500"
+    ],
+    "d2_dense_1l_bp": [
+      "sram_hfv3_72kb_6t",
+      "rom_d2_12kb",
+      "sram_beatbuf_8kb_6t",
+      "sram_ltag_2kb_6t",
+      "sram_mtc_9kb_6t",
+      "blk_avfs_canary_500"
+    ],
+    "d3_dense_1l_bp": [
+      "sram_rec_80kb_6t",
+      "sram_copy_72kb_6t",
+      "rom_d3_18kb",
+      "sram_beatbuf_8kb_6t",
+      "sram_ltag_2kb_6t",
+      "sram_mtc_9kb_6t",
+      "blk_avfs_canary_500"
+    ],
+    "d5_dense_1l_bp": [
+      "sram_rec_112kb_6t",
+      "sram_copy_72kb_6t",
+      "rom_d5_48kb",
+      "sram_beatbuf_8kb_6t",
+      "sram_ltag_2kb_6t",
+      "sram_mtc_9kb_6t",
+      "blk_avfs_canary_500"
+    ]
+  },
+  "bitcell_6t_hd_leaf": {
+    "cell": "SRAM6T_HD_BIT",
+    "w_um": 0.108,
+    "h_um": 0.27,
+    "area_um2": 0.02916,
+    "core_um2_per_kb": 238.88,
+    "standalone_48rule_drc_errs": 0,
+    "tile_4x4_48rule_drc_errs": 0,
+    "strict_lvs_clean": true,
+    "lvs_fets": 6,
+    "lvs_shorts": 0,
+    "spice_070v_050v_pass": true,
+    "array_unit_rc": {
+      "n_fets_extracted": 96,
+      "n_fets_expected": 96,
+      "c_bl_per_row_ff": 0.01905,
+      "c_blb_per_row_ff": 0.01515,
+      "c_wl_per_col_ff": 0.03995,
+      "r_bl_wire_per_row_ohm": 3.208,
+      "r_wl_wire_per_col_ohm": 8.451
+    },
+    "internal_routing_layers": "M1-M3 strictly (zero M4-M7 inside core; 100% OBS M1-M3 compatible)"
+  },
+  "monte_carlo_n200_ngspice42": [
+    {
+      "kind": "6t_hold_snm",
+      "corner": "TT_0700_55C",
+      "vdd": 0.7,
+      "temp_c": 55.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 200,
+      "yield_pct": 100.0,
+      "mean_mv": 229.16,
+      "sigma_mv": 10.2,
+      "min_mv": 194.42,
+      "p05_mv": 210.02
+    },
+    {
+      "kind": "6t_hold_snm",
+      "corner": "TT_0500_55C",
+      "vdd": 0.5,
+      "temp_c": 55.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 200,
+      "yield_pct": 100.0,
+      "mean_mv": 149.32,
+      "sigma_mv": 9.55,
+      "min_mv": 120.71,
+      "p05_mv": 129.5
+    },
+    {
+      "kind": "6t_hold_snm",
+      "corner": "TT_0500_90C",
+      "vdd": 0.5,
+      "temp_c": 90.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 200,
+      "yield_pct": 100.0,
+      "mean_mv": 142.87,
+      "sigma_mv": 9.5,
+      "min_mv": 112.88,
+      "p05_mv": 124.55
+    },
+    {
+      "kind": "6t_read_snm",
+      "corner": "TT_0700_55C",
+      "vdd": 0.7,
+      "temp_c": 55.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 165,
+      "yield_pct": 82.5,
+      "mean_mv": 31.88,
+      "sigma_mv": 17.41,
+      "min_mv": 0.08,
+      "p05_mv": 5.66
+    },
+    {
+      "kind": "6t_read_snm",
+      "corner": "TT_0500_55C",
+      "vdd": 0.5,
+      "temp_c": 55.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 155,
+      "yield_pct": 77.5,
+      "mean_mv": 29.2,
+      "sigma_mv": 16.01,
+      "min_mv": 0.0,
+      "p05_mv": 0.42
+    },
+    {
+      "kind": "6t_read_snm",
+      "corner": "TT_0500_90C",
+      "vdd": 0.5,
+      "temp_c": 90.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 141,
+      "yield_pct": 70.5,
+      "mean_mv": 24.77,
+      "sigma_mv": 16.39,
+      "min_mv": 0.0,
+      "p05_mv": 0.81
+    },
+    {
+      "kind": "6t_read_snm",
+      "corner": "TT_0500_90C",
+      "vdd": 0.5,
+      "temp_c": 90.0,
+      "wl_boost_mv": -50,
+      "n_trials": 200,
+      "pass_count": 191,
+      "yield_pct": 95.5,
+      "mean_mv": 46.19,
+      "sigma_mv": 17.66,
+      "min_mv": 0.21,
+      "p05_mv": 17.29
+    },
+    {
+      "kind": "6t_write_margin",
+      "corner": "TT_0700_55C",
+      "vdd": 0.7,
+      "temp_c": 55.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 200,
+      "yield_pct": 100.0,
+      "mean_mv": 190.86,
+      "sigma_mv": 30.93,
+      "min_mv": 105.08,
+      "p05_mv": 134.12
+    },
+    {
+      "kind": "6t_write_margin",
+      "corner": "TT_0500_55C",
+      "vdd": 0.5,
+      "temp_c": 55.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 194,
+      "yield_pct": 97.0,
+      "mean_mv": 54.01,
+      "sigma_mv": 29.57,
+      "min_mv": -17.94,
+      "p05_mv": 8.19
+    },
+    {
+      "kind": "6t_write_margin",
+      "corner": "TT_0500_90C",
+      "vdd": 0.5,
+      "temp_c": 90.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 196,
+      "yield_pct": 98.0,
+      "mean_mv": 60.29,
+      "sigma_mv": 29.03,
+      "min_mv": -7.63,
+      "p05_mv": 15.61
+    },
+    {
+      "kind": "6t_write_margin",
+      "corner": "TT_0500_90C",
+      "vdd": 0.5,
+      "temp_c": 90.0,
+      "wl_boost_mv": 50,
+      "n_trials": 200,
+      "pass_count": 200,
+      "yield_pct": 100.0,
+      "mean_mv": 105.91,
+      "sigma_mv": 28.53,
+      "min_mv": 8.57,
+      "p05_mv": 57.6
+    },
+    {
+      "kind": "rom_read_margin",
+      "corner": "TT_0700_55C",
+      "vdd": 0.7,
+      "temp_c": 55.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 200,
+      "yield_pct": 100.0,
+      "mean_mv": 728.29,
+      "sigma_mv": 0.58,
+      "min_mv": 722.48,
+      "p05_mv": 727.81
+    },
+    {
+      "kind": "rom_read_margin",
+      "corner": "TT_0500_90C",
+      "vdd": 0.5,
+      "temp_c": 90.0,
+      "wl_boost_mv": 0,
+      "n_trials": 200,
+      "pass_count": 200,
+      "yield_pct": 100.0,
+      "mean_mv": 515.44,
+      "sigma_mv": 12.76,
+      "min_mv": 378.37,
+      "p05_mv": 499.65
+    }
+  ],
+  "verification_gates": {
+    "all_gates_passed": true,
+    "lef_zero_diff": {
+      "passed": 15,
+      "total": 15,
+      "details": {
+        "sram_copy_24kb_6t": {
+          "zero_diff": true,
+          "w_um": 164.16,
+          "h_um": 54.0,
+          "n_pins": 144
+        },
+        "sram_beatbuf_8kb_6t": {
+          "zero_diff": true,
+          "w_um": 69.12,
+          "h_um": 43.2,
+          "n_pins": 525
+        },
+        "sram_ltag_2kb_6t": {
+          "zero_diff": true,
+          "w_um": 19.44,
+          "h_um": 43.2,
+          "n_pins": 555
+        },
+        "sram_mtc_9kb_6t": {
+          "zero_diff": true,
+          "w_um": 75.6,
+          "h_um": 45.36,
+          "n_pins": 673
+        },
+        "sram_copy_36kb_6t": {
+          "zero_diff": true,
+          "w_um": 220.32,
+          "h_um": 54.0,
+          "n_pins": 80
+        },
+        "sram_hfv3_72kb_6t": {
+          "zero_diff": true,
+          "w_um": 216.0,
+          "h_um": 108.0,
+          "n_pins": 145
+        },
+        "sram_copy_72kb_6t": {
+          "zero_diff": true,
+          "w_um": 216.0,
+          "h_um": 103.68,
+          "n_pins": 145
+        },
+        "sram_rec_80kb_6t": {
+          "zero_diff": true,
+          "w_um": 224.64,
+          "h_um": 108.0,
+          "n_pins": 145
+        },
+        "sram_rec_112kb_6t": {
+          "zero_diff": true,
+          "w_um": 288.0,
+          "h_um": 116.64,
+          "n_pins": 146
+        },
+        "rom_lean_4p75kb": {
+          "zero_diff": true,
+          "w_um": 19.44,
+          "h_um": 41.04,
+          "n_pins": 62
+        },
+        "rom_d1_5p5kb": {
+          "zero_diff": true,
+          "w_um": 25.92,
+          "h_um": 41.04,
+          "n_pins": 62
+        },
+        "rom_d2_12kb": {
+          "zero_diff": true,
+          "w_um": 32.4,
+          "h_um": 45.36,
+          "n_pins": 63
+        },
+        "rom_d3_18kb": {
+          "zero_diff": true,
+          "w_um": 43.2,
+          "h_um": 54.0,
+          "n_pins": 63
+        },
+        "rom_d5_48kb": {
+          "zero_diff": true,
+          "w_um": 86.4,
+          "h_um": 69.12,
+          "n_pins": 64
+        },
+        "blk_avfs_canary_500": {
+          "zero_diff": true,
+          "w_um": 21.6,
+          "h_um": 23.76,
+          "n_pins": 20
+        }
+      }
+    },
+    "klayout_gds_and_merge": {
+      "standalone_passed": 15,
+      "total": 15,
+      "live_merge_proofs": [
+        {
+          "design": "u0_k2_1l",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/pc_bank_u0_cap_bw/pc_bank_u0_cap_bw.def",
+          "top_cell": "pc_bank_u0_cap_bw",
+          "merged_real_macros": [
+            "blk_avfs_canary_500",
+            "sram_beatbuf_8kb_6t",
+            "sram_mtc_9kb_6t"
+          ],
+          "beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        {
+          "design": "u0_k2_1l",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/u0_k2_1l_lane_tile_u60/u0_k2_1l_lane_tile_u60.def",
+          "top_cell": "u0_k2_1l_lane_tile_u60",
+          "merged_real_macros": [
+            "rom_lean_4p75kb",
+            "sram_copy_24kb_6t"
+          ],
+          "beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        {
+          "design": "d1_k2_2l_bp",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d1_k2_2l_bp/d1_k2_2l_bitpar_lane_tile/d1_k2_2l_bitpar_lane_tile.def",
+          "top_cell": "d1_k2_2l_bitpar_lane_tile",
+          "merged_real_macros": [
+            "rom_d1_5p5kb",
+            "sram_copy_36kb_6t"
+          ],
+          "beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        {
+          "design": "d1_k2_2l_bp",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d1_k2_2l_bp/d1_k2_2l_bitpar_lane_tile/pre_bug05_backup/d1_k2_2l_bitpar_lane_tile.def",
+          "top_cell": "d1_k2_2l_bitpar_lane_tile",
+          "merged_real_macros": [
+            "rom_d1_5p5kb",
+            "sram_copy_36kb_6t"
+          ],
+          "beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        {
+          "design": "d2_dense_1l_bp",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp/d2_dense_1l_bitpar_lane_tile/d2_dense_1l_bitpar_lane_tile.def",
+          "top_cell": "d2_dense_1l_bitpar_lane_tile",
+          "merged_real_macros": [
+            "rom_d2_12kb",
+            "sram_hfv3_72kb_6t"
+          ],
+          "beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        {
+          "design": "d2_dense_1l_bp",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp/d2_dense_1l_bitpar_lane_tile/pre_bug05_backup/d2_dense_1l_bitpar_lane_tile.def",
+          "top_cell": "d2_dense_1l_bitpar_lane_tile",
+          "merged_real_macros": [
+            "rom_d2_12kb",
+            "sram_hfv3_72kb_6t"
+          ],
+          "beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        {
+          "design": "d3_dense_1l_bp",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp/d3_dense_1l_bitpar_lane_tile/d3_dense_1l_bitpar_lane_tile.def",
+          "top_cell": "d3_dense_1l_bitpar_lane_tile",
+          "merged_real_macros": [
+            "rom_d3_18kb",
+            "sram_copy_72kb_6t",
+            "sram_rec_80kb_6t"
+          ],
+          "beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        {
+          "design": "d3_dense_1l_bp",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp/d3_dense_1l_bitpar_lane_tile/pre_bug05_backup/d3_dense_1l_bitpar_lane_tile.def",
+          "top_cell": "d3_dense_1l_bitpar_lane_tile",
+          "merged_real_macros": [
+            "rom_d3_18kb",
+            "sram_copy_72kb_6t",
+            "sram_rec_80kb_6t"
+          ],
+          "beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        }
+      ]
+    },
+    "opensta_lef_lib": {
+      "corners_passed": 4,
+      "libs_verified": 60,
+      "lefs_verified": 15
+    },
+    "iverilog_12": {
+      "passed": 15,
+      "total": 15,
+      "compile_warnings": "",
+      "vvp_out": "IVERILOG_ALL_15_PASS\n/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/_verify/tb_all_15_macros.v:105: $finish called at 81100 (1ps)"
+    },
+    "wall_s": 44.34
+  },
+  "macros": {
+    "sram_copy_24kb_6t": {
+      "physical": {
+        "kind": "sram6t",
+        "w_um": 164.16,
+        "h_um": 54.0,
+        "area_um2": 8864.64,
+        "total_bits": 196608,
+        "total_kb": 24.0,
+        "core_util_pct": 64.7,
+        "tiling": "4x3x(256r x 64c)",
+        "rot90": false,
+        "total_finfets": 1192464,
+        "array_rc": {
+          "c_bl_ff": 4.877,
+          "r_bl_ohm": 821.25,
+          "c_wl_ff": 2.557,
+          "r_wl_ohm": 540.86
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 66862
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_24kb_6t/sram_copy_24kb_6t.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 157.56,
+          "fmax_ghz": 5.077,
+          "t_setup_ps": 28.36,
+          "t_hold_ps": 9.45,
+          "e_read_pj": 0.2976,
+          "e_write_pj": 0.4242,
+          "p_leak_uw": 7.458,
+          "t_write_ps": 122.93
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 161.57,
+          "fmax_ghz": 4.951,
+          "t_setup_ps": 29.08,
+          "t_hold_ps": 9.69,
+          "e_read_pj": 0.2976,
+          "e_write_pj": 0.4244,
+          "p_leak_uw": 27.155,
+          "t_write_ps": 127.92
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 567.86,
+          "fmax_ghz": 1.409,
+          "t_setup_ps": 102.21,
+          "t_hold_ps": 34.07,
+          "e_read_pj": 0.1519,
+          "e_write_pj": 0.2166,
+          "p_leak_uw": 2.467,
+          "t_write_ps": 429.85
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 585.07,
+          "fmax_ghz": 1.367,
+          "t_setup_ps": 105.31,
+          "t_hold_ps": 35.1,
+          "e_read_pj": 0.1519,
+          "e_write_pj": 0.2166,
+          "p_leak_uw": 9.245,
+          "t_write_ps": 454.47
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 4.2,
+          "lk070_uw": 85.0,
+          "e050_pj": 2.0,
+          "lk050_uw": 42.0
+        },
+        "e070_ratio_real_over_aux": 0.071,
+        "lk070_55c_ratio_real_over_aux": 0.088,
+        "lk070_90c_ratio_real_over_aux": 0.319,
+        "e050_ratio_real_over_aux": 0.076,
+        "lk050_55c_ratio_real_over_aux": 0.059,
+        "lk050_90c_ratio_real_over_aux": 0.22
+      }
+    },
+    "sram_beatbuf_8kb_6t": {
+      "physical": {
+        "kind": "sram6t",
+        "w_um": 69.12,
+        "h_um": 43.2,
+        "area_um2": 2985.984,
+        "total_bits": 65536,
+        "total_kb": 8.0,
+        "core_util_pct": 64.0,
+        "tiling": "2x2x(256r x 64c)",
+        "rot90": false,
+        "total_finfets": 397488,
+        "array_rc": {
+          "c_bl_ff": 4.877,
+          "r_bl_ohm": 821.25,
+          "c_wl_ff": 2.557,
+          "r_wl_ohm": 540.86
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 106022
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_beatbuf_8kb_6t/sram_beatbuf_8kb_6t.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 142.74,
+          "fmax_ghz": 5.605,
+          "t_setup_ps": 25.69,
+          "t_hold_ps": 8.56,
+          "e_read_pj": 0.7207,
+          "e_write_pj": 1.2271,
+          "p_leak_uw": 2.486,
+          "t_write_ps": 108.11
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 146.75,
+          "fmax_ghz": 5.451,
+          "t_setup_ps": 26.41,
+          "t_hold_ps": 8.8,
+          "e_read_pj": 0.7208,
+          "e_write_pj": 1.2281,
+          "p_leak_uw": 9.052,
+          "t_write_ps": 113.1
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 528.59,
+          "fmax_ghz": 1.513,
+          "t_setup_ps": 95.15,
+          "t_hold_ps": 31.72,
+          "e_read_pj": 0.368,
+          "e_write_pj": 0.6266,
+          "p_leak_uw": 0.822,
+          "t_write_ps": 390.58
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 545.8,
+          "fmax_ghz": 1.466,
+          "t_setup_ps": 98.24,
+          "t_hold_ps": 32.75,
+          "e_read_pj": 0.368,
+          "e_write_pj": 0.6267,
+          "p_leak_uw": 3.082,
+          "t_write_ps": 415.2
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 3.5,
+          "lk070_uw": 35.0,
+          "e050_pj": 1.7,
+          "lk050_uw": 18.0
+        },
+        "e070_ratio_real_over_aux": 0.206,
+        "lk070_55c_ratio_real_over_aux": 0.071,
+        "lk070_90c_ratio_real_over_aux": 0.259,
+        "e050_ratio_real_over_aux": 0.216,
+        "lk050_55c_ratio_real_over_aux": 0.046,
+        "lk050_90c_ratio_real_over_aux": 0.171
+      }
+    },
+    "sram_ltag_2kb_6t": {
+      "physical": {
+        "kind": "sram6t_tag",
+        "w_um": 19.44,
+        "h_um": 43.2,
+        "area_um2": 839.808,
+        "total_bits": 17408,
+        "total_kb": 2.125,
+        "core_util_pct": 60.4,
+        "tiling": "2x2x(64r x 68c)",
+        "rot90": false,
+        "total_finfets": 107536,
+        "array_rc": {
+          "c_bl_ff": 1.219,
+          "r_bl_ohm": 205.31,
+          "c_wl_ff": 2.717,
+          "r_wl_ohm": 574.67
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 111894
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_ltag_2kb_6t/sram_ltag_2kb_6t.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 121.48,
+          "fmax_ghz": 6.585,
+          "t_setup_ps": 21.87,
+          "t_hold_ps": 7.29,
+          "e_read_pj": 0.4342,
+          "e_write_pj": 0.6298,
+          "p_leak_uw": 0.66,
+          "t_write_ps": 95.06
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 124.09,
+          "fmax_ghz": 6.447,
+          "t_setup_ps": 22.34,
+          "t_hold_ps": 7.45,
+          "e_read_pj": 0.4343,
+          "e_write_pj": 0.6286,
+          "p_leak_uw": 2.404,
+          "t_write_ps": 99.74
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 431.13,
+          "fmax_ghz": 1.856,
+          "t_setup_ps": 77.6,
+          "t_hold_ps": 25.87,
+          "e_read_pj": 0.2218,
+          "e_write_pj": 0.3151,
+          "p_leak_uw": 0.218,
+          "t_write_ps": 359.08
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 441.42,
+          "fmax_ghz": 1.812,
+          "t_setup_ps": 79.46,
+          "t_hold_ps": 26.49,
+          "e_read_pj": 0.2218,
+          "e_write_pj": 0.3154,
+          "p_leak_uw": 0.819,
+          "t_write_ps": 380.94
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 1.1,
+          "lk070_uw": 12.0,
+          "e050_pj": 0.55,
+          "lk050_uw": 6.0
+        },
+        "e070_ratio_real_over_aux": 0.395,
+        "lk070_55c_ratio_real_over_aux": 0.055,
+        "lk070_90c_ratio_real_over_aux": 0.2,
+        "e050_ratio_real_over_aux": 0.403,
+        "lk050_55c_ratio_real_over_aux": 0.036,
+        "lk050_90c_ratio_real_over_aux": 0.136
+      }
+    },
+    "sram_mtc_9kb_6t": {
+      "physical": {
+        "kind": "sram6t_tag",
+        "w_um": 75.6,
+        "h_um": 45.36,
+        "area_um2": 3429.216,
+        "total_bits": 83968,
+        "total_kb": 10.25,
+        "core_util_pct": 71.4,
+        "tiling": "2x2x(256r x 82c)",
+        "rot90": false,
+        "total_finfets": 507008,
+        "array_rc": {
+          "c_bl_ff": 4.877,
+          "r_bl_ohm": 821.25,
+          "c_wl_ff": 3.276,
+          "r_wl_ohm": 692.98
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 125502
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_mtc_9kb_6t/sram_mtc_9kb_6t.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 147.3,
+          "fmax_ghz": 5.431,
+          "t_setup_ps": 26.51,
+          "t_hold_ps": 8.84,
+          "e_read_pj": 0.9619,
+          "e_write_pj": 1.6172,
+          "p_leak_uw": 3.185,
+          "t_write_ps": 112.49
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 151.65,
+          "fmax_ghz": 5.275,
+          "t_setup_ps": 27.3,
+          "t_hold_ps": 9.1,
+          "e_read_pj": 0.9621,
+          "e_write_pj": 1.6182,
+          "p_leak_uw": 11.597,
+          "t_write_ps": 117.78
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 548.29,
+          "fmax_ghz": 1.459,
+          "t_setup_ps": 98.69,
+          "t_hold_ps": 32.9,
+          "e_read_pj": 0.4911,
+          "e_write_pj": 0.8241,
+          "p_leak_uw": 1.054,
+          "t_write_ps": 410.63
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 566.62,
+          "fmax_ghz": 1.412,
+          "t_setup_ps": 101.99,
+          "t_hold_ps": 34.0,
+          "e_read_pj": 0.4911,
+          "e_write_pj": 0.8242,
+          "p_leak_uw": 3.948,
+          "t_write_ps": 436.08
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 4.2,
+          "lk070_uw": 45.0,
+          "e050_pj": 2.1,
+          "lk050_uw": 22.0
+        },
+        "e070_ratio_real_over_aux": 0.229,
+        "lk070_55c_ratio_real_over_aux": 0.071,
+        "lk070_90c_ratio_real_over_aux": 0.258,
+        "e050_ratio_real_over_aux": 0.234,
+        "lk050_55c_ratio_real_over_aux": 0.048,
+        "lk050_90c_ratio_real_over_aux": 0.179
+      }
+    },
+    "sram_copy_36kb_6t": {
+      "physical": {
+        "kind": "sram6t",
+        "w_um": 220.32,
+        "h_um": 54.0,
+        "area_um2": 11897.28,
+        "total_bits": 294912,
+        "total_kb": 36.0,
+        "core_util_pct": 72.3,
+        "tiling": "6x3x(256r x 64c)",
+        "rot90": false,
+        "total_finfets": 1788696,
+        "array_rc": {
+          "c_bl_ff": 4.877,
+          "r_bl_ohm": 821.25,
+          "c_wl_ff": 2.557,
+          "r_wl_ohm": 540.86
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 61690
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_36kb_6t/sram_copy_36kb_6t.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 165.42,
+          "fmax_ghz": 4.836,
+          "t_setup_ps": 29.78,
+          "t_hold_ps": 9.93,
+          "e_read_pj": 0.1859,
+          "e_write_pj": 0.2492,
+          "p_leak_uw": 11.187,
+          "t_write_ps": 130.79
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 169.43,
+          "fmax_ghz": 4.722,
+          "t_setup_ps": 30.5,
+          "t_hold_ps": 10.17,
+          "e_read_pj": 0.1859,
+          "e_write_pj": 0.2494,
+          "p_leak_uw": 40.732,
+          "t_write_ps": 135.78
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 588.69,
+          "fmax_ghz": 1.359,
+          "t_setup_ps": 105.96,
+          "t_hold_ps": 35.32,
+          "e_read_pj": 0.0949,
+          "e_write_pj": 0.1273,
+          "p_leak_uw": 3.7,
+          "t_write_ps": 450.68
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 605.9,
+          "fmax_ghz": 1.32,
+          "t_setup_ps": 109.06,
+          "t_hold_ps": 36.35,
+          "e_read_pj": 0.0949,
+          "e_write_pj": 0.1273,
+          "p_leak_uw": 13.867,
+          "t_write_ps": 475.3
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 5.8,
+          "lk070_uw": 128.0,
+          "e050_pj": 2.75,
+          "lk050_uw": 63.0
+        },
+        "e070_ratio_real_over_aux": 0.032,
+        "lk070_55c_ratio_real_over_aux": 0.087,
+        "lk070_90c_ratio_real_over_aux": 0.318,
+        "e050_ratio_real_over_aux": 0.035,
+        "lk050_55c_ratio_real_over_aux": 0.059,
+        "lk050_90c_ratio_real_over_aux": 0.22
+      }
+    },
+    "sram_hfv3_72kb_6t": {
+      "physical": {
+        "kind": "sram6t",
+        "w_um": 216.0,
+        "h_um": 108.0,
+        "area_um2": 23328.0,
+        "total_bits": 589824,
+        "total_kb": 72.0,
+        "core_util_pct": 73.7,
+        "tiling": "6x6x(256r x 64c)",
+        "rot90": false,
+        "total_finfets": 3577392,
+        "array_rc": {
+          "c_bl_ff": 4.877,
+          "r_bl_ohm": 821.25,
+          "c_wl_ff": 2.557,
+          "r_wl_ohm": 540.86
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 73194
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_hfv3_72kb_6t/sram_hfv3_72kb_6t.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 172.38,
+          "fmax_ghz": 4.641,
+          "t_setup_ps": 31.03,
+          "t_hold_ps": 10.34,
+          "e_read_pj": 0.4021,
+          "e_write_pj": 0.5287,
+          "p_leak_uw": 22.375,
+          "t_write_ps": 137.75
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 176.39,
+          "fmax_ghz": 4.535,
+          "t_setup_ps": 31.75,
+          "t_hold_ps": 10.58,
+          "e_read_pj": 0.4022,
+          "e_write_pj": 0.529,
+          "p_leak_uw": 81.465,
+          "t_write_ps": 142.74
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 607.12,
+          "fmax_ghz": 1.318,
+          "t_setup_ps": 109.28,
+          "t_hold_ps": 36.43,
+          "e_read_pj": 0.2053,
+          "e_write_pj": 0.2699,
+          "p_leak_uw": 7.401,
+          "t_write_ps": 469.11
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 624.33,
+          "fmax_ghz": 1.281,
+          "t_setup_ps": 112.38,
+          "t_hold_ps": 37.46,
+          "e_read_pj": 0.2053,
+          "e_write_pj": 0.2699,
+          "p_leak_uw": 27.735,
+          "t_write_ps": 493.73
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 9.2,
+          "lk070_uw": 240.0,
+          "e050_pj": 4.3,
+          "lk050_uw": 115.0
+        },
+        "e070_ratio_real_over_aux": 0.044,
+        "lk070_55c_ratio_real_over_aux": 0.093,
+        "lk070_90c_ratio_real_over_aux": 0.339,
+        "e050_ratio_real_over_aux": 0.048,
+        "lk050_55c_ratio_real_over_aux": 0.064,
+        "lk050_90c_ratio_real_over_aux": 0.241
+      }
+    },
+    "sram_copy_72kb_6t": {
+      "physical": {
+        "kind": "sram6t",
+        "w_um": 216.0,
+        "h_um": 103.68,
+        "area_um2": 22394.88,
+        "total_bits": 589824,
+        "total_kb": 72.0,
+        "core_util_pct": 76.8,
+        "tiling": "8x3x(256r x 96c)",
+        "rot90": true,
+        "total_finfets": 3564384,
+        "array_rc": {
+          "c_bl_ff": 4.877,
+          "r_bl_ohm": 821.25,
+          "c_wl_ff": 3.835,
+          "r_wl_ohm": 811.3
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 69234
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_copy_72kb_6t/sram_copy_72kb_6t.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 177.82,
+          "fmax_ghz": 4.499,
+          "t_setup_ps": 32.01,
+          "t_hold_ps": 10.67,
+          "e_read_pj": 0.3985,
+          "e_write_pj": 0.5275,
+          "p_leak_uw": 22.375,
+          "t_write_ps": 142.8
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 182.4,
+          "fmax_ghz": 4.386,
+          "t_setup_ps": 32.83,
+          "t_hold_ps": 10.94,
+          "e_read_pj": 0.3985,
+          "e_write_pj": 0.5275,
+          "p_leak_uw": 81.465,
+          "t_write_ps": 148.44
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 634.5,
+          "fmax_ghz": 1.261,
+          "t_setup_ps": 114.21,
+          "t_hold_ps": 38.07,
+          "e_read_pj": 0.2034,
+          "e_write_pj": 0.2686,
+          "p_leak_uw": 7.401,
+          "t_write_ps": 497.64
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 653.67,
+          "fmax_ghz": 1.224,
+          "t_setup_ps": 117.66,
+          "t_hold_ps": 39.22,
+          "e_read_pj": 0.2034,
+          "e_write_pj": 0.2686,
+          "p_leak_uw": 27.735,
+          "t_write_ps": 524.26
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 9.2,
+          "lk070_uw": 240.0,
+          "e050_pj": 4.3,
+          "lk050_uw": 115.0
+        },
+        "e070_ratio_real_over_aux": 0.043,
+        "lk070_55c_ratio_real_over_aux": 0.093,
+        "lk070_90c_ratio_real_over_aux": 0.339,
+        "e050_ratio_real_over_aux": 0.047,
+        "lk050_55c_ratio_real_over_aux": 0.064,
+        "lk050_90c_ratio_real_over_aux": 0.241
+      }
+    },
+    "sram_rec_80kb_6t": {
+      "physical": {
+        "kind": "sram6t",
+        "w_um": 224.64,
+        "h_um": 108.0,
+        "area_um2": 24261.12,
+        "total_bits": 655360,
+        "total_kb": 80.0,
+        "core_util_pct": 78.8,
+        "tiling": "8x5x(256r x 64c)",
+        "rot90": false,
+        "total_finfets": 3950080,
+        "array_rc": {
+          "c_bl_ff": 4.877,
+          "r_bl_ohm": 821.25,
+          "c_wl_ff": 2.557,
+          "r_wl_ohm": 540.86
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 69040
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_80kb_6t/sram_rec_80kb_6t.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 173.59,
+          "fmax_ghz": 4.609,
+          "t_setup_ps": 31.25,
+          "t_hold_ps": 10.42,
+          "e_read_pj": 0.4107,
+          "e_write_pj": 0.5373,
+          "p_leak_uw": 24.861,
+          "t_write_ps": 138.96
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 177.6,
+          "fmax_ghz": 4.505,
+          "t_setup_ps": 31.97,
+          "t_hold_ps": 10.66,
+          "e_read_pj": 0.4107,
+          "e_write_pj": 0.5375,
+          "p_leak_uw": 90.516,
+          "t_write_ps": 143.95
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 610.33,
+          "fmax_ghz": 1.311,
+          "t_setup_ps": 109.86,
+          "t_hold_ps": 36.62,
+          "e_read_pj": 0.2096,
+          "e_write_pj": 0.2743,
+          "p_leak_uw": 8.223,
+          "t_write_ps": 472.32
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 627.54,
+          "fmax_ghz": 1.275,
+          "t_setup_ps": 112.96,
+          "t_hold_ps": 37.65,
+          "e_read_pj": 0.2096,
+          "e_write_pj": 0.2743,
+          "p_leak_uw": 30.817,
+          "t_write_ps": 496.94
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 10.2,
+          "lk070_uw": 265.0,
+          "e050_pj": 4.8,
+          "lk050_uw": 128.0
+        },
+        "e070_ratio_real_over_aux": 0.04,
+        "lk070_55c_ratio_real_over_aux": 0.094,
+        "lk070_90c_ratio_real_over_aux": 0.342,
+        "e050_ratio_real_over_aux": 0.044,
+        "lk050_55c_ratio_real_over_aux": 0.064,
+        "lk050_90c_ratio_real_over_aux": 0.241
+      }
+    },
+    "sram_rec_112kb_6t": {
+      "physical": {
+        "kind": "sram6t",
+        "w_um": 288.0,
+        "h_um": 116.64,
+        "area_um2": 33592.32,
+        "total_bits": 917504,
+        "total_kb": 112.0,
+        "core_util_pct": 79.6,
+        "tiling": "7x4x(256r x 128c)",
+        "rot90": true,
+        "total_finfets": 5539408,
+        "array_rc": {
+          "c_bl_ff": 4.877,
+          "r_bl_ohm": 821.25,
+          "c_wl_ff": 5.114,
+          "r_wl_ohm": 1081.73
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 70608
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/sram_rec_112kb_6t/sram_rec_112kb_6t.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 196.02,
+          "fmax_ghz": 4.081,
+          "t_setup_ps": 35.28,
+          "t_hold_ps": 11.76,
+          "e_read_pj": 0.4831,
+          "e_write_pj": 0.6144,
+          "p_leak_uw": 34.805,
+          "t_write_ps": 161.64
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 201.08,
+          "fmax_ghz": 3.979,
+          "t_setup_ps": 36.19,
+          "t_hold_ps": 12.06,
+          "e_read_pj": 0.4831,
+          "e_write_pj": 0.6142,
+          "p_leak_uw": 126.723,
+          "t_write_ps": 167.74
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 693.7,
+          "fmax_ghz": 1.153,
+          "t_setup_ps": 124.87,
+          "t_hold_ps": 41.62,
+          "e_read_pj": 0.2465,
+          "e_write_pj": 0.3123,
+          "p_leak_uw": 11.513,
+          "t_write_ps": 561.16
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 714.66,
+          "fmax_ghz": 1.119,
+          "t_setup_ps": 128.64,
+          "t_hold_ps": 42.88,
+          "e_read_pj": 0.2465,
+          "e_write_pj": 0.3123,
+          "p_leak_uw": 43.143,
+          "t_write_ps": 589.82
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 13.5,
+          "lk070_uw": 360.0,
+          "e050_pj": 6.3,
+          "lk050_uw": 175.0
+        },
+        "e070_ratio_real_over_aux": 0.036,
+        "lk070_55c_ratio_real_over_aux": 0.097,
+        "lk070_90c_ratio_real_over_aux": 0.352,
+        "e050_ratio_real_over_aux": 0.039,
+        "lk050_55c_ratio_real_over_aux": 0.066,
+        "lk050_90c_ratio_real_over_aux": 0.247
+      }
+    },
+    "rom_lean_4p75kb": {
+      "physical": {
+        "kind": "viarom",
+        "w_um": 19.44,
+        "h_um": 41.04,
+        "area_um2": 797.818,
+        "total_bits": 55296,
+        "total_kb": 6.75,
+        "core_util_pct": 75.8,
+        "tiling": "3x6x(64r x 48c)",
+        "rot90": false,
+        "total_finfets": 57672,
+        "array_rc": {
+          "c_bl_ff": 0.909,
+          "r_bl_ohm": 153.98,
+          "c_wl_ff": 1.368,
+          "r_wl_ohm": 202.85
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 629124,
+        "v1_readback_verified": "3072/3072"
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_lean_4p75kb/rom_lean_4p75kb.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 102.71,
+          "fmax_ghz": 7.789,
+          "t_setup_ps": 18.49,
+          "t_hold_ps": 6.16,
+          "e_read_pj": 0.0734,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 1.385
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 104.55,
+          "fmax_ghz": 7.652,
+          "t_setup_ps": 18.82,
+          "t_hold_ps": 6.27,
+          "e_read_pj": 0.0734,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 3.42
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 349.22,
+          "fmax_ghz": 2.291,
+          "t_setup_ps": 62.86,
+          "t_hold_ps": 20.95,
+          "e_read_pj": 0.0375,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 0.56
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 357.26,
+          "fmax_ghz": 2.239,
+          "t_setup_ps": 64.31,
+          "t_hold_ps": 21.44,
+          "e_read_pj": 0.0375,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 1.26
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 0.8,
+          "lk070_uw": 10.0,
+          "e050_pj": 0.4,
+          "lk050_uw": 5.0
+        },
+        "e070_ratio_real_over_aux": 0.092,
+        "lk070_55c_ratio_real_over_aux": 0.139,
+        "lk070_90c_ratio_real_over_aux": 0.342,
+        "e050_ratio_real_over_aux": 0.094,
+        "lk050_55c_ratio_real_over_aux": 0.112,
+        "lk050_90c_ratio_real_over_aux": 0.252
+      }
+    },
+    "rom_d1_5p5kb": {
+      "physical": {
+        "kind": "viarom",
+        "w_um": 25.92,
+        "h_um": 41.04,
+        "area_um2": 1063.757,
+        "total_bits": 49152,
+        "total_kb": 6.0,
+        "core_util_pct": 50.5,
+        "tiling": "4x4x(64r x 48c)",
+        "rot90": false,
+        "total_finfets": 52544,
+        "array_rc": {
+          "c_bl_ff": 0.909,
+          "r_bl_ohm": 153.98,
+          "c_wl_ff": 1.368,
+          "r_wl_ohm": 202.85
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 571300,
+        "v1_readback_verified": "3072/3072"
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d1_5p5kb/rom_d1_5p5kb.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 103.61,
+          "fmax_ghz": 7.721,
+          "t_setup_ps": 18.65,
+          "t_hold_ps": 6.22,
+          "e_read_pj": 0.0782,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 1.298
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 105.45,
+          "fmax_ghz": 7.587,
+          "t_setup_ps": 18.98,
+          "t_hold_ps": 6.33,
+          "e_read_pj": 0.0782,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 3.107
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 351.62,
+          "fmax_ghz": 2.275,
+          "t_setup_ps": 63.29,
+          "t_hold_ps": 21.1,
+          "e_read_pj": 0.04,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 0.531
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 359.66,
+          "fmax_ghz": 2.224,
+          "t_setup_ps": 64.74,
+          "t_hold_ps": 21.58,
+          "e_read_pj": 0.04,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 1.153
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 0.9,
+          "lk070_uw": 12.0,
+          "e050_pj": 0.45,
+          "lk050_uw": 6.0
+        },
+        "e070_ratio_real_over_aux": 0.087,
+        "lk070_55c_ratio_real_over_aux": 0.108,
+        "lk070_90c_ratio_real_over_aux": 0.259,
+        "e050_ratio_real_over_aux": 0.089,
+        "lk050_55c_ratio_real_over_aux": 0.089,
+        "lk050_90c_ratio_real_over_aux": 0.192
+      }
+    },
+    "rom_d2_12kb": {
+      "physical": {
+        "kind": "viarom",
+        "w_um": 32.4,
+        "h_um": 45.36,
+        "area_um2": 1469.664,
+        "total_bits": 98304,
+        "total_kb": 12.0,
+        "core_util_pct": 73.1,
+        "tiling": "4x4x(128r x 48c)",
+        "rot90": true,
+        "total_finfets": 98304,
+        "array_rc": {
+          "c_bl_ff": 1.818,
+          "r_bl_ohm": 307.97,
+          "c_wl_ff": 1.368,
+          "r_wl_ohm": 202.85
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 1036568,
+        "v1_readback_verified": "6144/6144"
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d2_12kb/rom_d2_12kb.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 107.31,
+          "fmax_ghz": 7.455,
+          "t_setup_ps": 19.32,
+          "t_hold_ps": 6.44,
+          "e_read_pj": 0.09,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 1.996
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 109.42,
+          "fmax_ghz": 7.311,
+          "t_setup_ps": 19.7,
+          "t_hold_ps": 6.57,
+          "e_read_pj": 0.09,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 5.614
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 364.93,
+          "fmax_ghz": 2.192,
+          "t_setup_ps": 65.69,
+          "t_hold_ps": 21.9,
+          "e_read_pj": 0.046,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 0.762
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 374.3,
+          "fmax_ghz": 2.137,
+          "t_setup_ps": 67.37,
+          "t_hold_ps": 22.46,
+          "e_read_pj": 0.046,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 2.006
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 1.6,
+          "lk070_uw": 22.0,
+          "e050_pj": 0.8,
+          "lk050_uw": 11.0
+        },
+        "e070_ratio_real_over_aux": 0.056,
+        "lk070_55c_ratio_real_over_aux": 0.091,
+        "lk070_90c_ratio_real_over_aux": 0.255,
+        "e050_ratio_real_over_aux": 0.057,
+        "lk050_55c_ratio_real_over_aux": 0.069,
+        "lk050_90c_ratio_real_over_aux": 0.182
+      }
+    },
+    "rom_d3_18kb": {
+      "physical": {
+        "kind": "viarom",
+        "w_um": 43.2,
+        "h_um": 54.0,
+        "area_um2": 2332.8,
+        "total_bits": 147456,
+        "total_kb": 18.0,
+        "core_util_pct": 69.1,
+        "tiling": "6x4x(128r x 48c)",
+        "rot90": true,
+        "total_finfets": 147456,
+        "array_rc": {
+          "c_bl_ff": 1.818,
+          "r_bl_ohm": 307.97,
+          "c_wl_ff": 1.368,
+          "r_wl_ohm": 202.85
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 1504424,
+        "v1_readback_verified": "6144/6144"
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d3_18kb/rom_d3_18kb.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 110.03,
+          "fmax_ghz": 7.271,
+          "t_setup_ps": 19.81,
+          "t_hold_ps": 6.6,
+          "e_read_pj": 0.1044,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 2.694
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 112.14,
+          "fmax_ghz": 7.134,
+          "t_setup_ps": 20.19,
+          "t_hold_ps": 6.73,
+          "e_read_pj": 0.1044,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 8.12
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 372.14,
+          "fmax_ghz": 2.15,
+          "t_setup_ps": 66.99,
+          "t_hold_ps": 22.33,
+          "e_read_pj": 0.0533,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 0.993
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 381.51,
+          "fmax_ghz": 2.097,
+          "t_setup_ps": 68.67,
+          "t_hold_ps": 22.89,
+          "e_read_pj": 0.0533,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 2.859
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 2.2,
+          "lk070_uw": 32.0,
+          "e050_pj": 1.1,
+          "lk050_uw": 16.0
+        },
+        "e070_ratio_real_over_aux": 0.047,
+        "lk070_55c_ratio_real_over_aux": 0.084,
+        "lk070_90c_ratio_real_over_aux": 0.254,
+        "e050_ratio_real_over_aux": 0.048,
+        "lk050_55c_ratio_real_over_aux": 0.062,
+        "lk050_90c_ratio_real_over_aux": 0.179
+      }
+    },
+    "rom_d5_48kb": {
+      "physical": {
+        "kind": "viarom",
+        "w_um": 86.4,
+        "h_um": 69.12,
+        "area_um2": 5971.968,
+        "total_bits": 393216,
+        "total_kb": 48.0,
+        "core_util_pct": 72.0,
+        "tiling": "8x8x(128r x 48c)",
+        "rot90": false,
+        "total_finfets": 403968,
+        "array_rc": {
+          "c_bl_ff": 1.818,
+          "r_bl_ohm": 307.97,
+          "c_wl_ff": 1.368,
+          "r_wl_ohm": 202.85
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "gds_bytes": 3847044,
+        "v1_readback_verified": "6144/6144"
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/rom_d5_48kb/rom_d5_48kb.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 118.19,
+          "fmax_ghz": 6.769,
+          "t_setup_ps": 21.27,
+          "t_hold_ps": 7.09,
+          "e_read_pj": 0.1476,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 6.183
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 120.3,
+          "fmax_ghz": 6.65,
+          "t_setup_ps": 21.65,
+          "t_hold_ps": 7.22,
+          "e_read_pj": 0.1476,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 20.654
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 393.78,
+          "fmax_ghz": 2.032,
+          "t_setup_ps": 70.88,
+          "t_hold_ps": 23.63,
+          "e_read_pj": 0.0754,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 2.148
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 403.15,
+          "fmax_ghz": 1.984,
+          "t_setup_ps": 72.57,
+          "t_hold_ps": 24.19,
+          "e_read_pj": 0.0754,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 7.124
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 4.8,
+          "lk070_uw": 75.0,
+          "e050_pj": 2.3,
+          "lk050_uw": 36.0
+        },
+        "e070_ratio_real_over_aux": 0.031,
+        "lk070_55c_ratio_real_over_aux": 0.082,
+        "lk070_90c_ratio_real_over_aux": 0.275,
+        "e050_ratio_real_over_aux": 0.033,
+        "lk050_55c_ratio_real_over_aux": 0.06,
+        "lk050_90c_ratio_real_over_aux": 0.198
+      }
+    },
+    "blk_avfs_canary_500": {
+      "physical": {
+        "kind": "slvt_canary_pnr",
+        "w_um": 21.6,
+        "h_um": 23.76,
+        "area_um2": 513.216,
+        "n_stdcells": 622,
+        "n_inv_stages": 511,
+        "ban4_cells": 0,
+        "tritonroute_drc": 0,
+        "klayout_beol_drc_errs": 0,
+        "interior_m4_shapes": 0,
+        "interior_m5_shapes": 0,
+        "opensta_070v_25c_500stage_delay_ps": 2389.11
+      },
+      "lef_zero_diff": true,
+      "artifacts": {
+        "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500.lef",
+        "lib_nominal": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500.lib",
+        "lib_corners": {
+          "TT_0700_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500_TT_0700_55C.lib",
+          "TT_0700_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500_TT_0700_90C.lib",
+          "TT_0500_55C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500_TT_0500_55C.lib",
+          "TT_0500_90C": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500_TT_0500_90C.lib"
+        },
+        "verilog": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500.v",
+        "spice": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500.sp",
+        "drc": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams/blk_avfs_canary_500/blk_avfs_canary_500.drc"
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 59.93,
+          "fmax_ghz": 4.172,
+          "chain_500stage_delay_ps": 2603.3,
+          "t_setup_ps": 21.79,
+          "t_hold_ps": 8.72,
+          "e_read_pj": 0.0473,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 8.898
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 66.5,
+          "fmax_ghz": 3.759,
+          "chain_500stage_delay_ps": 2888.68,
+          "t_setup_ps": 24.18,
+          "t_hold_ps": 9.67,
+          "e_read_pj": 0.0473,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 21.821
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 135.35,
+          "fmax_ghz": 1.847,
+          "chain_500stage_delay_ps": 5879.29,
+          "t_setup_ps": 49.22,
+          "t_hold_ps": 19.69,
+          "e_read_pj": 0.0241,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 2.941
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 147.22,
+          "fmax_ghz": 1.698,
+          "chain_500stage_delay_ps": 6394.95,
+          "t_setup_ps": 53.53,
+          "t_hold_ps": 21.41,
+          "e_read_pj": 0.0241,
+          "e_write_pj": 0.0,
+          "p_leak_uw": 7.418
+        }
+      },
+      "vs_aux_specs_delta": {
+        "aux_baseline": {
+          "e070_pj": 0.4,
+          "lk070_uw": 15.0,
+          "e050_pj": 0.18,
+          "lk050_uw": 10.0
+        },
+        "e070_ratio_real_over_aux": 0.118,
+        "lk070_55c_ratio_real_over_aux": 0.593,
+        "lk070_90c_ratio_real_over_aux": 1.455,
+        "e050_ratio_real_over_aux": 0.134,
+        "lk050_55c_ratio_real_over_aux": 0.294,
+        "lk050_90c_ratio_real_over_aux": 0.742
+      }
+    }
+  }
+}

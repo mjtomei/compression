@@ -1,0 +1,267 @@
+{
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "steps": 1800,
+  "results": [
+    {
+      "name": "D1_6.7M_1L_2Stage",
+      "config": {
+        "d_model": 744,
+        "n_layers": 1,
+        "n_heads": 32,
+        "d_ff": 1680,
+        "key_bits": 9,
+        "val_bits": 16,
+        "copy_key_bits": 11,
+        "L_list": [
+          256,
+          512,
+          1024
+        ]
+      },
+      "hw": {
+        "params_m": 6.78,
+        "packed_mb": 1.24,
+        "hash_sram_kb": 32.0,
+        "copy_sram_kb": 17.0,
+        "total_sram_kb": 49.0
+      },
+      "train_sec": 221.9,
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.3401,
+          "by_domain": {
+            "code": 1.2366,
+            "highres_img": 4.7175,
+            "prose": 1.9776,
+            "sqlite": 1.4285
+          },
+          "hit_pct": 90.8,
+          "buks": 379.0,
+          "copy_hit_pct": 47.5
+        },
+        "2048": {
+          "avg_bpb": 2.447,
+          "by_domain": {
+            "code": 1.3116,
+            "highres_img": 4.8746,
+            "prose": 1.9779,
+            "sqlite": 1.6237
+          },
+          "hit_pct": 84.4,
+          "buks": 320.8,
+          "copy_hit_pct": 41.6
+        },
+        "1024": {
+          "avg_bpb": 2.5986,
+          "by_domain": {
+            "code": 1.3872,
+            "highres_img": 5.205,
+            "prose": 2.0321,
+            "sqlite": 1.7701
+          },
+          "hit_pct": 75.2,
+          "buks": 254.4,
+          "copy_hit_pct": 36.0
+        },
+        "512": {
+          "avg_bpb": 2.7098,
+          "by_domain": {
+            "code": 1.5325,
+            "highres_img": 5.1532,
+            "prose": 2.0907,
+            "sqlite": 2.0628
+          },
+          "hit_pct": 64.0,
+          "buks": 185.0,
+          "copy_hit_pct": 30.6
+        },
+        "256": {
+          "avg_bpb": 2.8527,
+          "by_domain": {
+            "code": 1.7903,
+            "highres_img": 5.1544,
+            "prose": 2.2412,
+            "sqlite": 2.2249
+          },
+          "hit_pct": 50.7,
+          "buks": 126.4,
+          "copy_hit_pct": 24.2
+        }
+      }
+    },
+    {
+      "name": "D2_6.7M_2L_4Stage",
+      "config": {
+        "d_model": 528,
+        "n_layers": 2,
+        "n_heads": 16,
+        "d_ff": 1280,
+        "key_bits": 9,
+        "val_bits": 16,
+        "copy_key_bits": 11,
+        "L_list": [
+          256,
+          512,
+          1024
+        ]
+      },
+      "hw": {
+        "params_m": 6.71,
+        "packed_mb": 1.24,
+        "hash_sram_kb": 32.0,
+        "copy_sram_kb": 17.0,
+        "total_sram_kb": 49.0
+      },
+      "train_sec": 279.2,
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.2624,
+          "by_domain": {
+            "code": 1.1841,
+            "highres_img": 4.5368,
+            "prose": 1.9359,
+            "sqlite": 1.3928
+          },
+          "hit_pct": 91.5,
+          "buks": 348.5,
+          "copy_hit_pct": 47.5
+        },
+        "2048": {
+          "avg_bpb": 2.3696,
+          "by_domain": {
+            "code": 1.2786,
+            "highres_img": 4.6918,
+            "prose": 1.9304,
+            "sqlite": 1.5776
+          },
+          "hit_pct": 85.5,
+          "buks": 298.5,
+          "copy_hit_pct": 41.6
+        },
+        "1024": {
+          "avg_bpb": 2.5078,
+          "by_domain": {
+            "code": 1.3511,
+            "highres_img": 4.9799,
+            "prose": 1.9844,
+            "sqlite": 1.7156
+          },
+          "hit_pct": 76.7,
+          "buks": 239.2,
+          "copy_hit_pct": 36.0
+        },
+        "512": {
+          "avg_bpb": 2.6147,
+          "by_domain": {
+            "code": 1.4934,
+            "highres_img": 4.9504,
+            "prose": 2.0434,
+            "sqlite": 1.9715
+          },
+          "hit_pct": 65.7,
+          "buks": 176.0,
+          "copy_hit_pct": 30.6
+        },
+        "256": {
+          "avg_bpb": 2.754,
+          "by_domain": {
+            "code": 1.7404,
+            "highres_img": 4.9503,
+            "prose": 2.1796,
+            "sqlite": 2.1457
+          },
+          "hit_pct": 53.0,
+          "buks": 120.7,
+          "copy_hit_pct": 24.2
+        }
+      }
+    },
+    {
+      "name": "D3_6.7M_3L_6Stage",
+      "config": {
+        "d_model": 432,
+        "n_layers": 3,
+        "n_heads": 12,
+        "d_ff": 1008,
+        "key_bits": 9,
+        "val_bits": 16,
+        "copy_key_bits": 11,
+        "L_list": [
+          256,
+          512,
+          1024
+        ]
+      },
+      "hw": {
+        "params_m": 6.48,
+        "packed_mb": 1.2,
+        "hash_sram_kb": 36.0,
+        "copy_sram_kb": 17.0,
+        "total_sram_kb": 53.0
+      },
+      "train_sec": 346.5,
+      "eval_by_size": {
+        "4096": {
+          "avg_bpb": 2.239,
+          "by_domain": {
+            "code": 1.1768,
+            "highres_img": 4.4376,
+            "prose": 1.9334,
+            "sqlite": 1.4081
+          },
+          "hit_pct": 91.9,
+          "buks": 331.2,
+          "copy_hit_pct": 47.5
+        },
+        "2048": {
+          "avg_bpb": 2.3442,
+          "by_domain": {
+            "code": 1.2579,
+            "highres_img": 4.5793,
+            "prose": 1.9354,
+            "sqlite": 1.6042
+          },
+          "hit_pct": 86.3,
+          "buks": 281.7,
+          "copy_hit_pct": 41.6
+        },
+        "1024": {
+          "avg_bpb": 2.4871,
+          "by_domain": {
+            "code": 1.3371,
+            "highres_img": 4.8621,
+            "prose": 1.9917,
+            "sqlite": 1.7576
+          },
+          "hit_pct": 78.0,
+          "buks": 225.6,
+          "copy_hit_pct": 36.0
+        },
+        "512": {
+          "avg_bpb": 2.5831,
+          "by_domain": {
+            "code": 1.4777,
+            "highres_img": 4.8266,
+            "prose": 2.0444,
+            "sqlite": 1.9837
+          },
+          "hit_pct": 67.6,
+          "buks": 166.2,
+          "copy_hit_pct": 30.6
+        },
+        "256": {
+          "avg_bpb": 2.7328,
+          "by_domain": {
+            "code": 1.7071,
+            "highres_img": 4.8373,
+            "prose": 2.1895,
+            "sqlite": 2.1975
+          },
+          "hit_pct": 55.3,
+          "buks": 114.8,
+          "copy_hit_pct": 24.2
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,885 @@
+{
+  "env": {
+    "gpu": "NVIDIA GeForce RTX 3080 Ti",
+    "dtype": "torch.bfloat16",
+    "train_seq_len": 4096,
+    "total_tokens": 160000000
+  },
+  "arms": {
+    "Unshared_TernaryK_Lat128_NoPE_SSMax_Pow2": {
+      "arm": "Unshared_TernaryK_Lat128_NoPE_SSMax_Pow2",
+      "params": 27749220,
+      "train_seq_len": 4096,
+      "wall_sec": 18894.4,
+      "final_4096": {
+        "fw": {
+          "seq_len": 4096,
+          "n_blks": 64,
+          "ppl": 59.38,
+          "ppl_0_512": 63.517,
+          "ppl_512_2048": 60.987,
+          "ppl_2048_4096": 57.23,
+          "ppl_tail": 57.23,
+          "far_copy_gt512_acc_pct": 12.72,
+          "far_copy_gt512_n": 10996,
+          "far_copy_gt2048_acc_pct": 11.21,
+          "far_copy_gt2048_n": 1945
+        },
+        "code": {
+          "seq_len": 4096,
+          "n_blks": 64,
+          "ppl": 12.243,
+          "ppl_0_512": 17.357,
+          "ppl_512_2048": 12.37,
+          "ppl_2048_4096": 11.133,
+          "ppl_tail": 11.133,
+          "far_copy_gt512_acc_pct": 36.16,
+          "far_copy_gt512_n": 7008,
+          "far_copy_gt2048_acc_pct": 21.68,
+          "far_copy_gt2048_n": 738
+        }
+      },
+      "final_8192_streaming": {
+        "fw": {
+          "seq_len": 8192,
+          "n_blks": 24,
+          "ppl": 57.645,
+          "ppl_0_512": 66.598,
+          "ppl_512_2048": 60.909,
+          "ppl_2048_4096": 57.954,
+          "ppl_tail": 55.308,
+          "far_copy_gt512_acc_pct": 12.86,
+          "far_copy_gt512_n": 13690,
+          "far_copy_gt2048_acc_pct": 11.55,
+          "far_copy_gt2048_n": 5768
+        },
+        "code": {
+          "seq_len": 8192,
+          "n_blks": 24,
+          "ppl": 11.479,
+          "ppl_0_512": 19.052,
+          "ppl_512_2048": 11.948,
+          "ppl_2048_4096": 10.198,
+          "ppl_tail": 11.261,
+          "far_copy_gt512_acc_pct": 32.56,
+          "far_copy_gt512_n": 7232,
+          "far_copy_gt2048_acc_pct": 22.64,
+          "far_copy_gt2048_n": 2067
+        }
+      },
+      "final_16384_streaming": {
+        "fw": {
+          "seq_len": 16384,
+          "n_blks": 10,
+          "ppl": 58.573,
+          "ppl_0_512": 76.275,
+          "ppl_512_2048": 66.76,
+          "ppl_2048_4096": 57.356,
+          "ppl_tail": 56.038,
+          "far_copy_gt512_acc_pct": 11.97,
+          "far_copy_gt512_n": 17082,
+          "far_copy_gt2048_acc_pct": 11.06,
+          "far_copy_gt2048_n": 10197
+        },
+        "code": {
+          "seq_len": 16384,
+          "n_blks": 10,
+          "ppl": 10.971,
+          "ppl_0_512": 17.796,
+          "ppl_512_2048": 12.555,
+          "ppl_2048_4096": 10.227,
+          "ppl_tail": 10.61,
+          "far_copy_gt512_acc_pct": 30.95,
+          "far_copy_gt512_n": 8014,
+          "far_copy_gt2048_acc_pct": 22.55,
+          "far_copy_gt2048_n": 3362
+        }
+      },
+      "final_4096_pagebound": {
+        "fw": {
+          "seq_len": 4096,
+          "n_blks": 32,
+          "ppl": 59.006,
+          "ppl_0_512": 66.68,
+          "ppl_512_2048": 59.846,
+          "ppl_2048_4096": 56.624,
+          "ppl_tail": 56.624,
+          "far_copy_gt512_acc_pct": 12.56,
+          "far_copy_gt512_n": 5121,
+          "far_copy_gt2048_acc_pct": 11.71,
+          "far_copy_gt2048_n": 939
+        },
+        "code": {
+          "seq_len": 4096,
+          "n_blks": 32,
+          "ppl": 13.31,
+          "ppl_0_512": 18.376,
+          "ppl_512_2048": 13.797,
+          "ppl_2048_4096": 11.952,
+          "ppl_tail": 11.952,
+          "far_copy_gt512_acc_pct": 30.56,
+          "far_copy_gt512_n": 3331,
+          "far_copy_gt2048_acc_pct": 19.04,
+          "far_copy_gt2048_n": 394
+        }
+      },
+      "final_16384_pagebound": {
+        "fw": {
+          "seq_len": 16384,
+          "n_blks": 8,
+          "ppl": 58.457,
+          "ppl_0_512": 80.846,
+          "ppl_512_2048": 66.859,
+          "ppl_2048_4096": 57.073,
+          "ppl_tail": 56.688,
+          "far_copy_gt512_acc_pct": 11.63,
+          "far_copy_gt512_n": 13620,
+          "far_copy_gt2048_acc_pct": 10.62,
+          "far_copy_gt2048_n": 8067
+        },
+        "code": {
+          "seq_len": 16384,
+          "n_blks": 8,
+          "ppl": 12.574,
+          "ppl_0_512": 18.587,
+          "ppl_512_2048": 14.618,
+          "ppl_2048_4096": 12.382,
+          "ppl_tail": 12.017,
+          "far_copy_gt512_acc_pct": 27.49,
+          "far_copy_gt512_n": 6289,
+          "far_copy_gt2048_acc_pct": 20.4,
+          "far_copy_gt2048_n": 2657
+        }
+      },
+      "paraphrased_needles_dense": {
+        "single_needle": {
+          "1024": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          },
+          "2048": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          },
+          "4096": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          },
+          "8192": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          },
+          "16384": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          }
+        },
+        "multi_needle_4096": {
+          "4_needles": 0.0,
+          "8_needles": 0.0
+        }
+      },
+      "paraphrased_needles_pagebound": {
+        "single_needle": {
+          "1024": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          },
+          "2048": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          },
+          "4096": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          },
+          "8192": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          },
+          "16384": {
+            "exact_acc_pct": 0.0,
+            "by_depth_pct": {
+              "10": 0.0,
+              "30": 0.0,
+              "50": 0.0,
+              "70": 0.0,
+              "90": 0.0
+            }
+          }
+        },
+        "multi_needle_4096": {
+          "4_needles": 0.0,
+          "8_needles": 0.0
+        }
+      },
+      "exact_int8_step_4096": {
+        "fw": {
+          "seq_len": 4096,
+          "n_blks": 4,
+          "ppl": 60.196,
+          "ppl_0_512": 70.263,
+          "ppl_512_2048": 55.98,
+          "ppl_2048_4096": 61.156,
+          "ppl_tail": 61.156,
+          "far_copy_gt512_acc_pct": 9.88,
+          "far_copy_gt512_n": 648,
+          "far_copy_gt2048_acc_pct": 6.36,
+          "far_copy_gt2048_n": 110
+        },
+        "code": {
+          "seq_len": 4096,
+          "n_blks": 4,
+          "ppl": 16.68,
+          "ppl_0_512": 25.236,
+          "ppl_512_2048": 17.492,
+          "ppl_2048_4096": 14.512,
+          "ppl_tail": 14.512,
+          "far_copy_gt512_acc_pct": 18.72,
+          "far_copy_gt512_n": 390,
+          "far_copy_gt2048_acc_pct": 15.79,
+          "far_copy_gt2048_n": 57
+        }
+      },
+      "sparsity": {
+        "w_zero_pct": 32.6,
+        "ffn_a4_zero_pct": 96.6
+      },
+      "direct_copy_hits": {
+        "n1_w0": 91.5,
+        "n1_w1": 70.4,
+        "n2_w0": 74.1,
+        "n2_w1": 37.1,
+        "n3_w0": 64.5,
+        "n3_w1": 24.8,
+        "n4_w0": 57.8,
+        "n4_w1": 18.4,
+        "sb_w0": 69.4,
+        "sb_w1": 36.2
+      },
+      "trajectory": [
+        {
+          "tokens_m": 19.99,
+          "l4096": {
+            "fw": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 143.14,
+              "ppl_0_512": 159.696,
+              "ppl_512_2048": 147.699,
+              "ppl_2048_4096": 136.036,
+              "ppl_tail": 136.036,
+              "far_copy_gt512_acc_pct": 7.95,
+              "far_copy_gt512_n": 3788,
+              "far_copy_gt2048_acc_pct": 5.18,
+              "far_copy_gt2048_n": 656
+            },
+            "code": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 28.857,
+              "ppl_0_512": 45.557,
+              "ppl_512_2048": 29.27,
+              "ppl_2048_4096": 25.47,
+              "ppl_tail": 25.47,
+              "far_copy_gt512_acc_pct": 25.83,
+              "far_copy_gt512_n": 2431,
+              "far_copy_gt2048_acc_pct": 13.26,
+              "far_copy_gt2048_n": 279
+            }
+          },
+          "needle_quick": {
+            "single_needle": {
+              "1024": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              },
+              "4096": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              }
+            },
+            "multi_needle_4096": {
+              "4_needles": 0.0,
+              "8_needles": 0.0
+            }
+          },
+          "sp": {
+            "w_zero_pct": 29.4,
+            "ffn_a4_zero_pct": 97.2
+          }
+        },
+        {
+          "tokens_m": 39.98,
+          "l4096": {
+            "fw": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 95.483,
+              "ppl_0_512": 107.775,
+              "ppl_512_2048": 98.208,
+              "ppl_2048_4096": 90.699,
+              "ppl_tail": 90.699,
+              "far_copy_gt512_acc_pct": 9.66,
+              "far_copy_gt512_n": 3788,
+              "far_copy_gt2048_acc_pct": 7.01,
+              "far_copy_gt2048_n": 656
+            },
+            "code": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 22.845,
+              "ppl_0_512": 33.772,
+              "ppl_512_2048": 22.838,
+              "ppl_2048_4096": 20.722,
+              "ppl_tail": 20.722,
+              "far_copy_gt512_acc_pct": 28.92,
+              "far_copy_gt512_n": 2431,
+              "far_copy_gt2048_acc_pct": 17.92,
+              "far_copy_gt2048_n": 279
+            }
+          },
+          "needle_quick": {
+            "single_needle": {
+              "1024": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              },
+              "4096": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              }
+            },
+            "multi_needle_4096": {
+              "4_needles": 0.0,
+              "8_needles": 0.0
+            }
+          },
+          "sp": {
+            "w_zero_pct": 31.0,
+            "ffn_a4_zero_pct": 97.3
+          }
+        },
+        {
+          "tokens_m": 59.97,
+          "l4096": {
+            "fw": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 80.873,
+              "ppl_0_512": 92.18,
+              "ppl_512_2048": 83.054,
+              "ppl_2048_4096": 76.721,
+              "ppl_tail": 76.721,
+              "far_copy_gt512_acc_pct": 10.56,
+              "far_copy_gt512_n": 3788,
+              "far_copy_gt2048_acc_pct": 7.16,
+              "far_copy_gt2048_n": 656
+            },
+            "code": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 19.097,
+              "ppl_0_512": 28.485,
+              "ppl_512_2048": 19.243,
+              "ppl_2048_4096": 17.181,
+              "ppl_tail": 17.181,
+              "far_copy_gt512_acc_pct": 29.66,
+              "far_copy_gt512_n": 2431,
+              "far_copy_gt2048_acc_pct": 16.49,
+              "far_copy_gt2048_n": 279
+            }
+          },
+          "needle_quick": {
+            "single_needle": {
+              "1024": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              },
+              "4096": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              }
+            },
+            "multi_needle_4096": {
+              "4_needles": 0.0,
+              "8_needles": 0.0
+            }
+          },
+          "sp": {
+            "w_zero_pct": 31.7,
+            "ffn_a4_zero_pct": 97.2
+          }
+        },
+        {
+          "tokens_m": 79.95,
+          "l4096": {
+            "fw": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 72.622,
+              "ppl_0_512": 82.283,
+              "ppl_512_2048": 74.487,
+              "ppl_2048_4096": 69.062,
+              "ppl_tail": 69.062,
+              "far_copy_gt512_acc_pct": 11.43,
+              "far_copy_gt512_n": 3788,
+              "far_copy_gt2048_acc_pct": 8.69,
+              "far_copy_gt2048_n": 656
+            },
+            "code": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 17.47,
+              "ppl_0_512": 25.328,
+              "ppl_512_2048": 17.861,
+              "ppl_2048_4096": 15.657,
+              "ppl_tail": 15.657,
+              "far_copy_gt512_acc_pct": 29.0,
+              "far_copy_gt512_n": 2431,
+              "far_copy_gt2048_acc_pct": 16.13,
+              "far_copy_gt2048_n": 279
+            }
+          },
+          "needle_quick": {
+            "single_needle": {
+              "1024": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              },
+              "4096": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              }
+            },
+            "multi_needle_4096": {
+              "4_needles": 0.0,
+              "8_needles": 0.0
+            }
+          },
+          "sp": {
+            "w_zero_pct": 32.1,
+            "ffn_a4_zero_pct": 97.1
+          }
+        },
+        {
+          "tokens_m": 99.94,
+          "l4096": {
+            "fw": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 67.857,
+              "ppl_0_512": 77.688,
+              "ppl_512_2048": 69.344,
+              "ppl_2048_4096": 64.54,
+              "ppl_tail": 64.54,
+              "far_copy_gt512_acc_pct": 11.56,
+              "far_copy_gt512_n": 3788,
+              "far_copy_gt2048_acc_pct": 8.99,
+              "far_copy_gt2048_n": 656
+            },
+            "code": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 16.361,
+              "ppl_0_512": 23.841,
+              "ppl_512_2048": 16.611,
+              "ppl_2048_4096": 14.723,
+              "ppl_tail": 14.723,
+              "far_copy_gt512_acc_pct": 29.0,
+              "far_copy_gt512_n": 2431,
+              "far_copy_gt2048_acc_pct": 17.92,
+              "far_copy_gt2048_n": 279
+            }
+          },
+          "needle_quick": {
+            "single_needle": {
+              "1024": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              },
+              "4096": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              }
+            },
+            "multi_needle_4096": {
+              "4_needles": 0.0,
+              "8_needles": 0.0
+            }
+          },
+          "sp": {
+            "w_zero_pct": 32.4,
+            "ffn_a4_zero_pct": 96.9
+          }
+        },
+        {
+          "tokens_m": 119.93,
+          "l4096": {
+            "fw": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 63.459,
+              "ppl_0_512": 72.358,
+              "ppl_512_2048": 64.761,
+              "ppl_2048_4096": 60.481,
+              "ppl_tail": 60.481,
+              "far_copy_gt512_acc_pct": 12.57,
+              "far_copy_gt512_n": 3788,
+              "far_copy_gt2048_acc_pct": 10.21,
+              "far_copy_gt2048_n": 656
+            },
+            "code": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 15.724,
+              "ppl_0_512": 22.73,
+              "ppl_512_2048": 15.971,
+              "ppl_2048_4096": 14.174,
+              "ppl_tail": 14.174,
+              "far_copy_gt512_acc_pct": 30.03,
+              "far_copy_gt512_n": 2431,
+              "far_copy_gt2048_acc_pct": 16.85,
+              "far_copy_gt2048_n": 279
+            }
+          },
+          "needle_quick": {
+            "single_needle": {
+              "1024": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              },
+              "4096": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              }
+            },
+            "multi_needle_4096": {
+              "4_needles": 0.0,
+              "8_needles": 0.0
+            }
+          },
+          "sp": {
+            "w_zero_pct": 32.5,
+            "ffn_a4_zero_pct": 96.8
+          }
+        },
+        {
+          "tokens_m": 139.92,
+          "l4096": {
+            "fw": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 61.069,
+              "ppl_0_512": 70.012,
+              "ppl_512_2048": 62.33,
+              "ppl_2048_4096": 58.119,
+              "ppl_tail": 58.119,
+              "far_copy_gt512_acc_pct": 12.06,
+              "far_copy_gt512_n": 3788,
+              "far_copy_gt2048_acc_pct": 10.06,
+              "far_copy_gt2048_n": 656
+            },
+            "code": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 15.138,
+              "ppl_0_512": 21.756,
+              "ppl_512_2048": 15.418,
+              "ppl_2048_4096": 13.637,
+              "ppl_tail": 13.637,
+              "far_copy_gt512_acc_pct": 30.36,
+              "far_copy_gt512_n": 2431,
+              "far_copy_gt2048_acc_pct": 19.35,
+              "far_copy_gt2048_n": 279
+            }
+          },
+          "needle_quick": {
+            "single_needle": {
+              "1024": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              },
+              "4096": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              }
+            },
+            "multi_needle_4096": {
+              "4_needles": 0.0,
+              "8_needles": 0.0
+            }
+          },
+          "sp": {
+            "w_zero_pct": 32.6,
+            "ffn_a4_zero_pct": 96.7
+          }
+        },
+        {
+          "tokens_m": 159.91,
+          "l4096": {
+            "fw": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 59.356,
+              "ppl_0_512": 68.303,
+              "ppl_512_2048": 60.419,
+              "ppl_2048_4096": 56.549,
+              "ppl_tail": 56.549,
+              "far_copy_gt512_acc_pct": 12.99,
+              "far_copy_gt512_n": 3788,
+              "far_copy_gt2048_acc_pct": 10.37,
+              "far_copy_gt2048_n": 656
+            },
+            "code": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 14.87,
+              "ppl_0_512": 21.16,
+              "ppl_512_2048": 15.141,
+              "ppl_2048_4096": 13.431,
+              "ppl_tail": 13.431,
+              "far_copy_gt512_acc_pct": 30.6,
+              "far_copy_gt512_n": 2431,
+              "far_copy_gt2048_acc_pct": 19.35,
+              "far_copy_gt2048_n": 279
+            }
+          },
+          "needle_quick": {
+            "single_needle": {
+              "1024": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              },
+              "4096": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              }
+            },
+            "multi_needle_4096": {
+              "4_needles": 0.0,
+              "8_needles": 0.0
+            }
+          },
+          "sp": {
+            "w_zero_pct": 32.6,
+            "ffn_a4_zero_pct": 96.7
+          }
+        },
+        {
+          "tokens_m": 159.97,
+          "l4096": {
+            "fw": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 59.474,
+              "ppl_0_512": 68.529,
+              "ppl_512_2048": 60.41,
+              "ppl_2048_4096": 56.734,
+              "ppl_tail": 56.734,
+              "far_copy_gt512_acc_pct": 12.41,
+              "far_copy_gt512_n": 3788,
+              "far_copy_gt2048_acc_pct": 10.21,
+              "far_copy_gt2048_n": 656
+            },
+            "code": {
+              "seq_len": 4096,
+              "n_blks": 24,
+              "ppl": 14.858,
+              "ppl_0_512": 21.16,
+              "ppl_512_2048": 15.092,
+              "ppl_2048_4096": 13.441,
+              "ppl_tail": 13.441,
+              "far_copy_gt512_acc_pct": 30.36,
+              "far_copy_gt512_n": 2431,
+              "far_copy_gt2048_acc_pct": 18.28,
+              "far_copy_gt2048_n": 279
+            }
+          },
+          "needle_quick": {
+            "single_needle": {
+              "1024": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              },
+              "4096": {
+                "exact_acc_pct": 0.0,
+                "by_depth_pct": {
+                  "10": 0.0,
+                  "30": 0.0,
+                  "50": 0.0,
+                  "70": 0.0,
+                  "90": 0.0
+                }
+              }
+            },
+            "multi_needle_4096": {
+              "4_needles": 0.0,
+              "8_needles": 0.0
+            }
+          },
+          "sp": {
+            "w_zero_pct": 32.6,
+            "ffn_a4_zero_pct": 96.7
+          }
+        }
+      ]
+    }
+  }
+}

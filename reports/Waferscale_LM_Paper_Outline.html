@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Outline: Constant-Attention Hardwired Ternary Waferscale Language Models</title>
+<style>
+:root {
+  --navy: #1B365D;
+  --teal: #0E6B6E;
+  --amber: #B45309;
+  --crimson: #B91C1C;
+  --ink: #1E293B;
+  --muted: #475569;
+  --border: #CBD5E1;
+  --soft: #F4F7FA;
+  --soft-teal: #EBF6F6;
+  --soft-amber: #FEF7EC;
+  --soft-red: #FEF2F2;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 20px;
+  background: #EEF2F6;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 12.0px;
+  line-height: 1.42;
+}
+.page {
+  max-width: 1000px;
+  margin: 0 auto;
+  background: #FFFFFF;
+  padding: 26px 34px 32px 34px;
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+}
+.banner {
+  background: var(--soft-red);
+  border: 1.5px solid var(--crimson);
+  color: var(--crimson);
+  font-weight: 700;
+  font-size: 10.3px;
+  letter-spacing: 0.35px;
+  text-align: center;
+  padding: 4px 10px;
+  border-radius: 3px;
+  margin-bottom: 10px;
+}
+header.masthead {
+  border-bottom: 2px solid var(--navy);
+  padding-bottom: 9px;
+  margin-bottom: 12px;
+}
+header.masthead .kicker {
+  color: var(--teal);
+  font-weight: 700;
+  font-size: 10.2px;
+  text-transform: uppercase;
+  letter-spacing: 0.65px;
+  margin: 0 0 3px 0;
+}
+header.masthead h1 {
+  margin: 0 0 5px 0;
+  font-size: 20.5px;
+  line-height: 1.18;
+  color: var(--navy);
+}
+header.masthead .sub {
+  margin: 0 0 7px 0;
+  font-size: 11.8px;
+  color: var(--muted);
+}
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 10.4px;
+  color: var(--muted);
+}
+.meta-strip b { color: var(--navy); }
+.abstract {
+  background: var(--soft);
+  border-left: 3.5px solid var(--navy);
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px;
+  margin: 0 0 13px 0;
+  border-radius: 0 3px 3px 0;
+}
+.abstract h2 {
+  margin: 0 0 5px 0;
+  font-size: 10.8px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--navy);
+}
+.abstract p { margin: 0 0 6px 0; font-size: 11.2px; line-height: 1.42; }
+.abstract p:last-child { margin-bottom: 0; }
+.toc-bar {
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 7px 12px;
+  margin-bottom: 13px;
+  font-size: 10.5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.toc-bar a { color: var(--navy); text-decoration: none; font-weight: 600; }
+.toc-bar a:hover { color: var(--teal); text-decoration: underline; }
+h2.sec {
+  margin: 15px 0 6px 0;
+  padding-bottom: 3px;
+  border-bottom: 1.5px solid var(--navy);
+  font-size: 14.0px;
+  color: var(--navy);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  page-break-after: avoid;
+}
+h2.sec .pg {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  background: #F1F5F9;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+}
+h3.subsec {
+  margin: 9px 0 3.5px 0;
+  font-size: 11.8px;
+  color: var(--teal);
+  page-break-after: avoid;
+}
+ul.bullets, ol.contrib {
+  margin: 2px 0 7px 0;
+  padding-left: 19px;
+}
+ul.bullets li, ol.contrib li {
+  margin-bottom: 2.5px;
+}
+ul.bullets li b, ol.contrib li b { color: var(--navy); }
+code {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 10.2px;
+  background: #F1F5F9;
+  padding: 0.5px 3px;
+  border-radius: 2px;
+  color: #0F172A;
+}
+figure.fig {
+  margin: 7px 0 9px 0;
+  padding: 6px 8px 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: #FFFFFF;
+  page-break-inside: avoid;
+}
+figure.fig svg, figure.fig img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+figcaption {
+  margin-top: 5px;
+  font-size: 10.3px;
+  color: var(--muted);
+  line-height: 1.34;
+}
+figcaption b { color: var(--navy); }
+.tbl-wrap {
+  margin: 7px 0 9px 0;
+  page-break-inside: avoid;
+}
+.tbl-cap {
+  font-size: 10.5px;
+  color: var(--ink);
+  margin: 0 0 3px 0;
+}
+.tbl-cap b { color: var(--navy); }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.8px;
+  line-height: 1.28;
+}
+th, td {
+  border-bottom: 1px solid #E2E8F0;
+  padding: 3.0px 4.5px;
+  text-align: left;
+  vertical-align: top;
+}
+thead th {
+  background: var(--navy);
+  color: #FFFFFF;
+  font-weight: 600;
+  font-size: 9.3px;
+  border-bottom: 1.5px solid var(--navy);
+}
+tbody tr.hi { background: var(--soft-teal); font-weight: 600; }
+tbody tr.sub { background: var(--soft); }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+td.c, th.c { text-align: center; }
+.tbl-note {
+  font-size: 9.3px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.refs {
+  column-count: 2;
+  column-gap: 18px;
+  font-size: 9.6px;
+  line-height: 1.32;
+  margin: 4px 0 8px 0;
+  padding-left: 18px;
+  color: #334155;
+}
+.refs li { margin-bottom: 2.5px; break-inside: avoid; }
+.omitted-sec {
+  margin-top: 15px;
+  border-top: 2px dashed var(--amber);
+  padding-top: 9px;
+}
+.omitted-sec h2.sec {
+  border-bottom-color: var(--amber);
+  color: #9A3412;
+}
+.tag {
+  display: inline-block;
+  font-size: 8.8px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.tag-fig { background: #DBEAFE; color: #1E40AF; }
+.tag-tab { background: #CCFBF1; color: #0F766E; }
+@media print {
+  @page { size: letter; margin: 0.42in 0.46in; }
+  body { background: #FFFFFF; padding: 0; font-size: 10.3px; line-height: 1.33; }
+  .page { max-width: none; border: none; box-shadow: none; padding: 0; }
+  .toc-bar { display: none; }
+  h2.sec { margin-top: 10px; font-size: 12.6px; }
+  h3.subsec { margin-top: 6.5px; font-size: 10.8px; }
+  table { font-size: 8.7px; }
+  th, td { padding: 2.2px 3.6px; }
+  .abstract p { font-size: 9.9px; }
+  figure.fig { margin: 5px 0 6.5px 0; padding: 5px 6px; }
+  .refs { font-size: 8.5px; }
+}
+
+.app-item {
+  border: 1px solid #CBD5E1;
+  border-radius: 4px;
+  padding: 9px 11px;
+  margin: 10px 0 13px 0;
+  background: #FFFFFF;
+  page-break-inside: avoid;
+}
+.app-hdr {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 4px 0;
+  border-bottom: 1px solid #E2E8F0;
+  padding-bottom: 4px;
+}
+.app-hdr h4 { margin: 0; font-size: 11.4px; color: var(--navy); }
+.app-why { margin: 0 0 7px 0; font-size: 10.6px; color: var(--muted); line-height: 1.35; }
+.app-why b { color: #9A3412; }
+.img-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.img-pair img, .app-item img { width: 100%; height: auto; display: block; border: 1px solid #E2E8F0; border-radius: 2px; }
+.app-index {
+  display: flex; flex-wrap: wrap; gap: 5px 10px;
+  background: #FFFBEB; border: 1px solid #FDE68A;
+  padding: 7px 10px; border-radius: 3px; margin-bottom: 10px; font-size: 10.2px;
+}
+.app-index a { color: #9A3412; text-decoration: none; font-weight: 600; }
+.app-index a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <div class="kicker">Paper 2 Outline &bull; Standard 9-Section Architecture Conference Format (~13.0 Target Pages)</div>
+    <h1>Constant-Attention Hardwired Ternary Waferscale Language Models</h1>
+    <div class="sub">Zero-Stall 131K Sparse Attention, Single-Via-Mask Waferscale Silicon, Near-Threshold Variation Tolerance, First-Principles Energy Audit, &amp; Mature-Node Diced-BGA Systems</div>
+    <div class="meta-strip">
+      <span><b>Category:</b> Algorithm&ndash;Silicon&ndash;System Co-Design</span>
+      <span><b>Companions:</b> <a href="HBM_Compressor_Paper_Outline.html">Paper 1 (Compressor)</a> &middot; <a href="Circuits_Paper_Outline.html">Paper 3 (Circuits)</a> &middot; <a href="Analog_CMOS_Paper_Outline.html">Paper 4 (Analog CMOS)</a></span>
+      <span><b>Silicon Anchors:</b> ASAP7 7 nm (8 tiles + 3 attn/LAGS IPs + 8T SRAM, DRC=0, 3D <code>.spef</code>) &amp; SKY130 130 nm; 3 nm/2 nm explicitly <b>projected</b></span>
+    </div>
+  </header>
+
+  <section class="abstract">
+    <h2>Abstract <span style="font-weight:400;color:#475569;">[~0.25 pp.]</span></h2>
+    <p>Long-context language model inference hits two simultaneous memory walls: off-chip HBM weight bandwidth limits low-batch decode speed and dominates GPU energy, while <i>O</i>(<i>L</i>) KV-cache storage and per-token bandwidth overwhelm on-die memory at million-token context. Hardwiring weights onto waferscale silicon eliminates weight fetches, yet naive unrolled ASICs break on four practical barriers: (a) prohibitive full-custom mask NRE, (b) <i>O</i>(<i>L</i>) attention spills that erase the matrix energy advantage at long context, (c) low-batch standby leakage and pipeline-depth stalls, and (d) near-threshold defect and variation yield collapse. We present a full-stack co-design that resolves all four barriers by uniting constant-memory sparse attention with single-via-mask hardwired ternary silicon.</p>
+    <p>Until recently, it was unclear whether subquadratic or constant-memory attention could match dense attention on long-range recall. Recent work such as YOCO has since shown that it can. We show that a ternary, hardware-aware 3:1 hybrid of Mamba-2 and shared-bank INT4 YOCO (0.6B parameters, 32&times; smaller KV SRAM than 0.6B BF16, 1.6&times; smaller weights than 150M BF16) lands squarely between 150M and 0.6B full-precision BF16 on short-context perplexity (25.51 FineWeb / 2.34 Code vs. 31.65 / 3.12 and 21.92 / 2.29) while beating 0.6B BF16 outright past 32K&mdash;holding 100% single-needle recall at 64K and 80% at 131K (where 0.6B BF16 collapses to 30% and 0%) and winning every natural Code Far-Copy bin through 131K.</p>
+    <p>At the physical level, anchored to eight hardened 7 nm tile families and a 130 nm open-PDK endpoint, our design resolves all four barriers: (a) fusing four weights onto shared 1-fin compressors on a single upper via mask (<code>V4</code>) cuts 54-field mask NRE 123&times;, enabling viable 1-to-3-month model refreshes while fitting 110.7B raw ternary weights per 300 mm wafer at 7 nm and a projected 368.9B at 2 nm; (b) shared-bank INT4 YOCO plus 8T-SRAM-folded recurrence (+1.5% area and +4.7% energy at 10B scale) eliminates off-chip <i>O</i>(<i>L</i>) KV spills; (c) power-gated shallow pipelines cut idle leakage and sustain 1.0M to 1.5M tok/s low-batch decode; and (d) interleaved 2&ndash;3 mm supertiles cut lateral thermal stress 167&times; to 251&times; (0.023&deg;C), 0.69% SRAM spare rows lift full-wafer defect yield from 0% to 99.997%, and boot-time clamping cuts 0.50 V synchronous area 15% to 30%.</p>
+    <p>Under strict iso-intelligence scaling (2.5&times; and 3.0&times; as many ternary parameters to match FP4 and FP8 models, plus a 6&times; conservative energy derate), this architecture achieves a projected 70&times; to 150&times; prefill and 300&times; to 1,000&times; decode energy advantage over 2025&ndash;2028+ GPUs (100&times; to 300&times; at fixed 1M context, 200K to 1.0M tok/s). Because this energy margin is so wide, even non-EUV mature-node (12 nm to 40 nm) diced 48-BGA air-cooled boxes beat projected 3 nm GPUs by 12&times; to 180&times; in prefill energy and undercut a GB200 NVL72 by 6.8&times; to 23&times; in three-year TCO at parity with a 30B-parameter FP8 model.</p>
+  </section>
+
+  <nav class="toc-bar">
+    <a href="#s1">1. Intro</a>
+    <a href="#s2">2. Background &amp; Motivation</a>
+    <a href="#s3">3. Sparse Attn Design</a>
+    <a href="#s4">4. Waferscale Impl.</a>
+    <a href="#s5">5. Methodology</a>
+    <a href="#s6">6. Evaluation</a>
+    <a href="#s7">7. Discussion &amp; Gates</a>
+    <a href="#s8">8. Related Work</a>
+    <a href="#s9">9. Conclusion &amp; Refs</a>
+    <a href="#omitted">Appendix: Omitted (14)</a>
+  </nav>
+
+  <!-- ==================== 1. INTRODUCTION ==================== -->
+  <h2 class="sec" id="s1"><span>1. Introduction</span><span class="pg">~1.25 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>The Dual Inference Wall &amp; Algorithmic Unlock:</b> Frontier LLM serving is simultaneously bound by off-chip HBM weight fetches during interactive decode (~200 tok/s on B200; &gt;98% non-MAC energy) and <i>O</i>(<i>L</i>) KV-cache capacity and per-token bandwidth at long context (131 GB/req at <code>L=1M</code> for 30B FP8 GQA). Until recently, it was unclear whether subquadratic or constant-memory attention could match dense attention on long-range recall; recent architectures such as YOCO have shown that it can, and translating that mechanism to ternary weights is what unlocks our hardwired waferscale silicon.</li>
+    <li><b>Core Insight:</b> Pairing constant-memory shared-bank YOCO attention with single-via-mask customizability (<code>V4 E=4</code>), low-batch power gating, and boot-time near-threshold variation clamping yields a ~100&ndash;1,000&times; energy margin&mdash;wide enough to unlock non-EUV mature-node (12&ndash;40 nm) diced-BGA deployments with viable 1&ndash;3 month model refreshes.</li>
+  </ul>
+  <h3 class="subsec">Contributions</h3>
+  <ol class="contrib">
+    <li><b>Constant-Memory Sparse Ternary Attention Stack (Secs. 3, 6.1):</b> 3:1 Mamba-2 SSD + multi-stage shared-bank YOCO with 25% Partial-RoPE / 75% NoPE+SSMax and zero-stall prefetch/prefill modes, validated across 45M (91.7% MQAR), 150M (80% 131K needle vs. 0% BF16), and completed 0.6B flagship (1.0B tokens: 25.51 FW / 2.34 Code PPL squarely between 150M BF16 [31.65 / 3.12] and 0.6B BF16 [21.92 / 2.29] at 1.6&times; smaller weight footprint than 150M BF16 and 98.0% FFN A4 zeros; 100% @ 64K / 80% @ 131K needle vs. 30% / 0% for 0.6B BF16; beating 0.6B BF16 on all 131K Code Far-Copy bins).</li>
+    <li><b>Physical 7 nm / 130 nm Waferscale Fabric &amp; Variation-Aware Yield (Secs. 4, 6.2):</b> 8 hardened 7 nm tile families (1-mask <code>V4 E=4</code> cutting mask NRE 123&times;&ndash;&infin;), 8T-SRAM-folded recurrence (+1.5% area at 10B), 167&ndash;251&times; thermal-stress interleaving, 0.691% SRAM spare rows (99.997% wafer yield), and boot-time clamping + fault-aware training.</li>
+    <li><b>First-Principles Energy, <code>L=1M</code>, Low-Batch, &amp; Refresh Analysis (Secs. 5, 6.3&ndash;6.4):</b> Explicit iso-quality accounting (<code>FP4-eq. &divide;2.5</code>, <code>FP8-eq. &divide;3.0</code>) across fixed <code>L=1M</code> bounding regimes, 2025&ndash;2028+ GPUs, single-cut vs. 4-cut low-batch pipelines, agentic session TCO, and 3-month model refreshes.</li>
+    <li><b>Zero-EUV Mature-Node Diced-BGA Systems (Secs. 4.5, 6.5):</b> Interpolated strictly between 7 nm and 130 nm OpenROAD endpoints, showing 12&ndash;40 nm 48-die air-cooled BGA boxes achieve 6.8&ndash;23&times; lower 3-yr TCO than GB200 NVL72 at strict 30B FP8-eq. parity.</li>
+  </ol>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 262" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#1B365D"/>
+    </marker>
+    <marker id="arrT" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#0E6B6E"/>
+    </marker>
+    <marker id="arrA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#C85A17"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="920" height="262" fill="#FAFCFE" rx="4"/>
+  <text x="12" y="18" font-size="11.5" font-weight="700" fill="#1B365D">Full-Stack Co-Design: 3:1 Mamba-2 + Multi-Stage YOCO Constant-Attention Stack Mapped to 1-Mask V4 E=4 Waferscale Fabric</text>
+
+  <!-- Left panel: ML Layer Stack -->
+  <rect x="12" y="28" width="446" height="222" fill="#FFFFFF" stroke="#CBD5E1" rx="4"/>
+  <text x="22" y="44" font-size="10.2" font-weight="700" fill="#0E6B6E">A. Algorithm: 3:1 Hybrid Mamba-2 + Multi-Stage YOCO (W1.58 x A4 + ReLU²)</text>
+
+  <!-- Input Token -->
+  <rect x="24" y="56" width="66" height="36" fill="#EBF6F6" stroke="#0E6B6E" rx="3"/>
+  <text x="57" y="71" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0E6B6E">INT4 A4</text>
+  <text x="57" y="84" text-anchor="middle" font-size="8.2" fill="#475569">97% FFN 0s</text>
+  <line x1="90" y1="74" x2="108" y2="74" stroke="#1B365D" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- 3x Mamba-2 SSD Block -->
+  <rect x="110" y="52" width="144" height="62" fill="#F4F7FA" stroke="#1B365D" stroke-width="1.3" rx="3"/>
+  <text x="182" y="67" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1B365D">3x Mamba-2 SSD / GDN</text>
+  <text x="182" y="80" text-anchor="middle" font-size="8.4" fill="#334155">O(1) Recurrence State S_t</text>
+  <text x="182" y="92" text-anchor="middle" font-size="8.2" fill="#0E6B6E">Hardened IP2_GDN_4c (+1.5% area)</text>
+  <text x="182" y="104" text-anchor="middle" font-size="8.0" fill="#475569">No O(L) KV cache in 75% of layers</text>
+  <line x1="254" y1="83" x2="274" y2="83" stroke="#1B365D" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- 1x Global Sparse YOCO Layer -->
+  <rect x="276" y="52" width="170" height="62" fill="#FEF4EC" stroke="#C85A17" stroke-width="1.4" rx="3"/>
+  <text x="361" y="67" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9A3412">1x Global Sparse Attn</text>
+  <text x="361" y="80" text-anchor="middle" font-size="8.4" fill="#334155">25% PartRoPE + 75% NoPE/SSMax</text>
+  <text x="361" y="92" text-anchor="middle" font-size="8.2" fill="#C85A17">W=32 local + Top-64 far sparse</text>
+  <text x="361" y="104" text-anchor="middle" font-size="8.0" fill="#475569">64K 100% / 131K 80% Needle</text>
+
+  <!-- Shared Multi-Stage YOCO INT4 KV Banks -->
+  <rect x="24" y="128" width="214" height="58" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.3" rx="3"/>
+  <text x="131" y="143" text-anchor="middle" font-size="9.3" font-weight="700" fill="#0E6B6E">Multi-Stage YOCO INT4 KV Banks</text>
+  <text x="131" y="156" text-anchor="middle" font-size="8.3" fill="#334155">1-3 shared INT4 banks (32x-1000x KV cut)</text>
+  <text x="131" y="168" text-anchor="middle" font-size="8.1" fill="#475569">0.6B: L3->3,7 | L11->11,15 | L19->19,23</text>
+  <text x="131" y="180" text-anchor="middle" font-size="8.0" fill="#0E6B6E">Backed by Compact-v2 8T SRAM (9.37sigma)</text>
+
+  <!-- Zero-Stall Hardware Modes -->
+  <rect x="248" y="128" width="198" height="58" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.2" rx="3"/>
+  <text x="347" y="143" text-anchor="middle" font-size="9.3" font-weight="700" fill="#6D28D9">Zero-Stall HW Sparse Modes</text>
+  <text x="347" y="156" text-anchor="middle" font-size="8.2" fill="#334155">Decode: bubble_prefetch q_pref(h_{t-1})</text>
+  <text x="347" y="168" text-anchor="middle" font-size="8.2" fill="#334155">Prefill: chunk64_prefill (64 tok/scan)</text>
+  <text x="347" y="180" text-anchor="middle" font-size="8.0" fill="#6D28D9">Bounded: chrono_pagebound (16 pgs)</text>
+
+  <!-- Connector between Global Attn and KV/Modes -->
+  <line x1="361" y1="114" x2="361" y2="127" stroke="#C85A17" stroke-width="1.3" marker-end="url(#arrA)"/>
+  <line x1="276" y1="100" x2="218" y2="127" stroke="#0E6B6E" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#arrT)"/>
+
+  <!-- Bottom summary strip left -->
+  <rect x="24" y="196" width="422" height="44" fill="#F8FAFC" stroke="#CBD5E1" rx="3"/>
+  <text x="32" y="211" font-size="8.7" font-weight="700" fill="#1B365D">Ternary FFN + SubLN + ReLU²:</text>
+  <text x="166" y="211" font-size="8.5" fill="#334155">Zero multipliers; 35% zero weights + 97.5% zero FFN A4 activations.</text>
+  <text x="32" y="224" font-size="8.7" font-weight="700" fill="#0E6B6E">150M/0.6B Verified:</text>
+  <text x="128" y="224" font-size="8.5" fill="#334155">0.6B 1B-tok done: 25.51 FW / 2.34 Code (between 150M &amp; 0.6B BF16), 131K Needle 80% vs BF16 0%.</text>
+  <text x="32" y="236" font-size="8.3" fill="#475569">Iso-quality tax conservatively budgeted at 2.5x (FP4-eq.) and 3.0x (FP8-eq.) throughout all tables.</text>
+
+  <!-- Arrow from Left panel to Right panel -->
+  <line x1="458" y1="138" x2="474" y2="138" stroke="#1B365D" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Right panel: Silicon & Packaging Stack -->
+  <rect x="476" y="28" width="432" height="222" fill="#FFFFFF" stroke="#CBD5E1" rx="4"/>
+  <text x="486" y="44" font-size="10.2" font-weight="700" fill="#1B365D">B. Silicon: 1-Mask V4 E=4 Fabric + Boot-Clamped Yield + Packaging</text>
+
+  <!-- Top row: V4 E=4 + PG_HDR + BootClamp -->
+  <rect x="488" y="52" width="198" height="68" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.3" rx="3"/>
+  <text x="587" y="67" text-anchor="middle" font-size="9.4" font-weight="700" fill="#0E6B6E">1-Mask V4 E=4 Pattern-Bus</text>
+  <text x="587" y="80" text-anchor="middle" font-size="8.2" fill="#334155">0.352 um²/wt (7nm), 1-fin POP15_4 CSE</text>
+  <text x="587" y="92" text-anchor="middle" font-size="8.2" fill="#334155">Frozen FEOL+M1-M7; 1 via mask = $0.63M</text>
+  <text x="587" y="104" text-anchor="middle" font-size="8.1" fill="#0E6B6E">or $0 E-Beam ($450/wfr, 3-day turn)</text>
+  <text x="587" y="115" text-anchor="middle" font-size="7.9" fill="#475569">110.7B (7nm) | 263.5B (3nm*) | 369B (2nm*)</text>
+
+  <rect x="696" y="52" width="200" height="68" fill="#FEF4EC" stroke="#C85A17" stroke-width="1.3" rx="3"/>
+  <text x="796" y="67" text-anchor="middle" font-size="9.4" font-weight="700" fill="#9A3412">Near-Vt 1c + PG_HDR + BootClamp</text>
+  <text x="796" y="80" text-anchor="middle" font-size="8.2" fill="#334155">1c Low-Batch (3.83ns hop): 1.0-1.5M tok/s</text>
+  <text x="796" y="92" text-anchor="middle" font-size="8.2" fill="#334155">PG_HDR/RVT_OVD: 1,719x sleep cut</text>
+  <text x="796" y="104" text-anchor="middle" font-size="8.2" fill="#C85A17">Boot-Time Clamping: -15..30% area</text>
+  <text x="796" y="115" text-anchor="middle" font-size="7.9" fill="#475569">0/42,624 escapes; 0.69% SRAM spares->99.997%</text>
+
+  <!-- Middle row: Thermal + Two Deployment Paths -->
+  <rect x="488" y="128" width="198" height="58" fill="#F4F7FA" stroke="#1B365D" rx="3"/>
+  <text x="587" y="143" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1B365D">Leading-Edge 300mm Wafer / DR</text>
+  <text x="587" y="156" text-anchor="middle" font-size="8.2" fill="#334155">Interleaved 2-3mm supertiles: 0.023°C dT</text>
+  <text x="587" y="168" text-anchor="middle" font-size="8.2" fill="#334155">70-150x Pre / 300-1,000x Dec vs GPU</text>
+  <text x="587" y="180" text-anchor="middle" font-size="8.0" fill="#0E6B6E">385-1,067x (DR) / 14-25x (Wfr) TCO</text>
+
+  <rect x="696" y="128" width="200" height="58" fill="#F0FDF4" stroke="#15803D" rx="3"/>
+  <text x="796" y="143" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">Mature 12-40nm Diced 48-BGA Box</text>
+  <text x="796" y="156" text-anchor="middle" font-size="8.2" fill="#334155">Zero EUV, $1M-$3.5M base, $70-250K V4</text>
+  <text x="796" y="168" text-anchor="middle" font-size="8.2" fill="#334155">1.0-1.3kW air box ($44-63K), 167-308K tok/s</text>
+  <text x="796" y="180" text-anchor="middle" font-size="8.0" fill="#166534">12nm 23x lower TCO vs NVL72 (FP8-eq.)</text>
+
+  <!-- Bottom strip right -->
+  <rect x="488" y="196" width="408" height="44" fill="#F8FAFC" stroke="#CBD5E1" rx="3"/>
+  <text x="496" y="211" font-size="8.4" font-weight="700" fill="#1B365D">Thermodynamic Win:</text>
+  <text x="588" y="211" font-size="8.1" fill="#334155">Recomputing 1 tok (3-8.4 uJ) &lt; GPU HBM KV read (16.7 uJ)</text>
+  <text x="496" y="224" font-size="8.7" font-weight="700" fill="#C85A17">Physical Anchor:</text>
+  <text x="572" y="224" font-size="8.5" fill="#334155">8 ASAP7 7nm tiles + 3 attn/LAGS IPs + SKY130 130nm (DRC=0, 3D .spef).</text>
+  <text x="496" y="236" font-size="8.2" fill="#475569">*3nm and 2nm wafer capacities and system energies are projected from verified 7nm/130nm silicon endpoints.</text>
+</svg>
+
+    <figcaption><b>Figure 1: Uniting constant-memory shared-bank YOCO attention with single-via-mask ternary silicon resolves mask NRE, <i>O</i>(<i>L</i>) KV spills, low-batch leakage, and near-threshold yield simultaneously.</b> (A) 3:1 Mamba-2 SSD + multi-stage shared-bank YOCO algorithm stack (ternary weights, INT4 activations, 97% FFN zeros) with zero-stall sparse hardware modes. (B) Single-mask <code>V4 E=4</code> waferscale fabric (123&times; mask NRE cut), overdrive sleep gating, boot-time variation clamping, and non-EUV mature-node diced-BGA packaging.</figcaption>
+  </figure>
+
+  <!-- ==================== 2. BACKGROUND & MOTIVATION ==================== -->
+  <h2 class="sec" id="s2"><span>2. Background and Motivation</span><span class="pg">~1.25 pp.</span></h2>
+
+  <h3 class="subsec">2.1 First-Principles Energy Decomposition of GPU Inference &amp; Recompute Crossover</h3>
+  <ul class="bullets">
+    <li><b>Where GPU energy goes:</b> A bare 4 nm FP4 MAC costs ~35&ndash;50 fJ, yet delivered B200 energy is 444 fJ/FLOP (prefill, ~50% MFU) and 1,481 fJ/FLOP (decode, ~8&ndash;15% MFU): &gt;90&ndash;98% is consumed by HBM3e, L2/SRAM/RF fetches, warp scheduling, and control.</li>
+    <li><b>Thermodynamic recompute vs. KV-cache crossover:</b> Recomputing 1 token through 30B hardwired projected 3 nm weights costs <b>3.0&ndash;8.4 &mu;J</b>&mdash;less than a GPU spends reading 1 token's 131 KB FP8 KV cache from HBM3e once (<b>16.7 &mu;J</b> B200 system; <b>59.0 &mu;J</b> host DDR5/PCIe5). On a 20-turn 50K&ndash;79K agentic coding session, B200 re-reads 84.5 TB of KV (~13.7 kJ) vs. ~4&ndash;11 J silicon (~30&ndash;80 J wall-plug) on hardwired silicon (~200&ndash;550&times; more sessions/MW).</li>
+  </ul>
+
+  <h3 class="subsec">2.2 Four Failure Modes of Naive Hardwired Waferscale Accelerators</h3>
+  <ul class="bullets">
+    <li><b>Mask NRE cliff:</b> A full-custom 54-field stitched 300 mm wafer requires 3,510 unique masks ($298.4M at 7 nm, 16-week turnaround), which is unviable under 3&ndash;6 month frontier model refreshes.</li>
+    <li><b>Long-context KV collapse:</b> Retaining dense FP8 GQA at <code>L=1M</code> forces HBM spills (4,194 mJ/tok vs. 0.008 mJ/tok matrix core), reducing the entire wafer advantage to 1&ndash;3&times; at ~60 tok/s.</li>
+    <li><b>Low-batch utilization trap:</b> Interactive decode runs at <code>U = B/P = 1&ndash;4%</code> (<code>B=1..4</code> on <code>P=96</code> stages); un-gated fast transistors leak 96.4% of power, while deep internal pipelining (<code>4c</code>, <code>P=384</code>) cuts low-batch throughput 2.7&times;.</li>
+    <li><b>Thermal, defect, and near-Vt variation walls:</b> Unrepaired 300 mm wafers yield 0% (<code>e<sup>&minus;196</sup></code> at <code>D0=0.50/cm&sup2;</code>); clustered 40 mm macro zones create 26.3 MPa thermal stress; and non-Gaussian 0.50 V BSIM4 tails inflate zero-clamp synchronous area by +15&ndash;30%.</li>
+  </ul>
+
+  <!-- ==================== 3. SPARSE ATTENTION DESIGN ==================== -->
+  <h2 class="sec" id="s3"><span>3. Constant-Memory Sparse Attention Architecture</span><span class="pg">~1.75 pp.</span></h2>
+
+  <h3 class="subsec">3.1 Ternary W1.58&times;A4 Layers &amp; Extreme Activation Sparsity</h3>
+  <ul class="bullets">
+    <li><b>Multiplier-free datapath:</b> All linear projections use ternary weights (<code>&#123;&minus;1, 0, +1&#125;</code>, ~35% zero weights) and symmetric INT4 activations with <code>SubLN</code> and squared ReLU (<code>ReLU&sup2;</code>), inducing <b>97.0&ndash;97.7% zero activations</b> in FFN layers and eliminating floating-point multipliers.</li>
+  </ul>
+
+  <h3 class="subsec">3.2 3:1 Hybrid Mamba-2 SSD + Multi-Stage Shared-Bank YOCO with Partial-RoPE</h3>
+  <ul class="bullets">
+    <li><b>Hybrid recurrence + shared KV banks:</b> 75% of layers run <i>O</i>(1)-state smooth Mamba-2 SSD recurrence; 25% run sparse global attention sharing only <b>1&ndash;3 INT4 KV banks</b> across depth (e.g., 0.6B: <code>L3&rarr;3,7</code>, <code>L11&rarr;11,15</code>, <code>L19&rarr;19,23</code> vs. 24 BF16 KV banks = <b>32&times; KV reduction</b>, scaling to ~1,000&times; at 30B/131K with latent compression).</li>
+    <li><b>Position encoding for OOD extrapolation:</b> Combining <b>25% Partial-RoPE</b> (for sharp short-range/multi-needle indexing) with <b>75% NoPE + SSMax</b> (removing out-of-window RoPE phase wrap) resolves both the 45M recall ceiling and 131K extrapolation collapse.</li>
+  </ul>
+
+  <h3 class="subsec">3.3 Zero-Stall Hardware Sparse Inference Modes</h3>
+  <ul class="bullets">
+    <li><b>Decode (<code>bubble_prefetch</code>):</b> Decoupled prefetch query <code>q_pref(h<sub>t&minus;1</sub>)</code> scans far key pages during inter-token pipeline bubbles to fetch Top-64 far tokens + <code>W=32</code> local window with zero decode stall.</li>
+    <li><b>Prefill (<code>chunk64_prefill</code>) &amp; bounded scan (<code>chrono_pagebound</code>):</b> 64 prompt tokens share one mean-query page-bounding-box scan (<code>page_size=32</code>, <code>top_pages=16</code> &rarr; Top-64 far + <code>W=32</code> local); chronological page min/max bounding boxes provide a bounded per-query sparse alternative.</li>
+  </ul>
+
+  <!-- ==================== 4. WAFERSCALE IMPLEMENTATION ==================== -->
+  <h2 class="sec" id="s4"><span>4. Waferscale Silicon, Yield, and Packaging Implementation</span><span class="pg">~2.50 pp.</span></h2>
+
+  <h3 class="subsec">4.1 Single-Mask Via-Only V4 E=4 Fabric &amp; Programmability Spectrum</h3>
+  <ul class="bullets">
+    <li><b>Frozen base wafer + single via mask (Fig. 2):</b> Fusing <code>E &isin; &#123;1,4,8,16&#125;</code> weights onto shared 1-fin <code>POP15_4</code> compressors and restricting per-model customization to a single upper via layer (<code>V4</code>) over pre-stocked FEOL+M1&ndash;M7 wafers slashes <code>V4</code> area bloat 2.89&times; (<code>1.017 &rarr; 0.352 &mu;m&sup2;/wt</code> at <code>E=4</code>) and cuts 54-field 7 nm mask NRE <b>123&times;</b> ($298.4M &rarr; $2.43M optical / $0.63M 4&times;-MPR / $0 maskless E-beam at $450/wafer, 3-day turnaround).</li>
+  </ul>
+
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 248" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <rect x="0" y="0" width="920" height="248" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+      <!-- Panel A: Frozen Base Wafer + Single Upper Via Mask V4 (E=4) -->
+      <rect x="10" y="10" width="492" height="228" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="20" y="25" font-size="9.2" font-weight="700" fill="#1B365D">(a) Single-Mask Via-Only Personalization (V4, E=4 Shared 1-Fin Compressors)</text>
+      <text x="20" y="36" font-size="7.1" fill="#475569">Pre-stocked frozen FEOL+M1&ndash;M7 base wafer (53 masks shared) + ONLY 1 upper via mask (V4) per model</text>
+
+      <!-- Metal / Via Cross-Section Stack (Left side of Panel A) -->
+      <rect x="24" y="46" width="218" height="26" rx="2" fill="#E2E8F0" stroke="#64748B" stroke-width="0.9"/>
+      <text x="133" y="57" text-anchor="middle" font-size="7.4" font-weight="700" fill="#334155">M5&ndash;M7 Power Grid &amp; Output Sum Buses</text>
+      <text x="133" y="67" text-anchor="middle" font-size="6.4" fill="#475569">FROZEN (Shared across all models)</text>
+
+      <!-- V4 PERSONALIZATION LAYER -->
+      <rect x="24" y="78" width="218" height="36" rx="2" fill="#FEF3C7" stroke="#D97706" stroke-width="1.6"/>
+      <text x="32" y="90" font-size="7.6" font-weight="700" fill="#92400E">V4 MASK ONLY</text>
+      <text x="32" y="100" font-size="6.4" fill="#B45309">(Optical / 4&times;-MPR</text>
+      <text x="32" y="109" font-size="6.4" fill="#B45309">or $0 E-Beam)</text>
+      <rect x="116" y="83" width="14" height="26" fill="#0E6B6E" rx="1"/>
+      <text x="123" y="99" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFFFFF">+1</text>
+      <rect x="144" y="83" width="14" height="26" fill="#DC2626" rx="1"/>
+      <text x="151" y="99" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFFFFF">&minus;1</text>
+      <rect x="172" y="83" width="14" height="26" fill="none" stroke="#94A3B8" stroke-dasharray="2,2" rx="1"/>
+      <text x="179" y="99" text-anchor="middle" font-size="7.0" fill="#64748B">0</text>
+      <rect x="200" y="83" width="14" height="26" fill="#0E6B6E" rx="1"/>
+      <text x="207" y="99" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFFFFF">+1</text>
+
+      <!-- M4 Activation Bus -->
+      <rect x="24" y="120" width="218" height="28" rx="2" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+      <text x="133" y="132" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">M4 Complementary Activation Bus (+a, &minus;a)</text>
+      <text x="133" y="143" text-anchor="middle" font-size="6.4" fill="#334155">4 fused INT4 inputs share 1 compressor tile (E=4)</text>
+
+      <!-- FEOL + M1-M3 Frozen Base Tile -->
+      <rect x="24" y="154" width="218" height="36" rx="2" fill="#F1F5F9" stroke="#475569" stroke-width="1.0"/>
+      <text x="133" y="168" text-anchor="middle" font-size="7.4" font-weight="700" fill="#1E293B">Frozen FEOL + M1&ndash;M3 Sea of 1-Fin POP15_4</text>
+      <text x="133" y="179" text-anchor="middle" font-size="6.5" fill="#475569">0 SRAM bitcells &middot; 0 multipliers &middot; 97% FFN zero-skip</text>
+
+      <!-- Bottom NRE summary strip -->
+      <rect x="24" y="198" width="466" height="30" rx="3" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="257" y="211" text-anchor="middle" font-size="7.1" font-weight="700" fill="#065F46">54-Field 7 nm Mask NRE Cut 123&times;: $298.4M (Full-Custom) &rarr; $2.43M (Opt V4) / $0.63M (4&times;-MPR) / $0 (E-Beam @ $450/wfr)</text>
+      <text x="257" y="222" text-anchor="middle" font-size="6.7" fill="#1E293B">Turnaround drops 16 wks &rarr; 1.5 wks (Opt) / 3 days (E-Beam) &middot; Enables 1&ndash;3 month model refreshes &amp; $15K&ndash;$30K/mo blade swaps</text>
+
+      <!-- Right side of Panel A: E=4 Shared Compressor Schematic -->
+      <rect x="256" y="46" width="234" height="144" rx="3" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <text x="373" y="60" text-anchor="middle" font-size="7.6" font-weight="700" fill="#1B365D">E=4 Fused Weight-to-Compressor Tile</text>
+      <text x="266" y="81" font-size="6.9" fill="#334155">x&#8320; (4b)</text>
+      <line x1="298" y1="78" x2="368" y2="78" stroke="#0E6B6E" stroke-width="1.4"/>
+      <circle cx="328" cy="78" r="4.0" fill="#0E6B6E"/><text x="328" y="71" text-anchor="middle" font-size="6.0" font-weight="700" fill="#0E6B6E">V4 (+)</text>
+
+      <text x="266" y="102" font-size="6.9" fill="#334155">x&#8321; (4b)</text>
+      <line x1="298" y1="99" x2="368" y2="99" stroke="#DC2626" stroke-width="1.4"/>
+      <circle cx="328" cy="99" r="4.0" fill="#DC2626"/><text x="328" y="92" text-anchor="middle" font-size="6.0" font-weight="700" fill="#DC2626">V4 (&minus;)</text>
+
+      <text x="266" y="123" font-size="6.9" fill="#94A3B8">x&#8322; (4b)</text>
+      <line x1="298" y1="120" x2="322" y2="120" stroke="#94A3B8" stroke-width="1.0" stroke-dasharray="2,2"/>
+      <circle cx="328" cy="120" r="3.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.0"/><text x="328" y="113" text-anchor="middle" font-size="6.0" fill="#64748B">open (0)</text>
+
+      <text x="266" y="144" font-size="6.9" fill="#334155">x&#8323; (4b)</text>
+      <line x1="298" y1="141" x2="368" y2="141" stroke="#0E6B6E" stroke-width="1.4"/>
+      <circle cx="328" cy="141" r="4.0" fill="#0E6B6E"/><text x="328" y="134" text-anchor="middle" font-size="6.0" font-weight="700" fill="#0E6B6E">V4 (+)</text>
+
+      <rect x="368" y="70" width="66" height="80" rx="3" fill="#1B365D"/>
+      <text x="401" y="98" text-anchor="middle" font-size="7.4" font-weight="700" fill="#FFFFFF">Shared</text>
+      <text x="401" y="110" text-anchor="middle" font-size="7.6" font-weight="700" fill="#7DD3FC">1-Fin</text>
+      <text x="401" y="122" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFFFFF">POP15_4</text>
+      <text x="401" y="135" text-anchor="middle" font-size="6.2" fill="#CBD5E1">CSA Tree</text>
+
+      <line x1="434" y1="110" x2="464" y2="110" stroke="#1B365D" stroke-width="1.6"/>
+      <polygon points="464,106.5 472,110 464,113.5" fill="#1B365D"/>
+      <text x="475" y="107" font-size="6.8" font-weight="700" fill="#1B365D">&Sigma;y</text>
+      <text x="373" y="170" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">Cuts V4 area bloat 2.89&times;</text>
+      <text x="373" y="181" text-anchor="middle" font-size="6.5" fill="#475569">(1.017 &rarr; 0.352 &mu;m&sup2;/wt @ 7 nm)</text>
+
+      <!-- Panel B: Area-per-Weight Compression Across Fabrics -->
+      <rect x="512" y="10" width="398" height="228" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="522" y="25" font-size="9.2" font-weight="700" fill="#1B365D">(b) 7 nm Silicon Area per Ternary Weight (log &mu;m&sup2;/wt)</text>
+      <text x="522" y="36" font-size="7.1" fill="#475569">0 bitcells + E=4/16 compressor sharing beats SRAM+MAC by 15&ndash;30&times;</text>
+
+      <line x1="628" y1="48" x2="628" y2="194" stroke="#64748B"/>
+      <line x1="628" y1="194" x2="896" y2="194" stroke="#64748B"/>
+      <!-- Log x-axis: 0.05 to 10 -> x(v) = 628 + (log10(v)+1.301)/2.301 * 250 -->
+      <g stroke="#E2E8F0" stroke-dasharray="2,2">
+        <line x1="660.7" y1="48" x2="660.7" y2="194"/>
+        <line x1="769.4" y1="48" x2="769.4" y2="194"/>
+        <line x1="878.0" y1="48" x2="878.0" y2="194"/>
+      </g>
+      <g font-size="6.9" fill="#475569" text-anchor="middle">
+        <text x="660.7" y="206">0.1</text>
+        <text x="769.4" y="206">1.0</text>
+        <text x="878.0" y="206">10 &mu;m&sup2;/wt</text>
+      </g>
+
+      <text x="623" y="67" text-anchor="end" font-size="7.1" fill="#475569">7 nm SRAM+MAC</text>
+      <rect x="628" y="56" width="212" height="15" rx="1.5" fill="#94A3B8"/>
+      <text x="844" y="67" font-size="6.8" font-weight="700" fill="#475569">~4.5 (1&times;)</text>
+
+      <text x="623" y="95" text-anchor="end" font-size="7.1" fill="#92400E">V4 1-Mask E=1</text>
+      <rect x="628" y="84" width="142" height="15" rx="1.5" fill="#F59E0B"/>
+      <text x="774" y="95" font-size="6.8" font-weight="700" fill="#92400E">1.017 (38B/wfr)</text>
+
+      <text x="623" y="123" text-anchor="end" font-size="7.3" font-weight="700" fill="#0E6B6E">V4 1-Mask E=4</text>
+      <rect x="628" y="112" width="92" height="16" rx="1.5" fill="#0E6B6E"/>
+      <text x="724" y="123" font-size="7.0" font-weight="700" fill="#0E6B6E">0.352 (110.7B, 2.89&times;&darr;)</text>
+
+      <text x="623" y="151" text-anchor="end" font-size="7.1" fill="#1B365D">Track A E=1 (FC)</text>
+      <rect x="628" y="140" width="55" height="15" rx="1.5" fill="#1B365D"/>
+      <text x="687" y="151" font-size="6.8" font-weight="700" fill="#1B365D">0.159 (245B, 54 masks)</text>
+
+      <text x="623" y="179" text-anchor="end" font-size="7.1" font-weight="700" fill="#0369A1">V4 1-Mask E=16</text>
+      <rect x="628" y="168" width="37" height="15" rx="1.5" fill="#0284C7"/>
+      <text x="669" y="179" font-size="6.8" font-weight="700" fill="#0369A1">0.110 (354B/wfr @ 7 nm)</text>
+
+      <text x="756" y="224" text-anchor="middle" font-size="6.9" font-weight="700" fill="#1B365D">V4 E=4 captures 15&ndash;30&times; SRAM density with 123&times; lower mask NRE</text>
+    </svg>
+    <figcaption><b>Figure 2: Fusing four ternary weights onto shared 1-fin <code>POP15_4</code> compressors through a single upper via mask (<code>V4</code>) over a frozen base wafer slashes 54-field 7 nm mask NRE 123&times; while cutting single-mask area bloat 2.89&times; (1.017 &rarr; 0.352 &mu;m<sup>2</sup>/wt).</b> (a) Physical metal/via stack separating the frozen 53-mask FEOL+M1&ndash;M7 base wafer from the single <code>V4</code> personalization layer (encoding <code>+1</code>, <code>&minus;1</code>, or absent-via <code>0</code> onto shared <code>E=4</code> compressors). (b) Routed 7 nm area per ternary weight across conventional SRAM+MAC, single-mask <code>V4 E=1/4/16</code>, and full-custom Track A, showing <code>V4 E=4</code> fits 110.7B raw weights per 300 mm 7 nm wafer (projected 368.9B at 2 nm).</figcaption>
+  </figure>
+
+  <h3 class="subsec">4.2 Compact Hardened Attention &amp; Recurrence Primitives</h3>
+  <ul class="bullets">
+    <li><b>8T-SRAM folding cuts 10B recurrence overhead from +85.9% to +1.5%:</b> Naive unrolled DFF INT8 GDN adds +85.9% area / +26.4% energy at 10B scale. Hardened <code>ASAP7 7 nm</code> primitives&mdash;2-phase pulsed-latch <code>IP1_GDN_4a</code> (+4.8% area / +3.2% energy) and 4&times;-folded <code>IP2_GDN_4c</code> integrating 16&times; custom 8T SRAM cells&mdash;reduce total GDN + <code>TCAM256</code> + <code>CopyBoost80KB</code> overhead to <b>+1.5% area / +4.7% energy</b> (INT4), alongside self-timed <code>IP3_LAGS</code> (56.8 &mu;m<sup>2</sup>).</li>
+  </ul>
+
+  <h3 class="subsec">4.3 Low-Batch Sleep Gating (1c + PG_HDR) vs. Deep Pipelining (4c)</h3>
+  <ul class="bullets">
+    <li><b>Breaking the low-<i>U</i> leakage wall:</b> Adding high-Vt overdrive power-gating headers (<code>PG_HDR/RVT_OVD</code>: <b>1,719&times;</b> standby leakage reduction, p99 wake droop &le;1.63%) enables fast single-cut (<code>1c</code>) SLVT/LVT stages (<code>3.83 ns</code> hop vs. <code>13.6 ns</code> RVT), delivering 2.72M raw (1.0&ndash;1.5M delivered) tok/s at <code>B=1</code> and 2.13&times; lower <code>B=1</code> energy. By contrast, 4-cut (<code>4c</code>) pipelining quadruples depth (<code>P=96&rarr;384</code>) for 1.5&times; clock, making it 2.7&times; slower at <code>B=1..16</code> and shrinking capacity &minus;20%.</li>
+  </ul>
+
+  <h3 class="subsec">4.4 Thermal Interleaving, Sub-1% Defect Repair, &amp; Boot-Clamped Variation Tolerance</h3>
+  <ul class="bullets">
+    <li><b>Thermal &amp; defect repair:</b> Interleaving macro types at 2&ndash;3 mm supertile pitch shrinks lateral &Delta;T quadratically by <b>167&ndash;251&times;</b> (<code>3.84 &rarr; 0.023&deg;C</code> at 0.67 kW air; <code>26.3 &rarr; 0.11 MPa</code> at 8.13 kW forced air). Adding 2 SRAM spare rows per 8 tiles (<b>0.691% area</b>, 0 extra masks) plus &lt;0.8% non-matrix/stitch redundancy lifts 300 mm wafer yield from 0% to <b>99.997%</b> (Clustered NegBin at <code>D0=0.50/cm&sup2;</code>).</li>
+    <li><b>Near-Vt variation tolerance on a single fixed clock:</b> Hardened boot-time clamping BIST (<code>+0.62%</code> area, <code>0/42,624</code> escapes, single fixed clock) rescues non-Gaussian 0.50 V BSIM4 tails by &minus;15% to &minus;30.3% synchronous area; fault-aware ternary training improves clean PPL &minus;7.1% and cuts 20%-row-fault degradation 10&times; (vs. &gt;10<sup>11</sup>% collapse for unclamped glitches), while compact-v2 8T SRAMs (<code>9.37&sigma;</code> RSNM @ 0.50 V) secure YOCO KV banks.</li>
+  </ul>
+
+  <h3 class="subsec">4.5 Monolithic Wafers vs. Modular Diced-BGA Cartridges &amp; SRAM-LoRA Updates</h3>
+  <ul class="bullets">
+    <li><b>Eliminating $65&ndash;80K monolithic wafer packaging on mature nodes:</b> Because 12&ndash;40 nm wafers draw only 1.0&ndash;1.3 kW and exchange compact 4-bit activations, dicing each wafer into 48 commodity flip-chip BGA dies across 4&times; 12-die blades in a 2U&ndash;4U air-cooled chassis avoids monolithic wafer interposers, EUV lithography, CoWoS-L queues, and multi-kA vertical PDN.</li>
+    <li><b>Modular ROM-cartridge swaps, SRAM-LoRA, &amp; desktop PCIe scaling:</b> Keeping chassis, host, NIC, PSU, and cooling permanent while hot-swapping only the $5K&ndash;$15K <code>V4</code> silicon blade monthly (3-day maskless E-beam) costs $15K&ndash;$30K/mo (5&ndash;9&times; cheaper than $140K/mo NVL72); pairing hardwired base weights with a ~1% SRAM-programmable LoRA side-path (rank 16&ndash;64) bridges daily/hourly fine-tuning between monthly bakes. The same frozen base-wafer architecture scales down to desktop PCIe cards (8 diced 12 nm chiplets &lt;150 W: 5.5&ndash;13B raw, $3K&ndash;$5K retail @ ~300K tok/s; or 1&times; 3 nm reticle &lt;200 W: 15&ndash;25B @ ~1M tok/s).</li>
+  </ul>
+
+  <!-- ==================== 5. METHODOLOGY ==================== -->
+  <h2 class="sec" id="s5"><span>5. Methodology</span><span class="pg">~1.00 pp.</span></h2>
+
+  <h3 class="subsec">5.1 Language Model Training &amp; Long-Context Evaluation Suite</h3>
+  <ul class="bullets">
+    <li><b>Three model scales:</b> (1) <b>45M industry showdown</b> (6L, <code>d=512</code>, ~28&ndash;31M params, 160M tok @ 4K, 7 competing architectures); (2) <b>completed 150M equivalence study</b> (16L, <code>d=768</code>, 153&ndash;156M params, 500M tok: 450M @ 4K + 50M @ 16K + 140-step SFT, evaluated up to <b>L=131,072</b> across all 4 hardware modes); (3) <b>completed 0.6B flagship validation</b> (24L, <code>d=1280</code>, 20H, <code>V=32K</code>, 553M&ndash;567M main params, <b>1.0B tokens</b>: 900M @ 4K + 100M @ 16K + SFT-140, evaluated across 4K&rarr;131K in all 4 zero-stall hardware modes vs. both 150M and 0.6B <code>Full_BF16</code>). Benchmarks: FineWeb &amp; Code PPL (4K&ndash;128K), Single-Needle (1K&ndash;131K), 4/8-Needle MQAR (4K/16K), and 128K Far-Copy bins.</li>
+  </ul>
+
+  <h3 class="subsec">5.2 Physical Anchors, Iso-Quality Precision Convention, &amp; System Derating</h3>
+  <ul class="bullets">
+    <li><b>Physical endpoints:</b> All leading-edge and mature-node projections anchor to physically hardened OpenROAD + <code>ngspice-42</code> designs at <b>ASAP7 7 nm</b> (8 tile families + 3 attn/LAGS IPs, <code>DRC=0</code>, 3D <code>.spef</code>) and <b>SKY130 130 nm</b> (~150&times; area ratio). All 3 nm and 2 nm capacities and energies are explicitly <b>projected</b>.</li>
+    <li><b>Strict iso-quality accounting:</b> Every raw <code>W1.58&times;A4</code> parameter count is converted via <code>N_FP4-eq. = N_raw / 2.5</code> and <code>N_FP8-eq. = N_raw / 3.0</code>. Conservative energy comparisons apply a <b>6&times; combined derate</b> (3.0&times; precision/attention tax &times; 2.0&times; full-chip global-wire/VRM tax, grounded in our 39-macro 2.24 mm<sup>2</sup> full-chip P&amp;R).</li>
+  </ul>
+
+  <h3 class="subsec">5.3 GPU Roadmap, Agentic TCO, &amp; Model-Refresh Economic Models</h3>
+  <ul class="bullets">
+    <li><b>Baselines &amp; TCO assumptions:</b> Commercial GPUs modeled at delivered MFU (45&ndash;50% prefill, 8&ndash;15% decode): NVIDIA B200 (2025), Vera Rubin VR200 (2026), Rubin Ultra (2027), and projected Feynman (2028+), plus 1&times; GB200 NVL72 ($3.24M rack + $1.77M 125 kW liquid DC buildout &amp; 3-yr power = <b>$5.01M</b>). Hardwired CapEx uses conservative 1.5-yr amortization vs. 3-yr GPU (50% load, $0.10/kWh, PUE 1.25), and settled competitive pricing models 30% margin plus amortized mask NRE across 3&ndash;12 month refresh &amp; 1&ndash;25&times; Jevons demand.</li>
+  </ul>
+
+  <!-- ==================== 6. EVALUATION ==================== -->
+  <h2 class="sec" id="s6"><span>6. Evaluation</span><span class="pg">~3.50 pp.</span></h2>
+
+  <h3 class="subsec">6.1 Long-Context Quality, 131K Extrapolation, &amp; 0.6B Scaling</h3>
+  <ul class="bullets">
+    <li><b>45M industry showdown (Table 1):</b> <code>Mamba2_Hybrid3to1_PartRoPE25</code> achieves the lowest 4K/16K FineWeb PPL (48.62/48.48 vs. 56.56/223.7 <code>FullSoftAttn_A4</code>), 90&ndash;100% single-needle recall, and <b>91.7% 8-needle MQAR</b>&mdash;preserving 95/95/100/75/90% needle and 83.3/91.7% MQAR even under bounded <code>chrono_pagebound</code>.</li>
+    <li><b>Completed 0.6B flagship &amp; 150M scaling (Table 2, Fig. 3):</b> On completed 1.0B-token 0.6B training, ternary <code>Mamba2_YOCO_3Bank</code> (<code>104 MB</code> body / <code>188 MB</code> total weights&mdash;<b>1.6&times; smaller than 150M BF16</b>&mdash;<code>3.84 KB/tok</code> KV = <b>12.8&times; smaller than 150M BF16 / 32&times; smaller than 0.6B BF16</b>, <b>98.0% FFN A4 zeros</b>, 34.2% weight zeros) lands squarely between 150M and 0.6B <code>Full_BF16</code> on 4K&ndash;16K perplexity as expected for ternary quantization: <code>chunk64_prefill</code> achieves <b>25.51 FW / 2.34 Code</b> @ 4K vs. 31.65 / 3.12 for 150M BF16 (already surpassed at exact matched 500M tokens: 31.39 / 2.66) and 21.92 / 2.29 for 0.6B BF16, tightening the 4K FineWeb gap from +4.95 (150M) &rarr; <b>+3.59 (0.6B)</b> and nearly tying Code (+0.05). Past 32K, <code>0.6B YOCO_3Bank</code> outperforms <b>both</b> 150M and 0.6B <code>Full_BF16</code> outright: zero-stall <code>bubble_prefetch</code> holds <b>100% @ 64K / 80% @ 131K</b> paraphrased needle recall (<code>chrono_pagebound</code> 100% / 60%) where 0.6B <code>Full_BF16</code> collapses to <b>30% / 0%</b>; <code>chunk64_prefill</code> beats 0.6B BF16 on 131K tail PPL (<b>33.8 vs. 36.2</b>); and zero-stall modes beat 0.6B BF16 on natural Code Far-Copy at 4K (<b>73.0 / 58.2%</b> vs. 72.0 / 54.7%), 16K (<b>68.6 / 51.0 / 52.4%</b> vs. 68.6 / 50.0 / 40.6%, +11.8 pts at &gt;8K), and every 131K distance (<b>47.0 / 32.5 / 27.1%</b> vs. 42.3 / 30.9 / 25.2%). At 150M scale (500M tok), 2-bank YOCO similarly held 100% @ 64K / 80% @ 131K needle (vs. 0% BF16) and beat 150M BF16 on 131K PPL (41.28 / 3.57 vs. 45.75 / 5.58).</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 1: Ternary 3:1 Mamba-2 + shared-bank YOCO with 25% Partial-RoPE / 75% NoPE+SSMax achieves 91.7% 8-needle MQAR at 45M scale, outperforming dense softmax, Gated DeltaNet, DeepSeek MLA, Titans, and Llama-4 iRoPE under identical quantization.</b> Controlled 45M architecture showdown (6 layers, <i>d</i>=512, ternary weights, INT4 activations, squared-ReLU sparsity, 160M tokens at 4K context).</div>
+    <table>
+      <thead>
+        <tr><th>Architecture Arm (Params)</th><th>HW Mode</th><th class="r">FW 4K / 8K / 16K</th><th class="r">Code 4K / 16K</th><th class="c">Single-Needle (1/2/4/8/16K)</th><th class="r">MQAR 4K (4 / 8)</th></tr>
+      </thead>
+      <tbody>
+        <tr class="hi"><td><code>Mamba2_Hybrid3to1_PartRoPE25</code> (28.9M)</td><td><code>dense</code></td><td class="r"><b>48.62 / 47.09 / 48.48</b></td><td class="r"><b>9.06 / 8.29</b></td><td class="c"><b>90 / 95 / 100 / 75 / 90%</b></td><td class="r"><b>83.3 / 91.7%</b></td></tr>
+        <tr class="hi"><td>&emsp;&#8627; bounded sparse scan / 0-stall decode</td><td><code>chrono</code> / <code>bubble</code></td><td class="r"><b>49.02</b> / 50.39 (4K)</td><td class="r">10.95 / 11.65</td><td class="c"><b>95 / 95 / 100 / 75 / 90%</b></td><td class="r"><b>83.3 / 91.7%</b></td></tr>
+        <tr class="sub"><td><code>Qwen3Next_GDN_PartRoPE25_TCAM</code> (31.0M)</td><td><code>dense</code></td><td class="r">53.41 / 51.92 / 53.92</td><td class="r">9.69 / 8.86</td><td class="c">90 / 95 / 95 / 65 / 85%</td><td class="r">75.0 / 58.3%</td></tr>
+        <tr><td><code>Mamba2_YOCO_1Bank_PartRoPE25</code> (28.4M)</td><td><code>dense</code></td><td class="r">50.00 / 48.48 / 49.73</td><td class="r">9.88 / 9.02</td><td class="c">90 / 80 / 85 / 65 / 80%</td><td class="r">50.0 / 16.7%</td></tr>
+        <tr><td><code>FullSoftAttn_A4</code> / <code>ZeroMultMamba2</code></td><td><code>dense</code></td><td class="r">56.56&rarr;223.7 / 54.68</td><td class="r">&mdash; / 10.62</td><td class="c">0% @ 16K / 10&ndash;25%</td><td class="r">&mdash; / 16.7, 8.3%</td></tr>
+        <tr><td><code>DeepSeek_MLA</code> / <code>Titans_TTT</code> / <code>Llama4_iRoPE</code></td><td><code>dense</code></td><td class="r">66.1 / 64.5 / 52.8 (4K)</td><td class="r">11.9 / 11.3 / 9.5</td><td class="c">10&ndash;35% / 20&ndash;50% / 0%</td><td class="r">0% / 25% / 0% (8N)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 2: Completed 0.6B ternary 3-bank YOCO lands cleanly between 150M and 0.6B full-precision BF16 on 4K&ndash;16K perplexity (at 1.6&times; smaller weight memory and 12.8&times; smaller KV SRAM than 150M BF16) while beating 0.6B BF16 outright on 64K&ndash;131K needle recall (100% / 80% vs. 30% / 0%) and Code Far-Copy across 4K&rarr;131K.</b> Head-to-head across all three tiers and four zero-stall hardware modes (1.0B tokens at 0.6B: 900M @ 4K + 100M @ 16K; 500M tokens at 150M iso-memory reference).</div>
+    <table>
+      <thead>
+        <tr><th>Metric (0.6B Flagship + 150M Iso-Memory Ref)</th><th class="c"><b>150M</b> <code>Full_BF16</code><br><i>(305 MB wt, 49.2 KB KV)</i></th><th class="c"><b>0.6B</b> <code>Full_BF16</code><br><i>(1,106 MB wt, 122.9 KB KV)</i></th><th class="c"><b>0.6B</b> <code>YOCO_3B</code><br><code>dense</code></th><th class="c"><b>0.6B</b> <code>YOCO_3B</code><br><code>chunk64</code> (0 pref)</th><th class="c"><b>0.6B</b> <code>YOCO_3B</code><br><code>bubble</code> (0 dec)</th><th class="c"><b>0.6B</b> <code>YOCO_3B</code><br><code>chrono</code> (0 thrash)</th></tr>
+      </thead>
+      <tbody>
+        <tr class="sub"><td><b>Params / Body &amp; Total Weights</b></td><td class="c">152.6M / 255 &amp; 305 MB</td><td class="c">553.2M / 1,022 &amp; 1,106 MB</td><td class="c" colspan="4"><b>567.3M</b> (577.1M tot) / <b>104 MB body &amp; 188 MB total</b> (1.6&times; &lt; 150M BF16, 5.9&times; &lt; 0.6B BF16)</td></tr>
+        <tr class="sub"><td><b>Weight 0s / FFN A4 0s / KV @ 131K</b></td><td class="c">0% / 0% / 6.44 GB</td><td class="c">0% / 0% / 16.10 GB</td><td class="c" colspan="4"><b>34.2% wt 0s / 98.0% FFN A4 0s / 3.84 KB/tok = 0.50 GB</b> (12.8&times; &lt; 150M, 32&times; &lt; 0.6B BF16)</td></tr>
+        <tr><td><b>L=4K</b> FineWeb / Code PPL</td><td class="c">31.65 / 3.12</td><td class="c"><b>21.92 / 2.29</b></td><td class="c">25.67 / 2.64</td><td class="c"><b>25.51 / 2.34</b></td><td class="c">26.31 / 2.35</td><td class="c">25.75 / 2.36</td></tr>
+        <tr><td><b>L=16K</b> FineWeb / Code PPL</td><td class="c">31.27 / 2.71</td><td class="c"><b>21.66 / 2.05</b></td><td class="c">25.51 / 2.33</td><td class="c">25.64 / 2.19</td><td class="c">26.50 / <b>2.16</b></td><td class="c">25.98 / 2.23</td></tr>
+        <tr><td><b>L=64K</b> FineWeb / Code PPL</td><td class="c">35.52 / 3.08</td><td class="c"><b>23.77 / 2.17</b></td><td class="c">31.44 / 3.77</td><td class="c"><b>29.90 / 3.28</b></td><td class="c">31.31 / 3.54</td><td class="c">30.98 / 3.62</td></tr>
+        <tr class="hi"><td><b>L=131K</b> FW (Tail) / Code PPL</td><td class="c">45.75 (65.4) / 5.58</td><td class="c"><b>28.48</b> (36.2) / <b>3.44</b></td><td class="c">33.99 (36.0) / 7.55</td><td class="c"><b>31.67 (33.8!)</b> / 4.01</td><td class="c">33.69 (36.5) / 5.03</td><td class="c">33.06 (35.4) / 4.54</td></tr>
+        <tr><td><b>Code Far-Copy @ 4K</b> (&gt;512/&gt;2K)</td><td class="c">64.8 / 43.8%</td><td class="c">72.0 / 54.7%</td><td class="c">66.6 / 48.6%</td><td class="c">71.4 / 56.2%</td><td class="c"><b>73.0 / 58.2%</b></td><td class="c">72.5 / 56.7%</td></tr>
+        <tr><td><b>Code Far-Copy @ 16K</b> (&gt;512/&gt;2K/&gt;8K)</td><td class="c">60.6 / 39.3 / 24.7%</td><td class="c">68.6 / 50.0 / 40.6%</td><td class="c">64.6 / 47.9 / 45.0%</td><td class="c">65.2 / 45.9 / 45.9%</td><td class="c"><b>68.6 / 51.0 / 52.4%</b></td><td class="c">66.7 / 49.9 / 47.6%</td></tr>
+        <tr class="hi"><td><b>Code Far-Copy @ 131K</b> (&gt;512/&gt;2K/&gt;8K)</td><td class="c">32.2 / 21.8 / 17.4%</td><td class="c">42.3 / 30.9 / 25.2%</td><td class="c">38.1 / 31.6 / <b>28.1%</b></td><td class="c"><b>47.0 / 32.5 / 27.1%</b></td><td class="c"><b>45.7 / 31.6 / 26.3%</b></td><td class="c">45.1 / 30.9 / 24.6%</td></tr>
+        <tr><td><b>Needle 1K/4K/16K/32K</b> (Paraphr.)</td><td class="c">100/100/100/90%</td><td class="c">100/100/100/100%</td><td class="c">100/90/100/100%</td><td class="c">100/75/30/40%</td><td class="c">100/90/100/90%</td><td class="c">100/100/100/90%</td></tr>
+        <tr class="hi"><td><b>Needle 64K / 131K</b> (Extrapolated)</td><td class="c">50.0% / <b>0.0%</b></td><td class="c">30.0% / <b>0.0%</b></td><td class="c"><b>100.0% / 80.0%</b></td><td class="c">10.0% / 0.0%</td><td class="c"><b>100.0% / 80.0%</b></td><td class="c"><b>100.0% / 60.0%</b></td></tr>
+        <tr><td><b>MQAR @ 4K (4/8) &middot; @ 16K (4/8)</b></td><td class="c">67/75% &middot; 83/79%</td><td class="c"><b>100/88% &middot; 100/88%</b></td><td class="c">42/50% &middot; 75/33%</td><td class="c">50/58% &middot; 42/67%</td><td class="c">50/<b>63%</b> &middot; 50/<b>58%</b></td><td class="c">50/54% &middot; 67/42%</td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">At exact matched 500M tokens, 0.6B <code>YOCO_3Bank</code> already beat 150M <code>Full_BF16</code> (31.39 / 2.66 vs. 31.65 / 3.12). At 150M scale (500M tok, 2-bank YOCO), zero-stall <code>bubble_prefetch</code> similarly held 100% @ 64K / 80% @ 131K needle and <code>chunk64_prefill</code> hit 41.28 FW / 3.57 Code @ 131K (vs. 45.75 / 5.58 for 150M BF16).</div>
+  </div>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 245" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="920" height="245" fill="#FAFCFE" rx="4"/>
+
+  <!-- LEFT PANEL: 0.6B Single-Needle 1K -> 131K -->
+  <rect x="10" y="8" width="445" height="228" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="20" y="24" font-size="10.5" font-weight="700" fill="#1B365D">A. 0.6B Flagship Needle Recall Extrapolation (1K -&gt; 131K, Trained &lt;=16K)</text>
+  <!-- Plot box: x=58..438 (w=380), y=42..192 (h=150). X ticks: 1K,4K,16K,32K,64K,131K at 74,144,214,284,354,424 -->
+  <line x1="58" y1="42" x2="58" y2="192" stroke="#64748B" stroke-width="1"/>
+  <line x1="58" y1="192" x2="438" y2="192" stroke="#64748B" stroke-width="1"/>
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="58" y1="154.5" x2="438" y2="154.5"/>
+    <line x1="58" y1="117" x2="438" y2="117"/>
+    <line x1="58" y1="79.5" x2="438" y2="79.5"/>
+    <line x1="58" y1="42" x2="438" y2="42"/>
+  </g>
+  <line x1="214" y1="42" x2="214" y2="192" stroke="#94A3B8" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="218" y="150" font-size="7.8" fill="#64748B">Train L=16K</text>
+  <text x="218" y="160" font-size="7.8" fill="#64748B">Extrapolation -&gt;</text>
+
+  <g font-size="8.3" fill="#475569" text-anchor="end">
+    <text x="53" y="195">0%</text>
+    <text x="53" y="157">25%</text>
+    <text x="53" y="120">50%</text>
+    <text x="53" y="82">75%</text>
+    <text x="53" y="45">100%</text>
+  </g>
+  <g font-size="8.3" fill="#475569" text-anchor="middle">
+    <text x="74" y="205">1K</text>
+    <text x="144" y="205">4K</text>
+    <text x="214" y="205">16K</text>
+    <text x="284" y="205">32K</text>
+    <text x="354" y="205">64K</text>
+    <text x="424" y="205" font-weight="700" fill="#1B365D">131K</text>
+  </g>
+
+  <!-- 0.6B Full_BF16_Transformer: 100,100,100,100,30,0 -->
+  <polyline fill="none" stroke="#B91C1C" stroke-width="2.2" stroke-dasharray="5,3" points="74,42.0 144,42.0 214,42.0 284,42.0 354,147.0 424,192.0"/>
+  <g fill="#B91C1C">
+    <circle cx="74" cy="42" r="3"/><circle cx="144" cy="42" r="3"/><circle cx="214" cy="42" r="3"/>
+    <circle cx="284" cy="42" r="3"/><circle cx="354" cy="147" r="3.2"/><circle cx="424" cy="192" r="3.5"/>
+  </g>
+  <text x="348" y="160" text-anchor="end" font-size="7.9" font-weight="700" fill="#B91C1C">0.6B BF16: 30% -&gt; 0%</text>
+
+  <!-- 150M Full_BF16 ref: 100,100,100,90,50,0 -->
+  <polyline fill="none" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="2,2" points="74,42.0 144,42.0 214,42.0 284,57.0 354,117.0 424,192.0"/>
+  <text x="348" y="108" text-anchor="end" font-size="7.3" fill="#64748B">150M BF16 (50%-&gt;0%)</text>
+
+  <!-- 0.6B YOCO_3Bank (bubble_prefetch 0-stall): 100,90,100,90,100,80 -->
+  <polyline fill="none" stroke="#0E6B6E" stroke-width="2.5" points="74,42.0 144,57.0 214,42.0 284,57.0 354,42.0 424,72.0"/>
+  <g fill="#0E6B6E">
+    <circle cx="74" cy="42" r="3.2"/><circle cx="144" cy="57" r="3.2"/><circle cx="214" cy="42" r="3.2"/>
+    <circle cx="284" cy="57" r="3.2"/><circle cx="354" cy="42" r="3.6"/><circle cx="424" cy="72" r="3.6"/>
+  </g>
+  <text x="354" y="36" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0E6B6E">100%</text>
+  <text x="424" y="65" text-anchor="middle" font-size="8.2" font-weight="700" fill="#0E6B6E">80%</text>
+
+  <!-- 0.6B YOCO_3Bank (chrono_pagebound): 100,100,100,90,100,60 -->
+  <polyline fill="none" stroke="#1B365D" stroke-width="1.9" stroke-dasharray="3,2" points="74,42.0 144,42.0 214,42.0 284,57.0 354,42.0 424,102.0"/>
+  <text x="422" y="114" text-anchor="end" font-size="8.0" font-weight="700" fill="#1B365D">chrono: 60%</text>
+
+  <!-- Legend A -->
+  <g font-size="8.0">
+    <line x1="18" y1="221" x2="34" y2="221" stroke="#0E6B6E" stroke-width="2.5"/>
+    <text x="38" y="224" fill="#1E293B">0.6B YOCO-3B (bubble 0-stall)</text>
+    <line x1="176" y1="221" x2="192" y2="221" stroke="#1B365D" stroke-width="1.9" stroke-dasharray="3,2"/>
+    <text x="196" y="224" fill="#1E293B">0.6B chrono (0 thrash)</text>
+    <line x1="306" y1="221" x2="322" y2="221" stroke="#B91C1C" stroke-width="2.2" stroke-dasharray="4,2"/>
+    <text x="326" y="224" fill="#1E293B">0.6B Full BF16 (24 KV)</text>
+  </g>
+
+  <!-- RIGHT PANEL: Completed 0.6B 1.0B-Token FineWeb 4K PPL Trajectory -->
+  <rect x="465" y="8" width="445" height="228" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="475" y="24" font-size="10.5" font-weight="700" fill="#1B365D">B. Completed 0.6B Trajectory (1.0B Tok): Between 150M &amp; 0.6B BF16</text>
+  <line x1="512" y1="42" x2="512" y2="192" stroke="#64748B" stroke-width="1"/>
+  <line x1="512" y1="192" x2="892" y2="192" stroke="#64748B" stroke-width="1"/>
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="512" y1="170.6" x2="892" y2="170.6"/>
+    <line x1="512" y1="149.1" x2="892" y2="149.1"/>
+    <line x1="512" y1="127.7" x2="892" y2="127.7"/>
+    <line x1="512" y1="106.3" x2="892" y2="106.3"/>
+    <line x1="512" y1="84.9" x2="892" y2="84.9"/>
+    <line x1="512" y1="63.4" x2="892" y2="63.4"/>
+  </g>
+  <g font-size="8.3" fill="#475569" text-anchor="end">
+    <text x="507" y="195">20</text>
+    <text x="507" y="173">30</text>
+    <text x="507" y="152">40</text>
+    <text x="507" y="131">50</text>
+    <text x="507" y="109">60</text>
+    <text x="507" y="88">70</text>
+    <text x="507" y="66">80</text>
+    <text x="507" y="45">90</text>
+  </g>
+  <g font-size="7.9" fill="#475569" text-anchor="middle">
+    <text x="530" y="205">100M</text>
+    <text x="606" y="205">300M</text>
+    <text x="682" y="205">500M</text>
+    <text x="758" y="205">700M</text>
+    <text x="834" y="205">900M</text>
+    <text x="872" y="205" font-weight="700" fill="#0E6B6E">1.0B</text>
+  </g>
+
+  <!-- 150M Full_BF16 final (31.65 -> y=167.0) ref line -->
+  <line x1="512" y1="167.0" x2="885" y2="167.0" stroke="#94A3B8" stroke-dasharray="3,2"/>
+  <text x="516" y="164" font-size="7.2" fill="#64748B">150M Full BF16 final (31.65; 305 MB wt)</text>
+
+  <!-- 0.6B Full_BF16 (24 BF16 KV): 100M..1.0B -->
+  <polyline fill="none" stroke="#B91C1C" stroke-width="2.1" stroke-dasharray="5,3" points="530,67.3 568,138.3 606,159.7 644,169.4 682,175.9 720,180.6 758,184.2 796,186.2 834,187.5 872,188.5"/>
+  <g fill="#B91C1C">
+    <circle cx="530" cy="67.3" r="2.8"/><circle cx="606" cy="159.7" r="2.8"/><circle cx="682" cy="175.9" r="2.8"/>
+    <circle cx="758" cy="184.2" r="2.8"/><circle cx="834" cy="187.5" r="2.8"/><circle cx="872" cy="188.5" r="3.4"/>
+  </g>
+  <text x="888" y="189" text-anchor="end" font-size="7.6" font-weight="700" fill="#B91C1C">21.9</text>
+
+  <!-- 0.6B Mamba2_YOCO_3Bank (3 INT4 KV, W1.58xA4): 100M..1.0B -->
+  <polyline fill="none" stroke="#0E6B6E" stroke-width="2.5" points="530,54.3 568,129.7 606,150.3 644,160.6 682,167.6 720,171.9 758,175.4 796,177.8 834,179.0 872,180.4"/>
+  <g fill="#0E6B6E">
+    <circle cx="530" cy="54.3" r="3.0"/><circle cx="606" cy="150.3" r="3.0"/><circle cx="682" cy="167.6" r="3.0"/>
+    <circle cx="758" cy="175.4" r="3.0"/><circle cx="834" cy="179.0" r="3.0"/><circle cx="872" cy="180.4" r="3.8"/>
+  </g>
+
+  <!-- Callout box at 1.0B -->
+  <rect x="634" y="48" width="252" height="78" fill="#EBF6F6" stroke="#0E6B6E" rx="3"/>
+  <text x="642" y="61" font-size="8.3" font-weight="700" fill="#0E6B6E">Completed 1.0B-Tok Flagship (900M@4K+100M@16K):</text>
+  <text x="642" y="73" font-size="7.9" fill="#1E293B">0.6B YOCO-3B (chunk64): 25.51 FW / 2.34 Code</text>
+  <text x="642" y="85" font-size="7.9" fill="#1E293B">150M BF16: 31.65 / 3.12 | 0.6B BF16: 21.92 / 2.29</text>
+  <text x="642" y="97" font-size="7.9" font-weight="700" fill="#1B365D">Gap shrinks: +4.95(150M) -&gt; +3.59(0.6B); Code +0.05!</text>
+  <text x="642" y="109" font-size="7.7" fill="#0E6B6E">188 MB wt (1.6x &lt; 150M BF16) | 98.0% FFN 0s | 32x KV cut</text>
+  <text x="642" y="120" font-size="7.6" fill="#0E6B6E">131K: 33.8 tail (beats BF16 36.2) &amp; wins all Far-Copy!</text>
+  <line x1="872" y1="126" x2="872" y2="176" stroke="#0E6B6E" stroke-width="1.2"/>
+
+  <!-- Legend B -->
+  <g font-size="8.0">
+    <line x1="485" y1="221" x2="503" y2="221" stroke="#0E6B6E" stroke-width="2.5"/>
+    <text x="507" y="224" fill="#1E293B">0.6B YOCO-3B (W1.58xA4, 188 MB wt)</text>
+    <line x1="726" y1="221" x2="744" y2="221" stroke="#B91C1C" stroke-width="2.1" stroke-dasharray="4,2"/>
+    <text x="748" y="224" fill="#1E293B">0.6B Full_BF16 (1,106 MB wt)</text>
+  </g>
+</svg>
+
+    <figcaption><b>Figure 3: Completed 0.6B ternary 3-bank YOCO sits cleanly between 150M and 0.6B full-precision BF16 on short-context perplexity (at 1.6&times; less weight memory than 150M BF16) while holding 80% needle recall at 131K where 0.6B BF16 collapses to 0%.</b> (A) 0.6B single-needle recall from 1K to 131K after &le;16K training (zero-stall <code>bubble_prefetch</code> holds 100% at 64K and 80% at 131K vs. 30% &rarr; 0% for 0.6B BF16). (B) Complete 1.0B-token FineWeb 4K perplexity trajectory showing 0.6B <code>YOCO_3Bank</code> crossing 150M BF16 (31.65) at 500M tokens (31.39) and finishing at 25.51 FW / 2.34 Code (tightening the 4K FineWeb gap from +4.95 at 150M to +3.59 at 0.6B).</figcaption>
+  </figure>
+
+  <h3 class="subsec">6.2 Wafer Capacity, Thermal/PDN Envelopes, &amp; Variation-Aware Yield</h3>
+  <ul class="bullets">
+    <li><b>Capacity &amp; NRE (Table 3, Fig. 4A):</b> 1-mask <code>V4 E=4</code> holds 110.7B raw (44B FP4-eq. / 37B FP8-eq.) at 7 nm and projected 263.5B (3 nm) / 368.9B (2 nm) at $0.63M 4&times;-MPR or $0 E-beam NRE; <code>Full-Custom E=16</code> reaches projected 1.27T raw (510B/425B) at 2 nm.</li>
+    <li><b>Thermal, defect, and variation closure (Table 4, Figs. 4B &amp; 5):</b> Interleaved 2&ndash;3 mm supertiles maintain 0.023&ndash;0.499&deg;C lateral &Delta;T across 0.67&ndash;22.4 kW (up to 3.91 TB/s); 0.691% SRAM spares achieve 99.997% NegBin wafer yield at <code>D0=0.50/cm&sup2;</code>; boot-time clamping cuts 0.50 V synchronous area 15&ndash;30.3% while fault-aware training cuts 20%-row-fault blowup 10&times;.</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 3: Fusing four ternary weights per single-via-mask (<code>V4</code>) compressor cuts 54-field mask NRE 123&times; while packing 110.7B raw weights per 7 nm wafer (44B FP4-equivalent / 37B FP8-equivalent).</b> Physical post-route metrics across eight hardened 7 nm tile families (0 DRC, 3D <code>.spef</code>) and 300 mm wafer capacity (54 reticle fields, 462 cm<sup>2</sup>).</div>
+    <table>
+      <thead>
+        <tr><th>Hardened Tile Family</th><th class="c">Msk</th><th class="c">E</th><th class="r">&mu;m<sup>2</sup>/wt</th><th class="r">.spef</th><th class="r">fJ/MAC (.7/.4V)</th><th class="r">7 nm (Meas.)</th><th class="r">3 nm (Proj.)</th><th class="r">2 nm (Proj.)</th><th class="r">7 nm 54-Fld NRE</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>Full-Custom E=1</code></td><td class="c">65</td><td class="c">1</td><td class="r">0.386</td><td class="r">1,108 ps</td><td class="r">0.416 / 0.136</td><td class="r">101.8 (41/34)</td><td class="r">242.4 (97/81)</td><td class="r">339.3 (136/113)</td><td class="r">$298.4M (16 wk)</td></tr>
+        <tr><td><code>M4&ndash;M7 Metal E=1</code></td><td class="c">8</td><td class="c">1</td><td class="r">0.630</td><td class="r">1,143 ps</td><td class="r">0.483 / 0.158</td><td class="r">62.4 (25/21)</td><td class="r">148.5 (59/50)</td><td class="r">207.9 (83/69)</td><td class="r">$19.44M (4 wk)</td></tr>
+        <tr><td><code>Via-Only V4 E=1</code></td><td class="c"><b>1</b></td><td class="c">1</td><td class="r">1.017</td><td class="r">1,212 ps</td><td class="r">0.781 / 0.255</td><td class="r">38.3 (15/13)</td><td class="r">91.2 (36/30)</td><td class="r">127.6 (51/43)</td><td class="r">$2.43M ($0.63M*)</td></tr>
+        <tr class="hi"><td><code>Via-Only V4 E=4</code></td><td class="c"><b>1</b></td><td class="c">4</td><td class="r"><b>0.352</b></td><td class="r">1,622 ps</td><td class="r">1.256&dagger; / 0.410</td><td class="r"><b>110.7 (44/37)</b></td><td class="r"><b>263.5 (105/88)</b></td><td class="r"><b>368.9 (148/123)</b></td><td class="r"><b>$0.63M* / $0 EB</b></td></tr>
+        <tr><td><code>Via-Only V4 E=8</code></td><td class="c"><b>1</b></td><td class="c">8</td><td class="r">0.397</td><td class="r">2,229 ps</td><td class="r">2.049&dagger; / 0.669</td><td class="r">98.1 (39/33)</td><td class="r">233.7 (93/78)</td><td class="r">327.1 (131/109)</td><td class="r">$0.63M* / $0 EB</td></tr>
+        <tr class="sub"><td><code>Full-Custom E=4..32</code></td><td class="c">65</td><td class="c">4&ndash;32</td><td class="r">0.219&ndash;<b>0.092</b></td><td class="r">1.14&ndash;1.99 ns</td><td class="r">0.24&ndash;0.47 (0.4V)</td><td class="r">180&ndash;<b>464</b> B</td><td class="r">428&ndash;<b>1,105</b> B</td><td class="r">599&ndash;<b>1,530</b> B</td><td class="r">$298.4M (16 wk)</td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">*4&times;-MPR sharing; EB = maskless E-beam ($0 NRE, $450/wafer, 3-day turnaround). <code>V4 E=4</code> strictly Pareto-dominates <code>V4 E=8</code> on area, delay, energy, and leakage. &dagger;MoE/chunk-active energy (1 of E experts toggles).</div>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 4: Interleaved supertiles keep lateral thermal gradients to 0.023&deg;C across 0.35&ndash;30.7 kW wafer envelopes, while 0.691% SRAM spare rows raise full-wafer defect yield from 0% to 99.997%.</b> 300 mm wafer thermal/power-delivery envelopes (top) and spare-row defect-yield sweep under Poisson and clustered negative-binomial (&alpha;=2) models (bottom).</div>
+    <table>
+      <thead>
+        <tr><th>Cooling / Operating Regime</th><th class="r">Flux (W/cm<sup>2</sup>)</th><th class="r">Wafer Pwr</th><th class="r">PDN I=P/V</th><th class="r">Naive 40 mm (&Delta;T / Stress)</th><th class="r">Interleaved (&Delta;T / Stress)</th><th class="r">Cut</th></tr>
+      </thead>
+      <tbody>
+        <tr class="hi"><td><code>V4 E=4 MixVT</code> 0.40 V Air</td><td class="r">1.44</td><td class="r"><b>0.67 kW</b></td><td class="r">1.68 kA</td><td class="r">3.84&deg;C / 2.34 MPa</td><td class="r"><b>0.023&deg;C / 0.014 MPa</b></td><td class="r"><b>167&times;</b></td></tr>
+        <tr><td><code>LVT</code> 0.50 V MEP Air / 0.63 V Forced</td><td class="r">2.65 / 17.6</td><td class="r">1.22 / 8.13 kW</td><td class="r">2.44 / 12.9 kA</td><td class="r">7.04 / 43.0&deg;C (26.3 MPa)</td><td class="r"><b>0.028 / 0.184&deg;C</b> (0.11 MPa)</td><td class="r">251&times; / 234&times;</td></tr>
+        <tr class="sub"><td><code>SLVT</code> 0.70 V Micro-Channel</td><td class="r">48.40</td><td class="r">22.36 kW</td><td class="r">31.9 kA</td><td class="r">29.27&deg;C / 17.86 MPa</td><td class="r">0.499&deg;C / 0.300 MPa</td><td class="r">59&times;</td></tr>
+      </tbody>
+    </table>
+    <table style="margin-top:4px;">
+      <thead>
+        <tr><th>Spare-Row Configuration</th><th class="r">Area Ovhd</th><th class="c">Msk</th><th class="r">D0=0.05 (19.6)</th><th class="r">D0=0.10 (39.3)</th><th class="r">D0=0.20 (78.6)</th><th class="r">D0=0.50 (196.5 def)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>No Repair (Monolithic Wafer)</td><td class="r">0.000%</td><td class="c">0</td><td class="r">0.00%</td><td class="r">0.00%</td><td class="r">0.00%</td><td class="r">0.00% (10<sup>&minus;85</sup>)</td></tr>
+        <tr class="hi"><td><code>V4 E=4</code> (2 spares / 8 tiles)</td><td class="r"><b>0.691%</b></td><td class="c"><b>0</b></td><td class="r"><b>100.0 / 100.0%</b></td><td class="r"><b>100.0 / 100.0%</b></td><td class="r"><b>99.9999 / 99.9998%</b></td><td class="r"><b>99.999 / 99.997%</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 238" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="920" height="238" fill="#FAFCFE" rx="4"/>
+
+  <!-- LEFT PANEL: 300mm Wafer Capacity Grouped Bar Chart -->
+  <rect x="10" y="8" width="465" height="222" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="20" y="24" font-size="10.4" font-weight="700" fill="#1B365D">A. Single 300mm Wafer Capacity (Billion Raw W1.58xA4 Weights)</text>
+  <!-- Plot box: x=54..462 (w=408), y=40..186 (h=146). Y: 0..1400B -->
+  <line x1="54" y1="40" x2="54" y2="186" stroke="#64748B" stroke-width="1"/>
+  <line x1="54" y1="186" x2="462" y2="186" stroke="#64748B" stroke-width="1"/>
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="54" y1="154.7" x2="462" y2="154.7"/> <!-- 300 -->
+    <line x1="54" y1="123.4" x2="462" y2="123.4"/> <!-- 600 -->
+    <line x1="54" y1="92.1" x2="462" y2="92.1"/>   <!-- 900 -->
+    <line x1="54" y1="60.9" x2="462" y2="60.9"/>   <!-- 1200 -->
+  </g>
+  <g font-size="8.0" fill="#475569" text-anchor="end">
+    <text x="49" y="189">0</text>
+    <text x="49" y="157">300B</text>
+    <text x="49" y="126">600B</text>
+    <text x="49" y="95">900B</text>
+    <text x="49" y="64">1.2T</text>
+  </g>
+  <!-- 7 groups at centers: 84,142,200,258,316,374,432 (bw=11) -->
+  <!-- y = 186 - val/1400*146 -->
+  <!-- V4-E1: 38.3, 91.2, 127.6 -->
+  <rect x="67" y="182.0" width="10" height="4.0" fill="#1B365D"/>
+  <rect x="78" y="176.5" width="10" height="9.5" fill="#0E6B6E"/>
+  <rect x="89" y="172.7" width="10" height="13.3" fill="#C85A17"/>
+  <!-- M4M7-E1: 62.4, 148.5, 207.9 -->
+  <rect x="125" y="179.5" width="10" height="6.5" fill="#1B365D"/>
+  <rect x="136" y="170.5" width="10" height="15.5" fill="#0E6B6E"/>
+  <rect x="147" y="164.3" width="10" height="21.7" fill="#C85A17"/>
+  <!-- Cust-E1: 101.8, 242.4, 339.3 -->
+  <rect x="183" y="175.4" width="10" height="10.6" fill="#1B365D"/>
+  <rect x="194" y="160.7" width="10" height="25.3" fill="#0E6B6E"/>
+  <rect x="205" y="150.6" width="10" height="35.4" fill="#C85A17"/>
+  <!-- V4-E4 (sweet spot highlight): 110.7, 263.5, 368.9 -->
+  <rect x="237" y="138" width="42" height="48" fill="#EBF6F6" stroke="#0E6B6E" stroke-dasharray="2,2" rx="2"/>
+  <rect x="241" y="174.5" width="10" height="11.5" fill="#1B365D"/>
+  <rect x="252" y="158.5" width="10" height="27.5" fill="#0E6B6E"/>
+  <rect x="263" y="147.5" width="10" height="38.5" fill="#C85A17"/>
+  <text x="258" y="134" text-anchor="middle" font-size="7.7" font-weight="700" fill="#0E6B6E">1-Msk 369B</text>
+  <!-- Cust-E4: 179.6, 427.6, 598.6 -->
+  <rect x="299" y="167.3" width="10" height="18.7" fill="#1B365D"/>
+  <rect x="310" y="141.4" width="10" height="44.6" fill="#0E6B6E"/>
+  <rect x="321" y="123.6" width="10" height="62.4" fill="#C85A17"/>
+  <!-- Cust-E8: 264.1, 628.7, 880.2 -->
+  <rect x="357" y="158.5" width="10" height="27.5" fill="#1B365D"/>
+  <rect x="368" y="120.4" width="10" height="65.6" fill="#0E6B6E"/>
+  <rect x="379" y="94.2" width="10" height="91.8" fill="#C85A17"/>
+  <!-- Cust-E16: 386.3, 910.5, 1274.7 -->
+  <rect x="415" y="145.7" width="10" height="40.3" fill="#1B365D"/>
+  <rect x="426" y="91.1" width="10" height="94.9" fill="#0E6B6E"/>
+  <rect x="437" y="53.1" width="10" height="132.9" fill="#C85A17"/>
+  <text x="436" y="49" text-anchor="middle" font-size="7.8" font-weight="700" fill="#9A3412">1.27T</text>
+
+  <g font-size="7.9" fill="#334155" text-anchor="middle">
+    <text x="84" y="198">V4-E1</text>
+    <text x="142" y="198">M4-7 E1</text>
+    <text x="200" y="198">Cust-E1</text>
+    <text x="258" y="198" font-weight="700" fill="#0E6B6E">V4-E4*</text>
+    <text x="316" y="198">Cust-E4</text>
+    <text x="374" y="198">Cust-E8</text>
+    <text x="432" y="198">Cust-E16</text>
+  </g>
+  <!-- Legend A -->
+  <g font-size="8.0">
+    <rect x="64" y="210" width="9" height="8" fill="#1B365D"/><text x="77" y="217" fill="#1E293B">7nm (Measured)</text>
+    <rect x="166" y="210" width="9" height="8" fill="#0E6B6E"/><text x="179" y="217" fill="#1E293B">3nm GAA (Proj.)</text>
+    <rect x="272" y="210" width="9" height="8" fill="#C85A17"/><text x="285" y="217" fill="#1E293B">2nm GAA (Proj.)</text>
+  </g>
+
+  <!-- RIGHT PANEL: Wafer Power vs Throughput Cooling Frontier (log X) -->
+  <rect x="485" y="8" width="425" height="222" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="495" y="24" font-size="10.4" font-weight="700" fill="#1B365D">B. Verified 7nm 300mm Wafer Cooling &amp; Throughput Frontier</text>
+  <!-- Plot box: x=532..892 (w=360), y=40..186 (h=146). Log10(P) from log10(0.25)=-0.602 to log10(45)=1.653 (span 2.255). Y: 0..4.4 TB/s -->
+  <line x1="532" y1="40" x2="532" y2="186" stroke="#64748B" stroke-width="1"/>
+  <line x1="532" y1="186" x2="892" y2="186" stroke="#64748B" stroke-width="1"/>
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="532" y1="152.8" x2="892" y2="152.8"/> <!-- 1.0 -->
+    <line x1="532" y1="119.6" x2="892" y2="119.6"/> <!-- 2.0 -->
+    <line x1="532" y1="86.5" x2="892" y2="86.5"/>   <!-- 3.0 -->
+    <line x1="532" y1="53.3" x2="892" y2="53.3"/>   <!-- 4.0 -->
+  </g>
+  <g font-size="8.0" fill="#475569" text-anchor="end">
+    <text x="527" y="189">0</text>
+    <text x="527" y="156">1.0</text>
+    <text x="527" y="123">2.0</text>
+    <text x="527" y="89">3.0</text>
+    <text x="527" y="56">4.0 TB/s</text>
+  </g>
+  <!-- Points (P kW, TB/s):
+    (0.35, 0.127) -> x=555.3, y=181.8
+    (1.12, 0.395) -> x=636.0, y=172.9
+    (2.22, 0.731) -> x=683.4, y=161.7
+    (9.17, 1.812) -> x=781.9, y=125.9
+    (17.98, 2.797)-> x=828.6, y=93.2
+    (30.68, 3.907)-> x=865.7, y=56.4
+  -->
+  <!-- Shaded air-cooled sweet spot -->
+  <rect x="546" y="40" width="152" height="146" fill="#EBF6F6" opacity="0.55"/>
+  <text x="622" y="53" text-anchor="middle" font-size="7.9" font-weight="700" fill="#0E6B6E">Wall-Outlet Air Zone (0.35-2.2kW)</text>
+  <text x="622" y="63" text-anchor="middle" font-size="7.4" fill="#475569">0.023°C dT | Standard VRM</text>
+
+  <polyline fill="none" stroke="#1B365D" stroke-width="2.3" points="555.3,181.8 636.0,172.9 683.4,161.7 781.9,125.9 828.6,93.2 865.7,56.4"/>
+  <g fill="#1B365D">
+    <circle cx="555.3" cy="181.8" r="3.4"/><circle cx="636.0" cy="172.9" r="3.4"/><circle cx="683.4" cy="161.7" r="3.4"/>
+    <circle cx="781.9" cy="125.9" r="3.4"/><circle cx="828.6" cy="93.2" r="3.4"/><circle cx="865.7" cy="56.4" r="3.8"/>
+  </g>
+  <text x="559" y="172" font-size="7.7" fill="#0E6B6E">Passive 0.36V</text>
+  <text x="636" y="156" text-anchor="middle" font-size="7.7" fill="#0E6B6E">Air MEP 1.1kW</text>
+  <text x="774" y="121" text-anchor="end" font-size="7.8" fill="#1B365D">Forced-Air 9.2kW</text>
+  <text x="822" y="88" text-anchor="end" font-size="7.8" fill="#C85A17">Cold-Plate 18kW</text>
+  <text x="860" y="51" text-anchor="end" font-size="8.0" font-weight="700" fill="#9A3412">Micro-Ch. 30.7kW (3.91 TB/s)</text>
+
+  <g font-size="8.0" fill="#475569" text-anchor="middle">
+    <text x="555" y="198">0.35</text>
+    <text x="628" y="198">1.0</text>
+    <text x="683" y="198">2.2</text>
+    <text x="782" y="198">9.2</text>
+    <text x="829" y="198">18</text>
+    <text x="866" y="198">31 kW</text>
+  </g>
+  <text x="712" y="216" text-anchor="middle" font-size="8.2" fill="#475569">300mm Wafer Power (kW, log scale) — Interleaved 2-3mm Supertiles</text>
+</svg>
+
+    <figcaption><b>Figure 4: A single 300 mm wafer holds 110.7B raw ternary weights at 7 nm (projected 263.5B at 3 nm / 368.9B at 2 nm) while interleaved 2&ndash;3 mm supertiles cut lateral thermal stress 167&times;&ndash;251&times;.</b> (A) Single-wafer parameter capacity across 7 nm measured tiles and projected 3 nm / 2 nm nodes. (B) Verified 7 nm cooling and aggregate throughput envelope from 0.35 kW air-cooled to 30.7 kW cold-plate operation (up to 3.91 TB/s).</figcaption>
+  </figure>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 225" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="920" height="225" fill="#FAFCFE" rx="4"/>
+
+  <!-- LEFT PANEL: Boot-Time Clamping 0.50V Sync Area Savings -->
+  <rect x="10" y="8" width="445" height="209" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="20" y="24" font-size="10.3" font-weight="700" fill="#1B365D">A. Boot-Time Clamping (0.50V Sync): Non-Gaussian BSIM4 Tail Rescue</text>
+  <!-- Horizontal bar chart showing area multiplier relative to Lognormal naive (1.00) or relative to Zero-Clamp (100%) -->
+  <!-- Bars: 1) True Zero-Clamp 4.8s Sync (100% ref = 1.00), 2) FT_BootClamp z_loc=2.5s (-14.9%..-24.6%), 3) FT_BootClamp z_loc=1.0s (-30.3%) -->
+  <text x="20" y="42" font-size="8.5" fill="#475569">Relative 0.50V Near-Vt Synchronous Area (B10 144k BSIM4 OCV, 99.95% Whole-Design Yield):</text>
+
+  <!-- Bar 1: Zero-Clamp 4.8sigma (100%) -->
+  <text x="20" y="65" font-size="8.6" font-weight="700" fill="#B91C1C">True Zero-Clamp Sync</text>
+  <text x="20" y="76" font-size="7.7" fill="#64748B">z_eff=5.19-5.82s (+7.7-19.7% tail)</text>
+  <rect x="175" y="54" width="248" height="22" fill="#FEE2E2" stroke="#B91C1C" rx="2"/>
+  <text x="417" y="68" text-anchor="end" font-size="8.6" font-weight="700" fill="#B91C1C">100.0% (Baseline; Fails Base Die)</text>
+
+  <!-- Bar 2: FT_BootClamp Conservative z=2.5s (80.2% avg, -14.9..-24.6%) -->
+  <text x="20" y="104" font-size="8.6" font-weight="700" fill="#0E6B6E">FT_BootClamp (z_loc=2.5s)</text>
+  <text x="20" y="115" font-size="7.7" fill="#64748B">0/42,624 escapes; +0.62% lane area</text>
+  <rect x="175" y="93" width="198" height="22" fill="#CCFBF1" stroke="#0E6B6E" rx="2"/>
+  <text x="368" y="107" text-anchor="end" font-size="8.6" font-weight="700" fill="#0E6B6E">75.4% - 85.1% (-15% to -25%)</text>
+
+  <!-- Bar 3: FT_BootClamp Aggressive z=1.0s (69.7%, -30.3%) -->
+  <text x="20" y="143" font-size="8.6" font-weight="700" fill="#1B365D">FT_BootClamp (z_loc=1.0s)</text>
+  <text x="20" y="154" font-size="7.7" fill="#64748B">3-PVT GLS 9/9 GREEN; Single Fixed Clk</text>
+  <rect x="175" y="132" width="173" height="22" fill="#DBEAFE" stroke="#1B365D" rx="2"/>
+  <text x="342" y="146" text-anchor="end" font-size="8.6" font-weight="700" fill="#1B365D">69.7% (-30.3% Area Cut)</text>
+
+  <!-- Footnote box inside A -->
+  <rect x="20" y="166" width="424" height="42" fill="#F8FAFC" stroke="#CBD5E1" rx="2"/>
+  <text x="28" y="179" font-size="8.1" font-weight="700" fill="#1B365D">Hardened Physical Proof (ASAP7 7nm, DRC=0):</text>
+  <text x="28" y="191" font-size="7.9" fill="#334155">Boot-time BIST clamps outlier slow paths to 0 in &lt;0.10 us via 4 pins (single fixed clock);</text>
+  <text x="28" y="202" font-size="7.9" fill="#0E6B6E">Compact-v2 8T SRAM (0.0379 um², 9.37sigma RSNM @ 0.50V) secures near-Vt YOCO banks.</text>
+
+  <!-- RIGHT PANEL: SmallTernaryLM Fault-Aware Rescue vs Unclamped Glitch Collapse -->
+  <rect x="465" y="8" width="445" height="209" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="475" y="24" font-size="10.3" font-weight="700" fill="#1B365D">B. SmallTernaryLM: Fault-Aware Training vs. Unclamped Timing Glitch</text>
+  <!-- Plot box: x=524..892 (w=368), y=42..166 (h=124). Log Y: PPL Delta (%) from 0.5% to 10,000% (log10: -0.3 to 4.0, span 4.3). X: 2%, 5%, 10%, 20% at 558,654,750,846 -->
+  <line x1="524" y1="42" x2="524" y2="166" stroke="#64748B" stroke-width="1"/>
+  <line x1="524" y1="166" x2="892" y2="166" stroke="#64748B" stroke-width="1"/>
+  <!-- Y ticks: 1%(0), 10%(1), 100%(2), 1000%(3), 10000%(4) -> y = 166 - (log10(v)+0.3)/4.3*124 -->
+  <!-- 1%: 157.3, 10%: 128.5, 100%: 99.7, 1000%: 70.8, 10000%: 42.0 -->
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="524" y1="157.3" x2="892" y2="157.3"/>
+    <line x1="524" y1="128.5" x2="892" y2="128.5"/>
+    <line x1="524" y1="99.7" x2="892" y2="99.7"/>
+    <line x1="524" y1="70.8" x2="892" y2="70.8"/>
+    <line x1="524" y1="42.0" x2="892" y2="42.0"/>
+  </g>
+  <g font-size="7.9" fill="#475569" text-anchor="end">
+    <text x="519" y="160">+1%</text>
+    <text x="519" y="131">+10%</text>
+    <text x="519" y="102">+100%</text>
+    <text x="519" y="73">+1K%</text>
+    <text x="519" y="45">+10K%</text>
+  </g>
+  <g font-size="8.0" fill="#475569" text-anchor="middle">
+    <text x="558" y="178">2% Faults</text>
+    <text x="654" y="178">5% Faults</text>
+    <text x="750" y="178">10% Faults</text>
+    <text x="846" y="178">20% Faults</text>
+  </g>
+
+  <!-- Baseline Row Faults: 3.25(142.6), 7.64(131.9), 21.5(118.9), 4972(50.7) -->
+  <polyline fill="none" stroke="#B91C1C" stroke-width="2.1" stroke-dasharray="5,3" points="558,142.6 654,131.9 750,118.9 846,50.7"/>
+  <g fill="#B91C1C">
+    <circle cx="558" cy="142.6" r="3"/><circle cx="654" cy="131.9" r="3"/><circle cx="750" cy="118.9" r="3"/><circle cx="846" cy="50.7" r="3.4"/>
+  </g>
+  <text x="842" y="46" text-anchor="end" font-size="7.9" font-weight="700" fill="#B91C1C">Base Row: +4,972%</text>
+
+  <!-- FaultAware Row Faults: 2.93(143.9), 4.66(138.1), 13.8(124.5), 506.8(79.3) -->
+  <polyline fill="none" stroke="#C85A17" stroke-width="2.2" points="558,143.9 654,138.1 750,124.5 846,79.3"/>
+  <g fill="#C85A17">
+    <circle cx="558" cy="143.9" r="3"/><circle cx="654" cy="138.1" r="3"/><circle cx="750" cy="124.5" r="3"/><circle cx="846" cy="79.3" r="3.3"/>
+  </g>
+  <text x="536" y="74" text-anchor="start" font-size="7.9" font-weight="700" fill="#C85A17">FaultAware Row: +507% @ 20% (10x cut)</text>
+
+  <!-- FaultAware 1x15 Sub-Row Chunk: 0.76(160.8), 2.54(145.6), 4.38(138.9), 14.71(123.7) -->
+  <polyline fill="none" stroke="#0E6B6E" stroke-width="2.4" points="558,160.8 654,145.6 750,138.9 846,123.7"/>
+  <g fill="#0E6B6E">
+    <circle cx="558" cy="160.8" r="3.2"/><circle cx="654" cy="145.6" r="3.2"/><circle cx="750" cy="138.9" r="3.2"/><circle cx="846" cy="123.7" r="3.4"/>
+  </g>
+  <text x="886" y="156" text-anchor="end" font-size="7.9" font-weight="700" fill="#0E6B6E">FaultAware 1x15 Chunk: +14.7% @ 20%</text>
+
+  <!-- Unclamped Glitch warning banner -->
+  <rect x="475" y="185" width="424" height="24" fill="#FEF2F2" stroke="#B91C1C" rx="2"/>
+  <text x="483" y="200" font-size="8.0" font-weight="700" fill="#B91C1C">Unclamped Timing Glitch Collapse: &gt;10^11% PPL (hard zero-clamping is mandatory)</text>
+</svg>
+
+    <figcaption><b>Figure 5: Boot-time outlier clamping saves 15%&ndash;30% synchronous area at 0.50 V while fault-aware ternary training keeps worst-case clamping degradation under 0.03 bpb.</b> (A) Whole-design area reduction under 144K-trial BSIM4 near-threshold delay tails relative to zero-clamp synchronous signoff. (B) Fault-aware ternary training resilience compared against unhardened row faults and unclamped timing-glitch corruption.</figcaption>
+  </figure>
+
+  <h3 class="subsec">6.3 Fixed L=1M System Bounds &amp; First-Principles ~100&times; Energy Audit</h3>
+  <ul class="bullets">
+    <li><b>Fixed <code>L=1M</code> bounding analysis (Table 5, Fig. 6a):</b> Even under conservative fallback to industry hybrids (Regime 2b: 3:1 + MLA + Top-4K NSA) or full on-die MLA (Regime 1b), waferscale silicon delivers 10&ndash;100&times; energy and 15&ndash;800&times; speed; our constant-attention stack (Regime 3: <b>143 MB/req</b>) achieves <b>100&ndash;300&times; wall-plug energy</b> and <b>200K&ndash;1.0M tok/s</b>.</li>
+    <li><b>Factor-by-factor ~100&times; audit (Table 6, Fig. 6b):</b> 12&times; (no HBM/RF/control) &times; 10&times; (wire CSE net of 2.5&times; FP4-eq.; textbook <code>&frac12;CV&sup2; = 0.45 fJ</code> matches extracted 0.36 fJ/MAC within 10%) &times; 3.5&times; (<code>0.85&rarr;0.45 V</code>) &divide; 3&ndash;6&times; (wire/attn/VRM tax) = <b>70&ndash;150&times; prefill / 300&ndash;1,000&times; decode</b> vs. 2025&ndash;2028+ GPUs (50&ndash;593&times; pre / 283&ndash;3,333&times; dec vs. Vera Rubin; 23&ndash;267&times; vs. projected 2028 Feynman).</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 5: At fixed 1M-token context, constant-memory YOCO sustains a projected 100&times;&ndash;300&times; energy advantage and 200K&ndash;1.0M tok/s throughput over an HBM-bound B200 GPU across all bounding regimes.</b> Full-system 30B active-class comparison at <code>L=1M</code> (projected 3 nm waferscale vs. single B200 GPU with 131 GB/request KV footprint).</div>
+    <table>
+      <thead>
+        <tr><th>Attention Regime at Fixed L=1M</th><th class="r">State / Req</th><th class="r">Wafer Fit (20&ndash;40 GB)</th><th class="r">Attn+Mat Energy</th><th class="r">B=1 Speed (1M)</th><th class="r">Wall-Plug vs. B200</th><th>System Verdict</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><b>1a.</b> Full Quadratic <code>FP8 GQA</code></td><td class="r">131.1 GB</td><td class="r">0 (HBM spill)</td><td class="r">4,194 mJ (HBM)</td><td class="r">~60 tok/s</td><td class="r">1&ndash;3&times; (breaks)</td><td>HBM KV wall erases moat</td></tr>
+        <tr class="sub"><td><b>1b.</b> Full Attn <code>FP8 MLA</code> (2 nm* Die)</td><td class="r">36.9 GB</td><td class="r">1 req / wafer</td><td class="r">~87.8 mJ (SRAM)</td><td class="r">1.5&ndash;2.0K tok/s</td><td class="r"><b>10&ndash;20&times;</b></td><td>Viable zero-recurrence bound</td></tr>
+        <tr><td><b>2a.</b> Industry 3:1 + Dense MLA</td><td class="r">9.2 GB</td><td class="r">2&ndash;4 reqs / wfr</td><td class="r">~22 mJ (SRAM)</td><td class="r">5&ndash;10K tok/s</td><td class="r">30&ndash;60&times;</td><td>Proven 2025&ndash;26 industry models</td></tr>
+        <tr class="hi"><td><b>2b.</b> Industry 3:1 + MLA + Top-4K NSA</td><td class="r">9.2 GB (38M rd)</td><td class="r">2&ndash;4 reqs / wfr</td><td class="r">~0.3&ndash;0.8 mJ</td><td class="r">30&ndash;80K tok/s</td><td class="r"><b>50&ndash;100&times;</b></td><td>Preserves O(100&times;) moat</td></tr>
+        <tr class="hi"><td><b>3.</b> Ours: 3:1 <code>GDN-4c</code> + 1-Bk YOCO</td><td class="r"><b>143 MB</b></td><td class="r"><b>&gt;140 reqs</b> (8&ndash;10 DR)</td><td class="r"><b>0.015&ndash;0.035 mJ</b></td><td class="r"><b>200K&ndash;1.0M tok/s</b></td><td class="r"><b>100&ndash;300&times;</b></td><td>Full 1M on dual-reticle (+1.5% area)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 6: First-principles order-of-magnitude accounting confirms a projected 70&times;&ndash;150&times; prefill and 300&times;&ndash;1,000&times; decode energy advantage over 2025&ndash;2028+ GPUs even after 2.5&times;&ndash;3.0&times; parameter-parity and 6&times; energy derating.</b> Commercial GPU roadmap comparison (top) and complete 12-row audit verifying every claimed &gt;2&times; advantage from physical silicon anchors (bottom).</div>
+    <table>
+      <thead>
+        <tr><th>Platform / Tile (1 MAC = 2 FLOPs)</th><th class="r">Peak / Raw fJ</th><th class="r">Delivered Pre / Cons. 6&times;</th><th class="r">Delivered Dec</th><th class="r">vs. 3 nm Rubin (Pre / Dec)</th><th class="r">vs. 2028 Feynman</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>B200 (4 nm) / Vera Rubin (3 nm)</td><td class="r">222 / 80 fJ</td><td class="r">444 / 178 fJ (5.6 T/W)</td><td class="r">1,481 / 1,000 fJ</td><td class="r">1.0&times; (Ref: Rubin)</td><td class="r">0.45&times; (Feyn: 80 fJ)</td></tr>
+        <tr class="sub"><td><code>Track A E=1</code> (<b>7 nm Meas.</b>, 0.45 V)</td><td class="r">0.092 fJ</td><td class="r"><b>0.55 fJ</b> (1,818 T/W)</td><td class="r">0.55 fJ</td><td class="r"><b>323&times; / 1,818&times;</b></td><td class="r"><b>145&times;</b></td></tr>
+        <tr class="hi"><td><code>Track A E=1</code> (<b>3 nm Proj.</b>, 0.45 V)</td><td class="r">0.051 fJ</td><td class="r"><b>0.30 fJ</b> (3,333 T/W)</td><td class="r">0.30 fJ</td><td class="r"><b>593&times; / 3,333&times;</b></td><td class="r"><b>267&times;</b></td></tr>
+        <tr class="hi"><td><code>V4 1-Mask E=4</code> (<b>3 nm Proj.</b>, 0.45 V)</td><td class="r">0.267 fJ</td><td class="r"><b>1.60 fJ</b> (625 T/W)</td><td class="r">1.60 fJ</td><td class="r"><b>111&times; / 625&times;</b></td><td class="r"><b>50&times;</b></td></tr>
+      </tbody>
+    </table>
+    <table style="margin-top:4px;">
+      <thead>
+        <tr><th>Audited &gt;2&times; Claim</th><th>Reported Gain</th><th>First-Principles Physical / Arithmetic Factorization</th><th>Breakdown Condition</th></tr>
+      </thead>
+      <tbody>
+        <tr class="sub"><td><b>1. System Energy</b></td><td>70&ndash;150&times; Pre; 300&ndash;1K&times; Dec</td><td>12&times; (no HBM/RF/ctrl) &times; 10&times; (&frac12;CV<sup>2</sup> CSE net 2.5&times;: 0.45&approx;0.36 fJ) &times; 3.5&times; (V<sup>2</sup>) &divide; 3&ndash;6&times; sys</td><td>Unhardwired 32K BF16 attn or idle host</td></tr>
+        <tr><td><b>2. Mature Energy</b></td><td>12&ndash;180&times; Pre vs. 3 nm Rubin</td><td><code>C_gate V<sup>2</sup></code> erodes 593&times; 3 nm moat by 3.3&times; (12 nm), 5.1&times; (22FDX), 9.1&times; (40 nm), 54&times; (130 nm)</td><td>Loses parity past 130 nm or &gt;5&times; HBM5/6 MFU</td></tr>
+        <tr class="sub"><td><b>3. Single-User Speed</b></td><td>1.5&ndash;6K&times; B200; 14&ndash;73&times; Taalas</td><td>B200 HBM 2.5 ms (~200 tok/s) vs. unrolled <code>1c</code> 96&times;3.83 ns &divide; 2.2&times; = 1.25M tok/s</td><td>Any <i>O</i>(<i>L</i>) attn scan (&gt;50 &mu;s) caps speed</td></tr>
+        <tr><td><b>4. Weight Density</b></td><td>15&ndash;30&times; SRAM; 2.89&times; V4 E4/E1</td><td>0 bitcells + 1.58b + CSE + E=16 (0.11 &mu;m<sup>2</sup>) vs. 7 nm SRAM &times; 3&ndash;5&times; MAC; 1.017/0.352 = 2.89&times;</td><td>FP4-eq./FP8 cuts effective count 2.5&ndash;3.0&times;</td></tr>
+        <tr class="sub"><td><b>5. System TCO</b></td><td>23&ndash;68&times; (12 nm); 41&ndash;2.7K&times; (3 nm)</td><td>12 nm: $5.01M NVL72 &divide; $74K (raw) or $222K (FP8-eq.); 3 nm DR: 4.5&times; CapEx &times; 0.5&times; life &times; 300&ndash;1.2K&times; tput</td><td>Low util (&lt;15%) or 130 nm BGA count (0.7&times;)</td></tr>
+        <tr><td><b>6. Mask NRE Cut</b></td><td>123&times; Opt V4; 17&times; 12 nm M4&ndash;7</td><td>Full-custom 3,510&times;$85K = $298.4M vs. <code>V4</code> 54&times;$45K = $2.43M ($0.63M 4&times;-MPR)</td><td>E-beam loses to optical &gt;5,400 wfr/model</td></tr>
+        <tr class="sub"><td><b>7. Sleep Leakage</b></td><td>1,550&ndash;1,850&times; (<code>PG_HDR</code>)</td><td>High-Vt RVT overdrive header: <code>10<sup>220 mV / 68 mV/dec</sup> = 1,719&times;</code> (verified p99 droop &le;1.63%)</td><td>Must amortize burst wake-up latency</td></tr>
+        <tr><td><b>8. 1c vs. 4c Pipe</b></td><td>+3.5&times; (<code>1c</code>); &minus;2.7&times; (<code>4c</code> trap)</td><td>RVT 4.8&sigma; (13.6 ns) &divide; SLVT/LVT 2.0&sigma; (3.83 ns) = 3.55&times;; <code>4c</code> 4&times; stages / 1.5&times; freq = 2.67&times; slower</td><td><code>4c</code> only wins at <code>U&approx;100%</code> or <code>B&ge;384</code></td></tr>
+        <tr class="sub"><td><b>9. Thermal &Delta;T Cut</b></td><td>167&ndash;251&times; (3.84 &rarr; 0.023&deg;C)</td><td>2D heat diffusion <code>&Delta;T &prop; L<sub>char</sub><sup>2</sup></code>: shrinking 40 mm &rarr; 3.1 mm gives <code>(40/3.1)<sup>2</sup> = 166.5&times;</code></td><td>Global cold-plate gradient &gt;15 kW</td></tr>
+        <tr><td><b>10. Full-Wafer Yield</b></td><td>0% &rarr; 99.997% (<code>D0=0.5/cm<sup>2</sup></code>)</td><td>Unrepaired <code>e<sup>&minus;196</sup></code> vs. 2 spares/8 tiles (<code>P(&ge;3)=3.3e-15</code>, 0.691% area, 0 extra masks)</td><td>Wafer-wide scratches or killer power shorts</td></tr>
+        <tr class="sub"><td><b>11. 131K KV Cut</b></td><td>~1,000&times; (34.4 GB &rarr; 28.8 MB)</td><td>3:1 recurrence (4&times;) &times; 1-bank YOCO (16&times;) &times; INT4 (4&times;) &times; Lat128 (8&times;) = 16.8 MB + 12 MB GDN</td><td>Must hold retrieval quality at frontier scale</td></tr>
+        <tr><td><b>12. Distill &amp; 16K PPL</b></td><td>5&ndash;25&times; train; 4.0&times; 16K PPL</td><td>QAT+Logit distill (0.1&ndash;0.5&times;) vs. scratch ternary (2.2&ndash;3.2&times;); <code>NoPE+SSMax</code> 223.7 &rarr; 55.7 (4.02&times;)</td><td>Needs frontier BF16 teacher (Gate 1)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 264" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <rect x="0" y="0" width="920" height="264" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+      <!-- Panel A: Fixed L=1M Attention+Matrix Energy per Token -->
+      <rect x="10" y="10" width="444" height="244" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="20" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(a) Fixed L=1M Token Energy (log mJ/tok, 30B Active Class)</text>
+      <text x="20" y="36" font-size="7.0" fill="#475569">O(L) HBM KV spills erase the matrix moat; shared-bank YOCO holds 143 MB on-die</text>
+
+      <line x1="142" y1="48" x2="142" y2="202" stroke="#64748B"/>
+      <line x1="142" y1="202" x2="438" y2="202" stroke="#64748B"/>
+      <!-- Log x-axis: 0.01 to 10,000 mJ across x=142..428 (w=286) -->
+      <g stroke="#E2E8F0" stroke-dasharray="2,2">
+        <line x1="189.7" y1="48" x2="189.7" y2="202"/>
+        <line x1="237.3" y1="48" x2="237.3" y2="202"/>
+        <line x1="285.0" y1="48" x2="285.0" y2="202"/>
+        <line x1="332.7" y1="48" x2="332.7" y2="202"/>
+        <line x1="380.3" y1="48" x2="380.3" y2="202"/>
+        <line x1="428.0" y1="48" x2="428.0" y2="202"/>
+      </g>
+      <g font-size="6.7" fill="#475569" text-anchor="middle">
+        <text x="142.0" y="213">0.01</text>
+        <text x="189.7" y="213">0.1</text>
+        <text x="237.3" y="213">1</text>
+        <text x="285.0" y="213">10</text>
+        <text x="332.7" y="213">100</text>
+        <text x="380.3" y="213">1K</text>
+        <text x="428.0" y="213">10K mJ</text>
+      </g>
+
+      <text x="137" y="66" text-anchor="end" font-size="6.9" font-weight="700" fill="#B91C1C">1a. Full GQA (HBM)</text>
+      <rect x="142" y="55" width="268" height="16" rx="1.5" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.7"/>
+      <text x="405" y="66" text-anchor="end" font-size="6.5" font-weight="700" fill="#7F1D1D">4,194 mJ (131 GB spill &middot; 1&ndash;3&times; breaks)</text>
+
+      <text x="137" y="96" text-anchor="end" font-size="6.9" fill="#475569">1b. Full MLA (On-Die)</text>
+      <rect x="142" y="85" width="188" height="16" rx="1.5" fill="#94A3B8"/>
+      <text x="334" y="96" font-size="6.6" font-weight="700" fill="#334155">87.8 mJ (10&ndash;20&times;)</text>
+
+      <text x="137" y="126" text-anchor="end" font-size="6.9" fill="#1B365D">2a. 3:1 + Dense MLA</text>
+      <rect x="142" y="115" width="159" height="16" rx="1.5" fill="#60A5FA"/>
+      <text x="305" y="126" font-size="6.6" font-weight="700" fill="#1E3A8A">22 mJ (30&ndash;60&times;)</text>
+
+      <text x="137" y="156" text-anchor="end" font-size="6.9" fill="#0369A1">2b. 3:1 + Top-4K NSA</text>
+      <rect x="142" y="145" width="83" height="16" rx="1.5" fill="#0284C7"/>
+      <text x="229" y="156" font-size="6.6" font-weight="700" fill="#0369A1">0.3&ndash;0.8 mJ (50&ndash;100&times; vs B200)</text>
+
+      <text x="137" y="186" text-anchor="end" font-size="7.1" font-weight="700" fill="#0E6B6E">3. Ours (1-Bk YOCO)</text>
+      <rect x="142" y="175" width="22" height="16" rx="1.5" fill="#0E6B6E"/>
+      <text x="168" y="186" font-size="6.7" font-weight="700" fill="#0E6B6E">0.015&ndash;0.035 mJ (100&ndash;300&times;, 200K&ndash;1M tok/s)</text>
+
+      <rect x="20" y="222" width="424" height="24" rx="2.5" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="232" y="237" text-anchor="middle" font-size="6.8" font-weight="700" fill="#065F46">Recompute crossover: 3.0&ndash;8.4 &mu;J/tok hardwired compute &lt; 16.7 &mu;J single B200 HBM3e KV read</text>
+
+      <!-- Panel B: First-Principles Iso-Intelligence Energy/MAC vs 2025-2028+ GPUs -->
+      <rect x="466" y="10" width="444" height="244" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="476" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(b) Delivered Energy per MAC vs. 2025&ndash;2028+ GPUs (log fJ/MAC)</text>
+      <text x="476" y="36" font-size="7.0" fill="#475569">Strict iso-intelligence (2.5&ndash;3.0&times; params) + 6&times; conservative system energy derate</text>
+
+      <line x1="510" y1="50" x2="510" y2="184" stroke="#64748B"/>
+      <line x1="510" y1="184" x2="898" y2="184" stroke="#64748B"/>
+      <g stroke="#E2E8F0" stroke-dasharray="2,2">
+        <line x1="510" y1="154.5" x2="898" y2="154.5"/>
+        <line x1="510" y1="125.0" x2="898" y2="125.0"/>
+        <line x1="510" y1="95.5" x2="898" y2="95.5"/>
+        <line x1="510" y1="66.1" x2="898" y2="66.1"/>
+      </g>
+      <g font-size="6.7" fill="#475569" text-anchor="end">
+        <text x="506" y="187">0.1</text>
+        <text x="506" y="157">1</text>
+        <text x="506" y="128">10</text>
+        <text x="506" y="98">100</text>
+        <text x="506" y="69">1,000 fJ</text>
+      </g>
+
+      <!-- B200 -->
+      <rect x="524" y="61.0" width="22" height="123.0" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.7"/>
+      <text x="535" y="57.5" text-anchor="middle" font-size="6.2" font-weight="700" fill="#B91C1C">1,481</text>
+      <rect x="548" y="76.4" width="22" height="107.6" fill="#EF4444"/>
+      <text x="559" y="73.0" text-anchor="middle" font-size="6.2" font-weight="700" fill="#991B1B">444</text>
+      <text x="547" y="195" text-anchor="middle" font-size="6.8" font-weight="700" fill="#334155">B200</text>
+      <text x="547" y="204" text-anchor="middle" font-size="6.0" fill="#64748B">(4 nm)</text>
+
+      <!-- Rubin -->
+      <rect x="590" y="66.1" width="22" height="117.9" fill="#FDBA74" stroke="#C2410C" stroke-width="0.7"/>
+      <text x="601" y="62.5" text-anchor="middle" font-size="6.2" font-weight="700" fill="#C2410C">1,000</text>
+      <rect x="614" y="88.2" width="22" height="95.8" fill="#F97316"/>
+      <text x="625" y="84.8" text-anchor="middle" font-size="6.2" font-weight="700" fill="#9A3412">178</text>
+      <text x="613" y="195" text-anchor="middle" font-size="6.8" font-weight="700" fill="#334155">Rubin</text>
+      <text x="613" y="204" text-anchor="middle" font-size="6.0" fill="#64748B">(3 nm)</text>
+
+      <!-- Feynman -->
+      <rect x="658" y="98.4" width="28" height="85.6" fill="#94A3B8"/>
+      <text x="672" y="94.8" text-anchor="middle" font-size="6.4" font-weight="700" fill="#475569">80</text>
+      <text x="672" y="195" text-anchor="middle" font-size="6.8" font-weight="700" fill="#334155">Feynman</text>
+      <text x="672" y="204" text-anchor="middle" font-size="6.0" fill="#64748B">(2028*)</text>
+
+      <!-- Ours V4 E=4 3nm* -->
+      <rect x="716" y="148.5" width="36" height="35.5" fill="#0284C7"/>
+      <text x="734" y="144.8" text-anchor="middle" font-size="6.6" font-weight="700" fill="#0369A1">1.60 fJ</text>
+      <text x="734" y="135.5" text-anchor="middle" font-size="6.1" font-weight="700" fill="#0369A1">111&ndash;625&times;</text>
+      <text x="734" y="195" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0369A1">V4 E=4</text>
+      <text x="734" y="204" text-anchor="middle" font-size="6.0" fill="#64748B">(3 nm* 6&times;)</text>
+
+      <!-- Ours Track A 7nm Meas -->
+      <rect x="780" y="162.2" width="36" height="21.8" fill="#0E6B6E"/>
+      <text x="798" y="158.5" text-anchor="middle" font-size="6.6" font-weight="700" fill="#0E6B6E">0.55 fJ</text>
+      <text x="798" y="149.2" text-anchor="middle" font-size="6.1" font-weight="700" fill="#0E6B6E">323&ndash;1.8K&times;</text>
+      <text x="798" y="195" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">Track A</text>
+      <text x="798" y="204" text-anchor="middle" font-size="6.0" fill="#64748B">(7 nm 6&times;)</text>
+
+      <!-- Ours Track A 3nm* -->
+      <rect x="844" y="169.9" width="36" height="14.1" fill="#1B365D"/>
+      <text x="862" y="166.2" text-anchor="middle" font-size="6.6" font-weight="700" fill="#1B365D">0.30 fJ</text>
+      <text x="862" y="156.9" text-anchor="middle" font-size="6.1" font-weight="700" fill="#1B365D">593&ndash;3.3K&times;</text>
+      <text x="862" y="195" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">Track A</text>
+      <text x="862" y="204" text-anchor="middle" font-size="6.0" fill="#64748B">(3 nm* 6&times;)</text>
+
+      <rect x="720" y="47" width="8" height="6" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.5"/>
+      <text x="731" y="52.5" font-size="6.3" fill="#475569">GPU Decode</text>
+      <rect x="790" y="47" width="8" height="6" fill="#EF4444"/>
+      <text x="801" y="52.5" font-size="6.3" fill="#475569">GPU Prefill</text>
+
+      <rect x="476" y="216" width="424" height="30" rx="2.5" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="688" y="229" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1E3A8A">First-Principles Audit: 12&times; (no HBM/RF) &times; 10&times; (CSE net 2.5&times;) &times; 3.5&times; (0.85&rarr;0.45 V) &divide; 3&ndash;6&times; sys</text>
+      <text x="688" y="240" text-anchor="middle" font-size="6.7" font-weight="700" fill="#0E6B6E">&rArr; Projected 70&times;&ndash;150&times; Prefill &amp; 300&times;&ndash;1,000&times; Decode Advantage Across 2025&ndash;2028+ GPUs</text>
+    </svg>
+    <figcaption><b>Figure 6: Constant-memory shared-bank YOCO eliminates the <i>O</i>(<i>L</i>) HBM KV-cache wall at 1M context (100&times;&ndash;300&times; wall-plug advantage), while first-principles accounting confirms a projected 70&times;&ndash;150&times; prefill and 300&times;&ndash;1,000&times; decode energy advantage over 2025&ndash;2028+ GPUs even after iso-intelligence parameter parity and 6&times; system derating.</b> (a) Total attention + matrix energy per token at fixed <i>L</i>=1M (30B active class, Table 5): HBM KV spills collapse full GQA to 4,194 mJ (1&ndash;3&times;), whereas our 143 MB/req 3:1 GDN-4c + 1-bank YOCO stack holds 0.015&ndash;0.035 mJ at 200K&ndash;1.0M tok/s. (b) Delivered energy per MAC (log fJ/MAC, Table 6) comparing B200 (4 nm), Vera Rubin (3 nm), and projected Feynman (2028) against 6&times;-derated hardwired <code>V4 E=4</code> and Track A fabrics.</figcaption>
+  </figure>
+
+  <h3 class="subsec">6.4 Low-Batch Throughput, Agentic Session TCO, &amp; 3-Month Model-Refresh Economics</h3>
+  <ul class="bullets">
+    <li><b>Low-batch speedup &amp; agentic TCO (Fig. 7, Table 7):</b> Single-cut sleep gating (<code>1c + PG_HDR</code>) beats <code>4c</code> by 2.7&times; at <code>B=1..16</code>, drops 100K TTFT to 80&ndash;143 ms (vs. 833 ms B200), delivers <b>385&ndash;1,067&times;</b> (dual-reticle) and <b>14&ndash;25&times;</b> (wafer) lower iso-quality agentic session TCO, and makes even stateless wafers 1.6&ndash;2.5&times; cheaper than 8&times; B200.</li>
+    <li><b>Fab turnaround time &amp; 1&ndash;12 month refresh survival:</b> Accounting for fab turnaround eating useful model life (E-beam <code>V4</code> 3 days, Optical <code>V4</code> 1.5 wks, <code>M4&ndash;M7</code> 4 wks, Full-Custom 16 wks), <code>V4 E=4</code> and E-beam <code>V4</code> ($0.147/1M wafer) win every regime&mdash;staying viable even under 1&ndash;3 month refresh where Full-Custom (3 mo) and <code>M4&ndash;M7</code> (1 mo) go unviable.</li>
+  </ul>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 228" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="920" height="228" fill="#FAFCFE" rx="4"/>
+
+  <!-- LEFT PANEL: v6-ECO 1c vs 4c Pipeline Trap (Throughput vs Batch B) -->
+  <rect x="10" y="8" width="445" height="212" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="20" y="24" font-size="10.3" font-weight="700" fill="#1B365D">A. Single-Cut (1c) + Sleep Gating vs. 4-Cut (4c) Pipeline Depth (M tok/s, Log)</text>
+  <!-- Plot box: x=56..438 (w=382), y=40..178 (h=138). X: B=1, B=4, B=16, B=96 at 98,194,290,386. Y log10(0.5..400): -0.3 to 2.6 (span 2.9) -->
+  <line x1="56" y1="40" x2="56" y2="178" stroke="#64748B" stroke-width="1"/>
+  <line x1="56" y1="178" x2="438" y2="178" stroke="#64748B" stroke-width="1"/>
+  <!-- Y grid: 1M(0 -> 163.7), 10M(1 -> 116.1), 100M(2 -> 68.6) -->
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="56" y1="163.7" x2="438" y2="163.7"/>
+    <line x1="56" y1="116.1" x2="438" y2="116.1"/>
+    <line x1="56" y1="68.6" x2="438" y2="68.6"/>
+  </g>
+  <g font-size="8.0" fill="#475569" text-anchor="end">
+    <text x="51" y="167">1M</text>
+    <text x="51" y="119">10M</text>
+    <text x="51" y="71">100M</text>
+  </g>
+  <!-- Bars per B (bw=16): 1c SLVT/LVT+PG_HDR (2.72, 10.9, 43.5, 261), 4c 0.50V (1.0, 4.0, 16.0, 96.0), Old RVT 4.8s (0.77, 3.07, 12.3, 73.8) -->
+  <!-- y = 178 - (log10(v)+0.3)/2.9*138 -->
+  <!-- B=1: 2.72(143.0), 1.0(163.7), 0.77(169.1) -->
+  <rect x="73" y="143.0" width="15" height="35.0" fill="#0E6B6E"/>
+  <rect x="90" y="163.7" width="15" height="14.3" fill="#C85A17"/>
+  <rect x="107" y="169.1" width="15" height="8.9" fill="#94A3B8"/>
+  <text x="80" y="139" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">2.72M</text>
+  <!-- B=4: 10.9(114.3), 4.0(135.1), 3.07(140.5) -->
+  <rect x="169" y="114.3" width="15" height="63.7" fill="#0E6B6E"/>
+  <rect x="186" y="135.1" width="15" height="42.9" fill="#C85A17"/>
+  <rect x="203" y="140.5" width="15" height="37.5" fill="#94A3B8"/>
+  <text x="176" y="110" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">10.9M</text>
+  <!-- B=16: 43.5(85.7), 16.0(106.4), 12.3(111.9) -->
+  <rect x="265" y="85.7" width="15" height="92.3" fill="#0E6B6E"/>
+  <rect x="282" y="106.4" width="15" height="71.6" fill="#C85A17"/>
+  <rect x="299" y="111.9" width="15" height="66.1" fill="#94A3B8"/>
+  <text x="272" y="81" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">43.5M</text>
+  <!-- B=96: 261(48.7), 96.0(69.4), 73.8(74.8) -->
+  <rect x="361" y="48.7" width="15" height="129.3" fill="#0E6B6E"/>
+  <rect x="378" y="69.4" width="15" height="108.6" fill="#C85A17"/>
+  <rect x="395" y="74.8" width="15" height="103.2" fill="#94A3B8"/>
+  <text x="368" y="45" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">261M</text>
+
+  <!-- Callout badge -->
+  <rect x="64" y="46" width="166" height="36" fill="#FEF4EC" stroke="#C85A17" rx="2"/>
+  <text x="70" y="59" font-size="8.0" font-weight="700" fill="#9A3412">1c beats 4c by 2.7x (B=1..16)</text>
+  <text x="70" y="71" font-size="7.7" fill="#334155">and cuts B=1 E/tok 2.13x w/ PG_HDR</text>
+  <text x="70" y="80" font-size="7.3" fill="#64748B">(4c only wins at B&gt;=384 or pure prefill)</text>
+
+  <g font-size="8.2" fill="#334155" text-anchor="middle">
+    <text x="98" y="191">B=1</text>
+    <text x="194" y="191">B=4</text>
+    <text x="290" y="191">B=16</text>
+    <text x="386" y="191">B=96</text>
+  </g>
+  <g font-size="7.8">
+    <rect x="20" y="203" width="9" height="8" fill="#0E6B6E"/><text x="32" y="210" fill="#1E293B">1c + PG_HDR (3.83ns)</text>
+    <rect x="172" y="203" width="9" height="8" fill="#C85A17"/><text x="184" y="210" fill="#1E293B">4c Trap (P=384, -20% cap)</text>
+    <rect x="308" y="203" width="9" height="8" fill="#94A3B8"/><text x="320" y="210" fill="#1E293B">Old RVT 4.8s (13.6ns)</text>
+  </g>
+
+  <!-- RIGHT PANEL: 3-Month Refresh & Jevons Competitive Token Price (Wafer 400B) -->
+  <rect x="465" y="8" width="445" height="212" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="475" y="24" font-size="10.3" font-weight="700" fill="#1B365D">B. 300mm Wafer 400B: Settled Price ($/1M Out) Under Model Refresh</text>
+  <!-- Plot box: x=512..892 (w=380), y=40..178 (h=138). Y: $0..$0.65 -> y=178 - v/0.65*138 -->
+  <line x1="512" y1="40" x2="512" y2="178" stroke="#64748B" stroke-width="1"/>
+  <line x1="512" y1="178" x2="892" y2="178" stroke="#64748B" stroke-width="1"/>
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="512" y1="135.5" x2="892" y2="135.5"/> <!-- 0.20 -->
+    <line x1="512" y1="93.1" x2="892" y2="93.1"/>   <!-- 0.40 -->
+    <line x1="512" y1="50.6" x2="892" y2="50.6"/>   <!-- 0.60 -->
+  </g>
+  <g font-size="8.0" fill="#475569" text-anchor="end">
+    <text x="507" y="181">$0</text>
+    <text x="507" y="138">$0.20</text>
+    <text x="507" y="96">$0.40</text>
+    <text x="507" y="53">$0.60</text>
+  </g>
+  <!-- 4 scenarios at centers 560,655,750,845 (bw=16): M4-M7 E4 ($34.6M), V4 4x-MPR ($1.12M), E-Beam V4 ($0 NRE) -->
+  <!-- S1 (12mo): 0.598(51.0), 0.162(143.6), 0.147(146.8) -->
+  <rect x="535" y="51.0" width="15" height="127.0" fill="#B91C1C"/>
+  <rect x="552" y="143.6" width="15" height="34.4" fill="#1B365D"/>
+  <rect x="569" y="146.8" width="15" height="31.2" fill="#0E6B6E"/>
+  <text x="542" y="48" text-anchor="middle" font-size="7.4" font-weight="700" fill="#B91C1C">$.60</text>
+  <!-- S2 (6mo 5x): 0.323(109.4), 0.154(145.3), 0.147(146.8) -->
+  <rect x="630" y="109.4" width="15" height="68.6" fill="#B91C1C"/>
+  <rect x="647" y="145.3" width="15" height="32.7" fill="#1B365D"/>
+  <rect x="664" y="146.8" width="15" height="31.2" fill="#0E6B6E"/>
+  <text x="637" y="106" text-anchor="middle" font-size="7.4" font-weight="700" fill="#B91C1C">$.32</text>
+  <!-- S3 (3mo 25x): 0.216(132.1), 0.150(146.2), 0.147(146.8) -->
+  <rect x="725" y="132.1" width="15" height="45.9" fill="#B91C1C"/>
+  <rect x="742" y="146.2" width="15" height="31.8" fill="#1B365D"/>
+  <rect x="759" y="146.8" width="15" height="31.2" fill="#0E6B6E"/>
+  <text x="732" y="129" text-anchor="middle" font-size="7.4" font-weight="700" fill="#B91C1C">$.22</text>
+  <!-- S4b (3mo $25M cap): M4-M7 UNVIABLE!, 0.158(144.5), 0.147(146.8) -->
+  <rect x="820" y="46" width="15" height="132" fill="#FEF2F2" stroke="#B91C1C" stroke-dasharray="2,2"/>
+  <text x="827.5" y="112" text-anchor="middle" font-size="7.4" font-weight="700" fill="#B91C1C" transform="rotate(-90 827.5 112)">UNVIABLE</text>
+  <rect x="837" y="144.5" width="15" height="33.5" fill="#1B365D"/>
+  <rect x="854" y="146.8" width="15" height="31.2" fill="#0E6B6E"/>
+  <text x="862" y="142" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">$.147</text>
+
+  <g font-size="7.8" fill="#334155" text-anchor="middle">
+    <text x="560" y="191">S1: 12mo 1x</text>
+    <text x="655" y="191">S2: 6mo 5x</text>
+    <text x="750" y="191">S3: 3mo 25x</text>
+    <text x="845" y="191">S4b: 3mo $25M</text>
+  </g>
+  <g font-size="7.8">
+    <rect x="478" y="203" width="9" height="8" fill="#B91C1C"/><text x="490" y="210" fill="#1E293B">M4-M7 E=4 ($34.6M NRE)</text>
+    <rect x="618" y="203" width="9" height="8" fill="#1B365D"/><text x="630" y="210" fill="#1E293B">V4 4x-MPR ($1.12M)</text>
+    <rect x="742" y="203" width="9" height="8" fill="#0E6B6E"/><text x="754" y="210" fill="#1E293B">E-Beam V4 ($0 NRE)</text>
+  </g>
+</svg>
+
+    <figcaption><b>Figure 7: Overdrive sleep gating sustains 1.0M&ndash;1.5M tok/s single-cut decode at low batch while keeping 400B waferscale serving economically viable under 1&ndash;3 month model refreshes.</b> (A) Single-cut sleep-gated throughput (<code>1c + PG_HDR</code>) vs. 4-cut pipelining (<code>4c</code>) and un-gated RVT baselines across batch sizes <i>B</i>=1..96. (B) Settled competitive output token price ($/1M tokens) under 3&ndash;12 month refresh cadences across 4&times;-MPR and maskless e-beam personalization.</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 7: Full-session agentic serving remains 10&times;&ndash;45&times; cheaper than B200 GPUs and amortizes 1-to-3 month model refreshes at competitive token pricing.</b> End-to-end agentic session TCO ($/1M output tokens, 1.5-yr vs. 3-yr GPU amortization, top) and settled 3&ndash;12 month model-refresh pricing across wafer NRE tiers (bottom).</div>
+    <table>
+      <thead>
+        <tr><th>Agentic Session Workload</th><th class="r">1&times; B200</th><th class="r">DR 30B Pipe</th><th class="r">DR 30B Statel.</th><th class="r">8&times; B200</th><th class="r">Wfr 400B Pipe</th><th class="r">Wfr 400B Statel.</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Single-Turn (2K &rarr; 500)</td><td class="r">$0.100</td><td class="r"><b>$0.0001</b> (1,155&times;)</td><td class="r">$0.0004 (231&times;)</td><td class="r">$0.259</td><td class="r"><b>$0.0046</b> (57&times;)</td><td class="r">$0.023 (11.3&times;)</td></tr>
+        <tr class="hi"><td>20-Turn Code (1.29M pre, 10K out)</td><td class="r">$1.245</td><td class="r"><b>$0.0005</b> (2,667&times;)</td><td class="r">$0.0113 (110&times;)</td><td class="r">$1.472</td><td class="r"><b>$0.0236</b> (62&times;)</td><td class="r"><b>$0.596 (2.5&times;)</b></td></tr>
+        <tr class="hi"><td>50-Turn 100K Agent (5M pre, 15K out)</td><td class="r">$2.019</td><td class="r"><b>$0.0012</b> (1,674&times;)</td><td class="r">$0.0290 (70&times;)</td><td class="r">$2.495</td><td class="r"><b>$0.0611</b> (41&times;)</td><td class="r"><b>$1.532 (1.6&times;)</b></td></tr>
+      </tbody>
+    </table>
+    <table style="margin-top:4px;">
+      <thead>
+        <tr><th>Refresh / Jevons Scenario (Agent Code)</th><th class="r">DR Cust E1</th><th class="r">DR M4&ndash;7 E1</th><th class="r">DR V4 E1</th><th class="r">DR V4 E4</th><th class="r">Wfr M4&ndash;7 E4</th><th class="r">Wfr V4 4&times;MPR</th><th class="r">Wfr E-Beam V4</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>S1: Inelastic (1&times;, 12 mo) / S2: 5&times; 6 mo</td><td class="r">$0.294 / .236</td><td class="r">$0.0136 / .0085</td><td class="r">$0.0088 / .0081</td><td class="r"><b>$0.0049 / .0042</b></td><td class="r">$0.598 / .323</td><td class="r">$0.162 / .154</td><td class="r"><b>$0.147 / .147</b></td></tr>
+        <tr class="hi"><td>S3: 25&times; 3 mo / S4b: Const-$ 3 mo</td><td class="r"><i>DEAD</i></td><td class="r">$0.0065 / .0050</td><td class="r">$0.0079 / .0078</td><td class="r"><b>$0.0040 / .0038</b></td><td class="r">$0.216 / <i>UNV.</i></td><td class="r">$0.150 / .158</td><td class="r"><b>$0.147 / .147</b></td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">Scaling CapEx 2.5&ndash;3.0&times; for FP4-eq./FP8 parity keeps pipelined DR <b>385&ndash;1,067&times;</b> and Wafer <b>14&ndash;25&times;</b> cheaper than B200.</div>
+  </div>
+
+  <h3 class="subsec">6.5 Mature/Legacy Process Node (12&ndash;130 nm) Diced-BGA Trade-Offs</h3>
+  <ul class="bullets">
+    <li><b>Zero-EUV TCO and energy advantage (Table 8, Fig. 8):</b> 12&ndash;40 nm nodes still beat projected 3 nm Vera Rubin by <b>12&ndash;180&times; prefill / 69&ndash;1,010&times; decode</b> at strict iso-quality (6&times; derate). One-wafer 48-BGA air-cooled boxes retail at $44K&ndash;$63K (1.0&ndash;1.3 kW, 167K&ndash;308K tok/s); at strict <b>30B FP8-eq. (90B raw)</b>, 12 nm (<b>23&times;</b>, 2.7 kW), 22FDX (<b>14&times;</b>, 6.0 kW), and 40 nm (<b>6.8&times;</b>, 16.8 kW) decisively undercut $5.01M GB200 NVL72, while 130 nm hits the BGA packaging cliff (0.7&times;).</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 8: Non-EUV mature-node (12&ndash;40 nm) diced 48-BGA air-cooled boxes ($44K&ndash;$63K, 1.0&ndash;1.3 kW) beat projected 3 nm GPUs by 12&times;&ndash;180&times; in prefill energy and beat GB200 NVL72 by 6.8&times;&ndash;23&times; in 3-year TCO at 30B FP8 parity.</b> Mature-node wafer capacity, air-cooled 48-BGA box throughput, and fixed-30B 3-year all-in TCO interpolated strictly between 7 nm and 130 nm OpenROAD endpoints.</div>
+    <table>
+      <thead>
+        <tr><th>Process Node</th><th class="r">V4 E4 B: Raw (FP4/FP8)</th><th class="r">Base / V4 NRE</th><th class="r">vs. 3 nm Rubin (Pre/Dec)</th><th class="r">1-Wfr Retail / Pwr / Spd</th><th class="r">30B Raw (vs NVL)</th><th class="r">30B FP4-eq. (75B)</th><th class="r">30B FP8-eq. (90B)</th></tr>
+      </thead>
+      <tbody>
+        <tr class="hi"><td><b>12/16 nm FinFET</b></td><td class="r"><b>33.0 (13.2/11.0)</b></td><td class="r">$3.5M / $250K</td><td class="r"><b>34&ndash;180&times; / 190&ndash;1,010&times;</b></td><td class="r"><b>$63K</b> / 1.0 kW / 308K</td><td class="r">$74K (68&times;)</td><td class="r"><b>$185K (27&times;)</b></td><td class="r"><b>$222K (23&times;)</b></td></tr>
+        <tr class="hi"><td><b>22FDX / 28 nm</b></td><td class="r"><b>16.0 (6.4/5.3)</b></td><td class="r">$1.8M / $130K</td><td class="r"><b>22&ndash;116&times; / 123&ndash;650&times;</b></td><td class="r"><b>$53K</b> / 1.1 kW / 235K</td><td class="r">$121K (41&times;)</td><td class="r"><b>$302K (17&times;)</b></td><td class="r"><b>$363K (14&times;)</b></td></tr>
+        <tr class="sub"><td>40/45 nm Planar</td><td class="r">7.0 (2.8/2.3)</td><td class="r">$1.0M / $70K</td><td class="r">12&ndash;65&times; / 69&ndash;364&times;</td><td class="r">$44K / 1.3 kW / 167K</td><td class="r">$246K (20&times;)</td><td class="r">$615K (8.1&times;)</td><td class="r">$738K (6.8&times;)</td></tr>
+        <tr><td>65 nm / 130 nm (<code>SKY130</code>)</td><td class="r">3.3 / 0.7 B</td><td class="r">$600K / $200K</td><td class="r">7&ndash;36&times; / 2&ndash;11&times; (Pre)</td><td class="r">$40K / $36K (114K/57K)</td><td class="r">$506K / $2.49M</td><td class="r">$1.27M / $6.23M</td><td class="r">$1.52M / $7.47M</td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">Projected 3 nm 5-reticle 30B FP4-eq. = $38K COGS (132&times;) / $88K retail (57&times;) vs. NVL72. Iso-parameter raw silicon match to 3 nm dual-reticle (1,600 mm<sup>2</sup>, ~$865): 12 nm = 0.26 wfr (~$1.48K), 22FDX = 0.54 wfr (~$1.88K), 40 nm = 1.24 wfr (~$2.78K) &mdash; raw silicon cost/parameter is nearly flat across nodes.</div>
+  </div>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 225" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="920" height="225" fill="#FAFCFE" rx="4"/>
+
+  <!-- LEFT PANEL: Fixed 30B 3-Yr All-In TCO (log scale) vs $5.01M NVL72 -->
+  <rect x="10" y="8" width="465" height="209" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="20" y="24" font-size="10.2" font-weight="700" fill="#1B365D">A. Fixed 30B (V4 E=4) 3-Yr All-In TCO ($K, Log) vs. $5.01M NVL72</text>
+  <!-- Plot box: x=58..462 (w=404), y=40..176 (h=136). Log10(40..15000): 1.602..4.176 (span 2.574) -->
+  <line x1="58" y1="40" x2="58" y2="176" stroke="#64748B" stroke-width="1"/>
+  <line x1="58" y1="176" x2="462" y2="176" stroke="#64748B" stroke-width="1"/>
+  <!-- Y ticks: 100K(2.0->155.0), 500K(2.699->118.0), 1M(3.0->102.1), 5M(3.699->65.2) -->
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="58" y1="155.0" x2="462" y2="155.0"/>
+    <line x1="58" y1="118.0" x2="462" y2="118.0"/>
+    <line x1="58" y1="102.1" x2="462" y2="102.1"/>
+    <line x1="58" y1="65.2" x2="462" y2="65.2"/>
+  </g>
+  <g font-size="7.9" fill="#475569" text-anchor="end">
+    <text x="53" y="158">100K</text>
+    <text x="53" y="121">500K</text>
+    <text x="53" y="105">1M</text>
+    <text x="53" y="68">5M</text>
+  </g>
+  <!-- NVL72 ref line at 5010K -> y=65.1 -->
+  <line x1="58" y1="65.1" x2="462" y2="65.1" stroke="#B91C1C" stroke-width="1.6" stroke-dasharray="5,3"/>
+  <text x="64" y="60.5" font-size="8.0" font-weight="700" fill="#B91C1C">1x GB200 NVL72 Reference ($5.01M All-In, 125 kW)</text>
+
+  <!-- 5 nodes at centers 98,178,258,338,418 (bw=14): Raw, FP4-eq.(75B), FP8-eq.(90B) -->
+  <!-- y = 176 - (log10(v)-1.602)/2.574*136 -->
+  <!-- 12nm: 74(161.9), 185(140.9), 222(136.7) -->
+  <rect x="75" y="161.9" width="13" height="14.1" fill="#1B365D"/>
+  <rect x="90" y="140.9" width="13" height="35.1" fill="#0E6B6E"/>
+  <rect x="105" y="136.7" width="13" height="39.3" fill="#C85A17"/>
+  <text x="112" y="133" text-anchor="middle" font-size="7.3" font-weight="700" fill="#9A3412">23x</text>
+  <!-- 22FDX: 121(150.6), 302(129.6), 363(125.4) -->
+  <rect x="155" y="150.6" width="13" height="25.4" fill="#1B365D"/>
+  <rect x="170" y="129.6" width="13" height="46.4" fill="#0E6B6E"/>
+  <rect x="185" y="125.4" width="13" height="50.6" fill="#C85A17"/>
+  <text x="192" y="121" text-anchor="middle" font-size="7.3" font-weight="700" fill="#9A3412">14x</text>
+  <!-- 40nm: 246(134.4), 615(113.4), 738(109.2) -->
+  <rect x="235" y="134.4" width="13" height="41.6" fill="#1B365D"/>
+  <rect x="250" y="113.4" width="13" height="62.6" fill="#0E6B6E"/>
+  <rect x="265" y="109.2" width="13" height="66.8" fill="#C85A17"/>
+  <text x="272" y="105" text-anchor="middle" font-size="7.3" font-weight="700" fill="#9A3412">6.8x</text>
+  <!-- 65nm: 506(117.8), 1265(96.8), 1518(92.6) -->
+  <rect x="315" y="117.8" width="13" height="58.2" fill="#1B365D"/>
+  <rect x="330" y="96.8" width="13" height="79.2" fill="#0E6B6E"/>
+  <rect x="345" y="92.6" width="13" height="83.4" fill="#C85A17"/>
+  <text x="352" y="89" text-anchor="middle" font-size="7.3" font-weight="700" fill="#9A3412">3.3x</text>
+  <!-- 130nm: 2490(81.2), 6225(60.2), 7470(56.0) -->
+  <rect x="395" y="81.2" width="13" height="94.8" fill="#1B365D"/>
+  <rect x="410" y="60.2" width="13" height="115.8" fill="#0E6B6E"/>
+  <rect x="425" y="56.0" width="13" height="120.0" fill="#C85A17"/>
+  <text x="432" y="52" text-anchor="middle" font-size="7.2" font-weight="700" fill="#B91C1C">0.7x</text>
+
+  <g font-size="8.0" fill="#334155" text-anchor="middle">
+    <text x="98" y="189">12nm</text>
+    <text x="178" y="189">22FDX</text>
+    <text x="258" y="189">40nm</text>
+    <text x="338" y="189">65nm</text>
+    <text x="418" y="189">130nm</text>
+  </g>
+  <g font-size="7.8">
+    <rect x="64" y="200" width="9" height="8" fill="#1B365D"/><text x="76" y="207" fill="#1E293B">30B Raw</text>
+    <rect x="148" y="200" width="9" height="8" fill="#0E6B6E"/><text x="160" y="207" fill="#1E293B">30B FP4-eq. (75B raw)</text>
+    <rect x="282" y="200" width="9" height="8" fill="#C85A17"/><text x="294" y="207" fill="#1E293B">30B FP8-eq. (90B raw, labels vs NVL72)</text>
+  </g>
+
+  <!-- RIGHT PANEL: 1-Wafer Air-Cooled BGA Box B=1 Speed & Capacity -->
+  <rect x="485" y="8" width="425" height="209" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="495" y="24" font-size="10.2" font-weight="700" fill="#1B365D">B. Natural 1-Wafer Air-Cooled 48-BGA Box: B=1 Speed &amp; Capacity</text>
+  <!-- Plot box: x=532..894 (w=362), y=44..176 (h=132). Y: 0..380K tok/s -->
+  <line x1="532" y1="44" x2="532" y2="176" stroke="#64748B" stroke-width="1"/>
+  <line x1="532" y1="176" x2="894" y2="176" stroke="#64748B" stroke-width="1"/>
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="532" y1="141.3" x2="894" y2="141.3"/> <!-- 100K -->
+    <line x1="532" y1="106.5" x2="894" y2="106.5"/> <!-- 200K -->
+    <line x1="532" y1="71.8" x2="894" y2="71.8"/>   <!-- 300K -->
+  </g>
+  <g font-size="7.9" fill="#475569" text-anchor="end">
+    <text x="527" y="179">0</text>
+    <text x="527" y="144">100K</text>
+    <text x="527" y="109">200K</text>
+    <text x="527" y="74">300K</text>
+  </g>
+  <!-- 5 bars at centers 568,640,712,784,856 (bw=32): 308, 235, 167, 114, 57 -->
+  <!-- y = 176 - v/380*132 -->
+  <rect x="552" y="69.0" width="32" height="107.0" fill="#0E6B6E"/>
+  <text x="568" y="55" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">308K tok/s</text>
+  <text x="568" y="65" text-anchor="middle" font-size="7.2" fill="#334155">33B ($63K)</text>
+
+  <rect x="624" y="94.4" width="32" height="81.6" fill="#0E6B6E"/>
+  <text x="640" y="80" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">235K tok/s</text>
+  <text x="640" y="90" text-anchor="middle" font-size="7.2" fill="#334155">16B ($53K)</text>
+
+  <rect x="696" y="118.0" width="32" height="58.0" fill="#1B365D"/>
+  <text x="712" y="104" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1B365D">167K tok/s</text>
+  <text x="712" y="114" text-anchor="middle" font-size="7.2" fill="#334155">7B ($44K)</text>
+
+  <rect x="768" y="136.4" width="32" height="39.6" fill="#475569"/>
+  <text x="784" y="122" text-anchor="middle" font-size="7.5" font-weight="700" fill="#475569">114K tok/s</text>
+  <text x="784" y="132" text-anchor="middle" font-size="7.2" fill="#334155">3.3B ($40K)</text>
+
+  <rect x="840" y="156.2" width="32" height="19.8" fill="#94A3B8"/>
+  <text x="856" y="142" text-anchor="middle" font-size="7.5" font-weight="700" fill="#475569">57K tok/s</text>
+  <text x="856" y="152" text-anchor="middle" font-size="7.2" fill="#334155">0.7B ($36K)</text>
+
+  <g font-size="8.0" fill="#334155" text-anchor="middle">
+    <text x="568" y="189">12nm</text>
+    <text x="640" y="189">22FDX</text>
+    <text x="712" y="189">40nm</text>
+    <text x="784" y="189">65nm</text>
+    <text x="856" y="189">130nm</text>
+  </g>
+  <text x="712" y="207" text-anchor="middle" font-size="7.9" fill="#475569">4x 12-Die BGA Blades in 2U-4U Air Chassis (1.0-2.0 kW; 3x Retail Pricing Shown)</text>
+</svg>
+
+    <figcaption><b>Figure 8: Even non-EUV mature-node (12&ndash;40 nm) air-cooled diced-BGA boxes undercut a $5.01M GB200 NVL72 by 6.8&times;&ndash;23&times; in 3-year TCO at strict 30B-parameter FP8 parity.</b> (A) Fixed 30B (<code>V4 E=4</code>) 3-year all-in TCO across raw (30B), FP4-equivalent (75B), and FP8-equivalent (90B) iso-quality sizing vs. GB200 NVL72. (B) Single-wafer air-cooled 48-BGA box throughput (57K&ndash;308K tok/s) and estimated 3&times; retail system price ($36K&ndash;$63K) across 12 nm, 22 nm, 28 nm, and 40 nm.</figcaption>
+  </figure>
+
+  <h3 class="subsec">6.6 Sensitivity Sweeps, Datapath/Bitwidth Ablations, &amp; Two-Stage De-Risking</h3>
+  <ul class="bullets">
+    <li><b>Near-threshold <i>V</i><sub>dd</sub>&times;<i>V</i><sub>t</sub>&times;Temp &amp; aging sensitivity (Fig. 9):</b> Real <code>ngspice-42</code> sweeps show <code>RVT</code> MEP shifts from 1.57 nJ @ 0.40 V (25&deg;C) to 2.28 nJ @ 0.45 V (85&deg;C), whereas un-gated <code>SLVT</code> at <i>U</i>=1% utilization explodes 22&times; (2.56&rarr;56.2 nJ, 96% leakage)&mdash;motivating 2-point DVFS (0.45 V prefill / 0.63 V decode) + <code>PG_HDR</code> (1,719&times; sleep cut). Under 1.5&times; NBTI/BTI aging, zero-clamp synchronous OCV explodes 8.42&times;&rarr;22.80&times;, whereas 2.0&ndash;2.5&sigma; boot-clamping caps OCV at 3.68&ndash;5.09&times; (LAGS: 2.48&ndash;2.90&times;) for +0.005&ndash;0.020 bpb.</li>
+    <li><b>Datapath, Rent&apos;s-Rule CSE, bitwidth, &amp; two-stage deployment de-risking (Table 9):</b> On the 2.1M full-chip flow, bit-serial A4 cuts energy <b>5.57&times;</b> vs. bit-parallel A4 by slashing glitching; once Self-Dual Wallace removes signed-adder bloat, <b>row-local zero-CSE beats PreSum2/3/4</b> on speed (369 vs. 555 ps), wirelength (108 vs. 130 mm), and energy (6.04 vs. 9.88 fJ/MAC), and 65% sparsity cuts area/energy another 30%. Even with <b>zero attention research risk</b>, a v1 3 nm wafer holding vanilla 70B BF16 32K attention + <code>W1.58&times;A8</code> fits in ~39% wafer at 500&ndash;600 W (20K tok/s @ 32K, 10&ndash;50&times; WSE-3); on 12 nm, 4&times;-MPR <code>M4&ndash;M7</code> ($2.02M) beats Optical V4 by 4% at scale, an <i>N</i>=1 private box ($515K) undercuts 1&times; NVL72 9.7&times;, and host-DDR5 state checkpointing rescues non-pipelined 50-turn 100K agents by 18&times;&ndash;865&times;.</li>
+  </ul>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 242" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+  <rect x="0" y="0" width="920" height="242" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+  <!-- Panel A: Vdd x Vt x Temp -->
+  <rect x="10" y="10" width="444" height="222" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="18" y="25" font-size="9.2" font-weight="700" fill="#1B365D">(A) Near-Threshold Energy vs. Vdd &times; Vt &times; Temp (ngspice-42 MC, log nJ/B)</text>
+  <line x1="48" y1="42" x2="48" y2="166" stroke="#64748B"/><line x1="48" y1="166" x2="438" y2="166" stroke="#64748B"/>
+  <line x1="48" y1="138.2" x2="438" y2="138.2" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="44" y="141.0" text-anchor="end" font-size="7.1" fill="#475569">2</text>
+  <line x1="48" y1="101.4" x2="438" y2="101.4" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="44" y="104.2" text-anchor="end" font-size="7.1" fill="#475569">5</text>
+  <line x1="48" y1="73.6" x2="438" y2="73.6" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="44" y="76.4" text-anchor="end" font-size="7.1" fill="#475569">10</text>
+  <text x="44" y="169" text-anchor="end" font-size="7.1" fill="#475569">1</text>
+  <g font-size="7.2" fill="#475569" text-anchor="middle">
+    <text x="84.7" y="177">0.30V</text><text x="166.4" y="177">0.40V</text>
+    <text x="248.2" y="177">0.50V</text><text x="329.9" y="177">0.60V</text><text x="411.7" y="177">0.70V</text>
+  </g>
+  <polyline fill="none" stroke="#B91C1C" stroke-width="2.0" points="68.3,52.3 117.4,85.3 166.4,108.7 207.3,115.9 248.2,110.3 354.4,100.7 411.7,91.8"/>
+  <polyline fill="none" stroke="#F87171" stroke-width="1.6" stroke-dasharray="4,2" points="68.3,107.5 117.4,135.6 166.4,141.2 207.3,136.3 248.2,128.0 354.4,110.1 411.7,99.8"/>
+  <polyline fill="none" stroke="#0E6B6E" stroke-width="2.1" points="133.7,106.0 166.4,125.6 207.3,132.9 248.2,127.5 354.4,113.3 411.7,104.5"/>
+  <polyline fill="none" stroke="#1B365D" stroke-width="1.7" stroke-dasharray="4,2" points="133.7,146.2 166.4,147.9 207.3,141.6 248.2,133.1 354.4,113.9 411.7,105.1"/>
+  <circle cx="207.3" cy="132.9" r="3.4" fill="#0E6B6E"/>
+  <text x="216" y="156" font-size="6.9" font-weight="700" fill="#0E6B6E">RVT 85&deg;C MEP: 2.28 nJ @ 0.45V</text>
+  <circle cx="68.3" cy="52.3" r="3.0" fill="#B91C1C"/>
+  <text x="73.3" y="55.3" font-size="6.8" font-weight="700" fill="#B91C1C">SLVT 85&deg;C: 17.0 nJ</text>
+  <!-- Legend A -->
+  <line x1="215" y1="42" x2="229" y2="42" stroke="#B91C1C" stroke-width="2"/><text x="233" y="45" font-size="7.1" fill="#B91C1C">SLVT 85&deg;C</text>
+  <line x1="295" y1="42" x2="309" y2="42" stroke="#F87171" stroke-width="1.6" stroke-dasharray="3,2"/><text x="313" y="45" font-size="7.1" fill="#475569">SLVT 25&deg;C</text>
+  <line x1="215" y1="53" x2="229" y2="53" stroke="#0E6B6E" stroke-width="2"/><text x="233" y="56" font-size="7.1" font-weight="700" fill="#0E6B6E">RVT 85&deg;C</text>
+  <line x1="295" y1="53" x2="309" y2="53" stroke="#1B365D" stroke-width="1.7" stroke-dasharray="3,2"/><text x="313" y="56" font-size="7.1" fill="#1B365D">RVT 25&deg;C</text>
+  <!-- Low-U callout box -->
+  <rect x="20" y="186" width="424" height="36" rx="3" fill="#FFF7ED" stroke="#C85A17" stroke-width="0.9"/>
+  <text x="232" y="199" text-anchor="middle" font-size="7.3" font-weight="700" fill="#9A3412">Low-Utilization Leakage Cliff (U=1%, 55&deg;C): un-gated SLVT 0.45V explodes 22&times; (2.56 &rarr; 56.2 nJ, 96% lk)</text>
+  <text x="232" y="212" text-anchor="middle" font-size="7.1" fill="#7C2D12">vs. RVT 0.63V (3.94 &rarr; 5.61 nJ) &rarr; motivates 2-pt DVFS (0.45V prefill / 0.63V decode) + PG_HDR (1,719&times; sleep cut)</text>
+
+  <!-- Panel B: Aging sigma_mult x Boot-Clamp Cutoff -->
+  <rect x="466" y="10" width="444" height="222" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="474" y="25" font-size="9.2" font-weight="700" fill="#1B365D">(B) NBTI/BTI Aging (&sigma;_mult) &times; Boot-Clamp Cutoff (Pure_LVT OCV Delay, log)</text>
+  <line x1="504" y1="42" x2="504" y2="166" stroke="#64748B"/><line x1="504" y1="166" x2="896" y2="166" stroke="#64748B"/>
+  <line x1="504" y1="140.1" x2="896" y2="140.1" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="500" y="142.9" text-anchor="end" font-size="7.1" fill="#475569">2&times;</text>
+  <line x1="504" y1="105.9" x2="896" y2="105.9" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="500" y="108.7" text-anchor="end" font-size="7.1" fill="#475569">5&times;</text>
+  <line x1="504" y1="80.1" x2="896" y2="80.1" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="500" y="82.9" text-anchor="end" font-size="7.1" fill="#475569">10&times;</text>
+  <line x1="504" y1="54.2" x2="896" y2="54.2" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="500" y="57.0" text-anchor="end" font-size="7.1" fill="#475569">20&times;</text>
+  <text x="500" y="169" text-anchor="end" font-size="7.1" fill="#475569">1&times;</text>
+  <g font-size="7.2" fill="#475569" text-anchor="middle">
+    <text x="530" y="177">1.5&sigma;</text><text x="610" y="177" font-weight="700" fill="#0E6B6E">2.0&sigma;</text>
+    <text x="690" y="177" font-weight="700" fill="#0E6B6E">2.5&sigma;</text><text x="770" y="177">3.0&sigma;</text>
+    <text x="866" y="177" font-weight="700" fill="#B91C1C">4.8&sigma; (0-clmp)</text>
+  </g>
+  <polyline fill="none" stroke="#B91C1C" stroke-width="2.2" points="530,129.6 610,117.4 690,105.3 770,93.1 866,49.3"/>
+  <polyline fill="none" stroke="#C85A17" stroke-width="1.9" points="530,135.1 610,131.8 690,123.8 770,115.7 866,86.5"/>
+  <polyline fill="none" stroke="#0E6B6E" stroke-width="2.1" stroke-dasharray="4,2" points="530,139.8 610,132.1 690,126.3 770,119.0 866,92.9"/>
+  <polyline fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="2,2" points="530,148.0 610,142.6 690,137.4 770,132.1 866,123.7"/>
+  <circle cx="866" cy="49.3" r="3.4" fill="#B91C1C"/><text x="854" y="47" text-anchor="end" font-size="7.0" font-weight="700" fill="#B91C1C">22.8&times; (1.5&times; Aging Sync!)</text>
+  <circle cx="866" cy="86.5" r="3.0" fill="#C85A17"/><text x="854" y="79" text-anchor="end" font-size="6.8" font-weight="700" fill="#C85A17">8.42&times; (1.0&times; Nom)</text>
+  <circle cx="866" cy="92.9" r="3.0" fill="#0E6B6E"/><text x="870" y="114" text-anchor="end" font-size="6.8" font-weight="700" fill="#0E6B6E">7.09&times; (1.5&times; LAGS)</text>
+  <circle cx="610" cy="117.4" r="3.2" fill="#B91C1C"/>
+  <circle cx="690" cy="126.3" r="3.2" fill="#0E6B6E"/>
+  <!-- Legend B -->
+  <line x1="516" y1="42" x2="530" y2="42" stroke="#B91C1C" stroke-width="2.1"/><text x="534" y="45" font-size="7.0" fill="#B91C1C">Sync 1.5&times; Aging</text>
+  <line x1="612" y1="42" x2="626" y2="42" stroke="#C85A17" stroke-width="1.9"/><text x="630" y="45" font-size="7.0" fill="#C85A17">Sync 1.0&times; Nom</text>
+  <line x1="516" y1="53" x2="530" y2="53" stroke="#0E6B6E" stroke-width="2.0" stroke-dasharray="3,2"/><text x="534" y="56" font-size="7.0" font-weight="700" fill="#0E6B6E">LAGS 1.5&times; Aging</text>
+  <line x1="612" y1="53" x2="626" y2="53" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="2,2"/><text x="630" y="56" font-size="7.0" fill="#475569">Sync 0.5&times; Tight</text>
+  <rect x="476" y="186" width="424" height="36" rx="3" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="0.9"/>
+  <text x="688" y="199" text-anchor="middle" font-size="7.3" font-weight="700" fill="#0E6B6E">Boot-clamping at 2.0&ndash;2.5&sigma; caps 1.5&times;-aging Sync OCV at 3.68&ndash;5.09&times; (LAGS: 2.48&ndash;2.90&times;) for only +0.005&ndash;0.020 bpb!</text>
+  <text x="688" y="212" text-anchor="middle" font-size="7.1" fill="#1E293B">Full 2&times; double-cut V4 via redundancy costs 0.0% area, +0.68% delay, +3.3% energy; 3/16t spares hit 100.000% yield (0.518% area)</text>
+</svg>
+    <figcaption><b>Figure 9: Near-threshold <i>V</i><sub>dd</sub>&times;<i>V</i><sub>t</sub>&times;Temp sweeps motivate 2-point DVFS plus <code>PG_HDR</code> against low-utilization leakage cliffs, while 2.0&ndash;2.5&sigma; boot-clamping caps 1.5&times;-aging OCV from 22.8&times; down to 2.48&ndash;5.09&times;.</b> (A) Post-layout <code>ngspice-42</code> Monte Carlo total energy per byte across <code>RVT</code> and <code>SLVT</code> at 25&deg;C and 85&deg;C, plus the <i>U</i>=1% utilization leakage cliff. (B) Synchronous vs. LAGS OCV delay multiplier across clamping cutoffs (1.5&sigma;&rarr;4.8&sigma;) under 0.5&times; tight, 1.0&times; nominal, and 1.5&times; NBTI/BTI aging.</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 9: Datapath/sparsity ablations confirm row-local Self-Dual Wallace beats multi-row CSE via Rent&apos;s rule, activation quantization peaks at A4, and v1 70B vanilla-attention wafers plus 12 nm M4&ndash;M7 fallbacks de-risk deployment.</b> Consolidated hardware, quantization, spare-row yield, and deployment sensitivity ledger.</div>
+    <table>
+      <thead>
+        <tr><th>Sensitivity / Ablation Axis</th><th>Swept Points</th><th>Key Quantitative Finding</th></tr>
+      </thead>
+      <tbody>
+        <tr class="hi"><td><b>Datapath Evolution (2.1M 7 nm)</b></td><td>Bit-Par &rarr; Bit-Ser &rarr; Wallace &rarr; v5 1-Fin + 65% Sp.</td><td>Bit-Ser cuts energy <b>5.57&times;</b> (85.7&rarr;15.4 nJ/B) &amp; area 1.36&times;; v5 1-Fin + 65% sparse reaches <b>1.55 mm<sup>2</sup></b> (10&times; smaller) &amp; <b>1.35 nJ/B @ 0.45 V</b></td></tr>
+        <tr><td><b>CSE Arity &amp; Sparsity (w1 tile)</b></td><td><code>nocse</code> vs <code>PreSum2/3/4</code>; 35.5%&rarr;65% sp.</td><td><code>nocse</code> beats <code>PreSum3</code> on delay (<b>369 vs 555 ps</b>), WL (108 vs 130 mm), &amp; energy (<b>6.04 vs 9.88 fJ/MAC</b>); 65% sparse &rarr; <b>0.324 &mu;m<sup>2</sup>, 4.31 fJ</b></td></tr>
+        <tr class="hi"><td><b>Activation Bitwidth (23M QAT)</b></td><td><code>A8 / A6 / A5 / A4 / A3</code></td><td><code>A4</code> cuts flips &minus;71% (2.01&rarr;0.59, 97.8% FFN zeros w/ ReLU<sup>2</sup>) for +0.10 bpb vs A8; <code>A3</code> hits sharp quality cliff (+0.30 bpb)</td></tr>
+        <tr><td><b>Spare-Row Matrix &amp; Via Redund.</b></td><td><code>1/4t, 2/8t, 3/16t</code> &times; E=1/4/8; <code>2&times;</code> V4</td><td><code>1/4t</code> drops to 96.2% (E=4)/91.8% (E=8) NegBin yield; <b><code>3/16t</code> hits 100.000% at 0.518% area</b>; <code>2&times;</code> double-cut V4 costs 0% area, +0.68% delay</td></tr>
+        <tr class="hi"><td><b>v1 Zero-Attn-Risk 70B Wafer</b></td><td>Vanilla BF16 32K + <code>W1.58&times;A8</code> (3 nm)</td><td>Fits in <b>~39% wafer</b> (17.6% wt + 9.3% 2&times;32K SRAM + 11.9% MACs): <b>20K tok/s @ 32K</b> / 100&ndash;130K @ 4K at <b>500&ndash;600 W</b> (10&ndash;50&times; WSE-3, 35&times; lower power)</td></tr>
+        <tr><td><b>12 nm M4&ndash;M7, N=1 Box, &amp; DDR5 Ckpt</b></td><td>4&times;-MPR M4&ndash;M7; N=1 PCB; 50-turn 100K</td><td>12 nm M4&ndash;M7 ($2.02M) beats V4 by 4% ($0.0025/1M); <b>N=1 private box ($515K)</b> is 9.7&times; cheaper than NVL72; host-DDR5 state ckpt rescues <i>R</i><sub>pre</sub>=<i>R</i><sub>dec</sub> <b>18&times;&ndash;865&times;</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== 7. DISCUSSION & OPEN CHALLENGES ==================== -->
+  <h2 class="sec" id="s7"><span>7. Discussion, Breakdown Conditions, and Open Challenges</span><span class="pg">~0.55 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Explicit breakdown boundaries:</b> Energy advantages erode if attention reverts to unhardwired HBM-bound GQA (1&ndash;3&times; at 1M), if an idle x86 host dominates wall-plug power (requiring 16&ndash;64 chips/host fanout), if utilization drops below ~15%, or past 130 nm where BGA package count dominates BOM.</li>
+    <li><b>Two open release gates:</b> (1) <b>Frontier-Scale Distillation (0.6B Complete):</b> With 1.0B-token 0.6B validation (4K&rarr;131K + SFT-140) complete, run QAT+Logit distillation from a frontier BF16 teacher at 7B&ndash;30B scale to close the remaining multi-key MQAR gap (50&ndash;63% vs. 88&ndash;100%) and cut training cost 5&ndash;25&times;. (2) <b>Integrated Waferscale Floorplan:</b> Integrate <code>Mamba2+YOCO</code>, Compact-v2 8T SRAMs, boot-time clamping, and <code>1c + PG_HDR</code> into a stitched full-wafer RTL+SPEF verification flow.</li>
+    <li><b>Future work &mdash; non-reconfigurable analog/mixed-signal CMOS waferscale tiers:</b> As a complementary tool alongside 1-mask reconfigurable digital ternary wafers, mask-evolved analog CMOS (Paper 4) packs 5.8M&ndash;7.9M continuous-weight active synapses/mm<sup>2</sup> at 7 nm&mdash;fitting 227B&ndash;267B active synapses (10.4B&ndash;12.3B local <i>K</i>=20 or 260M&ndash;306M dense <i>K</i>=1,000 neurons) per 300 mm wafer at 7 nm and a projected 540B&ndash;636B (3 nm) / 756B&ndash;891B (2 nm) synapses (5.1&ndash;6.9&times; denser than 1-mask <code>V4 E=4</code> and 1.3&ndash;1.8&times; denser than Full-Custom <code>E=32</code> at FP4-equivalent precision, before unstructured zero-pruning). Realizing analog waferscale for deep LMs requires resolving two blockers: (1) <i>power gating &amp; eliminating static DC burn</i> (505&ndash;1,701&times; above the 0.09&ndash;0.14 fJ/MAC capacitive floor at 0.55&ndash;0.70 V) via dynamic precharge/evaluate, switched-capacitor charge-domain MACs, or sparse-MoE pulsed sleep headers, which cuts 100%-active 7 nm wafer power from 0.85&ndash;2.41 MW to ~1.4&ndash;1.7 kW air-coolable (4.3 W/cm<sup>2</sup>, 18.5+ ExaMAC/s); and (2) <i>deep-layer accuracy &amp; defect yield</i> via macro-layer digital residual re-quantization (preventing analog noise compounding across 60+ layers) combined with spare-row redundancy.</li>
+  </ul>
+
+  <!-- ==================== 8. RELATED WORK ==================== -->
+  <h2 class="sec" id="s8"><span>8. Related Work</span><span class="pg">~0.75 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Ternary &amp; low-bit LLMs:</b> BitNet b1.58 [1] and precision scaling laws [2] establish ternary/low-bit parameter trade-offs; T-MAC [3] accelerates ternary GEMM on CPUs via LUTs, whereas our wire-only CSE removes both multipliers and weight SRAM/ROM arrays.</li>
+    <li><b>Sub-quadratic &amp; sparse long-context attention:</b> Mamba-2 [4], Gated DeltaNet [5], YOCO [6], DeepSeek MLA/NSA [7], and Titans [8] reduce KV state or attention compute; we co-design 3:1 Mamba-2 + multi-stage YOCO + Partial-RoPE specifically for zero-stall W1.58&times;A4 hardware execution.</li>
+    <li><b>Hardwired AI silicon &amp; wafer-scale packaging:</b> Programmable SRAM-CIM (50&ndash;400 TOPS/W) and mask-ROM accelerators (Taalas HC1, 6 nm Llama-3.1 8B, 17K tok/s) validate hardwired inference; UCLA Si-IF [9], TSMC InFO_SoW/Dojo [10], and Cerebras WSE [11] pioneer wafer-scale packaging, which our 0.67&ndash;2.0 kW near-Vt flux and 48-die BGA option dramatically simplify.</li>
+  </ul>
+
+  <!-- ==================== 9. CONCLUSION & REFERENCES ==================== -->
+  <h2 class="sec" id="s9"><span>9. Conclusion</span><span class="pg">~0.35 pp.</span></h2>
+  <ul class="bullets">
+    <li>Uniting 3:1 Mamba-2 + multi-stage shared-bank YOCO sparse attention with single-via-mask (<code>V4 E=4</code>) hardwired ternary silicon eliminates both the HBM weight wall and the <i>O</i>(<i>L</i>) KV-cache wall across 45M&rarr;150M&rarr;0.6B models and physically hardened 7 nm/130 nm silicon anchors.</li>
+    <li>Single-mask customization, 0.691% SRAM spare rows, interleaved thermal supertiles, boot-time clamping, and single-cut sleep gating resolve the NRE, yield, thermal, and low-batch traps of waferscale inference, preserving a 70&ndash;150&times; prefill / 300&ndash;1,000&times; decode energy advantage under strict iso-quality accounting.</li>
+    <li>This energy margin is wide enough to support non-EUV 12&ndash;40 nm diced 48-BGA air-cooled boxes that outperform leading-edge 3 nm GPUs on energy and undercut GB200 NVL72 by 6.8&ndash;23&times; TCO at 30B FP8-eq. parity.</li>
+  </ul>
+
+  <h3 class="subsec">Key References <span style="font-weight:400;color:#475569;">[~0.35 pp.]</span></h3>
+  <ol class="refs">
+    <li>S. Ma et al., "The Era of 1-bit LLMs: BitNet b1.58," <i>arXiv:2402.17764</i>, 2024.</li>
+    <li>T. Kumar et al., "Scaling Laws for Precision," <i>ICLR</i>, 2025.</li>
+    <li>J. Wei et al., "T-MAC: CPU Renaissance via Table Lookup for Low-Bit LLM Deployment," <i>EuroSys</i>, 2025.</li>
+    <li>T. Dao &amp; A. Gu, "Transformers are SSMs (Mamba-2)," <i>ICML</i>, 2024.</li>
+    <li>S. Yang et al., "Gated Delta Networks," <i>ICLR</i>, 2025.</li>
+    <li>Y. Sun et al., "You Only Cache Once (YOCO)," <i>NeurIPS</i>, 2024.</li>
+    <li>DeepSeek-AI, "DeepSeek-V2/V3 &amp; Native Sparse Attention (NSA)," <i>arXiv</i>, 2024&ndash;2025.</li>
+    <li>A. Behrouz et al., "Titans: Learning to Memorize at Test Time," <i>arXiv</i>, 2025.</li>
+    <li>S. Pal et al., "Architecting Waferscale Processors (UCLA Si-IF)," <i>ISCA</i>, 2019.</li>
+    <li>E. Talpes et al., "The Microarchitecture of DOJO, Tesla's Exa-Scale Computer," <i>IEEE Micro</i>, 2023.</li>
+    <li>S. Lie, "Cerebras Architecture Deep Dive," <i>IEEE Micro</i>, 2023.</li>
+    <li>N. Jouppi et al., "In-Datacenter Performance Analysis of a Tensor Processing Unit," <i>ISCA</i>, 2017.</li>
+  </ol>
+
+  <!-- ==================== APPENDIX: ACTUAL EXCLUDED FIGURES & TABLES ==================== -->
+  <section class="omitted-sec" id="omitted">
+    <h2 class="sec"><span>Appendix: Actual Excluded Figures &amp; Tables (Full Visual &amp; Data Reference)</span><span class="pg">14 items</span></h2>
+    <p style="margin:3px 0 8px 0;font-size:10.8px;color:#475569;">Every figure and table cut to keep the main paper within ~13 pages is rendered in full below so you can inspect the actual data/plots and decide which items to pull into the main text.</p>
+    <div class="app-index">
+      <a href="#p2-to1">Tab O1 (12-Opt GDN)</a> &middot; <a href="#p2-to2">Tab O2 (Hardened IP1-3)</a> &middot; <a href="#p2-to3">Tab O3 (28M/45M Ablations)</a> &middot; <a href="#p2-fo4">Fig O4 (SmolLM2 Pilot)</a> &middot; <a href="#p2-to5">Tab O5 (144K BSIM4 OCV)</a> &middot; <a href="#p2-to6">Tab O6 (Boot-Clamped 5-Model)</a> &middot; <a href="#p2-fo7">Fig O7 (55/90&deg;C Leakage)</a> &middot; <a href="#p2-fo8">Figs O8&ndash;O9 (Bypass &amp; Leaf Cells)</a> &middot; <a href="#p2-fo10">Figs O10&ndash;O11 (2.24 mm&sup2; &amp; Sub-Vt)</a> &middot; <a href="#p2-to12">Tab O12 (Prior-Art Matrix)</a> &middot; <a href="#p2-to13">Tab O13 (Mask Break-Even &amp; TAT)</a> &middot; <a href="#p2-to14">Tab O14 (Node-Match &amp; PCIe Card)</a>
+    </div>
+
+    <div class="app-item" id="p2-to1">
+      <div class="app-hdr"><span class="tag tag-tab">Tab O1</span><h4>Complete 12-Option GDN / TCAM / CopyBoost Overhead Matrix at 10B Scale (ASAP7 7 nm)</h4></div>
+      <p class="app-why"><b>Why it may be interesting:</b> Sweeps all 12 physical attention microarchitectures from naive DFF INT8 (+86.4% area) down to 4&times;-folded lazy 8T-SRAM (+1.54% area / +4.69% energy), proving recurrence storage does not dilute matrix density.</p>
+      <table>
+        <thead>
+          <tr><th>GDN Option (10B: 1,151.6 mm<sup>2</sup> TrA / 2,495 nJ)</th><th class="r">GDN mm<sup>2</sup></th><th class="r">GDN % TrA / TrB</th><th class="r">GDN E (nJ)</th><th class="r">Total (+TCAM+CB) Area % TrA</th><th class="r">Total E % TrA</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>1_DFF_Unrolled_INT8</code> / <code>INT4</code></td><td class="r">989.1 / 526.9</td><td class="r">85.9% / 45.8%</td><td class="r">659.1 / 331.7</td><td class="r">86.39% / 46.26%</td><td class="r">26.99% / 13.87%</td></tr>
+          <tr><td><code>2_PulsedLatch_Unrolled_INT8</code> / <code>INT4</code></td><td class="r">943.9 / 496.2</td><td class="r">82.0% / 43.1%</td><td class="r">591.2 / 293.6</td><td class="r">82.47% / 43.59%</td><td class="r">24.27% / 12.34%</td></tr>
+          <tr><td><code>3_SRAM4x_Folded_Par_INT8</code> / <code>INT4</code></td><td class="r">233.5 / 124.3</td><td class="r">20.3% / 10.8%</td><td class="r">838.2 / 419.1</td><td class="r">20.78% / 11.30%</td><td class="r">34.17% / 17.37%</td></tr>
+          <tr class="sub"><td><code>4a_AsyncBS_PulsedLatch_INT8</code> / <b><code>INT4</code></b></td><td class="r">63.1 / <b>49.1</b></td><td class="r">5.5% / <b>4.3%</b></td><td class="r">130.6 / <b>65.3</b></td><td class="r">5.98% / <b>4.77%</b></td><td class="r">5.81% / <b>3.19%</b></td></tr>
+          <tr><td><code>4b_AsyncBS_SRAM4x_INT8</code> / <code>INT4</code></td><td class="r">14.6 / 11.7</td><td class="r">1.3% / 1.0%</td><td class="r">472.3 / 236.1</td><td class="r">1.77% / 1.52%</td><td class="r">19.50% / 10.04%</td></tr>
+          <tr class="hi"><td><code>4c_AsyncBS_SRAM4x_Lazy4Tile_INT8</code> / <b><code>INT4</code></b></td><td class="r">15.1 / <b>11.9</b></td><td class="r">1.3% / <b>1.0%</b></td><td class="r">205.6 / <b>102.8</b></td><td class="r"><b>1.81% / 1.54%</b></td><td class="r"><b>8.81% / 4.69%</b></td></tr>
+        </tbody>
+      </table>
+      <div class="tbl-note">Adders included in Total%: 4&times;-folded <code>TCAM256</code> = 5.75 mm<sup>2</sup> / 14.3 nJ; <code>CopyBoost80KB</code> = 0.028 mm<sup>2</sup>.</div>
+    </div>
+
+    <div class="app-item" id="p2-to2">
+      <div class="app-hdr"><span class="tag tag-tab">Tab O2</span><h4>Hardened Attention &amp; Self-Timed LAGS IP GDS Table (ASAP7 7 nm, DRC=0, err=0)</h4></div>
+      <p class="app-why"><b>Why it may be interesting:</b> Gives circuit reviewers exact footprints, custom leaf cells, 3D <code>.spef</code> delays, and 0.40 V energies for all three hardened non-matrix attention/recurrence primitives.</p>
+      <table>
+        <thead>
+          <tr><th>Hardened IP</th><th>Custom GDS Cells Integrated</th><th class="r">Die (&mu;m<sup>2</sup>)</th><th class="r">W &times; H (&mu;m)</th><th class="r">3D .spef Delay</th><th class="r">E .70 / .40V (pJ)</th><th class="r">Leak .70V</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>IP1_GDN_4a_Lat2P_BS1b</code></td><td>32&times;<code>LAT_H</code>, 32&times;<code>LAT_L</code>, 18&times;<code>POP7_3</code></td><td class="r"><b>328.91</b></td><td class="r">18.14&times;18.14</td><td class="r">1,857.9 ps</td><td class="r">0.177 / <b>0.058</b></td><td class="r">0.090 &mu;W</td></tr>
+          <tr class="hi"><td><code>IP2_GDN_4c_Lazy4Tile_Ctrl</code></td><td>4&times;<code>LAT_DUAL</code>, <b>16&times;<code>SRAM8T_1F_BIT</code></b></td><td class="r"><b>401.20</b></td><td class="r">20.03&times;20.03</td><td class="r">2,500.0 ps</td><td class="r">0.234 / <b>0.076</b></td><td class="r">0.117 &mu;W</td></tr>
+          <tr><td><code>IP3_LAGS_SelfTimed_CCA12</code></td><td>11&times;<code>LAGS_CELEM_1F</code>, 12&times;<code>CCA_BIT_1F</code></td><td class="r"><b>56.76</b></td><td class="r">7.53&times;7.53</td><td class="r">957.8 ps</td><td class="r">0.014 / <b>0.0045</b></td><td class="r">0.008 &mu;W</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="app-item" id="p2-to3">
+      <div class="app-hdr"><span class="tag tag-tab">Tab O3</span><h4>Early 28M 11-Arm Sparse Attention Ablation Series (6L d=512, W1.58&times;A4, 160M tok)</h4></div>
+      <p class="app-why"><b>Why it may be interesting:</b> Isolates the 4.02&times; 16K PPL rescue of <code>NoPE+SSMax</code> (223.7 &rarr; 55.7) and shows why pure <i>O</i>(1) GDN hit 0% recall and early <code>YOCO_TCAM</code> stalled at 58.3% MQAR before the Mamba-2 + PartRoPE25 breakthrough.</p>
+      <table>
+        <thead>
+          <tr><th>28M Ablation Arm</th><th class="r">FW 4K</th><th class="r">Code 4K</th><th class="r">FW 8K</th><th class="r">FW 16K</th><th class="c">Needle (1/2/4/8/16K)</th><th class="r">MQAR (4 / 8)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>FullSoftAttn_A4_L4096</code> (6L RoPE 500k)</td><td class="r">56.56</td><td class="r">10.06</td><td class="r">116.89</td><td class="r">223.71</td><td class="c">100/100/100/0/0%</td><td class="r">100 / 100%</td></tr>
+          <tr><td><code>GDN_CopyBoost4K</code> / <code>GDN_TCAM1024</code> (<i>O</i>(1))</td><td class="r">57.3 / 54.9</td><td class="r">11.8 / 10.7</td><td class="r">55.7 / 53.5</td><td class="r">56.6 / 55.1</td><td class="c">0/0/0/0/0%</td><td class="r">0 / 0%</td></tr>
+          <tr class="sub"><td><code>Hybrid3to1_GDN_FullKV_INT4</code> (2L RoPE)</td><td class="r"><b>50.37</b></td><td class="r"><b>9.12</b></td><td class="r"><b>49.60</b></td><td class="r"><b>53.45</b></td><td class="c">95/95/85/60/35%</td><td class="r">75.0 / 33.3%</td></tr>
+          <tr><td><code>YOCO_NoPE_SSMax_Lat128_INT4</code> (1 Bank)</td><td class="r">55.65</td><td class="r">10.60</td><td class="r">54.33</td><td class="r">56.02</td><td class="c">85/85/65/60/65%</td><td class="r">66.7 / 33.3%</td></tr>
+          <tr class="hi"><td><code>YOCO_1Bank_Additive_TCAM256</code> (Dense / Bubble / Chrono)</td><td class="r">54.7 / 56.4 / 55.1</td><td class="r">10.3 / 13.1 / 12.5</td><td class="r">53.4 / &mdash;</td><td class="r">55.6 / 56.9 / 55.7</td><td class="c">65/90/60/60/55%</td><td class="r"><b>58.3 / 58.3%</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="app-item" id="p2-fo4">
+      <div class="app-hdr"><span class="tag tag-fig">Fig O4</span><h4>Negative Post-Hoc SmolLM2-135M Surgery Pilot &amp; NoPE+SSMax 16K PPL Rescue</h4></div>
+      <p class="app-why"><b>Why it may be interesting:</b> A sharp negative result proving naive post-hoc replacement destroys passkey recall (0%), directly motivating joint QAT+logit distillation (Gate 1).</p>
+      
+<svg viewBox="0 0 900 175" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="900" height="175" fill="#FAFCFE" rx="4"/>
+  <!-- Left: SmolLM2-135M Negative Post-Hoc Surgery Pilot -->
+  <rect x="8" y="8" width="436" height="159" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="18" y="23" font-size="10.0" font-weight="700" fill="#1B365D">(a) Negative Result: Post-Hoc SmolLM2-135M Attention Surgery</text>
+  <g font-size="8.1" fill="#1E293B">
+    <text x="18" y="50" font-weight="700" fill="#0E6B6E">BF16 Teacher</text>
+    <rect x="128" y="40" width="40" height="14" fill="#0E6B6E"/><text x="174" y="51" font-weight="700" fill="#0E6B6E">FW 15.61 | Passkey 100/100/88% | HS 42.2%</text>
+    <text x="18" y="80" font-weight="700" fill="#C85A17">Post-Hoc GDN</text>
+    <rect x="128" y="70" width="83" height="14" fill="#C85A17"/><text x="217" y="81" fill="#9A3412">FW 32.45 (2.1x) | Passkey 0% | HS 37.4%</text>
+    <text x="18" y="110" font-weight="700" fill="#B91C1C">Post-Hoc Hash1Slot</text>
+    <rect x="128" y="100" width="270" height="14" fill="#FEE2E2" stroke="#B91C1C"/><text x="394" y="111" text-anchor="end" font-weight="700" fill="#B91C1C">FW 144.15 (9.2x) | Passkey 0%</text>
+  </g>
+  <text x="18" y="142" font-size="7.9" font-weight="700" fill="#1B365D">Key Lesson:</text>
+  <text x="74" y="142" font-size="7.8" fill="#334155">Naive post-hoc surgery destroys passkey retrieval (0%).</text>
+  <text x="18" y="155" font-size="7.8" fill="#0E6B6E">Joint training/QAT+logit distillation (Gate 1) is mandatory for 131K recall.</text>
+
+  <!-- Right: 15M Homotopy & NoPE+SSMax 16K PPL Rescue -->
+  <rect x="456" y="8" width="436" height="159" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="466" y="23" font-size="10.0" font-weight="700" fill="#1B365D">(b) 16K Extrapolation Rescue: RoPE OOD Collapse vs. NoPE + SSMax</text>
+  <g font-size="8.1" fill="#1E293B">
+    <text x="466" y="52" font-weight="700" fill="#B91C1C">FullSoftAttn (RoPE)</text>
+    <rect x="588" y="42" width="246" height="14" fill="#FEE2E2" stroke="#B91C1C"/><text x="830" y="53" text-anchor="end" font-weight="700" fill="#B91C1C">FW 16K = 223.7 (OOD wrap)</text>
+    <text x="466" y="82" font-weight="700" fill="#1B365D">YOCO NoPE+SSMax</text>
+    <rect x="588" y="72" width="61" height="14" fill="#1B365D"/><text x="655" y="83" font-weight="700" fill="#1B365D">FW 16K = 55.7 (4.02x cut)</text>
+    <text x="466" y="112" font-weight="700" fill="#0E6B6E">Mamba2 + PartRoPE25</text>
+    <rect x="588" y="102" width="53" height="14" fill="#0E6B6E"/><text x="647" y="113" font-weight="700" fill="#0E6B6E">FW 16K = 48.5 (91.7% MQAR)</text>
+  </g>
+  <text x="466" y="142" font-size="7.8" fill="#334155">15M A4+ReLU² lock-in adds &lt;0.86% bpb while inducing 97%+ FFN zeros.</text>
+  <text x="466" y="155" font-size="7.8" fill="#475569">Replacing pure RoPE with 25% PartRoPE + 75% NoPE/SSMax fixes both PPL &amp; recall.</text>
+</svg>
+
+    </div>
+
+    <div class="app-item" id="p2-to5">
+      <div class="app-hdr"><span class="tag tag-tab">Tab O5 &amp; Tab O6</span><h4>144K-Trial BSIM4 OCV Matrix (O5) &amp; Boot-Clamped Synchronous 5-Model Signoff (O6)</h4></div>
+      <p class="app-why"><b>Why they may be interesting:</b> Quantifies non-Gaussian 0.50 V BSIM4 tail excess (+7.7&ndash;19.7%) and shows cross-project generality of boot-time clamping across both HBM compressor lanes and waferscale ternary rows (saving &minus;14.9% to &minus;24.6% at 0.50 V).</p>
+      <table>
+        <thead>
+          <tr><th>Macro (BSIM4 4.8&sigma; Sync IS vs LN)</th><th class="r">0.70 V IS (Exc)</th><th class="r">0.55 V IS (Exc)</th><th class="r">0.50 V IS (Exc)</th><th>5-Model Boot-Clamped Savings</th><th class="r">0.70 V</th><th class="r">0.55 V</th><th class="r">0.50 V</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>wg_w1_bitpar</code> / <code>wg_head</code></td><td class="r">1.39 / 1.38&times; (+3%)</td><td class="r">1.86 / 1.80&times; (+8%)</td><td class="r"><b>2.35 / 2.23&times; (+19.7%)</b></td><td><code>NC-1</code> (14.6K)</td><td class="r">&minus;7.4%</td><td class="r"><b>&minus;13.2%</b></td><td class="r"><b>&minus;14.9%</b></td></tr>
+          <tr><td><code>blk_exactnorm</code> / <code>blk_tans4b</code></td><td class="r">1.37 / 1.34&times; (+2%)</td><td class="r">1.65 / 1.66&times; (+4%)</td><td class="r">1.96 / 1.98&times; (+9.6%)</td><td><code>NC-2</code> / <code>NC-3</code></td><td class="r">&minus;6.2 / 6.5%</td><td class="r">&minus;11.9 / 14.5%</td><td class="r"><b>&minus;21.6 / 22.2%</b></td></tr>
+          <tr class="hi"><td><code>ctrl_cap_bw</code> / <code>dramcache</code></td><td class="r">1.33 / 1.32&times; (+3%)</td><td class="r">1.67 / 1.69&times; (+6%)</td><td class="r">1.96 / 2.02&times; (+11.8%)</td><td><code>NC-4</code> / <code>NC-5</code></td><td class="r">&minus;6.0 / 5.6%</td><td class="r">&minus;15.0 / 14.7%</td><td class="r"><b>&minus;24.1 / 24.6%</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="app-item" id="p2-fo7">
+      <div class="app-hdr"><span class="tag tag-fig">Fig O7</span><h4>55&deg;C vs. 90&deg;C Vt Leakage Sensitivity &amp; Glitch / Idle-Burn Profile</h4></div>
+      <p class="app-why"><b>Why it may be interesting:</b> Real SDF-VCD thermal/leakage curves illustrating why <code>PG_HDR/RVT_OVD</code> sleep gating (1,719&times; standby cut) is critical for near-Vt low-batch serving at 90&deg;C.</p>
+      <div class="img-pair">
+        <img src="assets/fig_stage3_thermal_vt_leakage_55c_90c.png" alt="55C vs 90C Vt leakage profile">
+        <img src="assets/fig_stage3_glitch_didt_idle_burn.png" alt="Glitch, di/dt, and idle burn audit">
+      </div>
+    </div>
+
+    <div class="app-item" id="p2-fo8">
+      <div class="app-hdr"><span class="tag tag-fig">Figs O8 &amp; O9</span><h4>M4&ndash;M7 Frozen-FEOL Defect-Bypass Routing Proof (O8) &amp; Custom 1-Fin Leaf-Cell Primitives (O9)</h4></div>
+      <p class="app-why"><b>Why they may be interesting:</b> Physical proof of frozen-FEOL defect repair (6,048/6,048 cells, 4 bypassed, 0 DRC) paired with exact transistor-level specs of our custom 1-fin adders, flops, headers, and Compact-v2 8T bitcell.</p>
+      
+<svg viewBox="0 0 900 185" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="900" height="185" fill="#FAFCFE" rx="4"/>
+  <!-- Left: Fig O8 M4-M7 Frozen-FEOL Defect Bypass -->
+  <rect x="8" y="8" width="436" height="169" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="18" y="23" font-size="10.0" font-weight="700" fill="#1B365D">Fig O8: M4-M7 Frozen-FEOL Defect-Bypass Routing Proof (ASAP7 7 nm)</text>
+  <!-- Grid of 12x4 cells representing 6,048 FEOL cells with 4 defective bypassed -->
+  <rect x="18" y="34" width="236" height="96" fill="#F8FAFC" stroke="#94A3B8" rx="3"/>
+  <text x="136" y="47" text-anchor="middle" font-size="8.0" font-weight="700" fill="#1B365D">Frozen FEOL Sea-of-Cells (6,048 Matched)</text>
+  <g stroke="#CBD5E1" fill="#EBF6F6">
+    <rect x="28" y="54" width="26" height="16"/><rect x="58" y="54" width="26" height="16"/><rect x="88" y="54" width="26" height="16" fill="#FEE2E2" stroke="#B91C1C"/>
+    <rect x="118" y="54" width="26" height="16"/><rect x="148" y="54" width="26" height="16"/><rect x="178" y="54" width="26" height="16"/><rect x="208" y="54" width="36" height="16" fill="#CCFBF1" stroke="#0E6B6E"/>
+    <rect x="28" y="76" width="26" height="16"/><rect x="58" y="76" width="26" height="16" fill="#FEE2E2" stroke="#B91C1C"/><rect x="88" y="76" width="26" height="16"/>
+    <rect x="118" y="76" width="26" height="16"/><rect x="148" y="76" width="26" height="16" fill="#FEE2E2" stroke="#B91C1C"/><rect x="178" y="76" width="26" height="16"/><rect x="208" y="76" width="36" height="16" fill="#CCFBF1" stroke="#0E6B6E"/>
+    <rect x="28" y="98" width="26" height="16"/><rect x="58" y="98" width="26" height="16"/><rect x="88" y="98" width="26" height="16"/>
+    <rect x="118" y="98" width="26" height="16"/><rect x="148" y="98" width="26" height="16"/><rect x="178" y="98" width="26" height="16" fill="#FEE2E2" stroke="#B91C1C"/><rect x="208" y="98" width="36" height="16" fill="#CCFBF1" stroke="#0E6B6E"/>
+  </g>
+  <text x="101" y="65" text-anchor="middle" font-size="7" font-weight="700" fill="#B91C1C">DEF</text>
+  <text x="71" y="87" text-anchor="middle" font-size="7" font-weight="700" fill="#B91C1C">DEF</text>
+  <text x="161" y="87" text-anchor="middle" font-size="7" font-weight="700" fill="#B91C1C">DEF</text>
+  <text x="191" y="109" text-anchor="middle" font-size="7" font-weight="700" fill="#B91C1C">DEF</text>
+  <text x="226" y="65" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">SPARE</text>
+  <text x="226" y="87" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">SPARE</text>
+  <text x="226" y="109" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">SPARE</text>
+  <!-- Bypass route arcs -->
+  <path d="M101,54 C140,48 190,48 226,54" fill="none" stroke="#C85A17" stroke-width="1.3" stroke-dasharray="3,2"/>
+  <path d="M161,92 C182,120 205,120 226,114" fill="none" stroke="#C85A17" stroke-width="1.3" stroke-dasharray="3,2"/>
+  <!-- Verification summary box -->
+  <rect x="264" y="34" width="170" height="96" fill="#EBF6F6" stroke="#0E6B6E" rx="3"/>
+  <text x="272" y="49" font-size="8.2" font-weight="700" fill="#0E6B6E">OpenROAD P&amp;R Closure:</text>
+  <text x="272" y="63" font-size="7.8" fill="#1E293B">Cells matched: 6,048 / 6,048</text>
+  <text x="272" y="75" font-size="7.8" fill="#1E293B">Defects bypassed: 4 (M4-M7)</text>
+  <text x="272" y="87" font-size="7.8" fill="#1E293B">FEOL mask change: 0</text>
+  <text x="272" y="99" font-size="7.8" font-weight="700" fill="#0E6B6E">DRC: 0 | iverilog errs: 0</text>
+  <text x="272" y="111" font-size="7.8" fill="#334155">Delay delta: +1.7%</text>
+  <text x="272" y="123" font-size="7.8" fill="#334155">Energy delta: +4.4%</text>
+  <text x="18" y="150" font-size="7.7" fill="#475569">Proves upper-metal spare routing repairs random defects on frozen FEOL base wafers cleanly.</text>
+  <text x="18" y="163" font-size="7.7" fill="#475569">Complements 0.691% SRAM spare-row repair used on single-mask V4 E=4 wafers.</text>
+
+  <!-- Right: Fig O9 Custom 1-Fin Leaf-Cell Architecture Summary -->
+  <rect x="456" y="8" width="436" height="169" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="466" y="23" font-size="10.0" font-weight="700" fill="#1B365D">Fig O9: Custom 1-Fin Leaf-Cell Primitives (0/48 DRC, Post-Layout PEX)</text>
+  <rect x="466" y="34" width="204" height="62" fill="#F4F7FA" stroke="#1B365D" rx="3"/>
+  <text x="474" y="48" font-size="8.4" font-weight="700" fill="#1B365D">FA24_1F &amp; POP15_4 Mirror Trees</text>
+  <text x="474" y="61" font-size="7.7" fill="#334155">FA24_1F: 24x1F, 14 CPP, 0.204 um²</text>
+  <text x="474" y="73" font-size="7.7" fill="#334155">0.533 fJ @ 0.70V | 0.242 fJ @ 0.45V</text>
+  <text x="474" y="85" font-size="7.7" fill="#0E6B6E">POP15_4: 282 FETs, 2.51 um², 2.76 fJ @ 0.45V</text>
+
+  <rect x="678" y="34" width="204" height="62" fill="#FEF4EC" stroke="#C85A17" rx="3"/>
+  <text x="686" y="48" font-size="8.4" font-weight="700" fill="#9A3412">TCFF_1F_QUAD &amp; PG_HDR_16F</text>
+  <text x="686" y="61" font-size="7.7" fill="#334155">TCFF: 66 FETs (4b), 0.153 um²/bit</text>
+  <text x="686" y="73" font-size="7.7" fill="#334155">100% MC (20/20) down to 0.30 V!</text>
+  <text x="686" y="85" font-size="7.7" fill="#C85A17">PG_HDR: 10 CPP, 1,719x cut, 0.46 ns wake</text>
+
+  <rect x="466" y="104" width="416" height="62" fill="#EBF6F6" stroke="#0E6B6E" rx="3"/>
+  <text x="474" y="118" font-size="8.4" font-weight="700" fill="#0E6B6E">Compact-v2 Dual-Vt 8T Bitcell (SRAM8T_HD_BIT — 0.03791 um² = 1.300x 6T)</text>
+  <text x="474" y="131" font-size="7.8" fill="#1E293B">Geometry: 2 CPP x 13 fins (0.108 x 0.351 um) | 6x RVT storage latch + 2x LVT decoupled read stack</text>
+  <text x="474" y="143" font-size="7.8" fill="#1E293B">Assist: +120-127 mV capacitive WL-boost (8f LVT) | 120,000 BSIM4 IS trials verified @ 0.50 V single-rail</text>
+  <text x="474" y="155" font-size="7.8" font-weight="700" fill="#0E6B6E">0.50 V Margins: 9.58/9.37sigma RSNM (100% 4MbY) | 12.77/11.77sigma 256r RBL | 6.09/6.27sigma WM</text>
+</svg>
+
+    </div>
+
+    <div class="app-item" id="p2-fo10">
+      <div class="app-hdr"><span class="tag tag-fig">Figs O10 &amp; O11</span><h4>39-Macro 2.24 mm<sup>2</sup> Full-Chip Wire-Tax Decomposition (O10) &amp; Deep Sub-Vt 0.23&ndash;0.70 V MEP Knee (O11)</h4></div>
+      <p class="app-why"><b>Why they may be interesting:</b> Explains our conservative 2&times; full-chip system energy derate (0.93 vs. 0.15 fJ/MAC at 2M) and shows why 0.40&ndash;0.50 V is the optimal MEP knee before leakage dominates below 0.35 V.</p>
+      
+<svg viewBox="0 0 900 185" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="900" height="185" fill="#FAFCFE" rx="4"/>
+  <!-- Left: Fig O10 39-Macro Full-Chip P&R Energy Tax -->
+  <rect x="8" y="8" width="436" height="169" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="18" y="23" font-size="10.0" font-weight="700" fill="#1B365D">Fig O10: 39-Macro 2.24 mm² Full-Chip P&amp;R vs. Bare Tile Energy (7 nm 0.45 V)</text>
+  <g font-size="8.1" fill="#1E293B">
+    <text x="18" y="54" font-weight="700" fill="#0E6B6E">Bare Matrix Tile (.spef)</text>
+    <rect x="166" y="44" width="42" height="14" fill="#0E6B6E"/><text x="214" y="55" font-weight="700" fill="#0E6B6E">0.15 fJ/MAC (1.0x ref)</text>
+    <text x="18" y="84" font-weight="700" fill="#1B365D">30B-70B Projected Chip</text>
+    <rect x="166" y="74" width="112" height="14" fill="#1B365D"/><text x="284" y="85" font-weight="700" fill="#1B365D">~0.40 fJ/MAC (2.7x, 12-20% non-mat)</text>
+    <text x="18" y="114" font-weight="700" fill="#C85A17">2M Full-Chip P&amp;R (Meas.)</text>
+    <rect x="166" y="104" width="258" height="14" fill="#C85A17"/><text x="420" y="115" text-anchor="end" font-weight="700" fill="#FFFFFF">0.93 fJ/MAC (6.2x; 68% non-mat @ 2M)</text>
+  </g>
+  <text x="18" y="144" font-size="7.8" fill="#334155">Empirical anchor for our conservative 2x full-chip wire/VRM system derate (on top of 3x quality tax).</text>
+  <text x="18" y="158" font-size="7.8" fill="#0E6B6E">Non-matmul share shrinks O(d*L) vs O(d²*L): 68% at 2M -&gt; 1.5-3.0% at 30B-400B.</text>
+
+  <!-- Right: Fig O11 Deep Sub-Vt (0.23-0.70V) MEP Knee -->
+  <rect x="456" y="8" width="436" height="169" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="466" y="23" font-size="10.0" font-weight="700" fill="#1B365D">Fig O11: Deep Sub-Vt Voltage Sweep (0.23-0.70 V) &amp; Minimum-Energy Knee</text>
+  <line x1="506" y1="36" x2="506" y2="142" stroke="#64748B"/><line x1="506" y1="142" x2="880" y2="142" stroke="#64748B"/>
+  <!-- Highlight MEP band 0.40-0.50V -->
+  <rect x="620" y="36" width="90" height="106" fill="#EBF6F6" opacity="0.7"/>
+  <text x="665" y="48" text-anchor="middle" font-size="7.6" font-weight="700" fill="#0E6B6E">Optimal MEP Knee</text>
+  <text x="665" y="58" text-anchor="middle" font-size="7.2" fill="#0E6B6E">(0.40-0.50 V)</text>
+  <!-- U-shaped Total Energy curve (active + leakage): 0.23V(high leak y=56), 0.30V(86), 0.40V(124), 0.45V(128), 0.50V(122), 0.63V(96), 0.70V(78) -->
+  <polyline fill="none" stroke="#1B365D" stroke-width="2.4" points="528,56 576,86 636,124 666,128 698,122 794,96 858,78"/>
+  <!-- Dynamic-only curve (monotonic V^2): 0.23(138), 0.30(135), 0.40(130), 0.45(126), 0.50(120), 0.63(97), 0.70(79) -->
+  <polyline fill="none" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="3,2" points="528,138 576,135 636,130 666,126 698,120 794,97 858,79"/>
+  <g fill="#1B365D"><circle cx="528" cy="56" r="3"/><circle cx="636" cy="124" r="3"/><circle cx="666" cy="128" r="3.6"/><circle cx="698" cy="122" r="3"/><circle cx="858" cy="78" r="3"/></g>
+  <text x="534" y="52" font-size="7.4" fill="#B91C1C">Leakage dominates &lt;0.35V</text>
+  <text x="854" y="72" text-anchor="end" font-size="7.4" fill="#1B365D">0.42 fJ/MAC @ 0.70V</text>
+  <text x="666" y="118" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">0.14 fJ/MAC</text>
+  <g font-size="7.6" fill="#475569" text-anchor="middle">
+    <text x="528" y="154">0.23V</text><text x="576" y="154">0.30V</text><text x="636" y="154">0.40V</text><text x="698" y="154">0.50V</text><text x="794" y="154">0.63V</text><text x="858" y="154">0.70V</text>
+  </g>
+  <text x="692" y="168" text-anchor="middle" font-size="7.5" fill="#475569">Solid: Total E/MAC (active + leakage) · Dashed: Dynamic E (~V²); PG_HDR shifts B=1 MEP to 0.40-0.52 V.</text>
+</svg>
+
+    </div>
+
+    <div class="app-item" id="p2-to12">
+      <div class="app-hdr"><span class="tag tag-tab">Tab O12</span><h4>Wafer-Scale Packaging &amp; Hardwired-AI Prior-Art Comparison Matrix</h4></div>
+      <p class="app-why"><b>Why it may be interesting:</b> Positions our 1-mask <code>V4 E=4</code> and mature diced-BGA stack side-by-side against UCLA Si-IF, TSMC InFO_SoW/Dojo, Cerebras WSE-3, Taalas HC1, and ISSCC SRAM-CIM.</p>
+      <table>
+        <thead>
+          <tr><th>Platform / Silicon</th><th>Node &amp; Packaging</th><th class="r">Heat Flux / Power</th><th>Weight Storage &amp; NRE</th><th class="r">Efficiency / B=1 Speed</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>ISSCC Ternary SRAM-CIM</td><td>7&ndash;28 nm single die</td><td class="r">&lt;10 W</td><td>Programmable SRAM + ADC</td><td class="r">50&ndash;400 TOPS/W</td></tr>
+          <tr><td>Taalas HC1 (2026)</td><td>6 nm, 815 mm<sup>2</sup> air card</td><td class="r">~225 W</td><td>Mask-ROM + 3&ndash;6b mults (8B)</td><td class="r">17K tok/s (~230&times; H200 B=1)</td></tr>
+          <tr><td>Cerebras WSE-3 / Tesla Dojo</td><td>5&ndash;7 nm monolithic / InFO_SoW</td><td class="r">~23 kW (liquid)</td><td>On-wafer SRAM (prog.)</td><td class="r">~2K&ndash;5K tok/s (high-kW)</td></tr>
+          <tr><td>UCLA Si-IF (ISCA '19)</td><td>KGD Cu&ndash;Cu on passive Si</td><td class="r">Matched Si CTE</td><td>Dielets (&le;100 &mu;m gap)</td><td class="r">&le;0.03 pJ/b inter-dielet</td></tr>
+          <tr class="hi"><td><b>Ours: 1-Mask V4 E=4 / BGA</b></td><td><b>3 nm* Wfr or 12&ndash;40 nm 48-BGA</b></td><td class="r"><b>0.67&ndash;2.0 kW (air)</b></td><td><b>1 via mask ($0.63M / $0 EB)</b></td><td class="r"><b>625&ndash;3,333 T/W | 0.24&ndash;1.5M tok/s</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="app-item" id="p2-to13">
+      <div class="app-hdr"><span class="tag tag-tab">Tab O13 &amp; Tab O14</span><h4>Mask Break-Even &amp; Fab-TAT Refresh (O13) + Iso-Param 3 nm Node-Matching &amp; Desktop PCIe Sizing (O14)</h4></div>
+      <p class="app-why"><b>Why they may be interesting:</b> Quantifies fab-turnaround cutoffs (3 d E-beam vs. 16 wk Full-Custom), shows raw silicon cost per parameter is nearly flat across 3&rarr;40 nm, and sizes $3K&ndash;$5K desktop PCIe cards and monthly ROM-cartridge blade swaps ($15K&ndash;$30K/mo vs. $140K/mo NVL72).</p>
+      <table>
+        <thead>
+          <tr><th>Mask / Form-Factor Option</th><th>Fab TAT / NRE</th><th class="r">Churn Survival</th><th>Iso-Param Match to 3 nm DR (1,600 mm<sup>2</sup>, ~$865 Si)</th><th class="r">Desktop PCIe / Monthly Swap</th></tr>
+        </thead>
+        <tbody>
+          <tr class="hi"><td>Maskless E-Beam <code>V4</code></td><td><b>3 days</b> / $0 ($450/wfr)</td><td class="r"><b>1&ndash;12 mo</b> (all)</td><td><b>12/16 nm FinFET:</b> 0.26 wfr (~$1,480 raw Si)</td><td class="r">8&times; 12 nm (&lt;150 W): 5.5&ndash;13B, <b>$3&ndash;5K</b></td></tr>
+          <tr><td>Optical <code>V4</code> (4&times;-MPR)</td><td>1.5 wks / $0.63&ndash;1.12M</td><td class="r">1&ndash;12 mo (&lt;3 mo PB)</td><td><b>22FDX / 28 nm:</b> 0.54 wfr (~$1,875 raw Si)</td><td class="r">1&times; 3 nm (&lt;200 W): 15&ndash;25B, ~1M tok/s</td></tr>
+          <tr><td>Metal-Mask <code>M4&ndash;M7</code></td><td>4 wks / $1.28&ndash;34.6M</td><td class="r">Dies @ 1&ndash;3 mo</td><td><b>40/45 nm Planar:</b> 1.24 wfr (~$2,780 raw Si)</td><td class="r">Monthly V4 blade swap: <b>$15&ndash;30K/mo</b></td></tr>
+          <tr><td>Full-Custom 3 nm ASIC</td><td>16 wks / $30&ndash;298M</td><td class="r">Dies @ 3 mo</td><td>12 nm 14&times; V4 respin: 0.22T-tok payback</td><td class="r">vs. <b>$140K/mo</b> NVL72 (5&ndash;9&times; cut)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+</body>
+</html>

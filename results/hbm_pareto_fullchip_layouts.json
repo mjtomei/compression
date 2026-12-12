@@ -1,0 +1,1417 @@
+{
+  "schema_version": "hbm_pareto_fullchip_layouts_v2.1_tiled_bitpar_single_rail",
+  "generated_utc": "2026-12-07T08:20:55Z",
+  "technology": "Real-7nm Stock ASAP7 SLVT + TCFF_1F_QUAD_CUST + Commercial Push-Rule 7nm 6T/8T SRAM + Per-PC AVFS Canary",
+  "controller": "pc_hbm3e_ctrl_cap_bw (Unified Design B Capacity+Bandwidth + 2-bit Consumer Pass-Through mode[1:0]: 00=PT, 01=512B, 10=4KB + cfg_passthrough_all + codec_clk_en + sync-reset pc_codec_lane_arbiter)",
+  "single_rail_n_way_controller_scaling": {
+    "architecture": "Single VDD_CORE Rail (zero dual-rail PDN / zero level shifters inside IP) with N-Way Bank-Interleaved identical 256-bit pc_hbm3e_ctrl_cap_bw sub-controllers per PC across 16 DRAM banks/PC",
+    "operating_points": [
+      {
+        "vdd_v": 0.7,
+        "n_sub_ctrl_per_pc": 1,
+        "bw_tbs_avfs_4p8s": 1.18,
+        "bw_tbs_plus9mv": 1.23,
+        "ctrl_area_mm2_per_tb": 0.678,
+        "ctrl_energy_pj_bit": 0.104
+      },
+      {
+        "vdd_v": 0.55,
+        "n_sub_ctrl_per_pc": 2,
+        "bw_tbs_avfs_4p8s": 1.11,
+        "bw_tbs_plus9mv": null,
+        "ctrl_area_mm2_per_tb": 1.36,
+        "ctrl_energy_pj_bit": 0.064
+      },
+      {
+        "vdd_v": 0.5,
+        "n_sub_ctrl_per_pc": 3,
+        "bw_tbs_avfs_4p8s": 1.05,
+        "bw_tbs_plus9mv": null,
+        "ctrl_area_mm2_per_tb": 2.03,
+        "ctrl_energy_pj_bit": 0.053
+      },
+      {
+        "vdd_v": 0.45,
+        "n_sub_ctrl_per_pc": 6,
+        "bw_tbs_avfs_4p8s": 1.1,
+        "bw_tbs_plus9mv": null,
+        "ctrl_area_mm2_per_tb": 4.07,
+        "ctrl_energy_pj_bit": 0.043
+      }
+    ]
+  },
+  "end_to_end_verilog_sim": {
+    "simulator": "Icarus Verilog (iverilog/vvp) on real Tri-Mode RTL (pc_hbm3e_ctrl_cap_bw.v w/ 2b Pass-Through)",
+    "errors": 0,
+    "pt_codec_clk_en_violations": 0,
+    "transactions_verified": 29,
+    "beats_256b_bitexact_checked": 889,
+    "bytes_bitexact_checked": 28448,
+    "unified_design_b_cap_bw_passthrough": {
+      "compressed_mode_raw_32B_bursts": 1168,
+      "compressed_mode_hbm_32B_bursts": 543,
+      "effective_bw_cap_amplification_x": 2.151,
+      "passthrough_raw_32B_bursts": 105,
+      "passthrough_ops_counter": 12,
+      "hbm_wr_bursts": 648,
+      "hbm_rd_bursts": 519,
+      "mtc_hits": 10,
+      "mtc_misses": 7,
+      "codec_calls": 16,
+      "dead_bursts_tracked": 52,
+      "active_slab_id": 4,
+      "active_slab_offset_bursts": 449
+    },
+    "workloads_verified": [
+      "Consumer Pass-Through Raw (mode=2'b00, 1/4/16/64 BL8 bursts): 0 codec calls, 0 MTC lookups, codec_clk_en=0",
+      "BF16/FP16 LLM KV-Cache 4KB pages (mode=2'b10, 128->52 BL8 bursts = 2.46x)",
+      "Sparse Activation 512B low-latency blocks (mode=2'b01, 16->5 BL8 bursts = 3.20x)",
+      "Structured Weights overwrite shrink (in-place, 0 slab bump) & grow (slab append + dead bursts)",
+      "Incompressible PRNG entropy bypass=1 (0 codec calls on readback)",
+      "Tier-A direct-mapped region + AXI 2b ARUSER/AWUSER Pass-Through override + backpressure + 4-way MTC eviction/refill",
+      "Global cfg_passthrough_all=1 CSR kill-switch overriding 4KB/AXI-USER + AVFS canary alert spine"
+    ],
+    "wall_s": 0.59
+  },
+  "completed_designs": [
+    "u0_k2_1l"
+  ],
+  "designs": {
+    "u0_k2_1l": {
+      "label": "#1 U0_K2_1L (BitPar_TDM1)",
+      "role": "1 TB/s HBM3E Base-Die Shoreline (32 PC x 343.87 um)",
+      "bpb_4kb_clean": 4.1905,
+      "bpb_512b": 4.346,
+      "pr_sta_psm": {
+        "design_id": "u0_k2_1l",
+        "design_label": "#1 U0_K2_1L (Real-7nm Stock ASAP7 SLVT, Pass 1 u=60% 0-DRC Macros + Hardened Controllers)",
+        "level1_lane_tile": {
+          "name": "u0_k2_1l_lane_tile_u60",
+          "w_um": 324.0,
+          "h_um": 198.72,
+          "area_um2": 64385.28,
+          "n_macros": 14,
+          "metrics": {
+            "grt_overflow": 0,
+            "tritonroute_drc": 0,
+            "m8_m9_pad_segments": 0,
+            "hb_hold_buf_leaks": 0,
+            "repeaters_count": 473,
+            "wirelength_um": 346114.0,
+            "spef_nets": 3663,
+            "spef_cap_pf": 53.775,
+            "spef_size_mb": 4.558
+          },
+          "e_lane_070v_pj_cyc": 65.3787,
+          "leak_070v_uw": 1380.66,
+          "e_lane_050v_pj_cyc": 28.0074,
+          "leak_050v_uw": 1143.13,
+          "artifacts": {
+            "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/u0_k2_1l_lane_tile_u60/u0_k2_1l_lane_tile_u60.odb",
+            "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/u0_k2_1l_lane_tile_u60/u0_k2_1l_lane_tile_u60.def",
+            "lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/clean_lefs/u0_k2_1l_lane_tile_u60.lef",
+            "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/u0_k2_1l_lane_tile_u60/u0_k2_1l_lane_tile_u60.spef",
+            "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/u0_k2_1l_lane_tile_u60/u0_k2_1l_lane_tile_u60_routed.v"
+          },
+          "wall_s": 573.57
+        },
+        "level2_pc_banks": {
+          "cap_bw": {
+            "variant": "cap_bw",
+            "bank_name": "pc_bank_u0_cap_bw",
+            "ctrl_name": "pc_hbm3e_ctrl_cap_bw",
+            "w_um": 343.104,
+            "h_um": 1848.96,
+            "area_mm2": 0.63439,
+            "clean_lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/clean_lefs/pc_bank_u0_cap_bw.lef",
+            "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/pc_bank_u0_cap_bw/pc_bank_u0_cap_bw.def",
+            "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/pc_bank_u0_cap_bw/pc_bank_u0_cap_bw.odb",
+            "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/pc_bank_u0_cap_bw/pc_bank_u0_cap_bw.spef",
+            "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/pc_bank_u0_cap_bw/pc_bank_u0_cap_bw_routed.v",
+            "metrics": {
+              "grt_overflow": 0,
+              "tritonroute_drc": 0,
+              "m8_m9_pad_segments": 0,
+              "hb_hold_buf_leaks": 0,
+              "repeaters_count": 2934,
+              "wirelength_um": 2330947.0,
+              "spef_nets": 14761,
+              "spef_cap_pf": 441.889,
+              "spef_size_mb": 23.502
+            },
+            "pc_e_cyc_070_pj": 548.523,
+            "pc_lk_070_uw": 11719.28,
+            "pc_e_cyc_050_pj": 236.826,
+            "pc_lk_050_uw": 9684.69,
+            "wall_s": 0.8
+          }
+        },
+        "level3_fullchip_32pc": {
+          "cap_bw": {
+            "top_module": "hbm3e_u0_1tbs_cap_bw",
+            "variant": "cap_bw",
+            "tier": "Design B (Capacity+Bandwidth)",
+            "n_pcs": 32,
+            "lanes_per_pc": 8,
+            "total_lanes": 256,
+            "total_hardened_leaf_macros": 3712,
+            "die_w_mm": 11.0139,
+            "die_h_mm": 1.9008,
+            "die_area_mm2": 20.935,
+            "shoreline_mm": 10.9793,
+            "pc_pitch_um": 343.104,
+            "top_metrics": {
+              "grt_overflow": 0,
+              "tritonroute_drc": 4,
+              "m8_m9_pad_segments": 0,
+              "hb_hold_buf_leaks": 0,
+              "repeaters_count": 794,
+              "wirelength_um": 0.0,
+              "spef_nets": 38320,
+              "spef_cap_pf": 377.796,
+              "spef_size_mb": 42.889
+            },
+            "total_hierarchical_wirelength_m": 163.195,
+            "total_hierarchical_spef_cap_pf": 28284.64,
+            "top_sta": {
+              "070v_max_arrival_ps": null,
+              "070v_setup_slack_ps": null,
+              "070v_hold_slack_ps": null,
+              "070v_power_W": {
+                "internal_W": 35.1,
+                "switching_W": 0.0102,
+                "leakage_W": 0.375,
+                "total_W": 35.5
+              },
+              "050v_max_arrival_ps": null,
+              "050v_setup_slack_ps": null,
+              "050v_hold_slack_ps": null,
+              "050v_power_W": {
+                "internal_W": 7.22,
+                "switching_W": 0.0024,
+                "leakage_W": 0.31,
+                "total_W": 7.53
+              },
+              "050v_rc": 0,
+              "040v_max_arrival_ps": null,
+              "040v_setup_slack_ps": null,
+              "040v_hold_slack_ps": null,
+              "040v_power_W": {
+                "internal_W": 2.29,
+                "switching_W": 0.0008,
+                "leakage_W": 0.155,
+                "total_W": 2.45
+              },
+              "040v_rc": 0
+            },
+            "psm_ir_drop": {
+              "c4_bump_pitch_um": 150.0,
+              "n_c4_bumps": 1036,
+              "070v_peak_vdd": {
+                "worst_voltage_v": null,
+                "avg_ir_drop_mv": null,
+                "worst_ir_drop_mv": null
+              },
+              "070v_peak_vss": {
+                "worst_voltage_v": null,
+                "avg_ir_drop_mv": null,
+                "worst_ir_drop_mv": null
+              },
+              "050v_vdd": {
+                "worst_voltage_v": null,
+                "avg_ir_drop_mv": null,
+                "worst_ir_drop_mv": null
+              }
+            },
+            "multicorner_system_rollup": {
+              "SLVT_0700_TT": {
+                "vdd_v": 0.7,
+                "fmax_codec_ghz": 2.1773,
+                "fmax_ctrl_ghz": 1.415,
+                "f_op_ghz": 2.0,
+                "throughput_gbs": 1024.0,
+                "e_lane_pj_bit": 4.0862,
+                "e_ctrl_sram_pj_bit": 0.0934,
+                "e_bank_wire_pj_bit": 0.10573,
+                "e_top_wire_pj_bit": 0.00282,
+                "e_leak_pj_bit": 0.0458,
+                "e_total_pj_bit": 4.3339,
+                "chip_power_W": 35.5
+              },
+              "SLVT_0500_TT": {
+                "vdd_v": 0.5,
+                "fmax_codec_ghz": 0.9543,
+                "fmax_ctrl_ghz": 0.877,
+                "f_op_ghz": 0.9543,
+                "throughput_gbs": 488.6,
+                "e_lane_pj_bit": 1.7505,
+                "e_ctrl_sram_pj_bit": 0.0477,
+                "e_bank_wire_pj_bit": 0.05394,
+                "e_top_wire_pj_bit": 0.00144,
+                "e_leak_pj_bit": 0.0788,
+                "e_total_pj_bit": 1.9323,
+                "chip_power_W": 7.55
+              },
+              "SLVT_0450_TT": {
+                "vdd_v": 0.45,
+                "fmax_codec_ghz": 0.7418,
+                "fmax_ctrl_ghz": 0.637,
+                "f_op_ghz": 0.7418,
+                "throughput_gbs": 379.8,
+                "e_lane_pj_bit": 1.3909,
+                "e_ctrl_sram_pj_bit": 0.0386,
+                "e_bank_wire_pj_bit": 0.04369,
+                "e_top_wire_pj_bit": 0.00117,
+                "e_leak_pj_bit": 0.0739,
+                "e_total_pj_bit": 1.5483,
+                "chip_power_W": 4.7
+              },
+              "SLVT_0400_TT": {
+                "vdd_v": 0.4,
+                "fmax_codec_ghz": 0.4927,
+                "fmax_ctrl_ghz": 0.424,
+                "f_op_ghz": 0.4927,
+                "throughput_gbs": 252.3,
+                "e_lane_pj_bit": 1.0777,
+                "e_ctrl_sram_pj_bit": 0.0305,
+                "e_bank_wire_pj_bit": 0.03452,
+                "e_top_wire_pj_bit": 0.00092,
+                "e_leak_pj_bit": 0.0814,
+                "e_total_pj_bit": 1.225,
+                "chip_power_W": 2.47
+              }
+            },
+            "artifacts": {
+              "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_cap_bw/hbm3e_u0_1tbs_cap_bw.odb",
+              "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_cap_bw/hbm3e_u0_1tbs_cap_bw.def",
+              "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_cap_bw/hbm3e_u0_1tbs_cap_bw.spef",
+              "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_cap_bw/hbm3e_u0_1tbs_cap_bw_routed.v",
+              "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_cap_bw/hbm3e_u0_1tbs_cap_bw.drc",
+              "bank_lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/clean_lefs/pc_bank_u0_cap_bw.lef"
+            },
+            "timing_wall_s": {
+              "stage3_pr_rcx_psm070": 76089.37,
+              "stage4_5_mc_sta_psm050": 10.35,
+              "fullchip_total": 76103.95
+            }
+          }
+        },
+        "wall_clock_s": {
+          "stage1_lane_tile": 573.57,
+          "stage2_pc_banks_parallel": 0.8,
+          "stage3_4_5_fullchip_32pc": 76103.95,
+          "total_end_to_end_pr_sta_psm": 76104.99
+        }
+      },
+      "klayout_gds_drc": {
+        "design_id": "u0_k2_1l",
+        "unique_baked_macros_embedded": 3,
+        "baked_macro_names": [
+          "u0_gpu_head_0",
+          "u0_gpu_head_1",
+          "u0_gpu_w1_0"
+        ],
+        "level1_lane_tile": {
+          "gds_path_wsl": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/gds/u0_k2_1l_lane_tile_u60.gds",
+          "gds_size_mb": 81.73,
+          "merged_stdcells": 25,
+          "die_area_mm2": 0.0644,
+          "total_beol_drc_errs": 8,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 1,
+            "M5_minW_24nm": 1,
+            "M5_minS_24nm": 3,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 3,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          },
+          "metal_density_pct": {
+            "M4": 6.47,
+            "M5": 2.4,
+            "M6": 0.56,
+            "M7": 0.5,
+            "M8": 2.86,
+            "M9": 2.9
+          },
+          "layout_geom": {
+            "die_um": [
+              0.0,
+              0.0,
+              324.0,
+              198.72
+            ],
+            "macros": [
+              {
+                "inst": "u_copy_sram",
+                "macro": "sram_copy_24kb_6t",
+                "x": 6.48,
+                "y": 6.48,
+                "orient": "N"
+              },
+              {
+                "inst": "u_exactnorm",
+                "macro": "blk_exactnorm_96_p6_u60",
+                "x": 86.4,
+                "y": 125.28,
+                "orient": "N"
+              },
+              {
+                "inst": "u_head0",
+                "macro": "wg_head_bitpar_p4_96x52_u60",
+                "x": 166.32,
+                "y": 125.28,
+                "orient": "N"
+              },
+              {
+                "inst": "u_head1",
+                "macro": "wg_head_bitpar_p4_96x52_u60",
+                "x": 244.08,
+                "y": 125.28,
+                "orient": "N"
+              },
+              {
+                "inst": "u_lean_rom",
+                "macro": "rom_lean_4p75kb",
+                "x": 179.28,
+                "y": 6.48,
+                "orient": "N"
+              },
+              {
+                "inst": "u_sm0",
+                "macro": "blk_nibble_softmax_p10_u60",
+                "x": 125.28,
+                "y": 73.44,
+                "orient": "N"
+              },
+              {
+                "inst": "u_sm1",
+                "macro": "blk_nibble_softmax_p10_u60",
+                "x": 172.8,
+                "y": 73.44,
+                "orient": "N"
+              },
+              {
+                "inst": "u_sm2",
+                "macro": "blk_nibble_softmax_p10_u60",
+                "x": 220.32,
+                "y": 73.44,
+                "orient": "N"
+              },
+              {
+                "inst": "u_sm3",
+                "macro": "blk_nibble_softmax_p10_u60",
+                "x": 267.84,
+                "y": 73.44,
+                "orient": "N"
+              },
+              {
+                "inst": "u_tans0",
+                "macro": "blk_tans4b_p7_u60",
+                "x": 207.36,
+                "y": 6.48,
+                "orient": "N"
+              },
+              {
+                "inst": "u_tans1",
+                "macro": "blk_tans4b_p7_u60",
+                "x": 246.24,
+                "y": 6.48,
+                "orient": "N"
+              },
+              {
+                "inst": "u_tans2",
+                "macro": "blk_tans4b_p7_u60",
+                "x": 285.12,
+                "y": 6.48,
+                "orient": "N"
+              },
+              {
+                "inst": "u_tans3",
+                "macro": "blk_tans4b_p7_u60",
+                "x": 207.36,
+                "y": 37.8,
+                "orient": "N"
+              },
+              {
+                "inst": "u_w1",
+                "macro": "wg_w1_bitpar_p4_48x96_u60",
+                "x": 6.48,
+                "y": 123.12,
+                "orient": "N"
+              }
+            ]
+          }
+        },
+        "level2_pc_banks": {
+          "cap_bw": {
+            "gds_path_wsl": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/gds/pc_bank_u0_cap_bw.gds",
+            "gds_size_mb": 131.54,
+            "merged_subcells": 76,
+            "die_area_mm2": 0.6358,
+            "total_beol_drc_errs": 21,
+            "drc_breakdown": {
+              "M4_minW_24nm": 0,
+              "M4_minS_24nm": 0,
+              "M5_minW_24nm": 2,
+              "M5_minS_24nm": 19,
+              "M6_minW_32nm": 0,
+              "M6_minS_32nm": 0,
+              "M7_minW_32nm": 0,
+              "M7_minS_32nm": 0,
+              "M8_minW_40nm": 0,
+              "M8_minS_40nm": 0,
+              "M9_minW_40nm": 0,
+              "M9_minS_40nm": 0,
+              "V4_containment": 0,
+              "V5_containment": 0,
+              "V6_containment": 0,
+              "V7_containment": 0,
+              "V8_containment": 0
+            },
+            "metal_density_pct": {
+              "M4": 0.49,
+              "M5": 6.28,
+              "M6": 0.04,
+              "M7": 0.5,
+              "M8": 3.11,
+              "M9": 3.63
+            },
+            "layout_geom": {
+              "die_um": [
+                0.0,
+                0.0,
+                343.872,
+                1848.96
+              ],
+              "macros": [
+                {
+                  "inst": "u_avfs",
+                  "macro": "blk_avfs_canary_500",
+                  "x": 257.472,
+                  "y": 60.48,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_buf_sram",
+                  "macro": "sram_beatbuf_8kb_6t",
+                  "x": 257.472,
+                  "y": 8.64,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_ctrl",
+                  "macro": "pc_hbm3e_ctrl_cap_bw",
+                  "x": 93.312,
+                  "y": 8.64,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_lane_0",
+                  "macro": "u0_k2_1l_lane_tile_u60",
+                  "x": 17.28,
+                  "y": 112.32,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_lane_1",
+                  "macro": "u0_k2_1l_lane_tile_u60",
+                  "x": 17.28,
+                  "y": 328.32,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_lane_2",
+                  "macro": "u0_k2_1l_lane_tile_u60",
+                  "x": 17.28,
+                  "y": 544.32,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_lane_3",
+                  "macro": "u0_k2_1l_lane_tile_u60",
+                  "x": 17.28,
+                  "y": 760.32,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_lane_4",
+                  "macro": "u0_k2_1l_lane_tile_u60",
+                  "x": 17.28,
+                  "y": 976.32,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_lane_5",
+                  "macro": "u0_k2_1l_lane_tile_u60",
+                  "x": 17.28,
+                  "y": 1192.32,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_lane_6",
+                  "macro": "u0_k2_1l_lane_tile_u60",
+                  "x": 17.28,
+                  "y": 1408.32,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_lane_7",
+                  "macro": "u0_k2_1l_lane_tile_u60",
+                  "x": 17.28,
+                  "y": 1624.32,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_meta_sram",
+                  "macro": "sram_mtc_9kb_6t",
+                  "x": 6.912,
+                  "y": 8.64,
+                  "orient": "N"
+                }
+              ]
+            }
+          }
+        },
+        "level3_fullchip_32pc": {
+          "cap_bw": {
+            "top_cell": "hbm3e_u0_1tbs_cap_bw",
+            "gds_path_wsl": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/gds/hbm3e_u0_1tbs_cap_bw.gds",
+            "gds_size_mb": 216.12,
+            "n_cells_in_gds": 768,
+            "merged_subcells": 27,
+            "die_area_mm2": 20.9352,
+            "total_beol_drc_errs": 1,
+            "drc_breakdown": {
+              "M4_minW_24nm": 0,
+              "M4_minS_24nm": 0,
+              "M5_minW_24nm": 0,
+              "M5_minS_24nm": 0,
+              "M6_minW_32nm": 0,
+              "M6_minS_32nm": 1,
+              "M7_minW_32nm": 0,
+              "M7_minS_32nm": 0,
+              "M8_minW_40nm": 0,
+              "M8_minS_40nm": 0,
+              "M9_minW_40nm": 0,
+              "M9_minS_40nm": 0,
+              "V4_containment": 0,
+              "V5_containment": 0,
+              "V6_containment": 0,
+              "V7_containment": 0,
+              "V8_containment": 0
+            },
+            "metal_density_pct": {
+              "M4": 0.08,
+              "M5": 0.07,
+              "M6": 0.11,
+              "M7": 0.29,
+              "M8": 4.09,
+              "M9": 4.01
+            },
+            "wall_s": 24.74,
+            "layout_geom": {
+              "die_um": [
+                0.0,
+                0.0,
+                11013.888,
+                1900.8
+              ],
+              "macros": [
+                {
+                  "inst": "u_pc_0",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 17.28,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_1",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 360.384,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_10",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 3448.32,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_11",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 3791.424,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_12",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 4134.528,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_13",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 4477.632,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_14",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 4820.736,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_15",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 5163.84,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_16",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 5506.944,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_17",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 5850.048,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_18",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 6193.152,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_19",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 6536.256,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_2",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 703.488,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_20",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 6879.36,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_21",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 7222.464,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_22",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 7565.568,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_23",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 7908.672,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_24",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 8251.776,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_25",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 8594.88,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_26",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 8937.984,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_27",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 9281.088,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_28",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 9624.192,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_29",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 9967.296,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_3",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 1046.592,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_30",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 10310.4,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_31",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 10653.504,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_4",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 1389.696,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_5",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 1732.8,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_6",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 2075.904,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_7",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 2419.008,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_8",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 2762.112,
+                  "y": 25.92,
+                  "orient": "N"
+                },
+                {
+                  "inst": "u_pc_9",
+                  "macro": "pc_bank_u0_cap_bw",
+                  "x": 3105.216,
+                  "y": 25.92,
+                  "orient": "N"
+                }
+              ]
+            }
+          }
+        },
+        "macro_sizes_um": {
+          "blk_exactnorm_96_p6_u60": [
+            65.28,
+            65.28
+          ],
+          "blk_nibble_softmax_p10_u60": [
+            40.704,
+            39.744
+          ],
+          "blk_tans4b_p7_u60": [
+            27.648,
+            24.96
+          ],
+          "sram_copy_24kb_6t": [
+            164.16,
+            54.0
+          ],
+          "rom_lean_4p75kb": [
+            19.44,
+            41.04
+          ],
+          "sram_beatbuf_8kb_6t": [
+            69.12,
+            43.2
+          ],
+          "sram_ltag_2kb_6t": [
+            19.44,
+            43.2
+          ],
+          "sram_mtc_9kb_6t": [
+            75.6,
+            45.36
+          ],
+          "blk_avfs_canary_500": [
+            21.6,
+            23.76
+          ],
+          "pc_bank_u0_cap_bw": [
+            343.104,
+            1849.344
+          ],
+          "pc_hbm3e_ctrl_bw_only": [
+            128.832,
+            58.368
+          ],
+          "pc_hbm3e_ctrl_cap_bw": [
+            155.52,
+            69.12
+          ],
+          "u0_k2_1l_lane_tile_u60": [
+            321.984,
+            196.992
+          ],
+          "wg_head_bitpar_p4_96x52_u60": [
+            62.784,
+            62.784
+          ],
+          "wg_w1_bitpar_p4_48x96_u60": [
+            66.624,
+            70.848
+          ],
+          "u0_gpu_head_0": [
+            62.652,
+            62.652
+          ],
+          "u0_gpu_head_1": [
+            62.652,
+            62.652
+          ],
+          "u0_gpu_w1_0": [
+            66.485,
+            70.688
+          ]
+        },
+        "total_wall_s": 37.39
+      },
+      "postroute_32pc_1tbs_sim": {}
+    }
+  },
+  "updated_utc": "2026-12-11T19:45:19Z",
+  "unified_rev2_8t_baked_and_icgx4_silicon": {
+    "status": "COMPLETE_27_OF_27_ZERO_DRC",
+    "controller_sha256": "e8afff8986a0ed276fd45a94b4348090e1c566efd8ba31a52ec1a52b196da431",
+    "controller_spec": "pc_hbm3e_ctrl_rev2 (259.200x237.600 um, 15,365/15,365 FFs BUG-17 clean, 3x ICGx2 + BUFx16f, 0 DRC, 0 BEOL DRC)",
+    "sram_family": "Compact v2 B11 Decoupled-Read 8T (>=6.09 sigma @ 0.50V) across ALL 5/5 codecs (U0, D1, D2, D3, D5) + all 5 bank SRAMs",
+    "icgx4_architecture": "Native ASAP7 ICGx4_ASAP7_75t_SL with sync-reset override (ENA = lane_en | ~rst_n via INVx2+OR2x2, SE=TIELOx1, BUG-17 clean) + per-lane lane_en_mask in pc_codec_lane_arbiter",
+    "total_zero_drc_builds": 27,
+    "hero_per_lane_icgx4_drops_9of9": [
+      {
+        "name": "u0_k2_1l_lane_tile_8t_icg",
+        "role": "Drop #1 \u2014 Arch 1/2/3 U0 Gated 8T Lane",
+        "w_um": 324.0,
+        "h_um": 207.36,
+        "area_mm2": 0.06718,
+        "drc": 0,
+        "wl_mm": 378.3,
+        "c_pf": 66.31,
+        "a13_mpw_ps": 243.517,
+        "a13_slack_ps": 63.517,
+        "a13_dcd_ps": 6.483,
+        "skew_ps": 67.625,
+        "a13_pass": true,
+        "extra": "14 macros (3 GPU-baked + 8T Copy 24KB + ROM), sync-reset ICGx4, 97.50% CTS gated, 17,038x dyn cut",
+        "artifacts": {
+          "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t_icg/u0_k2_1l_lane_tile_8t_icg.odb",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t_icg/u0_k2_1l_lane_tile_8t_icg.def",
+          "lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/clean_lefs/u0_k2_1l_lane_tile_8t_icg.lef",
+          "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t_icg/u0_k2_1l_lane_tile_8t_icg.spef",
+          "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t_icg/u0_k2_1l_lane_tile_8t_icg_routed.v",
+          "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t_icg/u0_k2_1l_lane_tile_8t_icg.drc"
+        }
+      },
+      {
+        "name": "d2_dense_1l_bitpar_lane_tile_8t_icg",
+        "role": "Drop #2 \u2014 Arch 4 D2 Gated 8T Lane",
+        "w_um": 324.0,
+        "h_um": 898.56,
+        "area_mm2": 0.29113,
+        "drc": 0,
+        "wl_mm": 1500.7,
+        "c_pf": 240.6,
+        "a13_mpw_ps": 234.22,
+        "a13_slack_ps": 54.22,
+        "a13_dcd_ps": 15.78,
+        "skew_ps": 184.234,
+        "a13_pass": true,
+        "extra": "42 macros (34 Wave-3 baked + 8T HFV3 72KB + ROM), sync-reset ICGx4, 99.90% CTS gated, 253,289x dyn cut",
+        "artifacts": {
+          "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t_icg/d2_dense_1l_bitpar_lane_tile_8t_icg.odb",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t_icg/d2_dense_1l_bitpar_lane_tile_8t_icg.def",
+          "lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/clean_lefs/d2_dense_1l_bitpar_lane_tile_8t_icg.lef",
+          "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t_icg/d2_dense_1l_bitpar_lane_tile_8t_icg.spef",
+          "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t_icg/d2_dense_1l_bitpar_lane_tile_8t_icg_routed.v",
+          "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t_icg/d2_dense_1l_bitpar_lane_tile_8t_icg.drc"
+        }
+      },
+      {
+        "name": "d3_dense_1l_bitpar_lane_tile_8t_icg",
+        "role": "Drop #3 \u2014 Arch 4/5 D3 Gated 8T Lane (BUG-18 Right-Tap ECO)",
+        "w_um": 340.416,
+        "h_um": 2963.52,
+        "area_mm2": 1.00883,
+        "drc": 0,
+        "wl_mm": 844.2,
+        "c_pf": 126.41,
+        "a13_mpw_ps": 239.115,
+        "a13_slack_ps": 59.115,
+        "a13_dcd_ps": 10.885,
+        "skew_ps": 641.354,
+        "a13_pass": true,
+        "extra": "119 Wave-4 baked + 8T Rec 80KB + 8T Copy 72KB + ROM, Counter-Flow + BUG-18, 99.93% CTS gated, 901,651x dyn cut",
+        "artifacts": {
+          "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t_icg/d3_dense_1l_bitpar_lane_tile_8t_icg.odb",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t_icg/d3_dense_1l_bitpar_lane_tile_8t_icg.def",
+          "lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/clean_lefs/d3_dense_1l_bitpar_lane_tile_8t_icg.lef",
+          "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t_icg/d3_dense_1l_bitpar_lane_tile_8t_icg.spef",
+          "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t_icg/d3_dense_1l_bitpar_lane_tile_8t_icg_routed.v",
+          "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t_icg/d3_dense_1l_bitpar_lane_tile_8t_icg.drc"
+        }
+      },
+      {
+        "name": "pc_bank_u0_rev2_icg",
+        "role": "Drop #4 \u2014 Flagship 1-PC U0 Rev-2 ICG Bank (977K zero-BB)",
+        "w_um": 343.104,
+        "h_um": 2445.12,
+        "area_mm2": 0.83893,
+        "drc": 0,
+        "wl_mm": 4537.5,
+        "c_pf": 869.82,
+        "a13_mpw_ps": 227.438,
+        "a13_slack_ps": 47.438,
+        "a13_dcd_ps": 22.562,
+        "lane_skew_ps": 123.763,
+        "south_sram_skew_ps": 94.103,
+        "n_bug06_stages": 28,
+        "a13_pass": true,
+        "extra": "8x u0_icg + lane_en_mask[7:0] + e8afff89 u_ctrl + 5x 8T SRAMs + AVFS, 0/0 ant, 1/8-vs-8/8 = 0.12505"
+      },
+      {
+        "name": "d2_quad_4lane_tile_8t_icg",
+        "role": "Drop #5 \u2014 Arch 4 D2 4-Lane Gated Quad (322K cells)",
+        "w_um": 336.96,
+        "h_um": 3637.44,
+        "area_mm2": 1.22567,
+        "drc": 0,
+        "wl_mm": 25.0,
+        "c_pf": 2.77,
+        "a13_mpw_ps": 219.517,
+        "a13_slack_ps": 39.517,
+        "a13_dcd_ps": 30.483,
+        "skew_ps": 214.209,
+        "a13_pass": true,
+        "extra": "4x d2_icg (168 macros) w/ per-lane lane_en[3:0], 1/4-vs-4/4 = 0.25019",
+        "artifacts": {
+          "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t_icg/d2_quad_4lane_tile_8t_icg.odb",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t_icg/d2_quad_4lane_tile_8t_icg.def",
+          "lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/clean_lefs/d2_quad_4lane_tile_8t_icg.lef",
+          "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t_icg/d2_quad_4lane_tile_8t_icg.spef",
+          "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t_icg/d2_quad_4lane_tile_8t_icg_routed.v",
+          "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t_icg/d2_quad_4lane_tile_8t_icg.drc"
+        }
+      },
+      {
+        "name": "d3_dual_2lane_tile_8t_icg",
+        "role": "Drop #6 \u2014 Arch 4/5 D3 2-Lane Gated Dual (214K cells)",
+        "w_um": 708.096,
+        "h_um": 2989.44,
+        "area_mm2": 2.11681,
+        "drc": 0,
+        "wl_mm": 18.2,
+        "c_pf": 2.21,
+        "a13_mpw_ps": 239.291,
+        "a13_slack_ps": 59.291,
+        "a13_dcd_ps": 10.709,
+        "skew_ps": 25.974,
+        "a13_pass": true,
+        "extra": "2x d3_icg (238 baked + 4x 8T SRAM + 2x ROM) w/ per-lane lane_en[1:0], 1/2-vs-2/2 = 0.50002",
+        "artifacts": {
+          "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t_icg/d3_dual_2lane_tile_8t_icg.odb",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t_icg/d3_dual_2lane_tile_8t_icg.def",
+          "lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/clean_lefs/d3_dual_2lane_tile_8t_icg.lef",
+          "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t_icg/d3_dual_2lane_tile_8t_icg.spef",
+          "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t_icg/d3_dual_2lane_tile_8t_icg_routed.v",
+          "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t_icg/d3_dual_2lane_tile_8t_icg.drc"
+        }
+      },
+      {
+        "name": "d5_dense_1l_bitpar_lane_tile_8t",
+        "role": "Drop #7 \u2014 Arch 5 CXL AIC D5 8T+ICGx4 Lane (5/5 Codecs 8T!)",
+        "w_um": 708.096,
+        "h_um": 3628.8,
+        "area_mm2": 2.56954,
+        "drc": 0,
+        "wl_mm": 1120.1,
+        "c_pf": 169.86,
+        "a13_mpw_ps": 192.563,
+        "a13_slack_ps": 12.563,
+        "a13_dcd_ps": 57.437,
+        "skew_ps": 1848.904,
+        "a13_pass": true,
+        "extra": "2-col 3.63mm linear flow, 8T Rec 80KB + Copy 72KB + ROM 48KB + 6x mv48 + 8x Wave-5 heads + BUG-18, 99.96% CTS gated, 3.38Mx dyn cut",
+        "artifacts": {
+          "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d5_dense_1l_bp_8t/d5_dense_1l_bitpar_lane_tile_8t/d5_dense_1l_bitpar_lane_tile_8t.odb",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d5_dense_1l_bp_8t/d5_dense_1l_bitpar_lane_tile_8t/d5_dense_1l_bitpar_lane_tile_8t.def",
+          "lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d5_dense_1l_bp_8t/clean_lefs/d5_dense_1l_bitpar_lane_tile_8t.lef",
+          "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d5_dense_1l_bp_8t/d5_dense_1l_bitpar_lane_tile_8t/d5_dense_1l_bitpar_lane_tile_8t.spef",
+          "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d5_dense_1l_bp_8t/d5_dense_1l_bitpar_lane_tile_8t/d5_dense_1l_bitpar_lane_tile_8t_routed.v",
+          "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d5_dense_1l_bp_8t/d5_dense_1l_bitpar_lane_tile_8t/d5_dense_1l_bitpar_lane_tile_8t.drc"
+        }
+      },
+      {
+        "name": "hbm3e_u0_1tbs_rev2_icg",
+        "role": "Drop #8 \u2014 32-PC Full-Chip hbm3e_u0_1tbs_rev2_icg (31.27M equiv)",
+        "die_w_mm": 11.0139,
+        "die_h_mm": 2.5402,
+        "die_area_mm2": 27.977,
+        "n_pcs": 32,
+        "total_lanes": 256,
+        "drt_drc": 0,
+        "beol_drc": 0,
+        "gds_size_mb": 376.07,
+        "gds_cells": 795,
+        "top_c_pf": 1303.91,
+        "a13_070v_mpw_ps": 214.999,
+        "a13_070v_dcd_ps": 35.001,
+        "a13_070v_skew_ps": 302.771,
+        "a13_050v_mpw_ps": 510.229,
+        "a13_050v_dcd_ps": 14.771,
+        "a13_050v_skew_ps": 338.113,
+        "e_070v_pj_bit": 5.2684,
+        "throughput_gbs": 1024.0,
+        "artifacts": {
+          "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2_icg/hbm3e_u0_1tbs_rev2_icg.odb",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2_icg/hbm3e_u0_1tbs_rev2_icg.def",
+          "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2_icg/hbm3e_u0_1tbs_rev2_icg.spef",
+          "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2_icg/hbm3e_u0_1tbs_rev2_icg_routed.v",
+          "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2_icg/hbm3e_u0_1tbs_rev2_icg.drc",
+          "bank_lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/clean_lefs/pc_bank_u0_rev2_icg.lef"
+        },
+        "gds_path_wsl": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/gds_rev2_icg/hbm3e_u0_1tbs_rev2_icg.gds"
+      },
+      {
+        "name": "pc_bank_d2_bp_rev2_icg",
+        "role": "Drop #9 \u2014 Arch 4 16-Lane D2 Rev-2 ICG Bank (7.08 mm2)",
+        "w_um": 897.792,
+        "h_um": 7888.32,
+        "area_mm2": 7.08207,
+        "drc": 0,
+        "wl_mm": 14830.4,
+        "c_pf": 2903.09,
+        "a13_mpw_ps": 238.966,
+        "a13_slack_ps": 58.966,
+        "a13_dcd_ps": 11.034,
+        "lane_skew_ps": 258.56,
+        "south_sram_skew_ps": 69.789,
+        "n_bug06_stages": 28,
+        "a13_pass": true,
+        "extra": "4x d2_quad_icg (672 lane macros) + lane_en_mask[15:0] + e8afff89 u_ctrl + 5x 8T SRAMs + AVFS, 0/0 ant (36,130 nets)"
+      }
+    ],
+    "ungated_rev2_8t_baked_baselines": [
+      {
+        "name": "u0_k2_1l_lane_tile_8t",
+        "role": "U0 8T+Baked Baseline Lane",
+        "w_um": 324.0,
+        "h_um": 207.36,
+        "area_mm2": 0.06718,
+        "drc": 0,
+        "wl_mm": 0.0,
+        "c_pf": 66.18,
+        "a13_mpw_ps": 244.801,
+        "a13_slack_ps": 64.801,
+        "a13_dcd_ps": 5.199,
+        "skew_ps": 61.106,
+        "a13_pass": true,
+        "extra": "",
+        "artifacts": {
+          "odb": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t/u0_k2_1l_lane_tile_8t.odb",
+          "def": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t/u0_k2_1l_lane_tile_8t.def",
+          "lef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/clean_lefs/u0_k2_1l_lane_tile_8t.lef",
+          "spef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t/u0_k2_1l_lane_tile_8t.spef",
+          "routed_v": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t/u0_k2_1l_lane_tile_8t_routed.v",
+          "drc": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l_8t/u0_k2_1l_lane_tile_8t/u0_k2_1l_lane_tile_8t.drc"
+        }
+      },
+      {
+        "name": "d1_k2_2l_bitpar_lane_tile_8t",
+        "role": "D1 8T+Baked Baseline Lane (18 Wave-2 baked)",
+        "w_um": 324.0,
+        "h_um": 570.24,
+        "area_mm2": 0.18476,
+        "drc": 0,
+        "wl_mm": 1037.9,
+        "c_pf": 163.76,
+        "a13_mpw_ps": 250.0,
+        "a13_slack_ps": 70.0,
+        "a13_dcd_ps": 0.0,
+        "skew_ps": 1124.073,
+        "a13_pass": true,
+        "extra": "",
+        "artifacts": {
+          "odb": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d1_k2_2l_bp_8t/d1_k2_2l_bitpar_lane_tile_8t/d1_k2_2l_bitpar_lane_tile_8t.odb",
+          "def": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d1_k2_2l_bp_8t/d1_k2_2l_bitpar_lane_tile_8t/d1_k2_2l_bitpar_lane_tile_8t.def",
+          "lef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d1_k2_2l_bp_8t/clean_lefs/d1_k2_2l_bitpar_lane_tile_8t.lef",
+          "spef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d1_k2_2l_bp_8t/d1_k2_2l_bitpar_lane_tile_8t/d1_k2_2l_bitpar_lane_tile_8t.spef",
+          "routed_v": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d1_k2_2l_bp_8t/d1_k2_2l_bitpar_lane_tile_8t/d1_k2_2l_bitpar_lane_tile_8t_routed.v",
+          "drc": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d1_k2_2l_bp_8t/d1_k2_2l_bitpar_lane_tile_8t/d1_k2_2l_bitpar_lane_tile_8t.drc"
+        }
+      },
+      {
+        "name": "d2_dense_1l_bitpar_lane_tile_8t",
+        "role": "D2 8T+Baked Baseline Lane (34 Wave-3 baked)",
+        "w_um": 324.0,
+        "h_um": 898.56,
+        "area_mm2": 0.29113,
+        "drc": 0,
+        "wl_mm": 1497.8,
+        "c_pf": 239.67,
+        "a13_mpw_ps": 234.938,
+        "a13_slack_ps": 54.938,
+        "a13_dcd_ps": 15.062,
+        "skew_ps": 205.573,
+        "a13_pass": true,
+        "extra": "",
+        "artifacts": {
+          "odb": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t/d2_dense_1l_bitpar_lane_tile_8t.odb",
+          "def": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t/d2_dense_1l_bitpar_lane_tile_8t.def",
+          "lef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/clean_lefs/d2_dense_1l_bitpar_lane_tile_8t.lef",
+          "spef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t/d2_dense_1l_bitpar_lane_tile_8t.spef",
+          "routed_v": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t/d2_dense_1l_bitpar_lane_tile_8t_routed.v",
+          "drc": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_dense_1l_bitpar_lane_tile_8t/d2_dense_1l_bitpar_lane_tile_8t.drc"
+        }
+      },
+      {
+        "name": "d2_quad_4lane_tile_8t",
+        "role": "D2 8T+Baked Baseline 4-Lane Quad",
+        "w_um": 336.96,
+        "h_um": 3637.44,
+        "area_mm2": 1.22567,
+        "drc": 0,
+        "wl_mm": 28.1,
+        "c_pf": 3.06,
+        "a13_mpw_ps": 215.526,
+        "a13_slack_ps": 35.526,
+        "a13_dcd_ps": 34.474,
+        "skew_ps": 217.027,
+        "a13_pass": true,
+        "extra": "",
+        "artifacts": {
+          "odb": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t/d2_quad_4lane_tile_8t.odb",
+          "def": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t/d2_quad_4lane_tile_8t.def",
+          "lef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/clean_lefs/d2_quad_4lane_tile_8t.lef",
+          "spef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t/d2_quad_4lane_tile_8t.spef",
+          "routed_v": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t/d2_quad_4lane_tile_8t_routed.v",
+          "drc": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d2_dense_1l_bp_8t/d2_quad_4lane_tile_8t/d2_quad_4lane_tile_8t.drc"
+        }
+      },
+      {
+        "name": "d3_dense_1l_bitpar_lane_tile_8t",
+        "role": "D3 8T+Baked Baseline Lane (119 Wave-4 baked, BUG-16 Counter-Flow)",
+        "w_um": 340.416,
+        "h_um": 2963.52,
+        "area_mm2": 1.00883,
+        "drc": 0,
+        "wl_mm": 843.1,
+        "c_pf": 126.82,
+        "a13_mpw_ps": 236.263,
+        "a13_slack_ps": 56.263,
+        "a13_dcd_ps": 13.737,
+        "skew_ps": 654.24,
+        "a13_pass": true,
+        "extra": "",
+        "artifacts": {
+          "odb": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t/d3_dense_1l_bitpar_lane_tile_8t.odb",
+          "def": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t/d3_dense_1l_bitpar_lane_tile_8t.def",
+          "lef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/clean_lefs/d3_dense_1l_bitpar_lane_tile_8t.lef",
+          "spef": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t/d3_dense_1l_bitpar_lane_tile_8t.spef",
+          "routed_v": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t/d3_dense_1l_bitpar_lane_tile_8t_routed.v",
+          "drc": "/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dense_1l_bitpar_lane_tile_8t/d3_dense_1l_bitpar_lane_tile_8t.drc"
+        }
+      },
+      {
+        "name": "d3_dual_2lane_tile_8t",
+        "role": "D3 8T+Baked Baseline 2-Lane Dual (7/7 SDF-GLS)",
+        "w_um": 708.096,
+        "h_um": 2989.44,
+        "area_mm2": 2.11681,
+        "drc": 0,
+        "wl_mm": 18.5,
+        "c_pf": 2.25,
+        "a13_mpw_ps": 239.657,
+        "a13_slack_ps": 59.657,
+        "a13_dcd_ps": 10.343,
+        "skew_ps": 26.189,
+        "a13_pass": true,
+        "extra": "",
+        "artifacts": {
+          "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t/d3_dual_2lane_tile_8t.odb",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t/d3_dual_2lane_tile_8t.def",
+          "lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/clean_lefs/d3_dual_2lane_tile_8t.lef",
+          "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t/d3_dual_2lane_tile_8t.spef",
+          "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t/d3_dual_2lane_tile_8t_routed.v",
+          "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/d3_dense_1l_bp_8t/d3_dual_2lane_tile_8t/d3_dual_2lane_tile_8t.drc"
+        }
+      },
+      {
+        "name": "pc_bank_d1_bp_rev2",
+        "role": "D1 1-PC Rev-2 8T Bank (1.179M zero-BB 7/7 SDF-GLS, +65.9ps hold MET)",
+        "w_um": 343.104,
+        "h_um": 5348.16,
+        "area_mm2": 1.83498,
+        "drc": 0,
+        "wl_mm": 10578.9,
+        "c_pf": 1990.79,
+        "a13_mpw_ps": 236.462,
+        "a13_slack_ps": 56.462,
+        "a13_dcd_ps": 13.538,
+        "lane_skew_ps": 255.251,
+        "south_sram_skew_ps": 69.429,
+        "n_bug06_stages": 28,
+        "a13_pass": true,
+        "extra": ""
+      },
+      {
+        "name": "hbm3e_u0_1tbs_rev2",
+        "role": "32-PC Full-Chip hbm3e_u0_1tbs_rev2 (31.21M equiv, 7/7 SDF-GLS)",
+        "die_w_mm": 11.0139,
+        "die_h_mm": 2.5142,
+        "die_area_mm2": 27.692,
+        "n_pcs": 32,
+        "total_lanes": 256,
+        "drt_drc": 0,
+        "beol_drc": 1,
+        "gds_size_mb": 374.31,
+        "gds_cells": 795,
+        "top_c_pf": 1308.66,
+        "a13_070v_mpw_ps": 213.354,
+        "a13_070v_dcd_ps": 36.646,
+        "a13_070v_skew_ps": 255.507,
+        "a13_050v_mpw_ps": 511.489,
+        "a13_050v_dcd_ps": 13.511,
+        "a13_050v_skew_ps": 282.423,
+        "e_070v_pj_bit": 5.2611,
+        "throughput_gbs": 1024.0,
+        "artifacts": {
+          "odb": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2/hbm3e_u0_1tbs_rev2.odb",
+          "def": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2/hbm3e_u0_1tbs_rev2.def",
+          "spef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2/hbm3e_u0_1tbs_rev2.spef",
+          "routed_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2/hbm3e_u0_1tbs_rev2_routed.v",
+          "drc": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/hbm3e_u0_1tbs_rev2/hbm3e_u0_1tbs_rev2.drc",
+          "bank_lef": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/clean_lefs/pc_bank_u0_rev2.lef"
+        },
+        "gds_path_wsl": "/home/matt/eda/fc_signoff/hbm_pareto_fc/u0_k2_1l/gds_rev2/hbm3e_u0_1tbs_rev2.gds"
+      }
+    ],
+    "d3_8t_baked_subtiles_0drc": [
+      {
+        "name": "d3_8t_mv_g0",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 71.04
+      },
+      {
+        "name": "d3_8t_mv_g1",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 71.36
+      },
+      {
+        "name": "d3_8t_mv_g2",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 71.36
+      },
+      {
+        "name": "d3_8t_mv_g3",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 71.04
+      },
+      {
+        "name": "d3_8t_mv_g4",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 71.04
+      },
+      {
+        "name": "d3_8t_mv_g5",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 71.04
+      },
+      {
+        "name": "d3_8t_mv_g6",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 71.34
+      },
+      {
+        "name": "d3_8t_mv_g7",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 71.27
+      },
+      {
+        "name": "d3_8t_mv_g8",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 75.06
+      },
+      {
+        "name": "d3_8t_mv_g9",
+        "area_mm2": 0.07838,
+        "drc": 0,
+        "c_pf": 78.44
+      }
+    ]
+  }
+}

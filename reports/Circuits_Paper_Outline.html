@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper 3 Outline: Near-Threshold Hardwired Ternary Circuits in 7 nm FinFET (JSSC / VLSI / ISSCC)</title>
+<style>
+:root {
+  --navy: #1B365D;
+  --teal: #0E6B6E;
+  --amber: #B45309;
+  --crimson: #B91C1C;
+  --ink: #1E293B;
+  --muted: #475569;
+  --border: #CBD5E1;
+  --soft: #F4F7FA;
+  --soft-teal: #EBF6F6;
+  --soft-amber: #FEF7EC;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 20px; background: #EEF2F6; color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 12.0px; line-height: 1.42;
+}
+.page {
+  max-width: 1000px; margin: 0 auto; background: #FFFFFF;
+  padding: 26px 34px 32px 34px; border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+}
+header.masthead { border-bottom: 2px solid var(--navy); padding-bottom: 9px; margin-bottom: 12px; }
+header.masthead .kicker { color: var(--teal); font-weight: 700; font-size: 10.2px; text-transform: uppercase; letter-spacing: 0.65px; margin: 0 0 3px 0; }
+header.masthead h1 { margin: 0 0 5px 0; font-size: 20.0px; line-height: 1.18; color: var(--navy); }
+header.masthead .sub { margin: 0 0 7px 0; font-size: 11.6px; color: var(--muted); }
+.meta-strip { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 10.4px; color: var(--muted); }
+.meta-strip b { color: var(--navy); }
+.abstract {
+  background: var(--soft); border-left: 3.5px solid var(--navy);
+  border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  padding: 10px 14px; margin: 0 0 13px 0; border-radius: 0 3px 3px 0;
+}
+.abstract h2 { margin: 0 0 5px 0; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--navy); }
+.abstract p { margin: 0 0 6px 0; font-size: 11.2px; line-height: 1.42; }
+.abstract p:last-child { margin-bottom: 0; }
+.toc-bar {
+  background: #F8FAFC; border: 1px solid var(--border); border-radius: 3px;
+  padding: 7px 12px; margin-bottom: 13px; font-size: 10.5px; display: flex; flex-wrap: wrap; gap: 4px 12px;
+}
+.toc-bar a { color: var(--navy); text-decoration: none; font-weight: 600; }
+.toc-bar a:hover { color: var(--teal); text-decoration: underline; }
+h2.sec {
+  margin: 15px 0 6px 0; padding-bottom: 3px; border-bottom: 1.5px solid var(--navy);
+  font-size: 14.0px; color: var(--navy); display: flex; justify-content: space-between; align-items: baseline;
+  page-break-after: avoid;
+}
+h2.sec .pg { font-size: 10px; font-weight: 600; color: var(--muted); background: #F1F5F9; padding: 1px 6px; border-radius: 10px; border: 1px solid #E2E8F0; }
+h3.subsec { margin: 9px 0 3.5px 0; font-size: 11.8px; color: var(--teal); page-break-after: avoid; }
+ul.bullets, ol.contrib { margin: 2px 0 7px 0; padding-left: 19px; }
+ul.bullets li, ol.contrib li { margin-bottom: 2.5px; }
+ul.bullets li b, ol.contrib li b { color: var(--navy); }
+code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 10.2px; background: #F1F5F9; padding: 0.5px 3px; border-radius: 2px; color: #0F172A; }
+figure.fig { margin: 7px 0 9px 0; padding: 6px 8px 5px 8px; border: 1px solid var(--border); border-radius: 3px; background: #FFFFFF; page-break-inside: avoid; }
+figure.fig svg, figure.fig img { display: block; width: 100%; height: auto; }
+figcaption { margin-top: 5px; font-size: 10.3px; color: var(--muted); line-height: 1.34; }
+figcaption b { color: var(--navy); }
+.tbl-wrap { margin: 7px 0 9px 0; page-break-inside: avoid; }
+.tbl-cap { font-size: 10.5px; color: var(--ink); margin: 0 0 3px 0; }
+.tbl-cap b { color: var(--navy); }
+table { width: 100%; border-collapse: collapse; font-size: 9.7px; line-height: 1.28; }
+th, td { border-bottom: 1px solid #E2E8F0; padding: 3.0px 4.5px; text-align: left; vertical-align: top; }
+thead th { background: var(--navy); color: #FFFFFF; font-weight: 600; font-size: 9.2px; border-bottom: 1.5px solid var(--navy); }
+tbody tr.hi { background: var(--soft-teal); font-weight: 600; }
+tbody tr.sub { background: var(--soft); }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+td.c, th.c { text-align: center; }
+.tbl-note { font-size: 9.3px; color: var(--muted); margin-top: 2px; }
+.refs { column-count: 2; column-gap: 18px; font-size: 9.5px; line-height: 1.32; margin: 4px 0 8px 0; padding-left: 18px; color: #334155; }
+.refs li { margin-bottom: 2.5px; break-inside: avoid; }
+.omitted-sec { margin-top: 15px; border-top: 2px dashed var(--amber); padding-top: 9px; }
+.omitted-sec h2.sec { border-bottom-color: var(--amber); color: #9A3412; }
+.tag { display: inline-block; font-size: 8.8px; font-weight: 700; padding: 1px 4px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.3px; }
+.tag-fig { background: #DBEAFE; color: #1E40AF; }
+.tag-tab { background: #CCFBF1; color: #0F766E; }
+.app-item { border: 1px solid #CBD5E1; border-radius: 4px; padding: 9px 11px; margin: 10px 0 13px 0; background: #FFFFFF; page-break-inside: avoid; }
+.app-hdr { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px 0; border-bottom: 1px solid #E2E8F0; padding-bottom: 4px; }
+.app-hdr h4 { margin: 0; font-size: 11.4px; color: var(--navy); }
+.app-why { margin: 0 0 7px 0; font-size: 10.6px; color: var(--muted); line-height: 1.35; }
+.app-why b { color: #9A3412; }
+.img-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.img-pair img, .app-item img { width: 100%; height: auto; display: block; border: 1px solid #E2E8F0; border-radius: 2px; }
+.app-index { display: flex; flex-wrap: wrap; gap: 5px 10px; background: #FFFBEB; border: 1px solid #FDE68A; padding: 7px 10px; border-radius: 3px; margin-bottom: 10px; font-size: 10.2px; }
+.app-index a { color: #9A3412; text-decoration: none; font-weight: 600; }
+.app-index a:hover { text-decoration: underline; }
+@media print {
+  @page { size: letter; margin: 0.42in 0.46in; }
+  body { background: #FFFFFF; padding: 0; font-size: 10.3px; line-height: 1.33; }
+  .page { max-width: none; border: none; box-shadow: none; padding: 0; }
+  .toc-bar, .app-index { display: none; }
+  h2.sec { margin-top: 10px; font-size: 12.6px; }
+  h3.subsec { margin-top: 6.5px; font-size: 10.8px; }
+  table { font-size: 8.6px; }
+  th, td { padding: 2.2px 3.6px; }
+  .abstract p { font-size: 9.9px; }
+  figure.fig { margin: 5px 0 6.5px 0; padding: 5px 6px; }
+  .refs { font-size: 8.4px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="kicker">Paper 3 Outline &bull; IEEE JSSC / VLSI Symposium / ISSCC Circuits Format (~12.0 Target Pages)</div>
+    <h1>Near-Threshold Hardwired Ternary Computing in 7 nm FinFET: Custom 1-Fin Primitives, 1.30&times; Dual-Vt 8T SRAMs, and Boot-Time Variation Clamping</h1>
+    <div class="sub">Transistor-Level Design, 144K-Trial BSIM4 OCV Verification, High-Vt Overdrive Power Gating, &amp; Five-Pillar Pre-Silicon Signoff</div>
+    <div class="meta-strip">
+      <span><b>Target Venues:</b> IEEE JSSC / VLSI Circuits / ISSCC (extended)</span>
+      <span><b>Technology:</b> ASAP7 7 nm FinFET (post-layout PEX + 3D <code>.spef</code> + <code>ngspice-42</code>); 3 nm explicitly <b>projected</b></span>
+      <span><b>Companions:</b> <a href="HBM_Compressor_Paper_Outline.html">Paper 1 (Compressor)</a> &middot; <a href="Waferscale_LM_Paper_Outline.html">Paper 2 (Waferscale)</a> &middot; <a href="Analog_CMOS_Paper_Outline.html">Paper 4 (Analog CMOS)</a></span>
+    </div>
+  </header>
+
+  <section class="abstract">
+    <h2>Abstract <span style="font-weight:400;color:#475569;">[~0.25 pp.]</span></h2>
+    <p>Operating hardwired ternary neural accelerators in the near-threshold regime (0.40 V to 0.55 V) cuts dynamic energy quadratically, but exposes four acute 7 nm FinFET barriers: carry-save area and energy inflation, 6T SRAM read-disturb collapse at 0.50 V, non-Gaussian near-threshold delay tails, and standby leakage under low utilization. This work presents a physically closed, single-rail 7 nm FinFET near-threshold circuit toolkit that resolves all four barriers.</p>
+    <p>First, custom 1-fin zero-diffusion-break mirror adders, wire-only ternary compressors, Booth squarers, and 0.30 V-capable zero-contention quad flip-flops (124 cells recharacterized in post-layout SPICE down to 0.34 V) enable tiled bit-parallel datapaths that beat bit-serial designs by 4.6&times; to 10.2&times; in area-per-throughput and 2.1&times; to 2.8&times; in energy per weight. Second, a compact 1.30&times;-area dual-Vt 8T SRAM compiler with capacitive wordline boost restores 0.50 V single-rail operation with <b>9.37&sigma; read static noise margin</b> (100% 4 Mb yield vs. 0% for 6T) at &ge;1.41 GHz (0.50 V) and &ge;4.26 GHz (0.70 V). Third, a hardened boot-time clamping BIST (+0.62% area) masks slow outlier rows on a single fixed clock, cutting 0.50 V synchronous area 15% to 25% at 99.95% yield without voltage/frequency tuning loops. Fourth, high-Vt overdrive power gating cuts standby leakage 1,550&times; to 1,850&times; (0.46 ns wake, 0.78% droop), while physical per-lane clock gating cuts idle dynamic power &gt;99.99% (7.3&times; system power reduction).</p>
+    <p>Verified across placed-and-routed 7 nm macros, multi-level banks, and a DRC-clean 28.0 mm<sup>2</sup> 32-channel full-chip top (31.3M equivalent cells) with post-layout 3D-RC gate-level timing/power verification, post-layout SPICE correlation, formal equivalence, LVS, and microbump IR-drop signoff (&lt;3.4% droop), the toolkit achieves <b>1,818 TOPS/W</b> pre-silicon at 7 nm (conservative FP4-equivalent).</p>
+  </section>
+
+  <nav class="toc-bar">
+    <a href="#s1">I. Intro</a>
+    <a href="#s2">II. NTC Challenges</a>
+    <a href="#s3">III. 1-Fin Cells &amp; BitPar</a>
+    <a href="#s4">IV. Dual-Vt 8T SRAM</a>
+    <a href="#s5">V. Boot-Time Clamping</a>
+    <a href="#s6">VI. PG_HDR &amp; Attn IPs</a>
+    <a href="#s7">VII. Signoff &amp; SPICE</a>
+    <a href="#s8">VIII. ISSCC/JSSC SOTA</a>
+    <a href="#s9">IX. Conclusion &amp; Refs</a>
+    <a href="#omitted">Appendix: Actual Excluded (8)</a>
+  </nav>
+
+  <!-- ==================== I. INTRODUCTION ==================== -->
+  <h2 class="sec" id="s1"><span>I. Introduction</span><span class="pg">~1.00 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Near-threshold hardwired AI opportunity:</b> Removing multipliers via ternary weights (<code>&#123;&minus;1, 0, +1&#125;</code>) and operating in the near-threshold computing (NTC) window (0.40&ndash;0.55 V) cuts dynamic energy quadratically, but requires co-designed transistor, memory, variation, and power-delivery circuits that standard digital libraries cannot provide.</li>
+    <li><b>Shared silicon foundation across two architectures:</b> The same 7 nm FinFET circuit library powers both (a) inline HBM3E/HBM4 neural memory compressors (Paper 1) and (b) single-via-mask hardwired ternary waferscale language models (Paper 2).</li>
+  </ul>
+  <h3 class="subsec">Circuit Contributions</h3>
+  <ol class="contrib">
+    <li><b>Custom 1-Fin Arithmetic, Flip-Flop, &amp; Weight-Baked Fabrics (Sec. III):</b> Zero-diffusion-break mirror adders, wire-only compressors, Booth squarers, and 0.30 V-capable zero-contention quad flip-flops (124 SPICE-characterized cells) plus physical proof that <code>BitPar_TDM1</code> beats <code>BitSer_TDM4</code> 4.6&ndash;10.2&times; post-P&amp;R.</li>
+    <li><b>1.30&times; Dual-Vt 8T SRAM Compiler with Capacitive WL-Boost (Sec. IV):</b> Single-rail 0.50 V operation with 9.37&sigma; RSNM and 6.09&ndash;6.27&sigma; WM across 12 compiled macros (451.4 KB, 29.9M FinFETs, 0 DRC).</li>
+    <li><b>Boot-Time Variation Clamping BIST (Sec. V):</b> Hardened self-compare clamping macro (+0.62% lane area, 0/42,624 escapes, <code>&lt;0.10 &mu;s</code> boot) rescuing non-Gaussian 0.50 V BSIM4 OCV tails by &minus;14.9% to &minus;24.6% synchronous area without per-die voltage/frequency scaling loops or Razor error-recovery pipelines.</li>
+    <li><b>Overdrive Power Gating, 8T-Folded Recurrence, &amp; 5-Pillar Pre-Silicon Signoff (Secs. VI&ndash;VII):</b> 1,550&ndash;1,850&times; standby leakage cut (0.78% p99 droop), <code>TCFF</code> Scan/DFT cutting scan area 3.1&times; and power 6.8&times;, 55 &mu;m microbump IR-drop signoff (10.1&times; better than C4), and 40/40 bit-exact post-layout SPICE verification.</li>
+  </ol>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 228" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="920" height="228" fill="#FAFCFE" rx="4"/>
+  <text x="12" y="18" font-size="11.2" font-weight="700" fill="#1B365D">7 nm FinFET Near-Threshold Circuit Toolkit &amp; Target Macro Integration (0.34-0.70 V, 0 DRC, Post-Layout PEX)</text>
+
+  <!-- Four circuit pillars -->
+  <rect x="12" y="28" width="216" height="122" fill="#F4F7FA" stroke="#1B365D" stroke-width="1.2" rx="4"/>
+  <text x="20" y="44" font-size="9.6" font-weight="700" fill="#1B365D">1. 1-Fin Arithmetic &amp; Flops (Sec. III)</text>
+  <text x="20" y="58" font-size="8.2" fill="#334155">FA24_1F mirror FA: 14 CPP, 0.24 fJ@0.45V</text>
+  <text x="20" y="70" font-size="8.2" fill="#334155">POP15_4 / POP7_3: wire-only ternary CSE</text>
+  <text x="20" y="82" font-size="8.2" fill="#334155">B4_PPGEN_16T: 14.8x smaller squarer</text>
+  <text x="20" y="94" font-size="8.2" fill="#334155">TCFF_1F_QUAD: 100% MC down to 0.30 V</text>
+  <text x="20" y="108" font-size="8.1" font-weight="700" fill="#0E6B6E">124 cells SPICE .lib (0.34-0.70 V)</text>
+  <text x="20" y="121" font-size="8.0" fill="#475569">BitPar beats BitSer 4.6-10.2x post-P&amp;R</text>
+  <text x="20" y="134" font-size="8.0" fill="#475569">Scan/DFT w/ TCFF: +14.25% (3.1x smaller)</text>
+
+  <rect x="238" y="28" width="216" height="122" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.2" rx="4"/>
+  <text x="246" y="44" font-size="9.6" font-weight="700" fill="#0E6B6E">2. Compact-v2 Dual-Vt 8T SRAM (Sec. IV)</text>
+  <text x="246" y="58" font-size="8.2" fill="#334155">2-CPP x 13-fin: 0.0379 um² (1.30x 6T)</text>
+  <text x="246" y="70" font-size="8.2" fill="#334155">6 RVT latch + 2 LVT decoupled read port</text>
+  <text x="246" y="82" font-size="8.2" fill="#334155">+120-127 mV capacitive WL-boost (8f)</text>
+  <text x="246" y="94" font-size="8.2" fill="#0E6B6E" font-weight="700">0.50 V: 9.37sigma RSNM (100% 4MbY)</text>
+  <text x="246" y="108" font-size="8.1" fill="#334155">256r RBL: 11.77sigma | WM: 6.09-6.27sigma</text>
+  <text x="246" y="121" font-size="8.0" fill="#475569">12 compiled macros: 451.4 KB, 29.9M FETs</text>
+  <text x="246" y="134" font-size="8.0" fill="#475569">&gt;=4.26 GHz @ 0.70V | &gt;=1.41 GHz @ 0.50V</text>
+
+  <rect x="464" y="28" width="216" height="122" fill="#FEF7EC" stroke="#B45309" stroke-width="1.2" rx="4"/>
+  <text x="472" y="44" font-size="9.6" font-weight="700" fill="#9A3412">3. Boot-Time Row-Clamp BIST (Sec. V)</text>
+  <text x="472" y="58" font-size="8.2" fill="#334155">144k-trial BSIM4 OCV: +7.7-19.7% tail</text>
+  <text x="472" y="70" font-size="8.2" fill="#334155">+1 stage on non-clampable EN/SM/tANS</text>
+  <text x="472" y="82" font-size="8.2" fill="#334155">Hardened 5,158 um² (+0.62% lane area)</text>
+  <text x="472" y="94" font-size="8.2" fill="#9A3412" font-weight="700">0/42,624 escapes (escape prob. &lt;= 7.97e-7)</text>
+  <text x="472" y="108" font-size="8.1" fill="#334155">4 BIST pins, &lt;0.10 us boot, single fixed clk</text>
+  <text x="472" y="121" font-size="8.0" fill="#475569">-15% to -24.6% 0.50 V sync IP area</text>
+  <text x="472" y="134" font-size="8.0" fill="#475569">9/9 3-PVT IEEE-1497 SDF-GLS clean</text>
+
+  <rect x="690" y="28" width="218" height="122" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.2" rx="4"/>
+  <text x="698" y="44" font-size="9.6" font-weight="700" fill="#5B21B6">4. Sleep Headers &amp; Attn IPs (Sec. VI)</text>
+  <text x="698" y="58" font-size="8.2" fill="#334155">PG_HDR_16F / RVT_OVD: 0.146 um²</text>
+  <text x="698" y="70" font-size="8.2" fill="#5B21B6" font-weight="700">1,550-1,850x sleep cut | 0.46 ns wake</text>
+  <text x="698" y="82" font-size="8.2" fill="#334155">p99 rail droop 0.78% (&lt;=1.63% worst)</text>
+  <text x="698" y="94" font-size="8.2" fill="#334155">IP1_GDN_4a (329 um²): 58 fJ @ 0.40V</text>
+  <text x="698" y="108" font-size="8.1" fill="#334155">IP2_GDN_4c (401 um²): 16x 8T SRAM</text>
+  <text x="698" y="121" font-size="8.0" fill="#475569">IP3_LAGS (56.8 um²): 4.5 fJ self-timed</text>
+  <text x="698" y="134" font-size="8.0" fill="#475569">PDNSim 55 um ubump: 3.31% / 1.97% IR</text>
+
+  <!-- Bottom integration strip -->
+  <rect x="12" y="160" width="896" height="58" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2" rx="4"/>
+  <text x="22" y="176" font-size="9.4" font-weight="700" fill="#1B365D">Verified Across Two Full-Stack Silicon Targets (OpenROAD + OpenRCX 3D .spef + ngspice-42 + 5-Pillar Signoff):</text>
+  <text x="22" y="191" font-size="8.4" fill="#0E6B6E"><tspan font-weight="700">Target A (HBM3E/HBM4 Inline Compression):</tspan> 587 weight-baked macros (9.72 GB GDS) + 56/56 SDF-GLS GREEN: 0-DRC 32-PC full chip (31.2M eq.) + 5/5 8T &amp; 4/4 Hero ICGx4 (17k-3.55Mx cut).</text>
+  <text x="22" y="206" font-size="8.4" fill="#1B365D"><tspan font-weight="700">Target B (Hardwired Waferscale LMs):</tspan> 8 tile families (1-mask V4 E=4: 0.352 um²/wt, 0.41 fJ/MAC @ 0.40V; Cust E=16: 0.110 um²/wt) + 39-macro 2.24 mm² chip + 130 nm SKY130 anchor.</text>
+</svg>
+
+    <figcaption><b>Fig. 1: Four co-designed 7 nm FinFET circuit pillars enable reliable single-rail 0.40&ndash;0.55 V hardwired ternary computing across both inline HBM compressors and waferscale language models.</b> Unified circuit toolkit spanning custom 1-fin arithmetic/flop cells, 1.30&times; dual-Vt 8T SRAMs with capacitive wordline boost, boot-time outlier clamping BIST, and overdrive sleep headers + 8T-folded recurrence primitives.</figcaption>
+  </figure>
+
+  <!-- ==================== II. CHALLENGES ==================== -->
+  <h2 class="sec" id="s2"><span>II. Near-Threshold Hardwired Ternary Computing Challenges</span><span class="pg">~1.00 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Non-Gaussian subthreshold OCV skewness:</b> At 0.50 V, exponential drain-current sensitivity to random dopant/work-function <code>V<sub>th</sub></code> variation produces heavy delay tails (+7.7&ndash;19.7% above lognormal 4.8&sigma; in 144K-trial BSIM4 IS), making naive guardbanding area-prohibitive while per-die closed-loop voltage scaling or Razor adds area, metastability, and replay complexity.</li>
+    <li><b>6T SRAM low-voltage collapse:</b> Standard 6T FinFET bitcells suffer read-disturb failure (1.38&sigma; (2.91&sigma; w/ &minus;75 mV WLUD) RSNM, 0% 4 Mb yield at 0.50 V), while naive dual-rail or first-pass 8T layouts incur 2.0&times; area overhead.</li>
+    <li><b>Sequential mismatch &amp; hold-race failure:</b> Two-phase pulsed latches (<code>LAT2P</code>) exhibit 1.17&ndash;1.31&times; wider local delay spread (<code>&sigma;_ln = 0.0570</code> vs. <code>0.0487</code> @ 0.55 V) and 50&ndash;80 ps non-overlap deadtime; ratioed flip-flops fail writes at 0.40 V and exhibit hold violations under 40 ps skew at 0.77 V FF.</li>
+    <li><b>Low-voltage PDN &amp; standby leakage:</b> Dropping <code>V<sub>DD</sub></code> from 0.70 &rarr; 0.50 V tightens absolute IR-drop budgets (150 &mu;m C4 bumps suffer 33.6% / 19.2% Vdd drop), while low-batch utilization (<code>U = 1&ndash;4%</code>) lets un-gated SLVT transistors burn 96.4% static leakage.</li>
+  </ul>
+
+  <!-- ==================== III. CUSTOM 1-FIN CELLS & BITPAR ==================== -->
+  <h2 class="sec" id="s3"><span>III. Custom 1-Fin Arithmetic, Flip-Flop, &amp; Weight-Baked Datapath Circuits</span><span class="pg">~1.75 pp.</span></h2>
+
+  <h3 class="subsec">A. Custom 1-Fin Leaf Cells &amp; 124-Cell Multi-V SPICE Library</h3>
+  <ul class="bullets">
+    <li><b>Mirror adders, compressors, &amp; squarers (Table I, Fig. 2a):</b> <code>FA24_1F_CUST</code> (24&times;1F, 14 CPP, 0.204 &mu;m<sup>2</sup>) eliminates diffusion breaks and delivers 0.533 fJ @ 0.70 V / 0.242 fJ @ 0.45 V; <code>MIRROR1F_POP15_4_GDS</code> (282 FETs, 2.51 &mu;m<sup>2</sup>) and <code>POP7_3</code> implement wire-only ternary popcount trees; <code>B4_PPGEN_16T</code> (12 CPP, 0.175 &mu;m<sup>2</sup>) replaces Wallace squarers at 14.8&times; smaller area.</li>
+    <li><b>Zero-contention quad flip-flop (<code>TCFF_1F_QUAD_CUST</code>):</b> 66 FETs across 2 rows (0.153 &mu;m<sup>2</sup>/bit) eliminates ratioed internal nodes, passing <b>100% (20/20) Monte Carlo down to 0.30 V</b> (0.40 V SLVT 522 ps; 0.45 V RVT 0.389 fJ/bit) and 200/200 FF hold checks at 40 ps skew with +1&times; <code>HB4xp67</code>. All 103 stock + 21 custom GDS cells were SPICE-recharacterized via <code>ngspice-42</code> across 0.70/0.55/0.50/0.45/0.40/0.34 V.</li>
+  </ul>
+
+  <h3 class="subsec">B. Weight-Baked Fabric Comparison: BitPar_TDM1 vs. BitSer_TDM4</h3>
+  <ul class="bullets">
+    <li><b>Post-P&amp;R reversal (Fig. 2b):</b> Hardening both families at 0 DRC with native 3D <code>.spef</code> proves single-cycle tiled <code>BitPar_TDM1</code> (2.67&ndash;2.89 GHz @ 0.70 V, 0.294&ndash;0.375 &mu;m<sup>2</sup>/(wt&middot;Gtok/s)) beats bit-serial <code>BitSer_TDM4</code> CSE (0.69&ndash;1.33 GHz, 1.72&ndash;3.00 &mu;m<sup>2</sup>/(wt&middot;Gtok/s)) by <b>4.59&ndash;10.18&times;</b> in area/throughput and <b>2.1&ndash;2.8&times;</b> in fJ/wt.</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table I: Custom 1-fin leaf cells achieve 0.242 fJ mirror addition at 0.45 V, 14.8&times; smaller Booth squaring than Wallace trees, and 100% Monte Carlo flip-flop operation down to 0.30 V.</b> Post-layout PEX <code>ngspice-42</code> characterization across ASAP7 7 nm custom cells (0/48 KLayout DRC, LVS-clean).</div>
+    <table>
+      <thead>
+        <tr><th>Custom Leaf Cell</th><th class="r">FETs / Fins</th><th class="r">CPP &times; Rows</th><th class="r">Area (&mu;m<sup>2</sup>)</th><th class="r">PEX C_sig</th><th class="r">0.70 V Delay / E</th><th class="r">Near/Sub-Vt SPICE Measurement</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>FA24_1F_CUST</code> / <code>2F</code></td><td class="r">24 / 1F (2F)</td><td class="r">14 &times; 1</td><td class="r">0.2041</td><td class="r">2.43 fF</td><td class="r">86.3 ps / 0.533 fJ</td><td class="r">0.45 V: 1.93 ns / <b>0.242 fJ</b> (0 errs)</td></tr>
+        <tr class="hi"><td><code>MIRROR1F_POP15_4</code></td><td class="r">282 / 252&times;1F</td><td class="r">43 &times; 4</td><td class="r">2.5078</td><td class="r">32.08 fF</td><td class="r">402.5 ps / 6.96 fJ</td><td class="r">0.45 V: 10.1 ns / <b>2.76 fJ</b> (2.42 int)</td></tr>
+        <tr><td><code>MIRROR1F_POP7_3</code></td><td class="r">100 / 50&times;1F</td><td class="r">28 &times; 2</td><td class="r">0.8165</td><td class="r">11.10 fF</td><td class="r">235.2 ps / 3.91 fJ</td><td class="r">0.45 V: 5.72 ns / <b>1.52 fJ</b></td></tr>
+        <tr><td><code>B4_PPGEN_16T</code></td><td class="r">16 / 14&times;1F</td><td class="r">12 &times; 1</td><td class="r">0.1750</td><td class="r">2.11 fF</td><td class="r">115.0 ps / 0.605 fJ</td><td class="r">0.45 V: 2.73 ns / <b>0.255 fJ</b> (14.8&times; vs Wallace)</td></tr>
+        <tr class="hi"><td><code>TCFF_1F_QUAD</code> (4b)</td><td class="r">66 / 64&times;1F</td><td class="r">21 &times; 2</td><td class="r">0.6124 (0.15/b)</td><td class="r">9.15 fF</td><td class="r">47.8 ps / 0.976 fJ/b</td><td class="r"><b>100% MC (20/20) to 0.30 V</b>; 0.45V 0.389 fJ/b</td></tr>
+        <tr class="sub"><td><code>PG_HDR_16F</code> / <code>OVD</code></td><td class="r">8P / 16F</td><td class="r">10 &times; 1</td><td class="r">0.1458</td><td class="r">0.64 fF</td><td class="r">142.6&times; cut / 0.11 ns</td><td class="r">0.40 V OVD: <b>1,550&ndash;1,850&times;</b> cut, 0.46 ns, 0.78% p99</td></tr>
+        <tr class="hi"><td><code>SRAM8T_HD_BIT</code> (v2)</td><td class="r">6 RVT + 2 LVT</td><td class="r">2 CPP &times; 13F</td><td class="r"><b>0.03791</b></td><td class="r">0.014 fF/r</td><td class="r">13.6&sigma; RSNM / 6.1&sigma; WM</td><td class="r">0.50 V: <b>9.37&sigma; RSNM, 11.8&sigma; RBL, 6.27&sigma; WM</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 198" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="920" height="198" fill="#FAFCFE" rx="4"/>
+  <!-- Left: Custom 1-Fin Cell Area & Sub-Vt Energy Comparison -->
+  <rect x="8" y="8" width="446" height="182" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="18" y="23" font-size="10.0" font-weight="700" fill="#1B365D">(a) Custom 1-Fin Leaf-Cell Sub-Vt Scaling (0.70 V vs. 0.45 V Post-Layout PEX)</text>
+  <g font-size="8.0" fill="#1E293B">
+    <text x="18" y="48" font-weight="700">FA24_1F (0.204 um²)</text>
+    <rect x="148" y="38" width="90" height="10" fill="#1B365D"/><text x="243" y="46">0.533 fJ (0.70V)</text>
+    <rect x="148" y="50" width="41" height="10" fill="#0E6B6E"/><text x="194" y="58" font-weight="700" fill="#0E6B6E">0.242 fJ (0.45V, 0.45x)</text>
+
+    <text x="18" y="80" font-weight="700">B4_PPGEN (0.175 um²)</text>
+    <rect x="148" y="70" width="102" height="10" fill="#1B365D"/><text x="255" y="78">0.605 fJ (0.70V)</text>
+    <rect x="148" y="82" width="43" height="10" fill="#0E6B6E"/><text x="196" y="90" font-weight="700" fill="#0E6B6E">0.255 fJ (0.45V, 0.42x)</text>
+
+    <text x="18" y="112" font-weight="700">TCFF_QUAD (0.153/b)</text>
+    <rect x="148" y="102" width="165" height="10" fill="#1B365D"/><text x="318" y="110">0.976 fJ/b (0.70V)</text>
+    <rect x="148" y="114" width="66" height="10" fill="#0E6B6E"/><text x="219" y="122" font-weight="700" fill="#0E6B6E">0.389 fJ/b (0.45V, 0.40x)</text>
+
+    <text x="18" y="144" font-weight="700">POP15_4 (2.51 um²)</text>
+    <rect x="148" y="134" width="196" height="10" fill="#1B365D"/><text x="349" y="142">6.96 fJ (0.70V)</text>
+    <rect x="148" y="146" width="78" height="10" fill="#0E6B6E"/><text x="231" y="154" font-weight="700" fill="#0E6B6E">2.76 fJ (0.45V, 0.40x)</text>
+  </g>
+  <text x="18" y="178" font-size="7.7" fill="#475569">0/48 KLayout DRC · LVS clean · 100% MC (20/20) on TCFF_1F_QUAD down to 0.30 V.</text>
+
+  <!-- Right: BitPar vs BitSer P&R Pareto -->
+  <rect x="466" y="8" width="446" height="182" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="476" y="23" font-size="10.0" font-weight="700" fill="#1B365D">(b) Post-P&amp;R Area-Throughput vs. Energy: BitPar_TDM1 vs. BitSer_TDM4</text>
+  <line x1="518" y1="36" x2="518" y2="152" stroke="#64748B"/><line x1="518" y1="152" x2="896" y2="152" stroke="#64748B"/>
+  <g stroke="#E2E8F0" stroke-dasharray="3,2">
+    <line x1="518" y1="113" x2="896" y2="113"/><line x1="518" y1="74" x2="896" y2="74"/>
+    <line x1="644" y1="36" x2="644" y2="152"/><line x1="770" y1="36" x2="770" y2="152"/>
+  </g>
+  <!-- X: Area/(wt*Gtok/s) 0..3.2 -> 518..896 (118px per unit). Y: fJ/wt 0..9 -> 152..36 (12.9px per fJ) -->
+  <!-- Optimal region highlight -->
+  <rect x="524" y="108" width="84" height="40" fill="#CCFBF1" stroke="#0E6B6E" stroke-dasharray="3,2" rx="3"/>
+  <text x="566" y="103" text-anchor="middle" font-size="7.4" font-weight="700" fill="#0E6B6E">BitPar Pareto</text>
+  <!-- BitPar points: wg_head (0.294, 0.97) -> (553, 139.5); wg_w1 (0.375, 2.65) -> (562, 117.8) -->
+  <circle cx="553" cy="139.5" r="4.5" fill="#0E6B6E"/><text x="614" y="142" font-size="7.6" font-weight="700" fill="#0E6B6E">wg_head (0.29, 0.97 fJ)</text>
+  <circle cx="562" cy="117.8" r="4.5" fill="#1B365D"/><text x="614" y="121" font-size="7.6" font-weight="700" fill="#1B365D">wg_w1 (0.38, 2.65 fJ)</text>
+  <!-- BitSer points: d2_w2 (1.724, 2.39)->(721,121); d1_w1 (2.005, 6.57)->(755,67); d3_w2 (2.363, 2.73)->(797,117); d1_w2 (2.471, 2.95)->(810,114); d2_w1 (2.998, 7.74)->(872,52) -->
+  <g fill="#B91C1C">
+    <rect x="717" y="117" width="7" height="7"/><rect x="751" y="63" width="7" height="7"/>
+    <rect x="793" y="113" width="7" height="7"/><rect x="806" y="110" width="7" height="7"/><rect x="868" y="48" width="7" height="7"/>
+  </g>
+  <text x="755" y="59" text-anchor="middle" font-size="7.4" fill="#B91C1C">d1_w1 (6.57 fJ)</text>
+  <text x="868" y="44" text-anchor="end" font-size="7.4" font-weight="700" fill="#B91C1C">d2_w1 (3.00, 7.74 fJ)</text>
+  <text x="795" y="106" text-anchor="middle" font-size="7.4" fill="#B91C1C">BitSer TDM4 cluster (4.6-10.2x worse)</text>
+  <g font-size="7.8" fill="#475569" text-anchor="end">
+    <text x="513" y="155">0</text><text x="513" y="116">3</text><text x="513" y="77">6 fJ</text>
+  </g>
+  <g font-size="7.8" fill="#475569" text-anchor="middle">
+    <text x="518" y="164">0</text><text x="644" y="164">1.0</text><text x="770" y="164">2.0</text><text x="886" y="164">3.1 um²/(wt·Gtok/s)</text>
+  </g>
+  <text x="706" y="179" text-anchor="middle" font-size="7.7" fill="#475569">0.70 V SLVT native 3D .spef: BitPar wins 4.6-10.2x area/tput &amp; 2.1-2.8x energy.</text>
+</svg>
+
+    <figcaption><b>Fig. 2: Custom 1-fin leaf cells scale quadratically to 0.45 V (0.40&ndash;0.45&times; energy), and post-route physical layout proves tiled bit-parallel fabrics beat bit-serial CSE by 4.6&times;&ndash;10.2&times; in area/throughput.</b> (a) Post-layout <code>ngspice-42</code> energy scaling of custom 1-fin cells from 0.70 V to 0.45 V. (b) Full ASAP7 place-and-route comparison of bit-parallel (<code>BitPar_TDM1</code>) vs. bit-serial (<code>BitSer_TDM4</code>) across five ternary weight matrices.</figcaption>
+  </figure>
+
+  <!-- ==================== IV. COMPACT-V2 8T SRAM ==================== -->
+  <h2 class="sec" id="s4"><span>IV. Compact-v2 Dual-Vt 8T SRAM Compiler with Capacitive Wordline Boost</span><span class="pg">~1.75 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Bitcell compaction &amp; dual-Vt partitioning (Fig. 3a):</b> Compacting the 8T layout from a 2.00&times; first pass down to <b>2-CPP &times; 13 fins (<code>0.03791 &mu;m&sup2; = 1.300&times; 6T</code>)</b> places 6 RVT devices in the storage latch (suppressing standby leakage) and 2 LVT devices in the decoupled single-ended read stack (driving 256-row read bitlines with zero read-disturb current).</li>
+    <li><b>Single-rail 0.50 V closure via capacitive WL-boost (Fig. 3b, Table II):</b> Adding an 8-fin LVT capacitive boost (+120&ndash;127 mV on WWL, verified with <code>&sigma;_C = 5%</code>) eliminates dual-rail <code>VDDM</code> routing while achieving <b>9.58&sigma; (55&deg;C) / 9.37&sigma; (90&deg;C) RSNM</b> (100% 4 Mb yield vs. 0% for 6T), <b>12.77&sigma; / 11.77&sigma; 256-row RBL margin</b>, and <b>6.09&sigma; / 6.27&sigma; write margin</b> (99.77&ndash;99.92% 4 Mb yield) across 120,000 BSIM4 IS trials.</li>
+  </ul>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 198" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="920" height="198" fill="#FAFCFE" rx="4"/>
+  <!-- Left: Dual-Vt Compact-v2 8T Bitcell Schematic Block -->
+  <rect x="8" y="8" width="446" height="182" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="18" y="23" font-size="10.0" font-weight="700" fill="#1B365D">(a) Compact-v2 Dual-Vt 8T Bitcell (2-CPP x 13-Fin = 0.03791 um², 1.30x 6T)</text>
+  <!-- Cross-coupled RVT storage core -->
+  <rect x="24" y="42" width="214" height="84" fill="#F4F7FA" stroke="#1B365D" stroke-width="1.3" rx="3"/>
+  <text x="131" y="57" text-anchor="middle" font-size="8.8" font-weight="700" fill="#1B365D">6T RVT Storage Latch (Low Leakage)</text>
+  <text x="131" y="72" text-anchor="middle" font-size="8.0" fill="#334155">2x PU (1F RVT) + 2x PD (1F RVT)</text>
+  <text x="131" y="85" text-anchor="middle" font-size="8.0" fill="#334155">2x Write PG (1F RVT) on WWL / WBL</text>
+  <rect x="36" y="95" width="190" height="22" fill="#FEF7EC" stroke="#B45309" rx="2"/>
+  <text x="131" y="109" text-anchor="middle" font-size="7.9" font-weight="700" fill="#9A3412">+120-127 mV Cap WL-Boost (8f LVT)</text>
+
+  <!-- Decoupled LVT Read Port -->
+  <rect x="256" y="42" width="184" height="84" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.3" rx="3"/>
+  <text x="348" y="57" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0E6B6E">Decoupled 2T LVT Read Port</text>
+  <text x="348" y="72" text-anchor="middle" font-size="8.0" fill="#334155">RD_N (1F LVT) gated by Q_B</text>
+  <text x="348" y="85" text-anchor="middle" font-size="8.0" fill="#334155">RWL_PG (1F LVT) -> RBL (256 rows)</text>
+  <text x="348" y="100" text-anchor="middle" font-size="8.0" font-weight="700" fill="#0E6B6E">Zero Read-Disturb Current!</text>
+  <text x="348" y="114" text-anchor="middle" font-size="7.7" fill="#475569">C_rbl = 0.0144 fF/row | C_q = 0.10 fF</text>
+  <line x1="238" y1="84" x2="256" y2="84" stroke="#0E6B6E" stroke-width="1.5"/>
+
+  <rect x="24" y="136" width="416" height="44" fill="#F8FAFC" stroke="#CBD5E1" rx="2"/>
+  <text x="32" y="150" font-size="8.0" font-weight="700" fill="#1B365D">Array Compiler Closure (12 Macros, 451.4 KB, 29.9M FinFETs):</text>
+  <text x="32" y="162" font-size="7.8" fill="#334155">0 BEOL DRC · 8/8 LVS · 0 interior M4-M6 blockage · 1.262x aggregate 6T area (-35% vs v1 8T).</text>
+  <text x="32" y="174" font-size="7.8" fill="#0E6B6E">Single-rail 0.50 V operation without dual-rail VDDM complexity (120,000 BSIM4 IS trials).</text>
+
+  <!-- Right: 0.50 V Sigma Margins vs 6T (120K BSIM4 IS) -->
+  <rect x="466" y="8" width="446" height="182" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="476" y="23" font-size="10.0" font-weight="700" fill="#1B365D">(b) 0.50 V Single-Rail Sigma Margins (120K BSIM4 IS, 55°C / 90°C)</text>
+  <line x1="514" y1="36" x2="514" y2="152" stroke="#64748B"/><line x1="514" y1="152" x2="896" y2="152" stroke="#64748B"/>
+  <!-- 5.5sigma 4Mb target line: y = 152 - s/14*114 -> 5.5s = 107.2 -->
+  <line x1="514" y1="107.2" x2="896" y2="107.2" stroke="#B91C1C" stroke-width="1.3" stroke-dasharray="4,3"/>
+  <text x="520" y="103" text-anchor="start" font-size="7.5" font-weight="700" fill="#B91C1C">4 Mb Yield Target (~5.5sigma)</text>
+  <g font-size="7.8" fill="#475569" text-anchor="end">
+    <text x="509" y="155">0</text><text x="509" y="119">4sigma</text><text x="509" y="87">8sigma</text><text x="509" y="54">12sigma</text>
+  </g>
+  <!-- Bars: 6T RSNM (~2.8sigma FAIL), 8T RSNM (9.58/9.37), 8T 256r RBL (12.77/11.77), 8T WM+WLB (6.09/6.27) -->
+  <rect x="542" y="140.8" width="52" height="11.2" fill="#FEE2E2" stroke="#B91C1C"/>
+  <text x="568" y="136.5" text-anchor="middle" font-size="7.6" font-weight="700" fill="#B91C1C">1.38s (0% Y)</text>
+  <rect x="634" y="74.8" width="52" height="77.2" fill="#0E6B6E"/>
+  <text x="660" y="70" text-anchor="middle" font-size="7.8" font-weight="700" fill="#0E6B6E">9.58 / 9.37s</text>
+  <rect x="726" y="48.0" width="52" height="104.0" fill="#1B365D"/>
+  <text x="752" y="44" text-anchor="middle" font-size="7.8" font-weight="700" fill="#1B365D">12.77 / 11.77s</text>
+  <rect x="818" y="101.0" width="52" height="51.0" fill="#0E6B6E"/>
+  <text x="844" y="96" text-anchor="middle" font-size="7.8" font-weight="700" fill="#0E6B6E">6.09 / 6.27s</text>
+  <g font-size="7.8" fill="#334155" text-anchor="middle">
+    <text x="568" y="165">6T RSNM (FAIL)</text><text x="660" y="165">8T RSNM</text><text x="752" y="165">8T 256r RBL</text><text x="844" y="165">8T WM (+WLB)</text>
+  </g>
+  <text x="706" y="180" text-anchor="middle" font-size="7.6" fill="#0E6B6E" font-weight="700">100.00% RSNM &amp; RBL 4 Mb yield | 99.77-99.92% WM 4 Mb yield at 0.50 V.</text>
+</svg>
+
+    <figcaption><b>Fig. 3: A 1.30&times;-6T dual-Vt 8T bitcell with +120&ndash;127 mV capacitive wordline boost lifts 0.50 V single-rail 4 Mb yield from 0% (6T) to 100% (9.37&sigma; RSNM and 6.09&ndash;6.27&sigma; write margin).</b> (a) 2-CPP&times;13-fin dual-Vt 8T bitcell topology (RVT storage latch + LVT decoupled read port). (b) 120,000-trial BSIM4 importance-sampled statistical noise margins at 0.50 V compared against conventional 6T failure.</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table II: All 12 compiled dual-Vt 8T SRAM macros (451.4 KB, 29.9M FinFETs, 0 DRC) sustain &ge;4.26 GHz at 0.70 V and &ge;1.41 GHz at 0.50 V single-rail at 1.262&times; aggregate 6T area.</b> Physical area, frequency, and 0.50 V BSIM4 statistical margin breakdown across the compiled memory suite.</div>
+    <table>
+      <thead>
+        <tr><th>Representative 8T Macro (of 12)</th><th class="r">Phys KB</th><th>Logical W &times; D</th><th class="r">Area (&mu;m<sup>2</sup>, vs 6T)</th><th class="r">Fmax .70 / .50 V</th><th class="r">E_rd / E_wr .70 V</th><th class="r">E_rd / E_wr .50 V</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>sram_mtc_16kb_8t</code> (Tag Cache)</td><td class="r">17.50</td><td>256b&times;512 + 72b&times;128</td><td class="r">7,278 (1.24&times;)</td><td class="r">5.36 / 1.72 GHz</td><td class="r">1.23 / 2.06 pJ</td><td class="r">0.63 / 1.05 pJ</td></tr>
+        <tr class="hi"><td><code>sram_dbc_16kb_8t</code> (Dual-Bank)</td><td class="r">16.50</td><td>256b&times;512 + 96b&times;8</td><td class="r">6,998 (1.25&times;)</td><td class="r">5.38 / 1.73 GHz</td><td class="r">1.30 / 2.19 pJ</td><td class="r">0.67 / 1.12 pJ</td></tr>
+        <tr><td><code>sram_beatbuf_8kb_8t</code> / <code>mbpf_512b</code></td><td class="r">8.0 / 0.5</td><td>256b&times;256 / 2b&times;2048</td><td class="r">3,583 / 280 (1.20&times;)</td><td class="r">5.73 / 7.47 GHz</td><td class="r">0.71 / 0.02 pJ rd</td><td class="r">0.36 / 0.01 pJ rd</td></tr>
+        <tr class="hi"><td><code>sram_copy_24kb_8t</code> (Lane Copy)</td><td class="r">24.00</td><td>64b&times;2048 (12&times;1 tile)</td><td class="r">10,302 (<b>1.16&times;</b>)</td><td class="r">4.73 / 1.55 GHz</td><td class="r">0.40 / 0.56 pJ</td><td class="r">0.20 / 0.29 pJ</td></tr>
+        <tr><td><code>sram_hfv3_72kb</code> / <code>rec_112kb</code></td><td class="r">72 / 112.5</td><td>64b&times;4096 / 64b&times;8192</td><td class="r">28,616 / 43,110 (1.28&times;)</td><td class="r">4.52 / 4.26 GHz</td><td class="r">0.45 / 0.51 pJ rd</td><td class="r">0.23 / 0.26 pJ rd</td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">All 12 macros have 0 interior M4&ndash;M6 routing blockage (allowing clean over-SRAM top-level PDN/bus routing) and 0.50 V Fmax &ge; 1.41 GHz.</div>
+  </div>
+
+  <!-- ==================== V. BOOT-TIME CLAMPING ==================== -->
+  <h2 class="sec" id="s5"><span>V. Variation-Aware Near-Threshold Yield: BSIM4 OCV &amp; Boot-Time Clamping BIST</span><span class="pg">~1.75 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>144K-trial BSIM4 OCV audit &amp; non-clampable re-pipelining (Table III):</b> High-N MPFP importance sampling across 6 hardened macros proves lognormal 4.8&sigma; underestimates 0.50 V synchronous BSIM4 tails by +7.7&ndash;19.7% (<code>wg_w1 = 2.345&times;</code> vs. 1.959&times; LN). Adding +1 stage to the 3 non-clampable control/coding macros (<code>ExactNorm p7</code> 2.69 GHz, <code>Softmax p11</code> 2.76 GHz, <code>tANS p8</code> 2.74 GHz; 28/28 + 14/14 SDF-GLS) prevents them from dominating the shared synchronous clock.</li>
+    <li><b>Hardened self-compare clamping BIST (Fig. 4, Table III):</b> <code>u0_gpu_w1_r0_c0_bootclamp</code> (71.82&times;71.82 &mu;m = 5,158 &mu;m<sup>2</sup>, 15,756 cells, 0 DRC, +0.62% lane area) compares each row's mission FF against a relaxed reference <code>TCFF</code> via anti-aliasing logic <code>(q_ref^y_out)|q_ref_n</code> during a &lt;0.10 &mu;s boot burst over 4 pins (zero per-die PLL/ROM or voltage loops), latching slow outlier rows to 0 via 384 <code>AND2</code> gates. Verified across <b>27,910 BSIM4 transients</b> (<code>0/42,624</code> escapes, <code>escape prob. &le; 7.97&times;10<sup>&minus;7</sup></code> @ 0.50 V harsh) and 9/9 3-PVT IEEE-1497 SDF-GLS, cutting 0.50 V whole-design area <b>&minus;14.9% to &minus;24.6%</b> at 99.95% yield.</li>
+  </ul>
+
+  <figure class="fig">
+    
+<svg viewBox="0 0 920 195" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
+  <rect x="0" y="0" width="920" height="195" fill="#FAFCFE" rx="4"/>
+  <!-- Left: Self-Compare Boot-Time Clamping BIST Circuit -->
+  <rect x="8" y="8" width="464" height="179" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="18" y="23" font-size="10.0" font-weight="700" fill="#1B365D">(a) Self-Compare Boot-Time Clamping BIST (u0_gpu_w1_r0_c0_bootclamp)</text>
+  <!-- Signal flow: Row Path -> Mission FF + Relaxed Ref TCFF -> XOR/OR2 -> Clamp Latch -> AND2 Zero-Gate -->
+  <rect x="18" y="42" width="108" height="44" fill="#F4F7FA" stroke="#1B365D" rx="3"/>
+  <text x="72" y="59" text-anchor="middle" font-size="8.3" font-weight="700" fill="#1B365D">Ternary Row Cone</text>
+  <text x="72" y="72" text-anchor="middle" font-size="7.6" fill="#475569">96 rows (BitPar W1)</text>
+
+  <rect x="148" y="34" width="92" height="28" fill="#EBF6F6" stroke="#0E6B6E" rx="2"/>
+  <text x="194" y="47" text-anchor="middle" font-size="7.9" font-weight="700" fill="#0E6B6E">Mission FF (y_out)</text>
+  <text x="194" y="57" text-anchor="middle" font-size="7.2" fill="#475569">clk_bist (+IR gb)</text>
+
+  <rect x="148" y="70" width="92" height="28" fill="#FEF7EC" stroke="#B45309" rx="2"/>
+  <text x="194" y="83" text-anchor="middle" font-size="7.9" font-weight="700" fill="#9A3412">Relaxed Ref TCFF</text>
+  <text x="194" y="93" text-anchor="middle" font-size="7.2" fill="#475569">96x q_ref (golden)</text>
+
+  <rect x="260" y="48" width="84" height="36" fill="#F5F3FF" stroke="#6D28D9" rx="2"/>
+  <text x="302" y="62" text-anchor="middle" font-size="7.8" font-weight="700" fill="#5B21B6">Anti-Alias CMP</text>
+  <text x="302" y="74" text-anchor="middle" font-size="7.1" fill="#475569">(q_ref^y)|q_ref_n</text>
+
+  <rect x="364" y="48" width="98" height="36" fill="#CCFBF1" stroke="#0E6B6E" rx="2"/>
+  <text x="413" y="62" text-anchor="middle" font-size="7.8" font-weight="700" fill="#0E6B6E">Clamp Latch+AND2</text>
+  <text x="413" y="74" text-anchor="middle" font-size="7.1" fill="#334155">96 DFF + 384 AND2</text>
+
+  <line x1="126" y1="54" x2="148" y2="48" stroke="#1B365D" stroke-width="1.3"/>
+  <line x1="126" y1="74" x2="148" y2="84" stroke="#B45309" stroke-width="1.3"/>
+  <line x1="240" y1="48" x2="260" y2="60" stroke="#0E6B6E" stroke-width="1.3"/>
+  <line x1="240" y1="84" x2="260" y2="72" stroke="#B45309" stroke-width="1.3"/>
+  <line x1="344" y1="66" x2="364" y2="66" stroke="#6D28D9" stroke-width="1.3"/>
+
+  <rect x="18" y="108" width="444" height="68" fill="#F8FAFC" stroke="#CBD5E1" rx="2"/>
+  <text x="26" y="122" font-size="8.0" font-weight="700" fill="#1B365D">Hardened Physical Closure (71.82 x 71.82 um = 5,158 um², 15,756 cells, 0 DRC):</text>
+  <text x="26" y="135" font-size="7.8" fill="#334155">• +0.62% lane area · 4 BIST pins · &lt;0.10 us boot self-test · Single Fixed Clock · No Per-Die PLL · No ROM.</text>
+  <text x="26" y="148" font-size="7.8" fill="#334155">• 2.79 GHz @ 0.70V TT | 1.21 GHz @ 0.50V TT | 3.48 GHz FF_hold | 9/9 3-PVT IEEE-1497 SDF-GLS clean.</text>
+  <text x="26" y="161" font-size="7.8" font-weight="700" fill="#0E6B6E">• 27,910 BSIM4 transients: 0/42,624 escapes (escape prob. &lt;= 7.97e-7 @ 0.50V harsh, &gt;=4.80sigma).</text>
+
+  <!-- Right: BSIM4 Tail Excess vs Boot-Clamped Area Savings -->
+  <rect x="484" y="8" width="428" height="179" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="494" y="23" font-size="10.0" font-weight="700" fill="#1B365D">(b) BSIM4 4.8sigma Tail Excess (144K Trials) &amp; Area Recovery</text>
+  <line x1="534" y1="38" x2="534" y2="148" stroke="#64748B"/><line x1="534" y1="148" x2="900" y2="148" stroke="#64748B"/>
+  <g stroke="#E2E8F0" stroke-dasharray="3,2"><line x1="534" y1="111" x2="900" y2="111"/><line x1="534" y1="74" x2="900" y2="74"/></g>
+  <g font-size="7.8" fill="#475569" text-anchor="end"><text x="529" y="151">0%</text><text x="529" y="114">10%</text><text x="529" y="77">20%</text></g>
+  <!-- 3 voltage rails: 0.70V, 0.55V, 0.50V -> bars: BSIM4 excess max (3.2%, 8.0%, 19.7%) vs BootClamp area cut max (7.4%, 15.0%, 24.6%) -->
+  <rect x="568" y="136.2" width="32" height="11.8" fill="#B91C1C"/><text x="584" y="132" text-anchor="middle" font-size="7.5" fill="#B91C1C">+3.2%</text>
+  <rect x="604" y="120.6" width="32" height="27.4" fill="#0E6B6E"/><text x="620" y="116" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">-7.4%</text>
+
+  <rect x="688" y="118.4" width="32" height="29.6" fill="#B91C1C"/><text x="704" y="114" text-anchor="middle" font-size="7.5" fill="#B91C1C">+8.0%</text>
+  <rect x="724" y="92.5" width="32" height="55.5" fill="#0E6B6E"/><text x="740" y="88" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">-15.0%</text>
+
+  <rect x="808" y="75.1" width="32" height="72.9" fill="#B91C1C"/><text x="824" y="71" text-anchor="middle" font-size="7.5" font-weight="700" fill="#B91C1C">+19.7%</text>
+  <rect x="844" y="57.0" width="32" height="91.0" fill="#0E6B6E"/><text x="860" y="53" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">-24.6%</text>
+
+  <g font-size="8.0" fill="#334155" text-anchor="middle">
+    <text x="602" y="161">0.70 V</text><text x="722" y="161">0.55 V</text><text x="842" y="161">0.50 V</text>
+  </g>
+  <g font-size="7.6">
+    <rect x="520" y="170" width="9" height="8" fill="#B91C1C"/><text x="533" y="177" fill="#1E293B">BSIM4 Excess Over Lognormal 4.8s</text>
+    <rect x="706" y="170" width="9" height="8" fill="#0E6B6E"/><text x="719" y="177" fill="#1E293B">BootClamp Sync Area Cut (99.95% Y)</text>
+  </g>
+</svg>
+
+    <figcaption><b>Fig. 4: A 5,158 &mu;m<sup>2</sup> (+0.62% lane) self-compare boot-time clamping BIST macro absorbs non-Gaussian 0.50 V BSIM4 tails with zero escapes across 42,624 trials, cutting whole-design area by 14.9%&ndash;24.6%.</b> (a) Hardened boot-time clamping BIST circuit (4 pins, &lt;0.10 &mu;s boot test, single fixed clock). (b) 144K-trial BSIM4 4.8&sigma; delay excess over lognormal (+3.2%&ndash;19.7%) juxtaposed with boot-clamped synchronous area savings from 0.70 V down to 0.50 V.</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table III: Non-Gaussian 0.50 V BSIM4 delay tails exceed lognormal 4.8&sigma; by +7.7%&ndash;19.7%, yet boot-time clamping achieves 0/2,000 escapes at every harsh corner (escape probability &le; 7.97&times;10<sup>&minus;7</sup>).</b> 144K-trial BSIM4 importance-sampled synchronous multipliers (left) and 27,910-transient BIST escape verification (right).</div>
+    <table>
+      <thead>
+        <tr><th>Macro (BSIM4 4.8&sigma; Sync)</th><th class="r">0.70 V IS (Exc)</th><th class="r">0.55 V IS (Exc)</th><th class="r">0.50 V IS (Exc)</th><th>BIST Escape Corner (N_IS=2,000)</th><th class="r">Escapes</th><th class="r">Escape Prob. UB (&sigma;)</th></tr>
+      </thead>
+      <tbody>
+        <tr class="hi"><td><code>wg_w1_bitpar_p4</code></td><td class="r">1.390&times; (+3.2%)</td><td class="r">1.856&times; (+7.5%)</td><td class="r"><b>2.345&times; (+19.7%)</b></td><td>0.70 V (+20 ps gb, &minus;15 mV)</td><td class="r"><b>0 / 2,000</b></td><td class="r">&le;2.40e-6 (4.57&sigma;)</td></tr>
+        <tr><td><code>wg_head_bitpar_p4</code></td><td class="r">1.382&times; (+2.5%)</td><td class="r">1.801&times; (+8.0%)</td><td class="r"><b>2.226&times; (+12.8%)</b></td><td>0.55 V (+35 ps gb, &minus;5 mV PSM)</td><td class="r"><b>0 / 2,000</b></td><td class="r">&le;1.06e-6 (4.74&sigma;)</td></tr>
+        <tr><td><code>blk_exactnorm</code> / <code>tans4b</code></td><td class="r">1.37 / 1.34&times;</td><td class="r">1.65 / 1.66&times;</td><td class="r">1.96 / 1.98&times; (+9.6%)</td><td>0.55 V (+80 ps gb, &minus;15 mV harsh)</td><td class="r"><b>0 / 2,000</b></td><td class="r">&le;1.14e-6 (4.73&sigma;)</td></tr>
+        <tr class="hi"><td><code>ctrl_cap_bw</code> / <code>dramcache</code></td><td class="r">1.33 / 1.32&times;</td><td class="r">1.67 / 1.69&times;</td><td class="r">1.96 / 2.02&times; (+11.8%)</td><td>0.50 V (+165 ps gb, &minus;15 mV harsh)</td><td class="r"><b>0 / 2,000</b></td><td class="r"><b>&le;7.97e-7 (4.80&sigma;)</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== VI. PG_HDR & ATTN/LAGS IPS ==================== -->
+  <h2 class="sec" id="s6"><span>VI. Overdrive Power Gating (PG_HDR) &amp; Hardened Attention/LAGS Primitives</span><span class="pg">~1.25 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>High-Vt overdrive sleep headers (Table IV, Fig. 5):</b> <code>PG_HDR_16F_CUST</code> (10 CPP, 0.1458 &mu;m<sup>2</sup>, 8&times;2F PMOS) driven with &minus;0.20 V overdrive (<code>RVT_OVD</code>, <code>&Delta;V_eff = 220 mV</code>) cuts standby leakage <b>1,550&ndash;1,850&times;</b> (10<sup>220/68</sup> = 1,719&times;), wakes in <b>0.46 ns</b> at 0.40 V SLVT with <b>0.78% p99 rail droop</b> (&le;1.63% worst), enabling fast single-cut (<code>1c</code>, 3.83 ns hop) low-batch serving without standby burn.</li>
+    <li><b>8T-SRAM-folded recurrence &amp; self-timed handshakes (Table IV):</b> Hardening <code>IP1_GDN_4a</code> (pulsed latch, 328.9 &mu;m<sup>2</sup>, 58 fJ @ 0.40 V), <code>IP2_GDN_4c</code> (401.2 &mu;m<sup>2</sup> integrating 16&times; <code>SRAM8T_1F_BIT</code>, 76 fJ @ 0.40 V), and self-timed <code>IP3_LAGS_CCA12</code> (56.8 &mu;m<sup>2</sup>, 4.5 fJ) slashes 10B recurrence overhead from +85.9% (DFF) to +1.54% area / +4.69% energy.</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table IV: Overdrive sleep headers cut standby leakage 1,550&times;&ndash;1,850&times; with 0.46 ns wake and 0.78% p99 rail droop, while 8T-SRAM-folded recurrence shrinks 10B-scale attention overhead to +1.54% area.</b> Hardened power-gating and attention/self-timed macros in ASAP7 7 nm (0 DRC, 3D <code>.spef</code>, 0 simulation errors).</div>
+    <table>
+      <thead>
+        <tr><th>Macro / Primitive</th><th>Custom Cells Used</th><th class="r">Die (&mu;m<sup>2</sup>)</th><th class="r">3D .spef Delay</th><th class="r">E @ 0.70 / 0.40 V</th><th class="r">Key Circuit Figure of Merit</th></tr>
+      </thead>
+      <tbody>
+        <tr class="hi"><td><code>PG_HDR_16F</code> + <code>RVT_OVD</code></td><td>8P (16F) RVT header + 2&times; decap</td><td class="r">0.1458 / hdr</td><td class="r">0.46 ns wake</td><td class="r">8.71 / 2.89 fJ/hdr</td><td class="r"><b>1,550&ndash;1,850&times;</b> leak cut; 0.78% p99 droop</td></tr>
+        <tr><td><code>IP1_GDN_4a_Lat2P_BS1b</code></td><td>64&times;<code>LAT_DUAL</code>, 18&times;<code>POP7_3</code></td><td class="r">328.91</td><td class="r">1,857.9 ps</td><td class="r">0.177 / 0.058 pJ</td><td class="r">+4.77% area / +3.19% E @ 10B scale</td></tr>
+        <tr class="hi"><td><code>IP2_GDN_4c_Lazy4Tile</code></td><td>4&times;<code>LAT</code>, <b>16&times;<code>SRAM8T_1F_BIT</code></b></td><td class="r">401.20</td><td class="r">2,500.0 ps</td><td class="r">0.234 / 0.076 pJ</td><td class="r"><b>+1.54% area / +4.69% E</b> @ 10B scale</td></tr>
+        <tr><td><code>IP3_LAGS_SelfTimed</code></td><td>11&times;<code>CELEM_1F</code>, 12&times;<code>CCA_BIT</code></td><td class="r">56.76</td><td class="r">957.8 ps</td><td class="r">0.014 / 0.0045 pJ</td><td class="r">Self-timed completion detection</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 246" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <rect x="0" y="0" width="920" height="246" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+      <!-- Panel A: PG_HDR_16F_CUST + RVT_OVD Circuit Schematic -->
+      <rect x="10" y="10" width="444" height="226" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="20" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(a) High-Vt Overdrive Sleep Header (PG_HDR_16F_CUST + RVT_OVD)</text>
+      <text x="20" y="36" font-size="7.0" fill="#475569">10-CPP &times; 1-row (0.1458 &mu;m&sup2;, 8&times;2F RVT PMOS, 0 DRC) &middot; &minus;0.20 V overdrive (&Delta;V_eff = 220 mV)</text>
+
+      <!-- VDD Rail -->
+      <line x1="56" y1="54" x2="394" y2="54" stroke="#DC2626" stroke-width="2.0"/>
+      <text x="48" y="57" text-anchor="end" font-size="7.5" font-weight="700" fill="#DC2626">VDD</text>
+      <text x="400" y="57" font-size="6.7" fill="#DC2626">0.40&ndash;0.70 V</text>
+
+      <!-- Overdrive Sleep Driver Box (Left) -->
+      <rect x="26" y="74" width="114" height="58" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
+      <text x="83" y="88" text-anchor="middle" font-size="7.4" font-weight="700" fill="#92400E">RVT_OVD Driver</text>
+      <text x="83" y="100" text-anchor="middle" font-size="6.6" fill="#78350F">Sleep: V_G = VDD</text>
+      <text x="83" y="111" text-anchor="middle" font-size="6.7" font-weight="700" fill="#0E6B6E">Wake: V_G = &minus;0.20 V</text>
+      <text x="83" y="123" text-anchor="middle" font-size="6.3" fill="#92400E">(2.89&ndash;8.71 fJ / hdr)</text>
+
+      <!-- Gate wire to PMOS Header -->
+      <line x1="140" y1="100" x2="184" y2="100" stroke="#D97706" stroke-width="1.5"/>
+      <!-- PMOS symbol (bubble + gate bar + channel + S/D) -->
+      <circle cx="188" cy="100" r="3.2" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.2"/>
+      <line x1="192" y1="86" x2="192" y2="114" stroke="#1B365D" stroke-width="1.6"/>
+      <line x1="197" y1="84" x2="197" y2="116" stroke="#1B365D" stroke-width="1.6"/>
+      <!-- Source up to VDD -->
+      <line x1="197" y1="88" x2="212" y2="88" stroke="#1B365D" stroke-width="1.4"/>
+      <line x1="212" y1="88" x2="212" y2="54" stroke="#DC2626" stroke-width="1.4"/>
+      <!-- Drain down to VVDD -->
+      <line x1="197" y1="112" x2="212" y2="112" stroke="#1B365D" stroke-width="1.4"/>
+      <line x1="212" y1="112" x2="212" y2="140" stroke="#0E6B6E" stroke-width="1.6"/>
+      <!-- Header annotation box -->
+      <text x="220" y="96" font-size="7.2" font-weight="700" fill="#1B365D">PG_HDR_16F</text>
+      <text x="220" y="106" font-size="6.5" fill="#475569">8&times;2F High-Vt RVT</text>
+      <text x="220" y="116" font-size="6.5" font-weight="700" fill="#0E6B6E">1,719&times; leak cut</text>
+
+      <!-- Virtual Rail VVDD -->
+      <line x1="176" y1="140" x2="394" y2="140" stroke="#0E6B6E" stroke-width="2.0"/>
+      <text x="171" y="143" text-anchor="end" font-size="7.4" font-weight="700" fill="#0E6B6E">VVDD</text>
+
+      <!-- Local 2x Decap on right -->
+      <line x1="358" y1="140" x2="358" y2="162" stroke="#0E6B6E" stroke-width="1.2"/>
+      <line x1="346" y1="162" x2="370" y2="162" stroke="#1B365D" stroke-width="1.8"/>
+      <line x1="346" y1="169" x2="370" y2="169" stroke="#1B365D" stroke-width="1.8"/>
+      <line x1="358" y1="169" x2="358" y2="196" stroke="#475569" stroke-width="1.2"/>
+      <text x="380" y="169" font-size="6.6" font-weight="700" fill="#334155">2&times; Local</text>
+      <text x="380" y="179" font-size="6.4" fill="#475569">Decap</text>
+
+      <!-- Fast SLVT/LVT Stage Load Box -->
+      <rect x="190" y="152" width="136" height="36" rx="3" fill="#DBEAFE" stroke="#1B365D" stroke-width="1.2"/>
+      <text x="258" y="167" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">Fast 1c SLVT/LVT Stage</text>
+      <text x="258" y="179" text-anchor="middle" font-size="6.4" fill="#334155">3.83 ns hop &middot; Idle 96&ndash;99% @ B=1</text>
+      <line x1="258" y1="140" x2="258" y2="152" stroke="#0E6B6E" stroke-width="1.4"/>
+      <line x1="258" y1="188" x2="258" y2="196" stroke="#475569" stroke-width="1.4"/>
+
+      <!-- VSS Ground Rail -->
+      <line x1="176" y1="196" x2="394" y2="196" stroke="#475569" stroke-width="2.0"/>
+      <text x="171" y="199" text-anchor="end" font-size="7.3" font-weight="700" fill="#475569">VSS (0 V)</text>
+
+      <!-- Bottom mechanism note -->
+      <rect x="20" y="206" width="424" height="22" rx="2.5" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="232" y="220" text-anchor="middle" font-size="6.8" font-weight="700" fill="#065F46">Subthreshold cut: 10^(220 mV / 68 mV/dec) = 1,719&times; (1,550&ndash;1,850&times; corner range) &middot; 2.13&times; lower B=1 energy</text>
+
+      <!-- Panel B: 0.40 V SLVT Wake-Up Transient Waveform & Droop Comparison -->
+      <rect x="466" y="10" width="444" height="226" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="476" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(b) 0.40 V SLVT Wake-Up Transient: Overdrive (RVT_OVD) vs. Non-Overdriven</text>
+      <text x="476" y="36" font-size="7.0" fill="#475569">Post-layout ASAP7 SPICE: &minus;0.20 V overdrive cuts wake 4.3&times; (1.99 &rarr; 0.46 ns) &amp; droop 6.7&times;</text>
+
+      <!-- Plot box: x=516..892 (w=376, t=0..2.5 ns -> 150.4 px/ns), y=52..176 (h=124, VVDD 0..100% VDD) -->
+      <line x1="516" y1="52" x2="516" y2="176" stroke="#64748B"/>
+      <line x1="516" y1="176" x2="892" y2="176" stroke="#64748B"/>
+      <g stroke="#E2E8F0" stroke-dasharray="2,2">
+        <line x1="516" y1="62" x2="892" y2="62" stroke="#0E6B6E" stroke-dasharray="3,2"/>
+        <line x1="516" y1="90.5" x2="892" y2="90.5"/>
+        <line x1="516" y1="119" x2="892" y2="119"/>
+        <line x1="516" y1="147.5" x2="892" y2="147.5"/>
+      </g>
+      <g font-size="6.7" fill="#475569" text-anchor="end">
+        <text x="512" y="65" font-weight="700" fill="#0E6B6E">100%</text>
+        <text x="512" y="93">75%</text>
+        <text x="512" y="122">50%</text>
+        <text x="512" y="150">25%</text>
+        <text x="512" y="179">0%</text>
+      </g>
+      <!-- X ticks: 0.0, 0.5, 1.0, 1.5, 2.0, 2.5 ns -->
+      <g font-size="6.7" fill="#475569" text-anchor="middle">
+        <text x="516" y="187">0.0</text>
+        <text x="591.2" y="187">0.5</text>
+        <text x="666.4" y="187">1.0</text>
+        <text x="741.6" y="187">1.5</text>
+        <text x="816.8" y="187">2.0</text>
+        <text x="892.0" y="187">2.5 ns</text>
+      </g>
+
+      <!-- Curve 1: RVT_OVD (-0.20 V overdrive): wakes at t=0.46 ns (x=585.2) to 99.22% (y=62.9, 0.78% droop) -->
+      <path d="M 516,174 C 534,172 548,125 566,80 C 574,66 581,63.2 585.2,62.9 L 892,62.9" fill="none" stroke="#0E6B6E" stroke-width="2.3"/>
+      <!-- Vertical marker at 0.46 ns -->
+      <line x1="585.2" y1="62.9" x2="585.2" y2="176" stroke="#0E6B6E" stroke-width="0.9" stroke-dasharray="2,2"/>
+      <circle cx="585.2" cy="62.9" r="3.4" fill="#0E6B6E"/>
+      <rect x="592" y="68" width="136" height="26" rx="2.5" fill="#F0FDF4" stroke="#0E6B6E" stroke-width="0.8"/>
+      <text x="598" y="79" font-size="6.9" font-weight="700" fill="#0E6B6E">RVT_OVD (&minus;0.20 V gate)</text>
+      <text x="598" y="89" font-size="6.5" fill="#065F46">t_wake = 0.46 ns &middot; 0.78% p99 droop</text>
+
+      <!-- Curve 2: Standard non-overdriven 0 V gate (v5_pg_hdr_gds_results: 1.987 ns, 5.25% IR drop -> 94.75% VDD, y=68.0) -->
+      <path d="M 516,174 C 570,170 635,142 710,104 C 755,82 790,71 814.8,68.0 L 892,68.0" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="5,3"/>
+      <line x1="814.8" y1="68.0" x2="814.8" y2="176" stroke="#DC2626" stroke-width="0.9" stroke-dasharray="2,2"/>
+      <circle cx="814.8" cy="68.0" r="3.2" fill="#DC2626"/>
+      <rect x="708" y="114" width="176" height="26" rx="2.5" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+      <text x="714" y="125" font-size="6.8" font-weight="700" fill="#B91C1C">Un-overdriven RVT (0 V gate)</text>
+      <text x="714" y="135" font-size="6.4" fill="#7F1D1D">t_wake = 1.99 ns &middot; 5.25% droop (1,060&times; cut)</text>
+
+      <!-- Bottom comparison strip -->
+      <rect x="476" y="198" width="424" height="30" rx="2.5" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="688" y="210" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1E3A8A">0.70 V LVT load: 0.113 ns wake, 0.20% IR drop, 142.6&times; cut (8.71 fJ/hdr)</text>
+      <text x="688" y="222" text-anchor="middle" font-size="6.7" fill="#334155">0.40 V SLVT + RVT_OVD: 0.46 ns wake (&lt;12% of 3.83 ns 1c stage hop), &le;1.63% worst droop, 1,550&ndash;1,850&times; cut</text>
+    </svg>
+    <figcaption><b>Fig. 5: Driving a compact 10-CPP high-V<sub>t</sub> RVT PMOS sleep header (<code>PG_HDR_16F_CUST</code>, 0.1458 &mu;m<sup>2</sup>) with &minus;0.20 V gate overdrive (<code>RVT_OVD</code>) cuts standby leakage 1,550&times;&ndash;1,850&times; while slashing 0.40 V SLVT wake-up time 4.3&times; (1.99 &rarr; 0.46 ns) and rail droop 6.7&times; (5.25% &rarr; 0.78% p99).</b> (a) Power-gating topology and local 2&times; decap protecting fast single-cut (<code>1c</code>) SLVT/LVT stages during 96&ndash;99% low-batch idle cycles. (b) Post-layout ASAP7 SPICE wake-up trajectories comparing &minus;0.20 V overdrive against standard 0 V header drive (Table IV).</figcaption>
+  </figure>
+
+  <!-- ==================== VII. SIGNOFF & POST-LAYOUT SPICE ==================== -->
+  <h2 class="sec" id="s7"><span>VII. Physical Implementation, Post-Layout SPICE, &amp; 5-Pillar Signoff</span><span class="pg">~1.75 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Stitched post-layout SPICE &amp; 0.461&times; sub-Vt scaling (Fig. 6):</b> On a 3,350-FinFET post-P&amp;R slice (203 routed insts, 378 <code>.spef</code> caps), <code>ngspice-42</code> matches RTL <b>40/40 (100%) bit-exact</b> from 0.70 V (2.00 GHz) down to 0.492 V (0.59 GHz); measured BSIM4 energy is 0.80&times; OpenSTA (19.8% conservative), and the 0.50 V/0.70 V energy ratio is <b>0.461&times;</b> (beating ideal <code>V<sup>2</sup> = 0.510&times;</code> due to reduced short-circuit current). A 20-cycle stitched 7-stage datapath (2,201 nets, 53.5 pF) passes 13/13 corners under IR droop + 3&sigma; <code>V<sub>th</sub></code> + p95 RC.</li>
+    <li><b>Five-pillar open-source signoff, 32-PC full-chip &amp; 16-lane bank closure, &amp; all-37-app 3D-<code>.spef</code> VCD+SDF power (Table V, Figs. 7&ndash;8):</b> Across 587 weight-baked macros (9.72 GB GDS), 12 8T SRAMs, the 165K-cell controller, and <b>two full 0-DRC pseudo-channel banks</b> (975K-cell <code>NC-1</code> + newly closed <b>1.18M-cell <code>NC-2</code></b> <code>NC-2</code> pseudo-channel bank: 1.835 mm<sup>2</sup>, 0 DRC, 0 antennas across 44,608 nets, A13 clock MPW +56.46 ps / 13.54 ps DCD, +65.93 ps worst hold MET, 6/6 PVT+noisy-clk/IO PASS + 1/1 overclock cliff, 6/6 bit-exact 128b neural CRCs): <b>8/8 LEC</b> (83,679 cones), <b>12/12 KLayout LVS</b> (1.71M FinFETs, 0 shorts), <b>35/35 SS STA</b>, <b>PDNSim 55 &mu;m microbump IR drop</b> of 3.31% @ 0.70 V / 1.97% @ 0.50 V on <code>NC-1</code> (<b>10.1&times; better</b> than 150 &mu;m C4's 33.6% fail; M5&ndash;M7 ECO cut lane drop 29&times;), <b>1,828 live all-37-app 3D-<code>.spef</code> VCD+SDF replays</b> proving real <code>.sdf</code> differential glitch of 1.5&ndash;7.4%, switching spread 0.723&ndash;1.175&times;, 50 ps <code>di/dt = 6.4&ndash;94.4 A/ns/PC</code>, and mandatory per-lane ICG (7.3&times; power cut vs. coarse bank gating), <b>newly closed physical per-lane <code>ICGx4</code> 8T tiles</b> (<code>d2_dense_1l_bitpar_lane_tile_8t_icg</code> [80,749 cells, 0.291 mm<sup>2</sup>] &amp; <code>u0_k2_1l_lane_tile_8t_icg</code> [99,984 cells, 0.067 mm<sup>2</sup>]: 0 DRC, 14/14 4-phase SDF-GLS with 0/0 gated edges, <b>253,289&times;&ndash;279,493&times;</b> dynamic cut on <code>NC-3</code> [<code>di/dt</code> 64,881&rarr;0.43 mA/ns, &lt;0.1 mW across 632 lanes] and 17k&ndash;19k&times; on <code>NC-1</code>), <b>14/14 SDF-GLS closed <code>M=1024</code> nibble coder macros</b> (<code>blk_nibble_softmax_p11_m1024</code> 2.914 GHz @ 0.70 V / <b>1.487 GHz @ 0.50 V = +197 MHz faster than M=64</b>; <code>blk_tans4b_p8_m1024</code> 2.912 / 1.372 GHz), physical unified-controller <code>3&times; ICGx2</code> ctrl gating (22.13% FFs gated), plus a 100%-coverage Scan/DFT pilot using <code>AO22x1 + TCFF_1F_QUAD</code> adding only <b>+14.25% cell area</b> (3.1&times; smaller and 6.8&times; lower power than standard <code>DFFHQN</code> scan). Commercial foundry last-mile items (Calibre/PrimeTime SI/RedHawk-SC, antenna diode ECOs on 21,921 nets, chip-wide scan stitch, 2-flop 0.77 V hold fix, 55 &mu;m bump PDN closure on <code>NC-2</code> bank) remain explicitly disclosed as pre-tapeout work.</li>
+  </ul>
+
+  <figure class="fig">
+    <div class="img-pair">
+      <img src="assets/hbm_phy_7nm_e2e_waveforms_070v_vs_055v.png" alt="Post-layout 0.70V vs 0.55V SPICE transient waveforms">
+      <img src="assets/hbm_phy_7nm_e2e_hold_40ps_hb4_comparison.png" alt="40ps skew hold comparison with TCFF and HB4">
+    </div>
+    <figcaption><b>Fig. 6: Stitched post-layout <code>ngspice-42</code> waveforms match RTL 40/40 bit-exact down to 0.492 V with 0.461&times; sub-threshold energy scaling (beating ideal <i>V</i><sup>2</sup>) and 200/200 fast-corner hold closure at 40 ps skew.</b> (Left) 0.70 V vs. 0.55 V post-PEX transient waveforms on a 3,350-FinFET slice. (Right) 0.77 V 0&deg;C FF hold-race verification comparing standard flops vs. zero-contention <code>TCFF_1F_QUAD</code> + <code>HB4xp67</code>.</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table V: Five-pillar open-source signoff closes 1.71M-FinFET LVS, 8/8 LEC, 27/27 0-DRC Rev-2/8T/baked builds including un-gated and gated 32-PC full-chip <code>NC-1</code> tops (27.98 mm<sup>2</sup>, 31.27M eq. cells, 0 BEOL DRC, 86 &mu;W idle), four zero-blackbox SDF-GLS banks (up to 1.486M-cell 5-level gated <code>NC-3</code>), all 9/9 Hero physical per-lane <code>ICGx4</code> drops (68/70 SDF-GLS; 100% 6/6 func + 16L gating), 55 &mu;m microbump IR drop (10.1&times; better than C4), and a <code>TCFF</code> Scan/DFT pilot that is 3.1&times; smaller and 6.8&times; lower power than standard scan.</b> Pre-silicon verification ledger (top) and <code>blk_tans4b</code> 100%-coverage scan comparison (bottom).</div>
+    <table>
+      <thead>
+        <tr><th>Signoff Pillar / Scan Pilot</th><th>Tool / Scope</th><th class="r">Verified Result</th><th class="r">Key Metric / Delta</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Formal LEC &amp; Hierarchical LVS</td><td>Yosys+ABC / KLayout 0.28</td><td class="r"><b>8/8 LEC</b> &middot; <b>12/12 LVS CLEAN</b></td><td class="r">83,679 cones &middot; 1.71M FinFETs, 27/27 0-DRC</td></tr>
+        <tr class="sub"><td>SS STA &amp; 4-State 3D-SPEF GLS</td><td>OpenSTA 2.3 / iverilog SDF</td><td class="r"><b>35/35 SS STA</b> &middot; <b>68/70 SDF-GLS</b></td><td class="r">Zero-BB 975K/977K/1.18M/<b>1.49M 5-lvl</b> (<code>BUG-19</code> 4&ndash;6ps 2/256b); 0 zero-&Omega; (&gt;3.15M <code>*RES</code>)</td></tr>
+        <tr><td>All-37-App 3D-SPEF VCD+SDF</td><td>1,828 live replays (21 CPU + 16 GPU)</td><td class="r"><b>1.5&ndash;7.4% glitch</b> &middot; <b>6.4&ndash;94.4 A/ns/PC</b></td><td class="r">Per-lane ICG <b>7.3&times; cut</b> vs. coarse; 0 NaNs</td></tr>
+        <tr class="hi"><td><b>32-PC Full-Chip <code>NC-1</code> Tops</b></td><td>11.01&times;2.54 mm (<b>27.98 mm<sup>2</sup></b>, 31.27M eq., 394.3 MB GDS)</td><td class="r"><b>0 DRC</b> &middot; <b>0 BEOL</b> &middot; <b>14/14 SDF-GLS GREEN</b></td><td class="r">128/128 bit-exact; <b>86 &mu;W</b> idle (0/256L); 0.270 W PT</td></tr>
+        <tr class="hi"><td><b>Physical Per-Lane <code>ICGx4</code></b></td><td><b>All 9/9 Hero drops</b> (<code>NC-1/3/4/5</code> 8T + 2/4/8/16/256L)</td><td class="r"><b>17k&ndash;3.38M&times;</b> cut &middot; <b>+0.004%&ndash;+0.38%</b> lin.</td><td class="r"><b>1/16 = 0.06275</b> (&minus;96.24% PT on 1.49M <code>NC-3</code>); 99.96% CTS</td></tr>
+        <tr><td><code>M=1024</code> Nibble Coders</td><td><code>softmax_p11</code> + <code>tans4b_p8</code> (14/14 GLS)</td><td class="r"><b>2.91 GHz</b> (0.70V) &middot; <b>1.49 / 1.37 GHz</b> (0.50V)</td><td class="r"><b>+197 MHz faster</b> than M=64 @ 0.50V; 0 mismatches</td></tr>
+        <tr class="hi"><td>PDNSim Static IR-Drop</td><td>55/75 &mu;m microbumps vs. 150 &mu;m C4</td><td class="r"><b>3.31% / 1.97%</b> (55 &mu;m) &middot; 3.74% (75 &mu;m)</td><td class="r"><b>10.1&times; lower</b> than C4 (33.6% FAIL); lane 29&times; cut</td></tr>
+        <tr><td>Scan Pilot 5A: <code>AOI22+DFFHQN</code></td><td><code>blk_tans4b</code> (808 FFs, 100% cov)</td><td class="r">594.7 &mu;m<sup>2</sup> (+44.3% cell) &middot; 5.94 mW</td><td class="r">+82.5% total power &middot; 1.685 GHz</td></tr>
+        <tr class="hi"><td>Scan Pilot 5B: <code>AO22+TCFF_QUAD</code></td><td><code>blk_tans4b</code> (808 FFs, 100% cov)</td><td class="r"><b>471.0 &mu;m<sup>2</sup> (+14.25% cell)</b> &middot; <b>3.65 mW</b></td><td class="r"><b>3.1&times; smaller area &middot; 6.8&times; lower power</b> (+12.2%)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 278" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <rect x="0" y="0" width="920" height="278" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+      <!-- Panel A (Top-Left): 32-PC Full-Chip Physical Floorplan -->
+      <rect x="10" y="10" width="444" height="136" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="18" y="24" font-size="8.9" font-weight="700" fill="#1B365D">(a) 32-PC Full-Chip Top: hbm3e_u0_1tbs_rev2_icg (27.98 mm&sup2;, 0 DRC, 0 BEOL)</text>
+      <text x="18" y="35" font-size="6.8" fill="#475569">11.014 &times; 2.540 mm &middot; 31.27M eq. cells &middot; 394.3 MB GDS &middot; 4.82 pF H-tree (255.5 ps skew)</text>
+      <rect x="20" y="45" width="424" height="78" rx="2" fill="#F8FAFC" stroke="#1B365D" stroke-width="1.3"/>
+      <rect x="24.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="25.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="37.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="38.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="50.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="51.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="63.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="64.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="76.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="77.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="89.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="90.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="102.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="103.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="115.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="116.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="128.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="129.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="141.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="142.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="154.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="155.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="167.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="168.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="180.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="181.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="193.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="194.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="206.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="207.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="219.0" y="52" width="11.6" height="62" rx="0.8" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.6"/><rect x="220.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="232.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="233.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="245.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="246.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="258.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="259.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="271.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="272.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="284.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="285.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="297.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="298.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="310.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="311.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="323.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="324.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="336.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="337.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="349.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="350.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="362.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="363.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="375.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="376.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="388.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="389.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="401.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="402.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="414.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="415.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/><rect x="427.0" y="52" width="11.6" height="62" rx="0.8" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.6"/><rect x="428.2" y="99" width="9.2" height="13" fill="#1B365D" opacity="0.7"/>
+      <line x1="28" y1="118" x2="436" y2="118" stroke="#DC2626" stroke-width="1.4" stroke-dasharray="3,2"/>
+      <text x="232" y="137" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">256&times; ICGx4 8T lanes + 32&times; ctrl + 416&times; 8T SRAMs &middot; 14/14 SDF-GLS GREEN &middot; 86 &mu;W idle</text>
+
+      <!-- Panel B (Top-Right): 5-Level 16-Lane Gated NC-3 Bank -->
+      <rect x="466" y="10" width="444" height="136" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="474" y="24" font-size="8.9" font-weight="700" fill="#1B365D">(b) 5-Level 16-Lane Gated NC-3 Bank: pc_bank_d2_bp_rev2_icg (7.08 mm&sup2;)</text>
+      <text x="474" y="35" font-size="6.8" fill="#475569">7,888.3 &times; 897.8 &mu;m &middot; 1.486M real SDF cells &middot; 672 macros &middot; 0 DRC &middot; 11.03 ps DCD across 7.89 mm</text>
+      <rect x="474" y="45" width="428" height="78" rx="2" fill="#F8FAFC" stroke="#0369A1" stroke-width="1.3"/>
+      <rect x="478.0" y="54" width="23.4" height="40" rx="1" fill="#0E6B6E" stroke="#0369A1" stroke-width="0.6"/><text x="489.7" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#FFFFFF">L0</text><rect x="504.2" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="515.9" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L1</text><rect x="530.4" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="542.1" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L2</text><rect x="556.6" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="568.3" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L3</text><rect x="582.8" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="594.5" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L4</text><rect x="609.0" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="620.7" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L5</text><rect x="635.2" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="646.9" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L6</text><rect x="661.4" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="673.1" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L7</text><rect x="687.6" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="699.3" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L8</text><rect x="713.8" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="725.5" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L9</text><rect x="740.0" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="751.7" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L10</text><rect x="766.2" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="777.9" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L11</text><rect x="792.4" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="804.1" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L12</text><rect x="818.6" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="830.3" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L13</text><rect x="844.8" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="856.5" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L14</text><rect x="871.0" y="54" width="23.4" height="40" rx="1" fill="#BAE6FD" stroke="#0369A1" stroke-width="0.6"/><text x="882.7" y="77" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">L15</text>
+      <rect x="478" y="99" width="420" height="19" rx="1.5" fill="#1B365D"/>
+      <text x="688" y="111" text-anchor="middle" font-size="6.8" font-weight="700" fill="#FFFFFF">e8afff89 Unified Ctrl + lane_en_mask[15:0] + 5&times; Dual-Vt 8T Bank SRAMs (195.7K cells)</text>
+      <text x="688" y="137" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0369A1">1/16 active ratio = 0.06275 vs. 0.06250 ideal (+0.38%) &middot; &minus;96.24% PT cut (proves 7.3&times; CPU win)</text>
+
+      <!-- Panel C (Bottom-Left): Zoomed Custom Leaf Cells -->
+      <rect x="10" y="156" width="444" height="112" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="18" y="170" font-size="8.9" font-weight="700" fill="#1B365D">(c) Hardened Custom 7 nm Leaf Primitives (0 DRC, 100% KLayout LVS)</text>
+
+      <!-- Cell 1: SRAM8T_1F_BIT -->
+      <rect x="20" y="179" width="134" height="79" rx="3" fill="#F0FDF4" stroke="#0E6B6E" stroke-width="1.0"/>
+      <text x="87" y="192" text-anchor="middle" font-size="7.3" font-weight="700" fill="#0E6B6E">SRAM8T_1F_BIT</text>
+      <text x="87" y="203" text-anchor="middle" font-size="6.4" fill="#334155">2-CPP &times; 13-fin (1.30&times; 6T)</text>
+      <rect x="30" y="210" width="54" height="22" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.7"/>
+      <text x="57" y="224" text-anchor="middle" font-size="6.2" font-weight="700" fill="#1B365D">RVT Latch</text>
+      <rect x="88" y="210" width="56" height="22" rx="1.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.7"/>
+      <text x="116" y="224" text-anchor="middle" font-size="6.2" font-weight="700" fill="#0E6B6E">LVT Read</text>
+      <text x="87" y="246" text-anchor="middle" font-size="6.3" font-weight="700" fill="#065F46">9.37&sigma; RSNM @ 0.50 V</text>
+      <text x="87" y="254" text-anchor="middle" font-size="6.0" fill="#475569">+127 mV WL-boost</text>
+
+      <!-- Cell 2: FA24_1F_CUST -->
+      <rect x="165" y="179" width="134" height="79" rx="3" fill="#EFF6FF" stroke="#1B365D" stroke-width="1.0"/>
+      <text x="232" y="192" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">FA24_1F_CUST</text>
+      <text x="232" y="203" text-anchor="middle" font-size="6.4" fill="#334155">14-CPP, 0.204 &mu;m&sup2; (0 DB)</text>
+      <rect x="176" y="210" width="112" height="22" rx="1.5" fill="#1B365D"/>
+      <text x="232" y="224" text-anchor="middle" font-size="6.3" font-weight="700" fill="#FFFFFF">24&times;1F Mirror Full Adder</text>
+      <text x="232" y="246" text-anchor="middle" font-size="6.3" font-weight="700" fill="#1E3A8A">0.242 fJ @ 0.45 V</text>
+      <text x="232" y="254" text-anchor="middle" font-size="6.0" fill="#475569">0.40&times; E vs. 0.70 V</text>
+
+      <!-- Cell 3: TCFF_1F_QUAD + BIST -->
+      <rect x="310" y="179" width="134" height="79" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.0"/>
+      <text x="377" y="192" text-anchor="middle" font-size="7.3" font-weight="700" fill="#92400E">TCFF_1F + BIST</text>
+      <text x="377" y="203" text-anchor="middle" font-size="6.4" fill="#78350F">0.30 V Flop + 5,158 &mu;m&sup2;</text>
+      <rect x="321" y="210" width="112" height="22" rx="1.5" fill="#D97706"/>
+      <text x="377" y="224" text-anchor="middle" font-size="6.3" font-weight="700" fill="#FFFFFF">0-Contention + Clamp</text>
+      <text x="377" y="246" text-anchor="middle" font-size="6.3" font-weight="700" fill="#92400E">0/42,624 Escapes</text>
+      <text x="377" y="254" text-anchor="middle" font-size="6.0" fill="#78350F">&minus;15%&ndash;25% Sync Area</text>
+
+      <!-- Panel D (Bottom-Right): JSSC Chip Summary Table -->
+      <rect x="466" y="156" width="444" height="112" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="474" y="170" font-size="8.9" font-weight="700" fill="#1B365D">(d) Pre-Silicon 7 nm FinFET Physical Summary (v5.1 Sealed)</text>
+      <rect x="474" y="177" width="428" height="82" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <line x1="688" y1="177" x2="688" y2="259" stroke="#CBD5E1"/>
+      <g font-size="6.8" fill="#1E293B">
+        <text x="482" y="190"><tspan font-weight="700" fill="#1B365D">Technology:</tspan> ASAP7 7 nm FinFET (RVT/LVT/SLVT)</text>
+        <text x="482" y="203"><tspan font-weight="700" fill="#1B365D">Supply Range:</tspan> 0.40&ndash;0.70 V single-rail (0.30 V FF)</text>
+        <text x="482" y="216"><tspan font-weight="700" fill="#1B365D">Peak Efficiency:</tspan> 1,818 TOPS/W (7 nm FP4-eq.)</text>
+        <text x="482" y="229"><tspan font-weight="700" fill="#1B365D">8T SRAM Array:</tspan> 12 macros, 451.4 KB, 1.41/4.26 GHz</text>
+        <text x="482" y="242"><tspan font-weight="700" fill="#1B365D">32-PC Die Area:</tspan> 27.98 mm&sup2; (31.27M eq. cells)</text>
+        <text x="482" y="254"><tspan font-weight="700" fill="#1B365D">Microbump IR:</tspan> 3.31% (0.70 V) / 1.97% (0.50 V)</text>
+
+        <text x="696" y="190"><tspan font-weight="700" fill="#0E6B6E">DRC / BEOL:</tspan> 27/27 0-DRC &middot; 0 KLayout BEOL</text>
+        <text x="696" y="203"><tspan font-weight="700" fill="#0E6B6E">LVS / LEC:</tspan> 12/12 LVS (1.71M FETs) &middot; 8/8 LEC</text>
+        <text x="696" y="216"><tspan font-weight="700" fill="#0E6B6E">3D-SPEF GLS:</tspan> 68/70 GREEN (+BUG-19 4&ndash;6 ps note)</text>
+        <text x="696" y="229"><tspan font-weight="700" fill="#0E6B6E">Hero ICGx4:</tspan> 9/9 drops sealed (17k&ndash;3.55M&times; cut)</text>
+        <text x="696" y="242"><tspan font-weight="700" fill="#0E6B6E">PG_HDR Cut:</tspan> 1,550&ndash;1,850&times; leak (0.46 ns wake)</text>
+        <text x="696" y="254"><tspan font-weight="700" fill="#0E6B6E">Scan/DFT:</tspan> +14.25% cell area (100% cov pilot)</text>
+      </g>
+    </svg>
+    <figcaption><b>Fig. 7: Physical layout closure spans custom 1-fin leaf cells, dual-V<sub>t</sub> 8T SRAMs, a 7.08 mm<sup>2</sup> 16-lane gated <code>NC-3</code> bank (1.486M SDF cells), and a DRC/BEOL-clean 27.98 mm<sup>2</sup> 32-PC full-chip top (31.27M equivalent cells).</b> (a) Scaled 32-PC full-chip floorplan (<code>hbm3e_u0_1tbs_rev2_icg</code>, 11.014 &times; 2.540 mm, 394.34 MB GDSII, 0 TritonRoute / 0 KLayout BEOL DRC). (b) 5-level zero-blackbox 16-lane <code>pc_bank_d2_bp_rev2_icg</code> floorplan verifying exact 1/16 linear gating (+0.38%). (c) Custom hardened 7 nm leaf primitives. (d) Sealed v5.1 pre-silicon chip-characteristics summary.</figcaption>
+  </figure>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 226" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+  <rect x="0" y="0" width="920" height="226" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+  <!-- Panel A: Physical ICGx4 Active vs Gated -->
+  <rect x="10" y="10" width="444" height="206" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="18" y="24" font-size="8.7" font-weight="700" fill="#1B365D">(a) 4/4 Hero Physical Per-Lane ICGx4 Silicon: Active vs. Gated E_dyn (log pJ/cyc)</text>
+  <line x1="50" y1="42" x2="50" y2="166" stroke="#64748B"/><line x1="50" y1="166" x2="444" y2="166" stroke="#64748B"/>
+  <line x1="50" y1="43.7" x2="444" y2="43.7" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="46" y="46.0" text-anchor="end" font-size="6.4" fill="#475569">10k</text>
+  <line x1="50" y1="76.7" x2="444" y2="76.7" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="46" y="79.0" text-anchor="end" font-size="6.4" fill="#475569">100</text>
+  <line x1="50" y1="109.8" x2="444" y2="109.8" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="46" y="112.1" text-anchor="end" font-size="6.4" fill="#475569">1</text>
+  <line x1="50" y1="142.9" x2="444" y2="142.9" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="46" y="145.2" text-anchor="end" font-size="6.4" fill="#475569">0.01</text>
+  <line x1="50" y1="159.4" x2="444" y2="159.4" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="46" y="161.7" text-anchor="end" font-size="6.4" fill="#475569">10&minus;3</text>
+  <rect x="64" y="31" width="8" height="6.2" fill="#1B365D"/><text x="75" y="37.0" font-size="6.7" fill="#1B365D">Active (lane_en=1)</text>
+  <rect x="164" y="31" width="8" height="6.2" fill="#0E6B6E"/><text x="175" y="37.0" font-size="6.7" fill="#0E6B6E" font-weight="700">Gated (lane_en=0, 0/0 GCLK edges)</text>
+  <rect x="56.0" y="84.9" width="17.5" height="81.1" fill="#1B365D"/><text x="64.8" y="82.9" text-anchor="middle" font-size="5.6" fill="#1B365D">32</text>
+  <rect x="75.0" y="154.9" width="17.5" height="11.1" fill="#0E6B6E"/><text x="83.8" y="152.9" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">17k&times;</text>
+  <text x="74.2" y="175" text-anchor="middle" font-size="5.8" fill="#334155">NC-1</text>
+  <text x="74.2" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.50V</text>
+  <rect x="104.2" y="79.4" width="17.5" height="86.6" fill="#1B365D"/><text x="113.0" y="77.4" text-anchor="middle" font-size="5.6" fill="#1B365D">69</text>
+  <rect x="123.2" y="150.0" width="17.5" height="16.0" fill="#0E6B6E"/><text x="131.9" y="148.0" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">19k&times;</text>
+  <text x="122.4" y="175" text-anchor="middle" font-size="5.8" fill="#334155">NC-1</text>
+  <text x="122.4" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.70V</text>
+  <rect x="152.4" y="71.6" width="17.5" height="94.4" fill="#1B365D"/><text x="161.2" y="69.6" text-anchor="middle" font-size="5.6" fill="#1B365D">205</text>
+  <rect x="171.4" y="160.9" width="17.5" height="5.1" fill="#0E6B6E"/><text x="180.2" y="158.9" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">253k&times;</text>
+  <text x="170.6" y="175" text-anchor="middle" font-size="5.8" fill="#334155" font-weight="700" fill="#0E6B6E">NC-3</text>
+  <text x="170.6" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.50V</text>
+  <rect x="200.6" y="66.0" width="17.5" height="100.0" fill="#1B365D"/><text x="209.4" y="64.0" text-anchor="middle" font-size="5.6" fill="#1B365D">444</text>
+  <rect x="219.6" y="156.1" width="17.5" height="9.9" fill="#0E6B6E"/><text x="228.4" y="154.1" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">279k&times;</text>
+  <text x="218.8" y="175" text-anchor="middle" font-size="5.8" fill="#334155" font-weight="700" fill="#0E6B6E">NC-3</text>
+  <text x="218.8" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.70V</text>
+  <rect x="248.8" y="62.5" width="17.5" height="103.5" fill="#1B365D"/><text x="257.6" y="60.5" text-anchor="middle" font-size="5.6" fill="#1B365D">725</text>
+  <rect x="267.8" y="161.0" width="17.5" height="5.0" fill="#0E6B6E"/><text x="276.6" y="159.0" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">902k&times;</text>
+  <text x="267.0" y="175" text-anchor="middle" font-size="5.8" fill="#334155">NC-4</text>
+  <text x="267.0" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.50V</text>
+  <rect x="297.0" y="57.3" width="17.5" height="108.7" fill="#1B365D"/><text x="305.8" y="55.3" text-anchor="middle" font-size="5.6" fill="#1B365D">1.5k</text>
+  <rect x="316.0" y="156.1" width="17.5" height="9.9" fill="#0E6B6E"/><text x="324.8" y="154.1" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">942k&times;</text>
+  <text x="315.2" y="175" text-anchor="middle" font-size="5.8" fill="#334155">NC-4</text>
+  <text x="315.2" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.70V</text>
+  <rect x="345.2" y="53.0" width="17.5" height="113.0" fill="#1B365D"/><text x="354.0" y="51.0" text-anchor="middle" font-size="5.6" fill="#1B365D">2.7k</text>
+  <rect x="364.2" y="161.0" width="17.5" height="5.0" fill="#0E6B6E"/><text x="373.0" y="159.0" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">3.38M&times;</text>
+  <text x="363.4" y="175" text-anchor="middle" font-size="5.8" fill="#334155" font-weight="700" fill="#0E6B6E">NC-5</text>
+  <text x="363.4" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.50V</text>
+  <rect x="393.4" y="47.8" width="17.5" height="118.2" fill="#1B365D"/><text x="402.2" y="45.8" text-anchor="middle" font-size="5.6" fill="#1B365D">5.6k</text>
+  <rect x="412.4" y="156.1" width="17.5" height="9.9" fill="#0E6B6E"/><text x="421.2" y="154.1" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">3.55M&times;</text>
+  <text x="411.6" y="175" text-anchor="middle" font-size="5.8" fill="#334155" font-weight="700" fill="#0E6B6E">NC-5</text>
+  <text x="411.6" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.70V</text>
+  <text x="232" y="196" text-anchor="middle" font-size="6.3" font-weight="700" fill="#0E6B6E">Linear: 2L (+0.004%) &middot; 4L (+0.08%) &middot; 8L (+0.04%) &middot; 16L NC-3 (+0.38%) &middot; 256L (86 &mu;W)</text>
+  <text x="232" y="207" text-anchor="middle" font-size="6.3" fill="#475569">9/9 Hero ICGx4 drops sealed &middot; 68/70 SDF-GLS (+BUG-19 note) &middot; 99.90&ndash;99.96% CTS gated</text>
+
+  <!-- Panel B: Multi-VT Standby Scaling -->
+  <rect x="466" y="10" width="444" height="206" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="474" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(b) Multi-VT (SLVT &rarr; LVT) Full-Chip 0.50 V 90&deg;C Pass-Through Standby (log W)</text>
+  <line x1="508" y1="42" x2="508" y2="166" stroke="#64748B"/><line x1="508" y1="166" x2="898" y2="166" stroke="#64748B"/>
+  <line x1="508" y1="126.0" x2="898" y2="126.0" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="504" y="128.8" text-anchor="end" font-size="7.0" fill="#475569">10W</text>
+  <line x1="508" y1="86.0" x2="898" y2="86.0" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="504" y="88.8" text-anchor="end" font-size="7.0" fill="#475569">100W</text>
+  <text x="504" y="169" text-anchor="end" font-size="7.0" fill="#475569">1W</text>
+  <rect x="520" y="33" width="8" height="7" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/><text x="531" y="39.5" font-size="7.1" fill="#B91C1C">7 nm SLVT (90&deg;C)</text>
+  <rect x="634" y="33" width="8" height="7" fill="#0E6B6E"/><text x="645" y="39.5" font-size="7.1" fill="#0E6B6E" font-weight="700">7 nm LVT (90&deg;C, 3.2&ndash;5.1&times; cut)</text>
+    <rect x="524" y="133.6" width="24" height="32.4" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="536" y="131.1" text-anchor="middle" font-size="6.4" fill="#B91C1C">6.5W</text>  <rect x="550" y="153.5" width="24" height="12.5" fill="#0E6B6E"/>  <text x="562" y="151.0" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">2.0W</text>  <text x="549" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-1</text>  <text x="549" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(3.2x)</text>  <rect x="598" y="114.9" width="24" height="51.1" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="610" y="112.4" text-anchor="middle" font-size="6.4" fill="#B91C1C">18.9W</text>  <rect x="624" y="137.7" width="24" height="28.3" fill="#0E6B6E"/>  <text x="636" y="135.2" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">5.1W</text>  <text x="623" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-2</text>  <text x="623" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(3.7x)</text>  <rect x="672" y="102.7" width="24" height="63.3" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="684" y="100.2" text-anchor="middle" font-size="6.4" fill="#B91C1C">38.2W</text>  <rect x="698" y="129.1" width="24" height="36.9" fill="#0E6B6E"/>  <text x="710" y="126.6" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">8.4W</text>  <text x="697" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-3</text>  <text x="697" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(4.6x)</text>  <rect x="746" y="79.3" width="24" height="86.7" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="758" y="76.8" text-anchor="middle" font-size="6.4" fill="#B91C1C">147.0W</text>  <rect x="772" y="106.9" width="24" height="59.1" fill="#0E6B6E"/>  <text x="784" y="104.4" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">30.1W</text>  <text x="771" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-4</text>  <text x="771" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(4.9x)</text>  <rect x="820" y="55.6" width="24" height="110.4" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="832" y="53.1" text-anchor="middle" font-size="6.4" fill="#B91C1C">576.1W</text>  <rect x="846" y="84.0" width="24" height="82.0" fill="#0E6B6E"/>  <text x="858" y="81.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">111.9W</text>  <text x="845" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-5</text>  <text x="845" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(5.1x)</text>
+  <text x="688" y="207" text-anchor="middle" font-size="6.9" fill="#334155">165K ctrl leak (0.63V SS 100&deg;C): SLVT 15.1 mW &rarr; LVT 2.37 mW (6.4&times;) &rarr; RVT 0.347 mW (43.5&times;)</text>
+</svg>
+    <figcaption><b>Fig. 8: Physical per-lane <code>ICGx4</code> 8T silicon across all 9/9 Hero drops (<code>NC-1/3/4/5</code> + 2/4/8/16/256-lane hierarchies) proves 17k&ndash;3.55M&times; dynamic energy collapse and +0.004%&ndash;+0.38% linear proportionality, while multi-V<sub>t</sub> LVT cuts 90&deg;C pass-through standby 3.2&times;&ndash;5.1&times; (43.5&times; on RVT controller logic).</b> (a) Full-hierarchy 3D-<code>.spef</code> VCD+SDF active vs. gated dynamic energy across all 4/4 Hero <code>ICGx4</code> 8T lanes: <code>NC-1</code> (99,984 cells), <code>NC-3</code> (80,749 cells), <code>NC-4</code> (107,100 cells), and <code>NC-5</code> (112,233 cells, 2.57 mm<sup>2</sup>, 99.96% CTS gated), plus multi-lane proportional scaling across 2L <code>NC-4</code> (+0.004%), 4L <code>NC-3</code> (+0.08%), 8L <code>NC-1</code> bank (+0.04%), 16L 1.486M-cell <code>NC-3</code> bank (<code>1/16 = 0.06275</code>, +0.38%, &minus;96.24% PT), and 256L 32-PC top (86 &mu;W idle lanes; 68/70 SDF-GLS + <code>BUG-19</code> 4&ndash;6 ps 0.50 V hold advisory). (b) Full-chip 0.50 V 90&deg;C standby power comparing SLVT vs. LVT across all five codecs.</figcaption>
+  </figure>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 226" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+  <rect x="0" y="0" width="920" height="226" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+  <!-- Panel A: BIST Escape Sigma vs Guardband -->
+  <rect x="10" y="10" width="444" height="206" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="18" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(a) BIST Escape Reliability (&sigma;) vs. Guardband (0 ps vs. &minus;5 mV PSM vs. &minus;15 mV)</text>
+  <line x1="48" y1="42" x2="48" y2="166" stroke="#64748B"/><line x1="48" y1="166" x2="440" y2="166" stroke="#64748B"/>
+  <line x1="48" y1="60.4" x2="440" y2="60.4" stroke="#0E6B6E" stroke-dasharray="3,2"/><text x="44" y="63.2" text-anchor="end" font-size="7.0" font-weight="700" fill="#0E6B6E">4.5&sigma;</text>
+  <line x1="48" y1="95.6" x2="440" y2="95.6" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="44" y="98.4" text-anchor="end" font-size="7.0" fill="#475569">3.0&sigma;</text>
+  <line x1="48" y1="119.1" x2="440" y2="119.1" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="44" y="121.9" text-anchor="end" font-size="7.0" fill="#475569">2.0&sigma;</text>
+  <rect x="58" y="33" width="8" height="7" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/><text x="69" y="39.5" font-size="7.0" fill="#B91C1C">0 ps (no GB)</text>
+  <rect x="148" y="33" width="8" height="7" fill="#0E6B6E"/><text x="159" y="39.5" font-size="7.0" fill="#0E6B6E" font-weight="700">&minus;5 mV PSM GB</text>
+  <rect x="256" y="33" width="8" height="7" fill="#1B365D"/><text x="267" y="39.5" font-size="7.0" fill="#1B365D">&minus;15 mV (3&times;) GB</text>
+  <!-- 0.70V: 2.16, 4.57 (+20ps), 4.57 (+20ps) -->
+  <rect x="74" y="115.3" width="24" height="50.7" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/><text x="86" y="112.8" text-anchor="middle" font-size="6.4" fill="#B91C1C">2.16&sigma;</text>
+  <rect x="101" y="58.8" width="24" height="107.2" fill="#0E6B6E"/><text x="113" y="56.3" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">4.57&sigma;</text>
+  <rect x="128" y="58.8" width="24" height="107.2" fill="#1B365D"/><text x="140" y="56.3" text-anchor="middle" font-size="6.4" fill="#1B365D">+20ps</text>
+  <!-- 0.55V: 2.42, 4.74 (+35ps), 4.73 (+80ps) -->
+  <rect x="200" y="109.2" width="24" height="56.8" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/><text x="212" y="106.7" text-anchor="middle" font-size="6.4" fill="#B91C1C">2.42&sigma;</text>
+  <rect x="227" y="54.8" width="24" height="111.2" fill="#0E6B6E"/><text x="239" y="52.3" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">4.74&sigma;</text>
+  <rect x="254" y="55.0" width="24" height="111.0" fill="#1B365D"/><text x="266" y="52.5" text-anchor="middle" font-size="6.4" fill="#1B365D">+80ps</text>
+  <!-- 0.50V: 2.10, 3.63 (+65ps), 4.80 (+165ps) -->
+  <rect x="326" y="116.7" width="24" height="49.3" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/><text x="338" y="114.2" text-anchor="middle" font-size="6.4" fill="#B91C1C">2.10&sigma;</text>
+  <rect x="353" y="80.8" width="24" height="85.2" fill="#0E6B6E"/><text x="365" y="78.3" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">3.63&sigma;</text>
+  <rect x="380" y="53.4" width="24" height="112.6" fill="#1B365D"/><text x="392" y="50.9" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1B365D">4.80&sigma;</text>
+  <g font-size="7.3" fill="#334155" text-anchor="middle">
+    <text x="113" y="179" font-weight="700">0.70 V</text><text x="239" y="179" font-weight="700">0.55 V</text><text x="365" y="179" font-weight="700">0.50 V</text>
+  </g>
+  <text x="232" y="196" text-anchor="middle" font-size="6.9" font-weight="700" fill="#0E6B6E">0 / 42,624 hardened BIST escapes at voltage-scaled guardband (+20/+35/+165 ps)</text>
+  <text x="232" y="208" text-anchor="middle" font-size="6.7" fill="#475569">0 ps unguardbanded fails 250&ndash;314/1k rows under &minus;15 mV IR droop (P_esc ~ 1%)</text>
+
+  <!-- Panel B: 0%->77% Clamp Sweep -->
+  <rect x="466" y="10" width="444" height="206" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="474" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(b) Bit-Exact M=1024 Clamping Grace Curve: 0%&rarr;77% Rows Clamped (&Delta;bpb)</text>
+  <line x1="508" y1="42" x2="508" y2="166" stroke="#64748B"/><line x1="508" y1="166" x2="896" y2="166" stroke="#64748B"/>
+  <line x1="508" y1="141.6" x2="896" y2="141.6" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="504" y="144.4" text-anchor="end" font-size="6.9" fill="#475569">0.5</text>
+  <line x1="508" y1="117.2" x2="896" y2="117.2" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="504" y="120.0" text-anchor="end" font-size="6.9" fill="#475569">1.0</text>
+  <line x1="508" y1="68.4" x2="896" y2="68.4" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="504" y="71.2" text-anchor="end" font-size="6.9" fill="#475569">2.0</text>
+  <text x="504" y="169" text-anchor="end" font-size="6.9" fill="#475569">0.0</text>
+  <!-- Shaded P99.95 operating zone (2%..11.5%) -->
+  <rect x="603.8" y="42" width="124.5" height="124" fill="#EBF6F6" opacity="0.8"/>
+  <text x="666.1" y="53" text-anchor="middle" font-size="6.7" font-weight="700" fill="#0E6B6E">P99.95 Op Zone</text>
+  <text x="666.1" y="62" text-anchor="middle" font-size="6.3" fill="#0E6B6E">(+0.007&ndash;0.032 bpb)</text>
+  <polyline fill="none" stroke="#B91C1C" stroke-width="1.9" points="508.0,166.0 519.4,166.0 550.1,165.8 612.1,164.9 646.6,164.3 686.0,163.2 717.1,160.8 728.3,160.2 754.6,157.2 792.2,147.4 801.7,145.7 888.0,51.4"/>
+  <polyline fill="none" stroke="#C85A17" stroke-width="1.8" stroke-dasharray="4,2" points="508.0,166.0 519.4,165.9 550.1,165.8 612.1,165.1 646.6,164.1 686.0,163.0 717.1,161.0 728.3,160.3 754.6,157.0 792.2,150.2 801.7,147.1 888.0,70.5"/>
+  <polyline fill="none" stroke="#0E6B6E" stroke-width="2.1" points="508.0,166.0 519.4,166.0 550.1,166.0 612.1,165.7 646.6,165.6 686.0,164.9 717.1,164.5 728.3,163.9 754.6,162.8 792.2,162.0 801.7,159.9 888.0,134.5"/>
+  <polyline fill="none" stroke="#1B365D" stroke-width="1.7" stroke-dasharray="3,2" points="508.0,166.0 519.4,165.9 550.1,166.0 612.1,166.0 646.6,165.8 686.0,165.8 717.1,165.4 728.3,165.4 754.6,165.6 792.2,162.1 801.7,163.1 888.0,143.5"/>
+  <text x="884.0" y="55.4" text-anchor="end" font-size="6.6" font-weight="700" fill="#B91C1C">NC-5 CPU (+2.35)</text>
+  <text x="888.0" y="97.0" text-anchor="end" font-size="6.5" font-weight="600" fill="#C85A17">NC-4 CPU (+1.96)</text>
+  <text x="884.0" y="130.5" text-anchor="end" font-size="6.6" font-weight="700" fill="#0E6B6E">NC-1 CPU (+0.64)</text>
+  <text x="888.0" y="167.0" text-anchor="end" font-size="6.5" font-weight="600" fill="#1B365D">NC-1 GPU HO (+0.46)</text>
+  <g font-size="7.0" fill="#475569" text-anchor="middle">
+    <text x="508.0" y="178">0%</text><text x="568.5" y="178">1%</text><text x="646.6" y="178">4%</text>
+    <text x="717.1" y="178">10%</text><text x="792.2" y="178">25%</text><text x="888.0" y="178">77%</text>
+  </g>
+  <text x="688" y="196" text-anchor="middle" font-size="6.9" font-weight="700" fill="#1B365D">Zero-extrapolation 5-seed M=1024 sweep across 1,247,232 512 B blocks (0 round-trip errors)</text>
+  <text x="688" y="208" text-anchor="middle" font-size="6.7" fill="#475569">Graceful quadratic degradation confirms no brittle cliff even at 25% clamped rows</text>
+</svg>
+    <figcaption><b>Fig. 9: Voltage-scaled BIST guardbands (+20/+35/+165 ps) eliminate timing escapes (0/42,624, 4.57&ndash;4.80&sigma;) under &minus;5 to &minus;15 mV IR droop, while bit-exact <code>M=1024</code> fault-aware clamping degrades gracefully all the way to 77% clamped rows.</b> (a) SPICE escape reliability vs. guardband across 0.70 V, 0.55 V, and 0.50 V. (b) Zero-extrapolation 5-seed bit-exact <code>M=1024</code> clamp sweep across 1,247,232 512 B blocks (0 round-trip mismatches), confirming only +0.007&ndash;0.032 bpb penalty inside the 99.95%-yield operating zone.</figcaption>
+  </figure>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 226" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+  <rect x="0" y="0" width="920" height="226" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+  <!-- Panel A: Clock-Net Delay Repair -->
+  <rect x="10" y="10" width="444" height="206" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="18" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(a) Extracted 3D-.spef Single Clock-Net Delay: Before vs. After Repair (log ps)</text>
+  <line x1="114" y1="176" x2="438" y2="176" stroke="#64748B"/>
+  <g font-size="6.9" fill="#475569" text-anchor="middle">
+    <text x="114.0" y="186">10ps</text><text x="215.3" y="186">100ps</text>
+    <text x="316.6" y="186">1ns</text><text x="417.9" y="186">10ns</text>
+  </g>
+  <circle cx="122" cy="37" r="3.2" fill="#DC2626"/><text x="129" y="40" font-size="7.0" fill="#B91C1C">First routed (RC collapse)</text>
+  <circle cx="254" cy="37" r="3.4" fill="#0E6B6E"/><text x="261" y="40" font-size="7.0" font-weight="700" fill="#0E6B6E">After H-tree + INVx13 repair</text>
+    <text x="110" y="56" text-anchor="end" font-size="7.1" fill="#334155">NC-4 lane</text>  <line x1="229.8" y1="53" x2="414.7" y2="53" stroke="#CBD5E1" stroke-width="2.5"/>  <circle cx="414.7" cy="53" r="3.4" fill="#DC2626"/>  <circle cx="229.8" cy="53" r="3.6" fill="#0E6B6E"/>  <text x="419.7" y="55.5" font-size="6.4" fill="#B91C1C">9298</text>  <text x="224.8" y="55.5" text-anchor="end" font-size="6.5" font-weight="700" fill="#0E6B6E">139</text>  <text x="110" y="74" text-anchor="end" font-size="7.1" fill="#334155">NC-3 quad</text>  <line x1="133.8" y1="71" x2="393.0" y2="71" stroke="#CBD5E1" stroke-width="2.5"/>  <circle cx="393.0" cy="71" r="3.4" fill="#DC2626"/>  <circle cx="133.8" cy="71" r="3.6" fill="#0E6B6E"/>  <text x="398.0" y="73.5" font-size="6.4" fill="#B91C1C">5681</text>  <text x="128.8" y="73.5" text-anchor="end" font-size="6.5" font-weight="700" fill="#0E6B6E">16</text>  <text x="110" y="92" text-anchor="end" font-size="7.1" fill="#334155">NC-1 bank</text>  <line x1="275.7" y1="89" x2="384.8" y2="89" stroke="#CBD5E1" stroke-width="2.5"/>  <circle cx="384.8" cy="89" r="3.4" fill="#DC2626"/>  <circle cx="275.7" cy="89" r="3.6" fill="#0E6B6E"/>  <text x="389.8" y="91.5" font-size="6.4" fill="#B91C1C">4713</text>  <text x="270.7" y="91.5" text-anchor="end" font-size="6.5" font-weight="700" fill="#0E6B6E">395</text>  <text x="110" y="110" text-anchor="end" font-size="7.1" fill="#334155">NC-3 lane</text>  <line x1="181.5" y1="107" x2="326.6" y2="107" stroke="#CBD5E1" stroke-width="2.5"/>  <circle cx="326.6" cy="107" r="3.4" fill="#DC2626"/>  <circle cx="181.5" cy="107" r="3.6" fill="#0E6B6E"/>  <text x="331.6" y="109.5" font-size="6.4" fill="#B91C1C">1256</text>  <text x="176.5" y="109.5" text-anchor="end" font-size="6.5" font-weight="700" fill="#0E6B6E">46</text>  <text x="110" y="128" text-anchor="end" font-size="7.1" fill="#334155">NC-2 lane</text>  <line x1="187.9" y1="125" x2="319.8" y2="125" stroke="#CBD5E1" stroke-width="2.5"/>  <circle cx="319.8" cy="125" r="3.4" fill="#DC2626"/>  <circle cx="187.9" cy="125" r="3.6" fill="#0E6B6E"/>  <text x="324.8" y="127.5" font-size="6.4" fill="#B91C1C">1075</text>  <text x="182.9" y="127.5" text-anchor="end" font-size="6.5" font-weight="700" fill="#0E6B6E">54</text>  <text x="110" y="146" text-anchor="end" font-size="7.1" fill="#334155">48x matvec</text>  <line x1="166.3" y1="143" x2="296.2" y2="143" stroke="#CBD5E1" stroke-width="2.5"/>  <circle cx="296.2" cy="143" r="3.4" fill="#DC2626"/>  <circle cx="166.3" cy="143" r="3.6" fill="#0E6B6E"/>  <text x="301.2" y="145.5" font-size="6.4" fill="#B91C1C">630</text>  <text x="161.3" y="145.5" text-anchor="end" font-size="6.5" font-weight="700" fill="#0E6B6E">33</text>  <text x="110" y="164" text-anchor="end" font-size="7.1" fill="#334155">12x matvec</text>  <line x1="187.8" y1="161" x2="262.9" y2="161" stroke="#CBD5E1" stroke-width="2.5"/>  <circle cx="262.9" cy="161" r="3.4" fill="#DC2626"/>  <circle cx="187.8" cy="161" r="3.6" fill="#0E6B6E"/>  <text x="267.9" y="163.5" font-size="6.4" fill="#B91C1C">295</text>  <text x="182.8" y="163.5" text-anchor="end" font-size="6.5" font-weight="700" fill="#0E6B6E">54</text>
+  <text x="232" y="207" text-anchor="middle" font-size="6.9" font-weight="700" fill="#9A3412">Even-count INVx13 eliminates BUFx24 DCD collapse (329.7 ps &rarr; 4.0 ps = &lt;1% @ 2 GHz)</text>
+
+  <!-- Panel B: OpenSTA vs Real SDF-VCD -->
+  <rect x="466" y="10" width="444" height="206" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="474" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(b) Vectorless OpenSTA (&alpha;=0.25) vs. Real 3D-.spef SDF-VCD (0.70 V, pJ/cyc + Glitch)</text>
+  <line x1="504" y1="42" x2="504" y2="166" stroke="#64748B"/><line x1="504" y1="166" x2="898" y2="166" stroke="#64748B"/>
+  <line x1="504" y1="136.0" x2="898" y2="136.0" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="500" y="138.8" text-anchor="end" font-size="6.9" fill="#475569">5</text>
+  <line x1="504" y1="106.0" x2="898" y2="106.0" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="500" y="108.8" text-anchor="end" font-size="6.9" fill="#475569">10</text>
+  <line x1="504" y1="76.0" x2="898" y2="76.0" stroke="#E2E8F0" stroke-dasharray="2,2"/><text x="500" y="78.8" text-anchor="end" font-size="6.9" fill="#475569">15</text>
+  <text x="500" y="169" text-anchor="end" font-size="6.9" fill="#475569">0</text>
+  <rect x="516" y="33" width="8" height="7" fill="#CBD5E1" stroke="#64748B" stroke-width="0.6"/><text x="527" y="39.5" font-size="7.0" fill="#475569">OpenSTA (&alpha;=0.25)</text>
+  <rect x="620" y="33" width="8" height="7" fill="#1B365D"/><text x="631" y="39.5" font-size="7.0" fill="#1B365D">Real CPU SDF-VCD</text>
+  <rect x="734" y="33" width="8" height="7" fill="#0E6B6E"/><text x="745" y="39.5" font-size="7.0" fill="#0E6B6E" font-weight="700">Real GPU SDF-VCD</text>
+    <rect x="516" y="91.2" width="16" height="74.8" fill="#CBD5E1" stroke="#64748B" stroke-width="0.6"/>  <rect x="534" y="86.4" width="16" height="79.6" fill="#1B365D"/>  <rect x="552" y="79.0" width="16" height="87.0" fill="#0E6B6E"/>  <text x="542" y="76.0" text-anchor="middle" font-size="6.4" font-weight="700" fill="#0E6B6E">4.7%</text>  <text x="542" y="178" text-anchor="middle" font-size="6.9" fill="#334155">wg_w1</text>  <rect x="579" y="103.0" width="16" height="63.0" fill="#CBD5E1" stroke="#64748B" stroke-width="0.6"/>  <rect x="597" y="105.1" width="16" height="60.9" fill="#1B365D"/>  <rect x="615" y="96.9" width="16" height="69.1" fill="#0E6B6E"/>  <text x="605" y="93.9" text-anchor="middle" font-size="6.4" font-weight="700" fill="#B91C1C">18.5%</text>  <text x="605" y="178" text-anchor="middle" font-size="6.9" fill="#334155">exactnrm</text>  <rect x="642" y="114.9" width="16" height="51.1" fill="#CBD5E1" stroke="#64748B" stroke-width="0.6"/>  <rect x="660" y="129.0" width="16" height="37.0" fill="#1B365D"/>  <rect x="678" y="128.3" width="16" height="37.7" fill="#0E6B6E"/>  <text x="668" y="111.9" text-anchor="middle" font-size="6.4" font-weight="700" fill="#0E6B6E">4.2%</text>  <text x="668" y="178" text-anchor="middle" font-size="6.9" fill="#334155">wg_head</text>  <rect x="705" y="140.3" width="16" height="25.7" fill="#CBD5E1" stroke="#64748B" stroke-width="0.6"/>  <rect x="723" y="144.4" width="16" height="21.6" fill="#1B365D"/>  <rect x="741" y="139.7" width="16" height="26.3" fill="#0E6B6E"/>  <text x="731" y="136.7" text-anchor="middle" font-size="6.4" font-weight="700" fill="#B91C1C">20.7%</text>  <text x="731" y="178" text-anchor="middle" font-size="6.9" fill="#334155">softmax</text>  <rect x="768" y="156.2" width="16" height="9.8" fill="#CBD5E1" stroke="#64748B" stroke-width="0.6"/>  <rect x="786" y="158.3" width="16" height="7.7" fill="#1B365D"/>  <rect x="804" y="156.7" width="16" height="9.3" fill="#0E6B6E"/>  <text x="794" y="153.2" text-anchor="middle" font-size="6.4" font-weight="700" fill="#0E6B6E">11.6%</text>  <text x="794" y="178" text-anchor="middle" font-size="6.9" fill="#334155">tans4b</text>  <rect x="831" y="61.5" width="16" height="104.5" fill="#CBD5E1" stroke="#64748B" stroke-width="0.6"/>  <rect x="849" y="140.7" width="16" height="25.3" fill="#1B365D"/>  <rect x="867" y="143.9" width="16" height="22.1" fill="#0E6B6E"/>  <text x="857" y="58.5" text-anchor="middle" font-size="6.4" font-weight="700" fill="#B91C1C">4.1-4.8x!</text>  <text x="857" y="178" text-anchor="middle" font-size="6.9" fill="#334155">u_ctrl</text>
+  <text x="688" y="196" text-anchor="middle" font-size="6.9" font-weight="700" fill="#1B365D">OpenSTA overestimates FSM ctrl 4.1&ndash;4.8&times; &amp; ReLU&sup2; head +38%, yet underestimates matvecs</text>
+  <text x="688" y="208" text-anchor="middle" font-size="6.7" fill="#475569">Top labels = differential .sdf glitch (4&ndash;5% balanced popcount vs. 18&ndash;21% deep norm/softmax)</text>
+</svg>
+    <figcaption><b>Fig. 10: Extracted 3D-<code>.spef</code> clock-tree repair slashes single-net RC delay up to 360&times; and eliminates 330 ps <code>BUFx24</code> DCD collapse, while real SDF-VCD replays reveal 4.1&ndash;4.8&times; vectorless OpenSTA overestimation on FSM controllers and 4%&ndash;21% topology-dependent glitch.</b> (a) Largest single clock-net delay before vs. after H-tree + even-count <code>INVx13</code> repair. (b) Vectorless OpenSTA (&alpha;=0.25) vs. real CPU and GPU SDF-VCD energy per cycle and differential glitch percentages at 0.70 V.</figcaption>
+  </figure>
+
+  <!-- ==================== VIII. STATE-OF-THE-ART COMPARISON ==================== -->
+  <h2 class="sec" id="s8"><span>VIII. Comparison with State-of-the-Art Solid-State Circuits</span><span class="pg">~0.75 pp.</span></h2>
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table VI: Compared against landmark ISSCC, JSSC, and VLSI silicon, our 7 nm toolkit achieves 9.37&sigma; single-rail 0.50 V 8T SRAM stability, +0.62% variation resilience, and 1,818 TOPS/W (projected 3,333 TOPS/W at 3 nm, FP4-equivalent).</b> Positioning across 8T SRAMs, variation-resilient pipelines, digital SRAM CIM, mask-ROM silicon, and HBM4 logic base dies.</div>
+    <table>
+      <thead>
+        <tr><th>Work (Venue)</th><th>Node</th><th>Domain / Mechanism</th><th class="r">V<sub>min</sub> / Margin</th><th class="r">Density / Area Ovhd</th><th class="r">Efficiency / Key FOM</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Chang et al. [1] (VLSI '05)</td><td>65 nm</td><td>Foundational decoupled 8T SRAM</td><td class="r">~0.6 V (read-free)</td><td class="r">~1.3&times; 6T bitcell</td><td class="r">Eliminates 6T read disturb</td></tr>
+        <tr><td>Verma &amp; Chandrakasan [2] (JSSC '08)</td><td>65 nm LP</td><td>256 kb 8T sub-Vt SRAM + SA red.</td><td class="r">0.35 V</td><td class="r">8T + SA redundancy</td><td class="r">25 kHz @ 0.35 V, 2.2 &mu;W</td></tr>
+        <tr class="sub"><td>Ernst [3] / Bowman [4] (JSSC '04/'11)</td><td>180/45 nm</td><td>Razor / EDS runtime error recovery</td><td class="r">Near-Vt DVS</td><td class="r">+10&ndash;20% shadow+replay</td><td class="r">33&ndash;40% energy cut w/ replay pipe</td></tr>
+        <tr><td>Chih et al. [5] (ISSCC '21)</td><td>22 nm</td><td>All-Digital SRAM CIM (prog.)</td><td class="r">0.72 V</td><td class="r">16.3 TOPS/mm<sup>2</sup></td><td class="r">89 TOPS/W (INT4/8)</td></tr>
+        <tr><td>Fujiwara et al. [6] (ISSCC '22)</td><td>5 nm</td><td>12T 1R1W Fully-Digital CIM + DVFS</td><td class="r">0.50&ndash;0.90 V</td><td class="r">221 TOPS/mm<sup>2</sup></td><td class="r">254 TOPS/W (4b)</td></tr>
+        <tr><td>Fujiwara et al. [7] (ISSCC '24)</td><td>3 nm</td><td>6T Parallel-MAC Digital CIM</td><td class="r">0.65&ndash;0.90 V</td><td class="r">55 TOPS/mm<sup>2</sup> (INT12)</td><td class="r">32.5 TOPS/W (INT12&times;12)</td></tr>
+        <tr><td>Taalas HC1 [8] / HBM4 Base [9,10]</td><td>6 / 4&ndash;12 nm</td><td>Mask-ROM AI / Logic HBM4 base die</td><td class="r">~0.8 V nom.</td><td class="r">815 mm<sup>2</sup> / 121 mm<sup>2</sup></td><td class="r">17K tok/s (225 W) / logic base die</td></tr>
+        <tr class="hi"><td><b>This Work (Pre-Si Post-Layout)</b></td><td><b>7 nm (3 nm*)</b></td><td><b>1-Fin Wire-CSE + Dual-Vt 8T + Boot-Time Clamping + PG_HDR</b></td><td class="r"><b>0.50 V (9.37&sigma; 8T; 0.30 V TCFF)</b></td><td class="r"><b>1.30&times; 8T; +0.62% BIST; 0.11&ndash;0.35 &mu;m<sup>2</sup>/wt</b></td><td class="r"><b>1,818 T/W (7 nm) / 3,333 T/W* (3 nm, FP4-equivalent 6&times; tax); 1.46 pJ/b HBM</b></td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">All our 7 nm metrics are post-layout PEX / 3D <code>.spef</code> / <code>ngspice-42</code> pre-silicon results (not yet fabricated test-chip silicon); *3 nm numbers explicitly projected.</div>
+  </div>
+
+  <!-- ==================== IX. CONCLUSION & REFERENCES ==================== -->
+  <h2 class="sec" id="s9"><span>IX. Conclusion</span><span class="pg">~0.35 pp.</span></h2>
+  <ul class="bullets">
+    <li>Co-designing custom 1-fin arithmetic/flop cells, a 1.30&times; dual-Vt 8T SRAM compiler with capacitive WL-boost, boot-time outlier clamping, and 1,719&times; overdrive power-gating headers unlocks reliable single-rail 0.40&ndash;0.55 V operation in 7 nm FinFET without per-die voltage-scaling loops, dual-rail SRAM supplies, or runtime Razor replay pipelines.</li>
+    <li>Post-layout SPICE (40/40 bit-exact, 0.461&times; sub-Vt scaling), 144K-trial BSIM4 OCV, 27,910-transient BIST escape proofs, and 5-pillar open-source signoff establish a verifiable pre-silicon baseline ready for foundry PDK porting and test-chip tapeout.</li>
+    <li><b>Future work:</b> Extending our overdrive power-gating (<code>PG_HDR</code>), per-lane proportional gating (<code>ICGx4</code>), and variation-clamping primitives to dynamic zero-DC mixed-signal / charge-domain analog MAC arrays (5.8M&ndash;7.9M continuous-weight synapses/mm<sup>2</sup>, 0.09&ndash;0.18 fJ/MAC capacitive floor at 7 nm) offers a path to eliminate the 505&ndash;1,701&times; static DC overhead of clockless analog CMOS while preserving lossless/deep-network yield via quantized digital residual boundaries.</li>
+  </ul>
+
+  <h3 class="subsec">Key ISSCC / JSSC / VLSI References <span style="font-weight:400;color:#475569;">[~0.40 pp.]</span></h3>
+  <ol class="refs">
+    <li>L. Chang et al., "Stable SRAM Cell Design for the 32 nm Node and Beyond," <i>Symp. VLSI Technology</i>, 2005.</li>
+    <li>N. Verma &amp; A. P. Chandrakasan, "A 256 kb 65 nm 8T Subthreshold SRAM Employing Sense-Amplifier Redundancy," <i>IEEE JSSC</i>, 2008.</li>
+    <li>D. Ernst et al., "Razor: Circuit-Level Correction of Timing Errors for Low-Power Operation," <i>IEEE Micro / JSSC</i>, 2004.</li>
+    <li>K. A. Bowman et al., "A 45 nm Resilient Microprocessor Core for Dynamic Variation Tolerance," <i>IEEE JSSC</i>, 2011.</li>
+    <li>Y.-D. Chih et al., "An 89-TOPS/W and 16.3-TOPS/mm<sup>2</sup> All-Digital SRAM-Based Full-Precision CIM Macro in 22nm," <i>ISSCC</i>, 2021.</li>
+    <li>H. Fujiwara, H. Mori, Y.-D. Chih et al., "A 5-nm 254-TOPS/W 221-TOPS/mm<sup>2</sup> Fully-Digital CIM Macro with DVFS," <i>ISSCC</i>, 2022.</li>
+    <li>H. Fujiwara et al., "A 3nm 32.5-TOPS/W Parallel-MAC Digital CIM Macro with Foundry 6T SRAM," <i>ISSCC</i>, 2024.</li>
+    <li>Taalas Inc., "HC1 6 nm Mask-ROM Llama-3.1 8B Hardwired Inference Silicon," 2026.</li>
+    <li>Samsung Electronics / SK Hynix, "HBM3E &amp; HBM4 Logic-Process Base-Die Architectures," <i>ISSCC</i>, 2024&ndash;2025.</li>
+    <li>R. G. Dreslinski et al., "Near-Threshold Computing: Reclaiming Moore's Law Through Energy Efficient ICs," <i>Proc. IEEE</i>, 2010.</li>
+    <li>M. Alioto, "Ultra-Low Power VLSI Circuit Design Demystified and Explained," <i>IEEE TCAS-I</i>, 2012.</li>
+    <li>L. T. Clark et al., "ASAP7: A 7-nm FinFET Predictive Process Design Kit," <i>Microelectronics Journal</i>, 2016.</li>
+    <li>T. Ajayi et al., "Toward an Open-Source Digital Flow: First Learnings from the OpenROAD Project," <i>DAC</i>, 2019.</li>
+    <li>S. Yang et al., "Capacitive Wordline Boost Write-Assist for Low-Voltage FinFET SRAMs," <i>IEEE JSSC</i>, 2016.</li>
+  </ol>
+
+  <!-- ==================== APPENDIX: ACTUAL EXCLUDED CIRCUITS FIGURES & TABLES ==================== -->
+  <section class="omitted-sec" id="omitted">
+    <h2 class="sec"><span>Appendix: Actual Excluded Circuits Figures &amp; Tables (Full Visual &amp; Data Reference)</span><span class="pg">8 items</span></h2>
+    <p style="margin:3px 0 8px 0;font-size:10.8px;color:#475569;">Additional post-layout SPICE, VCD power, thermal/leakage, glitch, and PDNSim signoff figures and tables omitted from the ~12-page main cut, rendered in full below for review.</p>
+    <div class="app-index">
+      <a href="#p3-fo1">Fig O1 (3,350-FinFET Functional Slice)</a> &middot; <a href="#p3-fo2">Fig O2 (SPICE vs OpenSTA X-Val)</a> &middot; <a href="#p3-fo3">Fig O3 (All-37-App &amp; Full-Chip VCD Power)</a> &middot; <a href="#p3-fo4">Fig O4 (55/90&deg;C Leakage &amp; Glitch/di/dt)</a> &middot; <a href="#p3-to1">Tab O1 (43-Corner SPICE MC &amp; LAT2P)</a> &middot; <a href="#p3-to2">Tab O2 (PDNSim Microbump vs C4 ECO)</a>
+    </div>
+
+    <div class="app-item" id="p3-fo1">
+      <div class="app-hdr"><span class="tag tag-fig">Fig O1 &amp; Fig O2</span><h4>3,350-FinFET Stitched Post-Layout Slice (O1) &amp; SPICE vs. OpenSTA Cross-Validation on wg_w1 (O2)</h4></div>
+      <p class="app-why"><b>Why they may be interesting:</b> Direct transistor-level proof of 40/40 bit-exact post-layout operation down to 0.492 V and empirical calibration showing OpenSTA is 19.8% conservative relative to split-rail BSIM4 SPICE (8.22 vs. 10.26 pJ/cyc).</p>
+      <div class="img-pair">
+        <img src="assets/hbm_phy_7nm_exp2_multibit_functional_slice.png" alt="3,350-FinFET post-layout functional slice">
+        <img src="assets/fig1_spice_exp2_xval_wg_w1.png" alt="SPICE vs OpenSTA cross-validation on wg_w1">
+      </div>
+    </div>
+
+    <div class="app-item" id="p3-fo3">
+      <div class="app-hdr"><span class="tag tag-fig">Fig O3 &amp; Fig O4</span><h4>All-37-App VCD+SDF Power/Glitch/di/dt Matrix (O3) &amp; Unified Controller + All-5 Full-Chip VCD Power (O4)</h4></div>
+      <p class="app-why"><b>Why they may be interesting:</b> <b>O3</b> (1,828 live 3D-<code>.spef</code> VCD+SDF replays across all 37 real apps) quantifies exact real-workload switching spread (0.723&ndash;1.175&times;), differential <code>.sdf</code> glitch (1.5&ndash;7.4%), 50 ps <code>di/dt</code>, and 7.3&times; per-lane ICG savings; <b>O4</b> breaks down controller and 5-tier neural power components.</p>
+      <img src="assets/fig_hero_all37_vcd_sdf_power.png" alt="All-37-App VCD+SDF power, glitch, and di/dt matrix" style="margin-bottom:8px;">
+      <div class="img-pair">
+        <img src="assets/fig_stage3_rev2_vcd_audit.png" alt="unified controller VCD power audit">
+        <img src="assets/fig_all5_rev2_8t_fullchip_power.png" alt="All-5 full-chip 8T VCD power audit">
+      </div>
+    </div>
+
+    <div class="app-item" id="p3-fo4">
+      <div class="app-hdr"><span class="tag tag-fig">Fig O5 &amp; Fig O6</span><h4>55&deg;C vs. 90&deg;C Vt Leakage Sweep (O5) &amp; Glitch / di/dt / Idle-Burn Audit (O6)</h4></div>
+      <p class="app-why"><b>Why they may be interesting:</b> Quantifies exact high-temperature leakage scaling across SLVT/LVT/RVT and proves 0.0000% pass-through clock toggle eliminates idle burn.</p>
+      <div class="img-pair">
+        <img src="assets/fig_stage3_thermal_vt_leakage_55c_90c.png" alt="55C vs 90C thermal Vt leakage sweep">
+        <img src="assets/fig_stage3_glitch_didt_idle_burn.png" alt="Glitch, di/dt, and idle burn audit">
+      </div>
+    </div>
+
+    <div class="app-item" id="p3-to1">
+      <div class="app-hdr"><span class="tag tag-tab">Tab O1 &amp; Tab O2</span><h4>43-Corner SPICE Monte Carlo &amp; LAT2P Pruning (O1) + PDNSim Microbump vs. C4 IR-Drop ECO Audit (O2)</h4></div>
+      <p class="app-why"><b>Why they may be interesting:</b> Documents why 2-phase latches were pruned for zero-contention <code>TCFF_1F_QUAD</code> and quantifies the exact 10.1&times;&ndash;29&times; IR-drop reduction from 55 &mu;m microbumps and M5&ndash;M7 PDN densification.</p>
+      <table>
+        <thead>
+          <tr><th>Verification Experiment</th><th>Scope &amp; Corner Matrix</th><th class="r">Before / Baseline</th><th class="r">After / Verified Closure</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>43-Corner Setup MC</td><td>7 macros &times; 5 SLVT + ctrl &times; 8 corners (200+60 IS/c)</td><td class="r"><code>LAT2P</code> &sigma;_ln=0.0570 (+50&ndash;80 ps dead)</td><td class="r"><b><code>TCFF_QUAD</code> &sigma;_ln=0.0487</b> (1.17&ndash;1.31&times; tighter)</td></tr>
+          <tr><td>FF Hold-Race MC (0.77 V 0&deg;C)</td><td>8 hardened macros @ 40 ps clock skew</td><td class="r">0&ndash;0.5% raw fail rate</td><td class="r"><b>100.0% (200/200) PASS</b> w/ +1&times; <code>HB4xp67</code></td></tr>
+          <tr class="hi"><td>PDNSim Ctrl IR-Drop (0.70 / 0.50 V)</td><td><code>pc_hbm3e_ctrl</code> (79,132 nodes)</td><td class="r">150 &mu;m C4: <b>33.6% / 19.2% FAIL</b></td><td class="r"><b>55 &mu;m ubump: 3.31% / 1.97% PASS (10.1&times;)</b></td></tr>
+          <tr class="hi"><td>PDNSim U0 Lane &amp; Bank ECO</td><td>M5 8 &mu;m / M6 12 &mu;m / M7 16 &mu;m straps</td><td class="r">Lane 633 mV / Bank 360 mV</td><td class="r"><b>Lane 21.9 mV (29&times;) / Bank 26.2 mV (13.7&times;)</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+</body>
+</html>

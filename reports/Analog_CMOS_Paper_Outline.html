@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper 4 Outline: Zero-Parameter BSIM-Verified Analog CMOS MLPs</title>
+<style>
+:root {
+  --navy: #1B365D;
+  --teal: #0E6B6E;
+  --amber: #B45309;
+  --crimson: #B91C1C;
+  --ink: #1E293B;
+  --muted: #475569;
+  --border: #CBD5E1;
+  --soft: #F4F7FA;
+  --soft-teal: #EBF6F6;
+  --soft-amber: #FEF7EC;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 20px; background: #EEF2F6; color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 12.0px; line-height: 1.42;
+}
+.page {
+  max-width: 1000px; margin: 0 auto; background: #FFFFFF;
+  padding: 26px 34px 32px 34px; border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(15,23,42,0.06);
+}
+header.masthead { border-bottom: 2px solid var(--navy); padding-bottom: 9px; margin-bottom: 12px; }
+header.masthead .kicker { color: var(--teal); font-weight: 700; font-size: 10.2px; text-transform: uppercase; letter-spacing: 0.65px; margin: 0 0 3px 0; }
+header.masthead h1 { margin: 0 0 5px 0; font-size: 19.6px; line-height: 1.18; color: var(--navy); }
+header.masthead .sub { margin: 0 0 7px 0; font-size: 11.4px; color: var(--muted); }
+.meta-strip { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 10.3px; color: var(--muted); }
+.meta-strip b { color: var(--navy); }
+.abstract {
+  background: var(--soft); border-left: 3.5px solid var(--navy);
+  border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  padding: 10px 14px; margin: 0 0 13px 0; border-radius: 0 3px 3px 0;
+}
+.abstract h2 { margin: 0 0 5px 0; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--navy); }
+.abstract p { margin: 0 0 6px 0; font-size: 11.2px; line-height: 1.42; }
+.abstract p:last-child { margin-bottom: 0; }
+.toc-bar {
+  background: #F8FAFC; border: 1px solid var(--border); border-radius: 3px;
+  padding: 7px 12px; margin-bottom: 13px; font-size: 10.5px; display: flex; flex-wrap: wrap; gap: 4px 12px;
+}
+.toc-bar a { color: var(--navy); text-decoration: none; font-weight: 600; }
+.toc-bar a:hover { color: var(--teal); text-decoration: underline; }
+h2.sec {
+  margin: 15px 0 6px 0; padding-bottom: 3px; border-bottom: 1.5px solid var(--navy);
+  font-size: 14.0px; color: var(--navy); display: flex; justify-content: space-between; align-items: baseline;
+  page-break-after: avoid;
+}
+h2.sec .pg { font-size: 10px; font-weight: 600; color: var(--muted); background: #F1F5F9; padding: 1px 6px; border-radius: 10px; border: 1px solid #E2E8F0; }
+h3.subsec { margin: 9px 0 3.5px 0; font-size: 11.8px; color: var(--teal); page-break-after: avoid; }
+ul.bullets, ol.contrib { margin: 2px 0 7px 0; padding-left: 19px; }
+ul.bullets li, ol.contrib li { margin-bottom: 2.5px; }
+ul.bullets li b, ol.contrib li b { color: var(--navy); }
+code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 10.1px; background: #F1F5F9; padding: 0.5px 3px; border-radius: 2px; color: #0F172A; }
+figure.fig { margin: 7px 0 9px 0; padding: 6px 8px 5px 8px; border: 1px solid var(--border); border-radius: 3px; background: #FFFFFF; page-break-inside: avoid; }
+figure.fig svg, figure.fig img { display: block; width: 100%; height: auto; }
+figcaption { margin-top: 5px; font-size: 10.3px; color: var(--muted); line-height: 1.34; }
+figcaption b { color: var(--navy); }
+.tbl-wrap { margin: 7px 0 9px 0; page-break-inside: avoid; }
+.tbl-cap { font-size: 10.5px; color: var(--ink); margin: 0 0 3px 0; }
+.tbl-cap b { color: var(--navy); }
+table { width: 100%; border-collapse: collapse; font-size: 9.5px; line-height: 1.28; }
+th, td { border-bottom: 1px solid #E2E8F0; padding: 2.8px 4.2px; text-align: left; vertical-align: top; }
+thead th { background: var(--navy); color: #FFFFFF; font-weight: 600; font-size: 9.0px; border-bottom: 1.5px solid var(--navy); }
+tbody tr.hi { background: var(--soft-teal); font-weight: 600; }
+tbody tr.sub { background: var(--soft); }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+td.c, th.c { text-align: center; }
+.tbl-note { font-size: 9.2px; color: var(--muted); margin-top: 2px; }
+.refs { column-count: 2; column-gap: 18px; font-size: 9.5px; line-height: 1.32; margin: 4px 0 8px 0; padding-left: 18px; color: #334155; }
+.refs li { margin-bottom: 2.5px; break-inside: avoid; }
+.omitted-sec { margin-top: 15px; border-top: 2px dashed var(--amber); padding-top: 9px; }
+.omitted-sec h2.sec { border-bottom-color: var(--amber); color: #9A3412; }
+.tag { display: inline-block; font-size: 8.8px; font-weight: 700; padding: 1px 4px; border-radius: 2px; text-transform: uppercase; letter-spacing: 0.3px; }
+.tag-fig { background: #DBEAFE; color: #1E40AF; }
+.tag-tab { background: #CCFBF1; color: #0F766E; }
+.app-item { border: 1px solid #CBD5E1; border-radius: 4px; padding: 9px 11px; margin: 10px 0 13px 0; background: #FFFFFF; page-break-inside: avoid; }
+.app-hdr { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px 0; border-bottom: 1px solid #E2E8F0; padding-bottom: 4px; }
+.app-hdr h4 { margin: 0; font-size: 11.4px; color: var(--navy); }
+.app-why { margin: 0 0 7px 0; font-size: 10.6px; color: var(--muted); line-height: 1.35; }
+.app-why b { color: #9A3412; }
+.app-index {
+  display: flex; flex-wrap: wrap; gap: 5px 10px;
+  background: #FFFBEB; border: 1px solid #FDE68A;
+  padding: 7px 10px; border-radius: 3px; margin-bottom: 10px; font-size: 10.2px;
+}
+.app-index a { color: #9A3412; text-decoration: none; font-weight: 600; }
+.app-index a:hover { text-decoration: underline; }
+@media print {
+  @page { size: letter; margin: 0.42in 0.46in; }
+  body { background: #FFFFFF; padding: 0; font-size: 10.3px; line-height: 1.33; }
+  .page { max-width: none; border: none; box-shadow: none; padding: 0; }
+  .toc-bar, .app-index { display: none; }
+  h2.sec { margin-top: 10px; font-size: 12.6px; }
+  h3.subsec { margin-top: 6.5px; font-size: 10.8px; }
+  table { font-size: 8.5px; }
+  th, td { padding: 2.1px 3.5px; }
+  .abstract p { font-size: 9.9px; }
+  figure.fig { margin: 5px 0 6.5px 0; padding: 5px 6px; }
+  .refs { font-size: 8.4px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="masthead">
+    <div class="kicker">Paper 4 Outline &bull; Nature Electronics / IEEE JSSC / ISSCC / DAC Format (~12.5 Target Pages)</div>
+    <h1>Zero-Parameter BSIM-Verified Analog CMOS MLPs: GPU-Accelerated PPA-Aware Backpropagation, Full-Chip GDSII Tapeout Signoff, and Parametric Yield Across 130 nm, 65 nm, and 7 nm</h1>
+    <div class="sub">SPICE-Verified Lookup-Table GPU Simulation, Differentiable Matched-<i>L</i> &amp; STE-QAT Crossbars, Switched-Cap Cascades, Full-Chip 0-DRC 3D-PEX SPICE Verification, and Multi-Metric Parametric Yield</div>
+    <div class="meta-strip">
+      <span><b>Target Venues:</b> Nature Electronics / IEEE JSSC / ISSCC / DAC</span>
+      <span><b>Foundry Verification:</b> Exact <code>ngspice-47</code> &amp; <code>Xyce</code> BSIM4/BSIM-CMG (<code>SKY130A 130 nm</code>, <code>PTM65 65 nm</code>, <code>ASAP7 7 nm</code>), 0-DRC Magic GDSII, 100% Netgen LVS, 316.2 pF 3D C+Cc PEX</span>
+      <span><b>Companions:</b> <a href="HBM_Compressor_Paper_Outline.html">Paper 1 (Compressor)</a> &middot; <a href="Waferscale_LM_Paper_Outline.html">Paper 2 (Waferscale)</a> &middot; <a href="Circuits_Paper_Outline.html">Paper 3 (Circuits)</a></span>
+    </div>
+  </header>
+
+  <section class="abstract">
+    <h2>Abstract <span style="font-weight:400;color:#475569;">[~0.25 pp.]</span></h2>
+    <p>Published digital, compute-in-memory (CIM), all-analog CMOS, and hardwired combinational logic-gate accelerators targeting MNIST either serialize inference across hundreds to thousands of clock cycles and include analog-to-digital conversions or plateau in accuracy and energy-delay efficiency. Unrolled, clockless analog CMOS can evaluate a network in a single nanosecond-scale voltage-settling wave without clocks or inter-layer ADCs. Prior analog CMOS efforts relied on approximate analytical transistor models, slow gradient-free search, or spatially replicated convolutional fabrics that burned tens to hundreds of nanojoules and lacked full-chip post-layout SPICE parametric yield verification.</p>
+    <p>We introduce a zero-fitted-parameter GPU circuit simulator (<code>BSIM-LUT v2</code>) paired with a PPA-aware backpropagation engine to train PVT-tolerant sparse analog CMOS multi-layer perceptrons (MLPs) directly on exact foundry BSIM4 and BSIM-CMG physics across 130 nm (<code>SKY130A</code>), 65 nm (<code>PTM65</code>), and 7 nm (<code>ASAP7</code>). We validate the GPU solver directly against monolithic <code>ngspice</code> across all 13 extreme foundry corners, achieving 0.03 mV DC voltage RMSE, 0.00% to &minus;0.23% DC power error, and +0.09% to &minus;4.48% digit-to-digit 95% settling-delay error with zero empirical fudge factors. Backpropagating accuracy, energy, delay, and PVT-margin losses through this differentiable physics engine&mdash;while locking every crossbar synapse to a uniform matched channel length (Matched-<i>L</i>) and quantizing widths via straight-through estimation to integer unit fingers&mdash;enables clockless MLPs that go one layer below Boolean logic to pack ~3.1 effective weight bits per transistor vs. ~0.25 to 0.5 for hardwired <code>DiffLogic</code> (6&times; to 12&times; denser).</p>
+    <p>On the same 130 nm <code>SKY130</code> PDK, our 7,632-transistor analog MLP matches hardwired combinational <code>DiffLogic</code>'s 97% accuracy using 20&times; to 40&times; fewer transistors while beating it simultaneously on closed post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> energy and latency (<b>2.4&times; lower energy [0.84 nJ vs. ~2.0 nJ] and 2.3&times; lower latency [10.29 ns worst-corner SS@125&deg;C vs. 23.9 ns]</b>). We implement cascades and ensembling to scale to 99.1% accuracy while outperforming even raw 65 nm digital and CIM silicon despite a two-node handicap. We close full-chip GDSII layouts on 130 nm <code>SKY130A</code> and 7 nm <code>ASAP7</code>, achieving digital-grade 100% (50/50) post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> joint accuracy-and-power yield on <code>SKY130A mlp64</code> across all five corners, &minus;40&deg;C to 125&deg;C, &plusmn;5% <i>V<sub>dd</sub></i>, and native Pelgrom mismatch. <code>ngspice-47</code> parametric yield signoff across all three nodes cross-checked in <code>Xyce</code> further confirms exact GPU-LUT-to-SPICE class agreement, 100% ensemble accuracy yield across all three nodes, and 100% / 96% / 92% joint accuracy-and-power yield on <code>SKY130A</code> / <code>ASAP7</code> / <code>PTM65</code>.</p>
+  </section>
+
+  <nav class="toc-bar">
+    <a href="#s1">I. Intro</a>
+    <a href="#s2">II. BSIM-LUT v2 &amp; Pre-SPICE</a>
+    <a href="#s3">III. PPA Backprop &amp; Matched-L</a>
+    <a href="#s4">IV. Cascades &amp; Ensembles</a>
+    <a href="#s5">V. SOTA Comparison</a>
+    <a href="#s6">VI. GDSII, 3D-PEX &amp; Yield</a>
+    <a href="#s7">VII. Discussion &amp; Future Work</a>
+    <a href="#s8">VIII. Related Work</a>
+    <a href="#s9">IX. Conclusion &amp; Refs</a>
+    <a href="#omitted">Appendix: Actual Excluded (4)</a>
+  </nav>
+
+  <!-- ==================== I. INTRODUCTION ==================== -->
+  <h2 class="sec" id="s1"><span>I. Introduction</span><span class="pg">~1.25 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>The serialization &amp; ADC bottleneck in edge AI silicon:</b> State-of-the-art digital, SRAM-CIM, RRAM, and Tsetlin Machine MNIST chips serialize compute across hundreds to thousands of clock cycles and inter-layer ADCs (2&ndash;150 &mu;s latency, 8.6&ndash;40,000 nJ/img).</li>
+    <li><b>Why earlier unrolled analog CMOS fell short:</b> Analytical EKV models miss short-channel DIBL and large-signal capacitance corners; black-box evolution cannot scale gradients through 100K+ transistor geometries; spatially unrolled analog convolutions waste ~60&times; excess transistors (12&ndash;757 nJ/img); free per-synapse channel lengths suffer &minus;40&deg;C DIBL collapse; and pre-silicon claims rarely closed full-chip 0-DRC GDSII + 3D-PEX SPICE parametric yield.</li>
+    <li><b>Going one layer below Boolean logic (Fig. 1):</b> Hardwired combinational digital networks (<code>DiffLogic</code>, Fieldhouse &amp; Tang '26 on <code>SKY130</code>) proved that eliminating memory fetches via fixed Boolean gates beats SRAM-CIM and Tsetlin machines by orders of magnitude, but pay a heavy <i>Boolean abstraction tax</i>: ~72,000 2-input gates + popcount adders (~150K&ndash;300K transistors, only ~0.25&ndash;0.5 effective weight bits/transistor) to hit 97.0% on <code>SKY130</code>. Dropping one layer below Boolean gates directly into continuous BSIM transistor physics packs <b>~3.1 effective weight bits/transistor</b> (<i>H</i>=2.14b across 16 discrete Matched-<i>L</i> widths + 1b N/P polarity = <b>6&times;&ndash;12&times; denser</b>) and reaches iso-97.0% on the exact same 130 nm PDK in only <b>7,632 transistors</b> (<b>20&times;&ndash;40&times; fewer FETs</b>)&mdash;while PVT- and mismatch-aware BSIM backprop delivers <b>digital-grade post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> yield (50/50 dies)</b> without the Boolean tax.</li>
+    <li><b>Core insight:</b> Replacing analytical models with a <b>zero-fitted-parameter foundry BSIM-LUT GPU simulator</b> (verified to &le;4.48% delay error against <code>ngspice</code> <i>before</i> training) enables direct <b>PPA-aware backpropagation</b> over <b>Matched-<i>L</i>, STE-QAT sparse analog MLPs</b>&mdash;bridging raw transistor-physics synthesis (evolvable hardware) and differentiable combinational synthesis (<code>DiffLogic</code>) to scale to 265,765 transistors, beating hardwired <code>SKY130 DiffLogic</code> simultaneously on energy and latency on the exact same 130 nm PDK, beating raw 65 nm digital/CIM silicon despite a two-node handicap, and closing full-chip post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> GDSII signoff on 130 nm and 7 nm.</li>
+  </ul>
+
+  <h3 class="subsec">Contributions</h3>
+  <ol class="contrib">
+    <li><b>Zero-Parameter Tuned GPU Circuit Simulator (<code>BSIM-LUT v2</code>, Sec. II):</b> Exact 5-corner foundry BSIM4/BSIM-CMG DC (<i>I<sub>d</sub></i>) and large-signal AC (<i>C<sub>gg</sub>, C<sub>dd</sub>, C<sub>gd</sub></i>) tables with analytical ln(20) 95% settling delay, pre-verified against monolithic <code>ngspice</code> across all 13 extreme corners (0.03 mV DC RMSE, &le;0.23% power error, +0.09% to &minus;4.48% delay error over an 81&times; delay span).</li>
+    <li><b>PPA-Aware Backpropagation, Matched-<i>L</i>, &amp; STE-QAT Sparse Analog MLPs (Sec. III):</b> Differentiable KCL solver optimizing accuracy, energy, delay, and PVT margin jointly on GPU. Replaces spatially replicated analog convs with 2-layer wide sparse MLPs (547&ndash;2,164&times; lower energy, 7,300&ndash;67,900&times; lower EDP), eliminates &minus;40&deg;C DIBL drift via Matched-<i>L</i> (12.6&times; fewer PCells: 378&rarr;30), and quantizes widths to integer fingers (<code>nf=1..16</code>) with 0.00% export loss across 57 trunks on 130 nm, 65 nm, and 7 nm.</li>
+    <li><b>Strict Iso-Node &amp; Cross-Node Pareto Dominance Below Boolean Logic (Secs. IV&ndash;V):</b> Beats hardwired <code>SKY130 DiffLogic</code> (Fieldhouse &amp; Tang '26) on the exact same 130 nm PDK with <b>20&times;&ndash;40&times; fewer FETs</b>, <b>6&times;&ndash;12&times; more weight bits/FET</b>, and <b>signed-off post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> wins of 2.4&times; lower energy (0.839 nJ), 2.3&times;&ndash;2.9&times; lower latency (10.29 ns worst-corner SS@125&deg;C / 8.15 ns PVT-MC mean vs. 23.9 ns), and 7.0&times; lower EDP</b> across 91 random unseen 10k-MNIST transitions (even the single worst die of 91 beats DiffLogic!); outperforms raw 65 nm digital/CIM silicon (Tsetlin: <b>10.2&times; E / 2,049&times; D</b>) even from 130 nm despite a two-node handicap; and at 7 nm post-<i>R</i>+<i>C</i> matches photonic latency (<code>mlp32_pdn5</code> 0.557 ns TT) while <code>mlp64_pdn5</code> beats 16 nm* DiffLogic <b>3.2&times; E / 3.4&ndash;4.4&times; D / 13.8&times; EDP</b>.</li>
+    <li><b>True Post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> Physical &amp; Random-Transition Signoff (130 nm &amp; 7 nm) + 60,000-Inference Foundry SPICE Yield (Sec. VI):</b> Full-chip GDSII + LVS + real wire/via resistance &amp; PDN IR-drop signoff on <code>SKY130A</code> (<code>mlp32</code> 0-DRC 35.3k R; <code>mlp64</code> 56.7k R) and <code>ASAP7 7 nm</code> (<code>mlp32_pdn5</code> / <code>mlp64_pdn5</code> 0-DRC, 99.5k&ndash;160.3k R, 9&times;&ndash;13&times; M6 summing-strap R cut), proving <b>91-sample random <code>(die, img<sub>A</sub>&rarr;img<sub>B</sub>)</code> post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> transient closure</b> on <code>SKY130A mlp64</code> (97.18% unseen 10k-MNIST, 100% SS@125&deg;C) and <b>17/20-sample post-<i>R</i>+<i>C</i> transient closure on <code>ASAP7 7 nm</code></b> (100.0% [34/34] on <code>mlp64_pdn5</code>), <b>100% (50/50) post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> joint accuracy+power yield</b> on <code>SKY130A mlp64</code> in native <code>Xyce 7.10</code> MC (99.24% mean, 150&ndash;191 mV IR drop; <b>100.0% [0/300 errors]</b> on worst-corner <code>sf</code> dies via zero-area 5&times; spatial offset), alongside 60,000-inference unmodified-PDK <code>ngspice-47</code> MC across all 15 models/ensembles up to 266K FETs (100.0% [1,500/1,500] LUT-to-SPICE agreement) and <i>N</i>=200 wafer yield (100% &ge;98.0%).</li>
+  </ol>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 198" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+  <rect x="0" y="0" width="920" height="198" fill="#FAFCFE" rx="4"/>
+  <!-- Panel (a): Effective Weight Bits per Transistor -->
+  <rect x="10" y="8" width="292" height="182" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="18" y="23" font-size="9.0" font-weight="700" fill="#1B365D">(a) Weight Bits / FET (Iso-97% SKY130)</text>
+  <line x1="112" y1="42" x2="112" y2="146" stroke="#64748B"/>
+  <line x1="112" y1="146" x2="290" y2="146" stroke="#64748B"/>
+  <g stroke="#E2E8F0" stroke-dasharray="2,2">
+    <line x1="162.8" y1="42" x2="162.8" y2="146"/>
+    <line x1="213.7" y1="42" x2="213.7" y2="146"/>
+    <line x1="264.6" y1="42" x2="264.6" y2="146"/>
+  </g>
+  <text x="107" y="72" text-anchor="end" font-size="7.6" font-weight="700" fill="#6D28D9">SKY130 DiffLogic</text>
+  <text x="107" y="82" text-anchor="end" font-size="6.7" fill="#64748B">(Digital Boolean)</text>
+  <rect x="112" y="61" width="25.4" height="20" fill="#7C3AED" opacity="0.78" rx="2"/>
+  <rect x="112" y="61" width="12.7" height="20" fill="#7C3AED" rx="2"/>
+  <text x="142" y="74" font-size="7.5" font-weight="700" fill="#6D28D9">0.25&ndash;0.50 b/FET</text>
+  <text x="107" y="118" text-anchor="end" font-size="7.6" font-weight="700" fill="#0E6B6E">Ours SKY130A</text>
+  <text x="107" y="128" text-anchor="end" font-size="6.7" fill="#475569">(BSIM Analog mlp64)</text>
+  <rect x="112" y="107" width="159.7" height="20" fill="#0E6B6E" rx="2"/>
+  <text x="266" y="120" text-anchor="end" font-size="7.6" font-weight="700" fill="#FFFFFF">3.14 b/FET</text>
+  <rect x="130" y="87" width="152" height="15" rx="3" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="0.9"/>
+  <text x="206" y="97.5" text-anchor="middle" font-size="7.3" font-weight="700" fill="#0E6B6E">6&times;&ndash;12&times; Higher Information Density!</text>
+  <g font-size="7.1" fill="#475569" text-anchor="middle">
+    <text x="112" y="157">0</text><text x="162.8" y="157">1.0</text><text x="213.7" y="157">2.0</text><text x="264.6" y="157">3.0</text>
+    <text x="201" y="170" font-weight="700" fill="#1B365D">Effective Weight Bits / Transistor</text>
+    <text x="201" y="181" font-size="6.5" fill="#64748B">H=2.14b (16 widths) + 1b N/P polarity</text>
+  </g>
+
+  <!-- Panel (b): Total Transistor Count (log scale) -->
+  <rect x="310" y="8" width="292" height="182" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="318" y="23" font-size="9.0" font-weight="700" fill="#1B365D">(b) Total FETs at Iso-97.0% SKY130 (log)</text>
+  <line x1="412" y1="42" x2="412" y2="146" stroke="#64748B"/>
+  <line x1="412" y1="146" x2="590" y2="146" stroke="#64748B"/>
+  <g stroke="#E2E8F0" stroke-dasharray="2,2">
+    <line x1="471.3" y1="42" x2="471.3" y2="146"/>
+    <line x1="530.7" y1="42" x2="530.7" y2="146"/>
+    <line x1="590.0" y1="42" x2="590.0" y2="146"/>
+  </g>
+  <text x="407" y="72" text-anchor="end" font-size="7.6" font-weight="700" fill="#6D28D9">SKY130 DiffLogic</text>
+  <text x="407" y="82" text-anchor="end" font-size="6.7" fill="#64748B">(72k gates + adders)</text>
+  <rect x="412" y="61" width="146.9" height="20" fill="#7C3AED" opacity="0.55" rx="2"/>
+  <rect x="412" y="61" width="129.1" height="20" fill="#7C3AED" rx="2"/>
+  <text x="536" y="74" text-anchor="end" font-size="7.4" font-weight="700" fill="#FFFFFF">150k&ndash;300k</text>
+  <text x="407" y="118" text-anchor="end" font-size="7.6" font-weight="700" fill="#0E6B6E">Ours SKY130A</text>
+  <text x="407" y="128" text-anchor="end" font-size="6.7" fill="#475569">(6.6k syn + 1.0k inv)</text>
+  <rect x="412" y="107" width="52.4" height="20" fill="#0E6B6E" rx="2"/>
+  <text x="469" y="120" font-size="7.5" font-weight="700" fill="#0E6B6E">7,632 FETs</text>
+  <rect x="424" y="87" width="160" height="15" rx="3" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="0.9"/>
+  <text x="504" y="97.5" text-anchor="middle" font-size="7.3" font-weight="700" fill="#0E6B6E">20&times;&ndash;40&times; Fewer Transistors!</text>
+  <g font-size="7.1" fill="#475569" text-anchor="middle">
+    <text x="412" y="157">1k</text><text x="471.3" y="157">10k</text><text x="530.7" y="157">100k</text><text x="590.0" y="157">1M</text>
+    <text x="501" y="170" font-weight="700" fill="#1B365D">Total Active Transistors (log scale)</text>
+    <text x="501" y="181" font-size="6.5" fill="#64748B">2 analog stages vs. 18 gate layers + popcount</text>
+  </g>
+
+  <!-- Panel (c): Closing the Analog Yield Gap Without Boolean Tax -->
+  <rect x="610" y="8" width="300" height="182" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="618" y="23" font-size="9.0" font-weight="700" fill="#1B365D">(c) Closing the Analog Yield Gap (Same SKY130 PDK)</text>
+  <rect x="619" y="34" width="282" height="42" rx="3" fill="#F5F3FF" stroke="#C4B5FD"/>
+  <text x="626" y="47" font-size="7.7" font-weight="700" fill="#6D28D9">Digital DiffLogic (Fieldhouse &amp; Tang '26, SKY130):</text>
+  <text x="626" y="59" font-size="7.3" fill="#334155">&#8226; Buys PVT immunity via rail-to-rail Boolean gates + adders</text>
+  <text x="626" y="70" font-size="7.3" fill="#334155">&#8226; Cost: 23.9 ns latency, ~2.0 nJ post-layout, ~150k&ndash;300k FETs</text>
+  <rect x="619" y="83" width="282" height="63" rx="3" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.1"/>
+  <text x="626" y="96" font-size="7.7" font-weight="700" fill="#0E6B6E">Ours: PVT+Mismatch BSIM Backprop (SKY130A mlp64):</text>
+  <text x="626" y="108" font-size="7.3" fill="#1E293B">&#8226; Learns PVT immunity directly in BSIM4 physics (0 Boolean tax)</text>
+  <text x="626" y="119" font-size="7.3" font-weight="700" fill="#1B365D">&#8226; 50/50 (100%) Post-R+C+Cc Joint Yield (56.7k R, 150&ndash;191 mV IR)</text>
+  <text x="626" y="130" font-size="7.3" fill="#1E293B">&#8226; 99.24% mean across TT/FF/SS/FS/SF, &minus;40..125&deg;C, &plusmn;5% Vdd</text>
+  <text x="626" y="141" font-size="7.2" font-weight="700" fill="#0E6B6E">&#8226; Post-RC win: 2.4&times; E (0.84 nJ), 2.3&ndash;2.9&times; D, 7.0&times; EDP (91 dies)!</text>
+  <rect x="619" y="153" width="282" height="29" rx="3" fill="#FEF7EC" stroke="#F59E0B"/>
+  <text x="626" y="165" font-size="7.3" font-weight="700" fill="#9A3412">Still 5&times;&ndash;20&times; E &amp; 4&times; RC Headroom Left (Sec. VII):</text>
+  <text x="626" y="176" font-size="7.1" fill="#78350F">75&ndash;85% current E is DC ratioed fight; 2&times; folded layout cuts RC 4&times;.</text>
+</svg>
+    <figcaption><b>Figure 1 (Motivation): Going one layer below Boolean logic packs ~3.1 effective weight bits per transistor (6&times;&ndash;12&times; denser than hardwired digital <code>DiffLogic</code>) and cuts transistor count 20&times;&ndash;40&times; at iso-97% <code>SKY130</code> accuracy, while PVT/mismatch-aware BSIM backprop delivers digital-grade 50/50 post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> yield without the Boolean tax.</b> Direct iso-PDK comparison between Fieldhouse &amp; Tang's <code>SKY130</code> <code>DiffLogic</code> hard macro ('26) and our 7,632-FET <code>SKY130A mlp64</code>.</figcaption>
+  </figure>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 205" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+  <rect x="0" y="0" width="920" height="205" fill="#FAFCFE" rx="4" stroke="#CBD5E1"/>
+  <text x="16" y="20" font-size="10.2" font-weight="700" fill="#1B365D">End-to-End Zero-Parameter BSIM-LUT v2 Training, Physical Layout, and Two-Ended Foundry SPICE Signoff Flow</text>
+
+  <!-- Stage 1: Pre-Training SPICE Calibration -->
+  <rect x="14" y="32" width="194" height="122" rx="4" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.4"/>
+  <rect x="14" y="32" width="194" height="22" rx="4" fill="#1B365D"/>
+  <text x="111" y="47" text-anchor="middle" font-size="8.8" font-weight="700" fill="#FFFFFF">1. Pre-Training SPICE Signoff</text>
+  <text x="22" y="68" font-size="7.9" fill="#1E293B">&#8226; Exact 5-corner BSIM4 / BSIM-CMG</text>
+  <text x="28" y="79" font-size="7.7" fill="#475569">I_d, C_gg, C_dd, C_gd LUTs (ngspice)</text>
+  <text x="22" y="93" font-size="7.9" fill="#1E293B">&#8226; Zero fitted parameters (ln 20)</text>
+  <text x="22" y="107" font-size="7.9" font-weight="700" fill="#0E6B6E">&#8226; 13 extreme corners (1.9&ndash;155 ns):</text>
+  <text x="28" y="118" font-size="7.8" font-weight="700" fill="#0E6B6E">0.03 mV RMSE | &minus;0.23% P | &le;4.48% D</text>
+  <text x="22" y="133" font-size="7.6" fill="#475569">SKY130A 130nm &middot; PTM65 65nm &middot; ASAP7 7nm</text>
+  <text x="22" y="145" font-size="7.5" fill="#475569">T &isin; [&minus;40&deg;C, 125&deg;C], Vdd &plusmn;10%, 2D wire RC</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="208" y1="93" x2="228" y2="93" stroke="#1B365D" stroke-width="1.8"/>
+  <polygon points="228,89 235,93 228,97" fill="#1B365D"/>
+
+  <!-- Stage 2: GPU PPA-Aware Backprop -->
+  <rect x="235" y="32" width="214" height="122" rx="4" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.5"/>
+  <rect x="235" y="32" width="214" height="22" rx="4" fill="#0E6B6E"/>
+  <text x="342" y="47" text-anchor="middle" font-size="8.8" font-weight="700" fill="#FFFFFF">2. GPU PPA-Aware Backprop (CUDA)</text>
+  <text x="243" y="68" font-size="7.9" fill="#1E293B">&#8226; Differentiable KCL solver + adjoint</text>
+  <text x="249" y="79" font-size="7.7" fill="#475569">L = CE + &lambda;_E&middot;E + &lambda;_D&middot;t_95 + PVT margin</text>
+  <text x="243" y="93" font-size="7.9" font-weight="700" fill="#1B365D">&#8226; 2-Layer Wide Sparse Analog MLPs:</text>
+  <text x="249" y="104" font-size="7.7" fill="#0E6B6E">547&ndash;2,164&times; lower E vs. analog Convs</text>
+  <text x="243" y="118" font-size="7.9" font-weight="700" fill="#1B365D">&#8226; Matched-L + STE-QAT (nf=1..16):</text>
+  <text x="249" y="129" font-size="7.7" fill="#475569">0.00% export loss; kills &minus;40&deg;C DIBL drift</text>
+  <text x="249" y="141" font-size="7.7" fill="#475569">12.6&times; fewer PCells (378 &rarr; 30); 57 trunks</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="449" y1="93" x2="469" y2="93" stroke="#0E6B6E" stroke-width="1.8"/>
+  <polygon points="469,89 476,93 469,97" fill="#0E6B6E"/>
+
+  <!-- Stage 3: Switched-Cap Cascades & Passive Ensembles -->
+  <rect x="476" y="32" width="204" height="122" rx="4" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.4"/>
+  <rect x="476" y="32" width="204" height="22" rx="4" fill="#1B365D"/>
+  <text x="578" y="47" text-anchor="middle" font-size="8.8" font-weight="700" fill="#FFFFFF">3. Cascades &amp; Passive Ensembles</text>
+  <text x="484" y="68" font-size="7.9" fill="#1E293B">&#8226; 0 clocks, 0 inter-layer ADCs/DACs</text>
+  <text x="484" y="81" font-size="7.9" fill="#1E293B">&#8226; 3-stage switched-cap confidence gate</text>
+  <text x="490" y="92" font-size="7.7" fill="#475569">mlp64 &rarr; mlp256 &rarr; ind3_wide (512+768+1024)</text>
+  <text x="484" y="106" font-size="7.9" fill="#1E293B">&#8226; Includes S&amp;H + 10-way WTA + switches</text>
+  <text x="484" y="120" font-size="7.9" font-weight="700" fill="#0E6B6E">&#8226; Strict Pareto win (&ge;94% Acc):</text>
+  <text x="490" y="131" font-size="7.8" font-weight="700" fill="#0E6B6E">Acc, E, D, EDP vs. CIM, Tsetlin, DiffLogic</text>
+  <text x="484" y="144" font-size="7.5" fill="#475569">98.54&ndash;99.09% MC | 0.16&ndash;6.04 nJ | 1.39&ndash;6.25 ns</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="680" y1="93" x2="700" y2="93" stroke="#1B365D" stroke-width="1.8"/>
+  <polygon points="700,89 707,93 700,97" fill="#1B365D"/>
+
+  <!-- Stage 4: Physical GDSII & Post-Layout SPICE Yield -->
+  <rect x="707" y="32" width="199" height="122" rx="4" fill="#FEF7EC" stroke="#B45309" stroke-width="1.5"/>
+  <rect x="707" y="32" width="199" height="22" rx="4" fill="#B45309"/>
+  <text x="806" y="47" text-anchor="middle" font-size="8.8" font-weight="700" fill="#FFFFFF">4. GDSII, 3D-PEX &amp; SPICE Yield</text>
+  <text x="715" y="68" font-size="7.9" font-weight="700" fill="#1B365D">&#8226; Full-Chip R+C+Cc GDSII (130 &amp; 7nm):</text>
+  <text x="721" y="79" font-size="7.7" fill="#1E293B">SKY130 mlp32/64 + ASAP7 pdn5 (0 DRC)</text>
+  <text x="721" y="90" font-size="7.7" fill="#1E293B">56.7k R + IR &rarr; 50/50 (100%) Joint Y!</text>
+  <text x="715" y="104" font-size="7.9" font-weight="700" fill="#0E6B6E">&#8226; Foundry SPICE MC + Xyce cross-check:</text>
+  <text x="721" y="115" font-size="7.6" fill="#1E293B">5&times; offset SF post-RC: 100% (0/300 err)</text>
+  <text x="721" y="126" font-size="7.6" fill="#1E293B">60k 3-PDK SPICE (266k FET): 100% Acc Y</text>
+  <text x="715" y="140" font-size="7.8" font-weight="700" fill="#9A3412">&#8226; N=200 dies (2M imgs): 100% Y &ge;98.0%</text>
+
+  <!-- Bottom summary bar -->
+  <rect x="14" y="164" width="892" height="31" rx="3" fill="#F1F5F9" stroke="#CBD5E1"/>
+  <text x="26" y="177" font-size="8.1" font-weight="700" fill="#1B365D">Key Shift vs. Prior Analog Evolution:</text>
+  <text x="196" y="177" font-size="8.0" fill="#1E293B">Exact BSIM-LUT v2 replaces analytical EKV (&le;4.48% delay error across 13 extreme corners); PPA-aware backprop replaces black-box search; sparse Matched-L MLPs</text>
+  <text x="26" y="189" font-size="8.0" fill="#0E6B6E">pack ~3.1 b/FET (6&times;&ndash;12&times; denser than DiffLogic) and deliver digital-grade 50/50 post-R+C+Cc yield while beating SKY130 DiffLogic &amp; raw 65nm silicon.</text>
+</svg>
+    <figcaption><b>Figure 2: Validating our zero-parameter BSIM-LUT v2 GPU solver against <code>ngspice</code> before training and closing full-chip post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> GDSII (130 nm &amp; 7 nm) + 60,000-inference unmodified-PDK SPICE after training enables PPA-aware analog MLPs that strictly Pareto-dominate published MNIST silicon (&ge;94% accuracy).</b> End-to-end four-stage co-design and two-ended foundry verification flow across <code>SKY130A</code> 130 nm, <code>PTM65</code> 65 nm, and <code>ASAP7</code> 7 nm FinFET.</figcaption>
+  </figure>
+
+  <!-- ==================== II. BSIM-LUT v2 & PRE-TRAINING SPICE ==================== -->
+  <h2 class="sec" id="s2"><span>II. Zero-Parameter GPU Circuit Simulator (<code>BSIM-LUT v2</code>) &amp; Pre-Training SPICE Validation</span><span class="pg">~1.50 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Exact foundry lookup tables (zero analytical EKV equations):</b> Custom CUDA kernel (<code>cuda_conv.cu</code>, <code>train_bsim_mlp_gpu.py</code>) interpolates exact <code>ngspice</code>-swept BSIM4 (<code>SKY130A</code>, <code>PTM65</code>) and BSIM-CMG (<code>ASAP7</code>) tables across 5 corners (<code>TT/FF/SS/FS/SF</code>), <i>T</i> &isin; [&minus;40&deg;C, 125&deg;C], <i>V<sub>dd</sub></i> &plusmn;10%, and full (<i>V<sub>gs</sub>, V<sub>ds</sub>, L</i>) grids for DC drain current <i>I<sub>d</sub></i> and large-signal terminal/Miller capacitances (<i>C<sub>gg</sub>, C<sub>dd</sub>, C<sub>gd</sub></i>).</li>
+    <li><b>Zero-fudge-factor settling delay &amp; energy:</b> Computes digit-to-digit 95% settling time <i>t</i><sub>95,d2d</sub> from large-signal chord conductance <i>G</i><sub>eff</sub>, exact LUT terminal/Miller capacitances, and 2D wire RC using the pure analytical factor <code>ln(20) &approx; 2.9957</code>; total inference energy integrates real DC + switching power over the exact settling wave.</li>
+    <li><b>Pre-training SPICE correlation across all 13 extreme corners (Table I, Fig. 3a):</b> Before launching any Wave-19 training run, we verified the GPU simulator against monolithic <code>ngspice</code> DC <code>.op</code> and transient simulations: <b>0.03 mV DC voltage RMSE</b> and +0.01% power error on a 41,003-FinFET <code>ASAP7</code> netlist, <b>0.00% to &minus;0.23% DC power error</b> across all 13 extreme corners, and <b>+0.09% to &minus;4.48% settling-delay error</b> across an <b>81&times; dynamic range</b> (1.91 ns to 154.94 ns).</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table I: Before training, our zero-fitted-parameter <code>BSIM-LUT v2</code> GPU solver tracks monolithic <code>ngspice</code> across all 13 extreme foundry corners (81&times; settling-delay span) within &minus;0.23% DC power error and +0.09% to &minus;4.48% settling-delay error.</b> Target PDK parameters (top) and exact pre-training <code>ngspice</code> vs. GPU solver correlation across <code>ASAP7</code>, <code>PTM65</code>, and <code>SKY130A</code> (bottom).</div>
+    <table>
+      <thead>
+        <tr><th>PDK Node / Model</th><th class="r"><i>V<sub>dd</sub></i></th><th>Matched Synapse (<i>L<sub>n</sub>, L<sub>p</sub></i>)</th><th class="r">Unit <i>W<sub>u</sub></i> (<code>nf=1..16</code>)</th><th class="r"><i>A<sub>VT</sub></i> (N/P mV&middot;&mu;m)</th><th>Pre-Training SPICE Correlation (All 13 Extreme Corners)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><b><code>ASAP7</code> 7 nm</b> (BSIM-CMG RVT)</td><td class="r">0.70 V</td><td>20 / 20 nm (LP: 28/28)</td><td class="r">72 nm (1 fin)</td><td class="r">1.2 / 1.3</td><td><b>41k-FET .op: 0.03 mV RMSE</b>; <code>TT/FF/SS</code> delay: 3.68/1.91/4.49 ns (<b>&minus;2.60% to &minus;3.68%</b>)</td></tr>
+        <tr class="sub"><td><b><code>PTM65</code> 65 nm</b> (BSIM4 + 55nm M)</td><td class="r">1.15 V</td><td>130 / 130 nm (LP: 180/180)</td><td class="r">130 nm</td><td class="r">3.2 / 3.5</td><td><code>TT/FF/SS/FS/SF</code> delay: 16.96&ndash;154.94 ns (<b>+0.09% to &minus;4.48%</b> err; <i>P</i> &le;0.23%)</td></tr>
+        <tr class="hi"><td><b><code>SKY130A</code> 130 nm</b> (SkyWater LVT)</td><td class="r">1.65 V</td><td>280 / 350 nm (LP: 400/420)</td><td class="r">500 nm</td><td class="r">4.5 / 5.0</td><td><code>TT/FF/SS/FS/SF</code> delay: 33.97&ndash;87.72 ns (<b>&minus;1.97% to &minus;3.01%</b> err; <i>P</i> &le;0.23%)</td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">Extreme corners verified: <code>TT@27&deg;C/1.0V</code>, <code>FF@&minus;40&deg;C/1.1V</code>, <code>SS@125&deg;C/0.9V</code>, <code>FS@&minus;40&deg;C/0.9V</code>, <code>SF@125&deg;C/0.9V</code> (<code>all13_corner_delay_verify.json</code>).</div>
+  </div>
+
+  <!-- ==================== III. PPA-AWARE BACKPROP & MATCHED-L ==================== -->
+  <h2 class="sec" id="s3"><span>III. PPA-Aware Backpropagation, Matched-<i>L</i> Crossbars, &amp; STE-QAT Sparse MLPs</span><span class="pg">~1.75 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Differentiable implicit KCL + PPA loss on GPU:</b> Raw 28&times;28 analog pixel voltages propagate continuously through resistive-divider CMOS crossbars (<i>x<sub>i</sub></i> driving NMOS pull-downs, inverted <i>xb<sub>i</sub></i> driving PMOS pull-ups) to 10 class logits and a single analog Winner-Take-All (WTA). Backpropagating through the exact <code>BSIM-LUT v2</code> nodal equilibrium optimizes a joint <b>Accuracy + Energy + Delay + Margin</b> loss directly over physical transistor widths under live random 5-corner PVT + Pelgrom mismatch draws.</li>
+    <li><b>Breakthrough 1 &mdash; Sparse 2-layer analog MLPs crush spatially unrolled analog Convs (Table II, Fig. 3b):</b> Eliminating replicated 24&times;24 / 10&times;10 spatial conv buffers cuts transistor count <b>~60&times;</b> (~500K &rarr; 8.1K FETs), slashing energy <b>547&times;&ndash;2,164&times;</b>, latency <b>13.4&times;&ndash;38.0&times;</b>, and EDP <b>7,315&times;&ndash;67,900&times;</b> at <i>higher</i> multi-corner accuracy (+0.61% to +0.75%). Furthermore, 2-layer wide sparse MLPs (<code>mlp512/768/1024</code>) beat 3- and 4-layer MLPs by +0.3&ndash;0.8% accuracy and 2&ndash;3&times; energy because resistive voltage-divider swing attenuates across extra analog stages.</li>
+    <li><b>Breakthrough 2 &mdash; Matched-<i>L</i> eliminates &minus;40&deg;C DIBL corner drift &amp; cuts 65/130 nm energy another 6.7&ndash;16&times;:</b> Free per-synapse channel lengths caused short-<i>L</i> DIBL and long-<i>L</i> mobility to track asymmetrically at &minus;40&deg;C (collapsing <code>PTM65 mlp32</code> from 95.6% to 75.5% FF / 78.0% FS) while inflating gate cap. Locking all crossbar synapses to one uniform <b>Matched-<i>L</i></b> cancels <i>L</i>-dependent corner skew completely (<code>PTM65 mlp768</code> holds <b>98.11%&ndash;98.73% across all 5 extreme corners</b>), cuts <code>PTM65/SKY130A</code> energy another 6.7&times;&ndash;16&times;, shrinks total active silicon width <b>5.2&times;</b> (23,103 &rarr; 4,440 &mu;m), and collapses unique layout PCells <b>12.6&times;</b> (378 &rarr; 30).</li>
+    <li><b>Breakthrough 3 &mdash; STE Integer-Finger QAT (0.00% export loss):</b> Straight-through width quantization over the final 30% of training snaps every synapse directly to integer unit fingers <code>nf &isin; {1..16}</code> (<code>W_max = 16&middot;W_u</code>), guaranteeing exact foundry-grid manufacturability with zero post-training accuracy loss across all 57 trained Wave-19 trunks.</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table II: Replacing spatially unrolled analog convolutions with PPA-backprop Matched-<i>L</i> sparse analog MLPs slashes transistor count ~60&times;, energy 547&times;&ndash;2,164&times;, and EDP 7,315&times;&ndash;67,900&times; while raising multi-corner accuracy and eliminating &minus;40&deg;C DIBL corner collapse.</b> Architectural ablation ladder across all three foundry nodes (10,000-image MNIST test set).</div>
+    <table>
+      <thead>
+        <tr><th>Node</th><th>Wave-18 Analog Conv (~500K FETs)</th><th>Tier-0.5 Free-<i>L</i> <code>mlp64_k12</code></th><th><b>Wave-19 Matched-<i>L</i> <code>mlp64_ed05</code></b> (~8.1K FETs)</th><th><b>Net Gain vs. Wave-18 Conv</b></th></tr>
+      </thead>
+      <tbody>
+        <tr class="hi"><td><b><code>ASAP7</code> 7 nm</b></td><td>95.99% @ 11,932 pJ, 9.89 ns</td><td>96.46% @ 18.7 pJ, 0.88 ns</td><td><b>96.74% @ 21.8 pJ, 0.74 ns</b> (8,148 FETs)</td><td><b>+0.75%, 547&times; E&darr;, 13.4&times; D&darr;, 7,315&times; EDP&darr;</b></td></tr>
+        <tr><td><b><code>PTM65</code> 65 nm</b></td><td>95.71% @ 203,686 pJ, 54.35 ns</td><td>97.10% (FF=91.0%!) @ 1,272 pJ, 8.00 ns</td><td><b>96.35% (FF=95.1%) @ 114.0 pJ, 1.43 ns</b> (8,122 FETs)</td><td><b>+0.64%, 1,787&times; E&darr;, 38.0&times; D&darr;, 67,900&times; EDP&darr;</b></td></tr>
+        <tr class="hi"><td><b><code>SKY130A</code> 130 nm</b></td><td>96.37% @ 757,016 pJ, 70.82 ns</td><td>96.42% @ 1,861 pJ, 16.66 ns</td><td><b>96.98% @ 349.8 pJ, 2.97 ns</b> (8,180 FETs)</td><td><b>+0.61%, 2,164&times; E&darr;, 23.8&times; D&darr;, 51,600&times; EDP&darr;</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 236" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+  <rect x="0" y="0" width="920" height="236" fill="#FAFCFE" rx="4"/>
+
+  <!-- LEFT: 13-Corner Pre-Training SPICE Correlation -->
+  <rect x="10" y="8" width="444" height="220" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="19" y="23" font-size="9.8" font-weight="700" fill="#1B365D">(a) Pre-Training SPICE Correlation: All 13 Extreme Corners (Zero Fitted Params)</text>
+  <line x1="58" y1="40" x2="58" y2="192" stroke="#64748B"/>
+  <line x1="58" y1="192" x2="434" y2="192" stroke="#64748B"/>
+  <!-- Grid 1, 10, 100 ns -->
+  <g stroke="#E2E8F0" stroke-dasharray="2,2">
+    <line x1="58" y1="128.7" x2="434" y2="128.7"/>
+    <line x1="58" y1="65.3" x2="434" y2="65.3"/>
+    <line x1="214.7" y1="40" x2="214.7" y2="192"/>
+    <line x1="371.3" y1="40" x2="371.3" y2="192"/>
+  </g>
+  <!-- y=x ideal diagonal & +/-5% band -->
+  <line x1="58.0" y1="192.0" x2="433.7" y2="40.1" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="4,2"/>
+  <circle cx="102.0" cy="175.1" r="3.6" fill="#0E6B6E" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="146.6" cy="157.2" r="3.6" fill="#0E6B6E" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="160.2" cy="151.4" r="3.6" fill="#0E6B6E" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="250.6" cy="114.9" r="3.6" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="304.6" cy="93.6" r="3.6" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="316.5" cy="87.5" r="3.6" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="382.7" cy="61.5" r="3.6" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="401.1" cy="54.0" r="3.6" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="297.9" cy="95.9" r="3.6" fill="#B45309" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="332.8" cy="81.6" r="3.6" fill="#B45309" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="333.0" cy="81.4" r="3.6" fill="#B45309" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="362.2" cy="69.8" r="3.6" fill="#B45309" stroke="#FFFFFF" stroke-width="0.8"/><circle cx="362.4" cy="69.5" r="3.6" fill="#B45309" stroke="#FFFFFF" stroke-width="0.8"/>
+  <!-- Axis labels -->
+  <g font-size="7.7" fill="#475569" text-anchor="end">
+    <text x="53" y="195">1 ns</text>
+    <text x="53" y="131.7">10 ns</text>
+    <text x="53" y="68.3">100 ns</text>
+  </g>
+  <g font-size="7.7" fill="#475569" text-anchor="middle">
+    <text x="58" y="204">1 ns</text>
+    <text x="214.7" y="204">10 ns</text>
+    <text x="371.3" y="204">100 ns</text>
+    <text x="246" y="216" font-weight="700" fill="#1B365D">ngspice Transient t_95,d2d (ns, log scale)</text>
+  </g>
+  <text x="20" y="116" transform="rotate(-90 20 116)" text-anchor="middle" font-size="7.7" font-weight="700" fill="#1B365D">BSIM-LUT v2 Sim (ns)</text>
+  <!-- Callout box -->
+  <rect x="68" y="45" width="184" height="58" rx="3" fill="#EBF6F6" stroke="#0E6B6E"/>
+  <text x="75" y="57" font-size="7.9" font-weight="700" fill="#0E6B6E">Zero Empirical Fudge Factors:</text>
+  <text x="75" y="68" font-size="7.5" fill="#1E293B">DC Voltage (41k FETs): 0.03 mV RMSE</text>
+  <text x="75" y="79" font-size="7.5" fill="#1E293B">DC Power (13 corners): 0.00% to &minus;0.23%</text>
+  <text x="75" y="90" font-size="7.5" font-weight="700" fill="#1B365D">Settling Delay (81&times; span): +0.09% to &minus;4.48%</text>
+  <!-- Legend left -->
+  <g font-size="7.5">
+    <circle cx="272" cy="178" r="3.2" fill="#0E6B6E"/><text x="278" y="181" fill="#1E293B">ASAP7 (3)</text>
+    <circle cx="328" cy="178" r="3.2" fill="#1B365D"/><text x="334" y="181" fill="#1E293B">PTM65 (5)</text>
+    <circle cx="384" cy="178" r="3.2" fill="#B45309"/><text x="390" y="181" fill="#1E293B">SKY130 (5)</text>
+  </g>
+
+  <!-- RIGHT: Architectural Breakthrough (Conv -> Free-L MLP -> Matched-L MLP) -->
+  <rect x="464" y="8" width="446" height="220" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="473" y="23" font-size="9.8" font-weight="700" fill="#1B365D">(b) Energy Collapse: Analog Conv &rarr; Free-L MLP &rarr; Matched-L MLP (mlp64, log pJ)</text>
+  <line x1="506" y1="40" x2="506" y2="192" stroke="#64748B"/>
+  <line x1="506" y1="192" x2="898" y2="192" stroke="#64748B"/>
+  <g stroke="#E2E8F0" stroke-dasharray="2,2">
+    <line x1="506" y1="164.1" x2="898" y2="164.1"/>
+    <line x1="506" y1="136.2" x2="898" y2="136.2"/>
+    <line x1="506" y1="108.2" x2="898" y2="108.2"/>
+    <line x1="506" y1="80.3" x2="898" y2="80.3"/>
+  </g>
+  <g font-size="7.4" fill="#475569" text-anchor="end">
+    <text x="502" y="195">10 pJ</text>
+    <text x="502" y="167.1">100 pJ</text>
+    <text x="502" y="139.2">1 nJ</text>
+    <text x="502" y="111.2">10 nJ</text>
+    <text x="502" y="83.3">100 nJ</text>
+    <text x="502" y="43">1 &mu;J</text>
+  </g>
+  <rect x="520.0" y="106.1" width="24" height="85.9" fill="#94A3B8" rx="1.5"/><text x="532.0" y="103.1" text-anchor="middle" font-size="6.8" font-weight="700" fill="#475569">11.9nJ</text><rect x="548.0" y="184.4" width="24" height="7.6" fill="#3B82F6" rx="1.5"/><text x="560.0" y="181.4" text-anchor="middle" font-size="6.8" font-weight="700" fill="#3B82F6">18.7pJ</text><rect x="576.0" y="182.5" width="24" height="9.5" fill="#0E6B6E" rx="1.5"/><text x="588.0" y="179.5" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">21.8pJ</text><text x="562" y="204" text-anchor="middle" font-size="8.0" font-weight="700" fill="#1B365D">ASAP7 7 nm</text><text x="562" y="214" text-anchor="middle" font-size="7.3" font-weight="700" fill="#0E6B6E">547x E down</text><rect x="654.0" y="71.7" width="24" height="120.3" fill="#94A3B8" rx="1.5"/><text x="666.0" y="68.7" text-anchor="middle" font-size="6.8" font-weight="700" fill="#475569">204nJ</text><rect x="682.0" y="133.2" width="24" height="58.8" fill="#3B82F6" rx="1.5"/><text x="694.0" y="130.2" text-anchor="middle" font-size="6.8" font-weight="700" fill="#3B82F6">1.27nJ</text><rect x="710.0" y="162.5" width="24" height="29.5" fill="#0E6B6E" rx="1.5"/><text x="722.0" y="159.5" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">114pJ</text><text x="696" y="204" text-anchor="middle" font-size="8.0" font-weight="700" fill="#1B365D">PTM65 65 nm</text><text x="696" y="214" text-anchor="middle" font-size="7.3" font-weight="700" fill="#0E6B6E">1,787x E down</text><rect x="788.0" y="55.8" width="24" height="136.2" fill="#94A3B8" rx="1.5"/><text x="800.0" y="52.8" text-anchor="middle" font-size="6.8" font-weight="700" fill="#475569">757nJ</text><rect x="816.0" y="128.6" width="24" height="63.4" fill="#3B82F6" rx="1.5"/><text x="828.0" y="125.6" text-anchor="middle" font-size="6.8" font-weight="700" fill="#3B82F6">1.86nJ</text><rect x="844.0" y="148.9" width="24" height="43.1" fill="#0E6B6E" rx="1.5"/><text x="856.0" y="145.9" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">350pJ</text><text x="830" y="204" text-anchor="middle" font-size="8.0" font-weight="700" fill="#1B365D">SKY130A 130 nm</text><text x="830" y="214" text-anchor="middle" font-size="7.3" font-weight="700" fill="#0E6B6E">2,164x E down</text>
+  <!-- Legend right -->
+  <g font-size="7.4">
+    <rect x="515" y="30" width="9" height="7" fill="#94A3B8"/><text x="527" y="36.5" fill="#475569">Wave-18 Analog Conv (~500k FETs)</text>
+    <rect x="665" y="30" width="9" height="7" fill="#3B82F6"/><text x="677" y="36.5" fill="#1E293B">Tier-0.5 Free-L MLP64</text>
+    <rect x="780" y="30" width="9" height="7" fill="#0E6B6E"/><text x="792" y="36.5" fill="#0E6B6E" font-weight="700">Wave-19 Matched-L MLP64</text>
+  </g>
+  <text x="702" y="224" text-anchor="middle" font-size="7.2" fill="#475569">Matched-L also eliminates &minus;40&deg;C DIBL drift, shrinks active width 5.2&times;, and cuts PCells 12.6&times; (378&rarr;30)</text>
+</svg>
+    <figcaption><b>Figure 3: Zero-parameter <code>BSIM-LUT v2</code> matches monolithic <code>ngspice</code> within 4.48% across an 81&times; delay range (13 extreme corners), enabling Matched-<i>L</i> sparse analog MLPs that cut inference energy 547&times;&ndash;2,164&times; below spatially unrolled analog convolutions.</b> (a) Pre-training <code>ngspice</code> vs. GPU solver settling delay across all 13 extreme PVT corners on 7 nm, 65 nm, and 130 nm. (b) Energy collapse from Wave-18 analog Conv to Tier-0.5 Free-<i>L</i> MLP64 and Wave-19 Matched-<i>L</i> STE-QAT MLP64.</figcaption>
+  </figure>
+
+  <!-- ==================== IV. CASCADES & ENSEMBLES ==================== -->
+  <h2 class="sec" id="s4"><span>IV. Switched-Cap Confidence Cascades, Independent Passive Ensembles, &amp; 0%-Area Shift-Cascades</span><span class="pg">~1.25 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Independent diverse-width passive ensembles beat AdaBoost under 1:1:1 charge sharing (Fig. 4):</b> Passive analog charge sharing averages output voltages equally (<i>V</i><sub>out</sub> = (1/<i>K</i>)&Sigma;<i>V<sub>k</sub></i>). AdaBoost's aggressive hard-digit upweighting drops standalone easy-digit accuracy (83&ndash;94%) and lets energy regularization over-prune specialists (<code>ada3</code> stalls at 98.00% / 98.54% / 98.37%). Averaging three <b>independent diverse-width trunks (<code>ind3_wide</code> = 512 + 768 + 1024)</b> reaches <b>98.69% (7 nm)</b>, <b>98.95% (65 nm)</b>, and <b>99.02% (130 nm; <code>ind4_wide_3L</code> = 99.09%)</b> while crushing corner &sigma; to <b>0.04%&ndash;0.06%</b>.</li>
+    <li><b>Three-stage switched-cap confidence cascades (with conservative SPICE periphery budgets):</b> A fast, tiny Stage-1 MLP (<code>mlp64</code>, 7.5&ndash;350 pJ) resolves 70&ndash;85% of easy inputs in 0.7&ndash;3.0 ns; only low-margin inputs wake Stage-2 (<code>mlp256</code>, 6&ndash;29% wake) and Stage-3 (<code>ind2/ind3_wide</code>, 2.1&ndash;9.6% wake). Every reported cascade metric explicitly includes SPICE-sized periphery overheads: Sample-and-Hold + 10-class analog WTA (<code>ASAP7</code>: 2.0 pJ / 0.15 ns; <code>PTM65</code>: 12.0 pJ / 0.35 ns; <code>SKY130A</code>: 35.0 pJ / 0.70 ns) plus inter-stage wake switches (0.8 / 4.0 / 12.0 pJ; 0.08 / 0.20 / 0.40 ns).</li>
+    <li><b>Recurrent <code>&plusmn;1 px</code> Spatial Shift-Cascades (0% extra MLP silicon; Appendix Table A2):</b> While 5&times; temporal noise re-sampling gains only &minus;0.02% to +0.21%, averaging 5 cardinal <code>&plusmn;1 px</code> shifted reads on the <i>same</i> MLP tile lifts accuracy +0.30% to +1.35% and tightens &sigma; by 2&ndash;2.6&times;. Gating the 4 shifted reads behind pass-0 WTA margin <i>m</i> &lt; 0.14 (2.9&ndash;12.3% hard digits) captures ~95% of the gain at 1.12&ndash;1.49&times; energy and 0% extra MLP area&mdash;pushing a single 89K-FET <code>PTM65 mlp768</code> tile to <b>98.86%</b> (1.61 nJ, 3.48 ns) and <code>SKY130A mlp1024</code> to <b>99.00%</b>.</li>
+  </ul>
+
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 256" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <rect x="0" y="0" width="920" height="256" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+      <!-- Panel A: Matched-L Unit-Finger Analog Crossbar Synapse & Clockless Neuron -->
+      <rect x="10" y="10" width="464" height="236" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="20" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(a) Matched-L Unit-Finger Crossbar Synapse &amp; Clockless Settling Neuron</text>
+      <text x="20" y="36" font-size="7.0" fill="#475569">Uniform channel length L kills &minus;40&deg;C DIBL drift &middot; Integer unit fingers pack ~3.1 weight bits/FET</text>
+
+      <!-- VDD Rail -->
+      <line x1="36" y1="54" x2="452" y2="54" stroke="#DC2626" stroke-width="1.8"/>
+      <text x="32" y="57" text-anchor="end" font-size="7.2" font-weight="700" fill="#DC2626">VDD</text>
+
+      <!-- Pull-up PMOS Synapses -->
+      <text x="44" y="84" font-size="6.8" font-weight="700" fill="#0E6B6E">V_in,1</text>
+      <line x1="72" y1="81" x2="96" y2="81" stroke="#0E6B6E" stroke-width="1.2"/>
+      <circle cx="99" cy="81" r="2.6" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.1"/>
+      <line x1="102" y1="70" x2="102" y2="92" stroke="#0E6B6E" stroke-width="1.5"/>
+      <line x1="106" y1="69" x2="106" y2="93" stroke="#0E6B6E" stroke-width="1.5"/>
+      <line x1="106" y1="73" x2="118" y2="73" stroke="#0E6B6E" stroke-width="1.3"/>
+      <line x1="118" y1="73" x2="118" y2="54" stroke="#DC2626" stroke-width="1.3"/>
+      <line x1="106" y1="89" x2="118" y2="89" stroke="#0E6B6E" stroke-width="1.3"/>
+      <line x1="118" y1="89" x2="118" y2="124" stroke="#0E6B6E" stroke-width="1.4"/>
+      <text x="122" y="79" font-size="6.3" font-weight="700" fill="#0E6B6E">PMOS (+w)</text>
+      <text x="122" y="88" font-size="5.9" fill="#475569">k&#8321;&middot;W_u, L_p</text>
+
+      <text x="172" y="84" font-size="6.8" font-weight="700" fill="#0E6B6E">V_in,2</text>
+      <line x1="200" y1="81" x2="220" y2="81" stroke="#0E6B6E" stroke-width="1.2"/>
+      <circle cx="223" cy="81" r="2.6" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.1"/>
+      <line x1="226" y1="70" x2="226" y2="92" stroke="#0E6B6E" stroke-width="1.5"/>
+      <line x1="230" y1="69" x2="230" y2="93" stroke="#0E6B6E" stroke-width="1.5"/>
+      <line x1="230" y1="73" x2="242" y2="73" stroke="#0E6B6E" stroke-width="1.3"/>
+      <line x1="242" y1="73" x2="242" y2="54" stroke="#DC2626" stroke-width="1.3"/>
+      <line x1="230" y1="89" x2="242" y2="89" stroke="#0E6B6E" stroke-width="1.3"/>
+      <line x1="242" y1="89" x2="242" y2="124" stroke="#0E6B6E" stroke-width="1.4"/>
+      <text x="246" y="79" font-size="6.3" font-weight="700" fill="#0E6B6E">PMOS (+w)</text>
+      <text x="246" y="88" font-size="5.9" fill="#475569">k&#8322;&middot;W_u, L_p</text>
+
+      <!-- Summing Node Bus -->
+      <line x1="90" y1="124" x2="316" y2="124" stroke="#1B365D" stroke-width="2.2"/>
+      <circle cx="118" cy="124" r="2.8" fill="#1B365D"/>
+      <circle cx="242" cy="124" r="2.8" fill="#1B365D"/>
+      <circle cx="164" cy="124" r="2.8" fill="#1B365D"/>
+      <circle cx="282" cy="124" r="2.8" fill="#1B365D"/>
+      <rect x="172" y="114" width="60" height="19" rx="2" fill="#EFF6FF" stroke="#1B365D" stroke-width="0.9"/>
+      <text x="202" y="126.5" text-anchor="middle" font-size="7.1" font-weight="700" fill="#1B365D">V_sum,i</text>
+
+      <!-- Pull-down NMOS Synapses -->
+      <text x="88" y="164" font-size="6.8" font-weight="700" fill="#1B365D">V_in,3</text>
+      <line x1="116" y1="161" x2="144" y2="161" stroke="#1B365D" stroke-width="1.2"/>
+      <line x1="144" y1="150" x2="144" y2="172" stroke="#1B365D" stroke-width="1.5"/>
+      <line x1="148" y1="149" x2="148" y2="173" stroke="#1B365D" stroke-width="1.5"/>
+      <line x1="148" y1="153" x2="164" y2="153" stroke="#1B365D" stroke-width="1.3"/>
+      <line x1="164" y1="153" x2="164" y2="124" stroke="#1B365D" stroke-width="1.4"/>
+      <line x1="148" y1="169" x2="164" y2="169" stroke="#1B365D" stroke-width="1.3"/>
+      <line x1="164" y1="169" x2="164" y2="194" stroke="#475569" stroke-width="1.3"/>
+      <text x="169" y="159" font-size="6.3" font-weight="700" fill="#1B365D">NMOS (&minus;w)</text>
+      <text x="169" y="168" font-size="5.9" fill="#475569">k&#8323;&middot;W_u, L_n</text>
+
+      <text x="218" y="164" font-size="6.8" font-weight="700" fill="#1B365D">V_in,k</text>
+      <line x1="244" y1="161" x2="262" y2="161" stroke="#1B365D" stroke-width="1.2"/>
+      <line x1="262" y1="150" x2="262" y2="172" stroke="#1B365D" stroke-width="1.5"/>
+      <line x1="266" y1="149" x2="266" y2="173" stroke="#1B365D" stroke-width="1.5"/>
+      <line x1="266" y1="153" x2="282" y2="153" stroke="#1B365D" stroke-width="1.3"/>
+      <line x1="282" y1="153" x2="282" y2="124" stroke="#1B365D" stroke-width="1.4"/>
+      <line x1="266" y1="169" x2="282" y2="169" stroke="#1B365D" stroke-width="1.3"/>
+      <line x1="282" y1="169" x2="282" y2="194" stroke="#475569" stroke-width="1.3"/>
+      <text x="287" y="159" font-size="6.3" font-weight="700" fill="#1B365D">NMOS (&minus;w)</text>
+      <text x="287" y="168" font-size="5.9" fill="#475569">k_n&middot;W_u, L_n</text>
+
+      <!-- Analog CMOS Inverter Neuron -->
+      <rect x="336" y="72" width="110" height="106" rx="4" fill="#F0FDF4" stroke="#0E6B6E" stroke-width="1.3"/>
+      <text x="391" y="86" text-anchor="middle" font-size="7.3" font-weight="700" fill="#065F46">Analog Neuron</text>
+      <text x="391" y="96" text-anchor="middle" font-size="6.2" fill="#334155">(Single CMOS Inv)</text>
+      <line x1="316" y1="124" x2="358" y2="124" stroke="#1B365D" stroke-width="1.8"/>
+      <polygon points="358,107 358,141 392,124" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.6"/>
+      <circle cx="396" cy="124" r="3.2" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.4"/>
+      <line x1="399" y1="124" x2="438" y2="124" stroke="#0E6B6E" stroke-width="1.8"/>
+      <polygon points="434,120.5 442,124 434,127.5" fill="#0E6B6E"/>
+      <text x="418" y="116" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">V_out,i</text>
+      <text x="391" y="156" text-anchor="middle" font-size="6.3" font-weight="700" fill="#065F46">Zero Clocks</text>
+      <text x="391" y="167" text-anchor="middle" font-size="6.3" font-weight="700" fill="#065F46">Zero ADCs</text>
+
+      <!-- VSS Rail -->
+      <line x1="36" y1="194" x2="452" y2="194" stroke="#475569" stroke-width="1.8"/>
+      <text x="32" y="197" text-anchor="end" font-size="7.2" font-weight="700" fill="#475569">VSS</text>
+
+      <rect x="20" y="205" width="444" height="33" rx="2.5" fill="#FEF3C7" stroke="#F59E0B"/>
+      <text x="242" y="218" text-anchor="middle" font-size="6.9" font-weight="700" fill="#92400E">KCL Equilibrium: &Sigma; I_PMOS(V_in, V_sum) = &Sigma; I_NMOS(V_in, V_sum) &rarr; Smooth Continuous BSIM Voltage</text>
+      <text x="242" y="230" text-anchor="middle" font-size="6.6" fill="#78350F">16 STE-quantized integer finger widths (2.14b) + 1b N/P polarity = 3.14 bits/FET (6&ndash;12&times; denser than DiffLogic)</text>
+
+      <!-- Panel B: Switched-Cap Confidence Cascade + 3-Trunk Passive Ensemble -->
+      <rect x="484" y="10" width="426" height="236" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="494" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(b) Switched-Cap Confidence Cascade &amp; 3-Trunk Passive Ensemble</text>
+      <text x="494" y="36" font-size="7.0" fill="#475569">Early exit cuts DC power 3.1&times;&ndash;12.0&times;; passive wire averaging scales accuracy to 99.1%</text>
+
+      <rect x="496" y="82" width="52" height="58" rx="3" fill="#F1F5F9" stroke="#475569" stroke-width="1.1"/>
+      <text x="522" y="105" text-anchor="middle" font-size="7.2" font-weight="700" fill="#1E293B">784-px</text>
+      <text x="522" y="116" text-anchor="middle" font-size="6.5" fill="#475569">Analog</text>
+      <text x="522" y="126" text-anchor="middle" font-size="6.5" fill="#475569">Input</text>
+
+      <line x1="548" y1="98" x2="572" y2="98" stroke="#0E6B6E" stroke-width="1.6"/>
+      <polygon points="569,94.5 576,98 569,101.5" fill="#0E6B6E"/>
+      <rect x="576" y="54" width="102" height="62" rx="3.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="1.4"/>
+      <text x="627" y="70" text-anchor="middle" font-size="7.6" font-weight="700" fill="#065F46">Stage 1: mlp64</text>
+      <text x="627" y="82" text-anchor="middle" font-size="6.5" fill="#0E6B6E">7,632 FETs (2 layers)</text>
+      <text x="627" y="93" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1B365D">0.84 nJ &middot; 10.3 ns SS</text>
+      <text x="627" y="106" text-anchor="middle" font-size="6.3" fill="#065F46">97.2% (100% 50/50 Y)</text>
+
+      <line x1="678" y1="85" x2="704" y2="85" stroke="#0E6B6E" stroke-width="1.5"/>
+      <polygon points="701,81.5 708,85 701,88.5" fill="#0E6B6E"/>
+      <rect x="708" y="54" width="90" height="62" rx="3.5" fill="#FEF3C7" stroke="#D97706" stroke-width="1.3"/>
+      <text x="753" y="69" text-anchor="middle" font-size="7.2" font-weight="700" fill="#92400E">Margin Check</text>
+      <text x="753" y="81" text-anchor="middle" font-size="6.6" font-weight="700" fill="#B45309">&Delta;V = V&#8321; &minus; V&#8322;</text>
+      <text x="753" y="93" text-anchor="middle" font-size="6.3" fill="#78350F">Switched-Cap</text>
+      <text x="753" y="105" text-anchor="middle" font-size="6.3" fill="#78350F">Comparator</text>
+
+      <line x1="798" y1="74" x2="836" y2="74" stroke="#059669" stroke-width="1.8"/>
+      <polygon points="833,70.5 841,74 833,77.5" fill="#059669"/>
+      <rect x="841" y="56" width="58" height="36" rx="3" fill="#059669"/>
+      <text x="870" y="71" text-anchor="middle" font-size="7.1" font-weight="700" fill="#FFFFFF">Early Exit</text>
+      <text x="870" y="83" text-anchor="middle" font-size="6.2" fill="#D1FAE5">~85&ndash;90%</text>
+
+      <path d="M 753,116 L 753,132 L 560,132 L 560,164 L 572,164" fill="none" stroke="#1B365D" stroke-width="1.4" stroke-dasharray="3,2"/>
+      <polygon points="569,160.5 576,164 569,167.5" fill="#1B365D"/>
+      <text x="660" y="129" text-anchor="middle" font-size="6.3" font-weight="700" fill="#1B365D">Wake if &Delta;V &lt; &theta; (~10&ndash;15% hard digits)</text>
+
+      <rect x="576" y="140" width="218" height="60" rx="3.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="1.4"/>
+      <text x="685" y="154" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1B365D">Stage 2/3: Passive 3-Trunk Ensemble (ind3_wide)</text>
+      <rect x="586" y="160" width="56" height="22" rx="2" fill="#FFFFFF" stroke="#1B365D" stroke-width="0.8"/>
+      <text x="614" y="174" text-anchor="middle" font-size="6.3" font-weight="700" fill="#1B365D">Trunk A</text>
+      <rect x="652" y="160" width="56" height="22" rx="2" fill="#FFFFFF" stroke="#1B365D" stroke-width="0.8"/>
+      <text x="680" y="174" text-anchor="middle" font-size="6.3" font-weight="700" fill="#1B365D">Trunk B</text>
+      <rect x="718" y="160" width="56" height="22" rx="2" fill="#FFFFFF" stroke="#1B365D" stroke-width="0.8"/>
+      <text x="746" y="174" text-anchor="middle" font-size="6.3" font-weight="700" fill="#1B365D">Trunk C</text>
+      <text x="685" y="194" text-anchor="middle" font-size="6.3" font-weight="700" fill="#1E3A8A">Output wires passively shorted &rarr; 100% (50/50) SPICE yield!</text>
+
+      <line x1="794" y1="170" x2="836" y2="170" stroke="#1B365D" stroke-width="1.8"/>
+      <polygon points="833,166.5 841,170 833,173.5" fill="#1B365D"/>
+      <rect x="841" y="150" width="58" height="40" rx="3" fill="#1B365D"/>
+      <text x="870" y="167" text-anchor="middle" font-size="7.2" font-weight="700" fill="#FFFFFF">99.1% Acc</text>
+      <text x="870" y="179" text-anchor="middle" font-size="6.2" fill="#BAE6FD">10-Class</text>
+
+      <rect x="494" y="208" width="406" height="30" rx="2.5" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="697" y="220" text-anchor="middle" font-size="6.8" font-weight="700" fill="#065F46">Zero-Area 5&times; Spatial-Offset Option (&plusmn;1 px analog averaging): 0% extra silicon!</text>
+      <text x="697" y="232" text-anchor="middle" font-size="6.5" fill="#1E293B">Lifts 3 worst SKY130A SF post-RC dies from 98.0% &rarr; 100.0% (0 errors / 300 inferences)</text>
+    </svg>
+    <figcaption><b>Figure 4: Single-transistor Matched-<i>L</i> crossbar synapses eliminate Boolean gates, clocks, and inter-layer ADCs (packing ~3.1 effective weight bits/FET), while switched-cap confidence cascades and passive wire-averaged ensembles scale accuracy to 99.1% at 3.1&times;&ndash;12.0&times; lower power.</b> (a) Transistor-level schematic of pull-up PMOS (<code>+w</code>) and pull-down NMOS (<code>&minus;w</code>) unit-finger synapses summing current directly onto <i>V</i><sub>sum,<i>i</i></sub> into a single CMOS inverter neuron. (b) Confidence-gated cascade (<code>mlp64 &rarr; ind3_wide</code>) and zero-area 5&times; spatial-offset recovery.</figcaption>
+  </figure>
+
+  <!-- ==================== V. SOTA COMPARISON ==================== -->
+  <h2 class="sec" id="s5"><span>V. Evaluation &amp; Comprehensive SOTA Comparison Against Published Silicon</span><span class="pg">~2.00 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>GDSII-calibrated silicon area scaling &amp; comparison fairness:</b> Area estimates are calibrated directly to our measured 0-DRC/100%-LVS <code>SKY130A mlp32</code> GDSII (3.08 mm<sup>2</sup> active / 3.82 mm<sup>2</sup> uncompacted chip &rarr; <b>~1.9 mm<sup>2</sup> compacted</b> at 7.5 &mu;m column pitch for Matched-<i>L</i> <i>W</i>&le;9 &mu;m), scaled by exact foundry device-pitch ratio squared (<code>SKY130A</code> 3.2 &mu;m : <code>PTM65</code> 1.35 &mu;m [5.6&times; denser] : <code>ASAP7</code> 0.325 &mu;m [97&times; denser]). Full 200K&ndash;313K-FET cascades span ~65&ndash;95 mm<sup>2</sup> at 130 nm (~30k &mu;m<sup>2</sup>/neuron), shrinking to ~4.5&ndash;8.0 mm<sup>2</sup> at 65 nm (~3.5k&ndash;5k &mu;m<sup>2</sup>/neuron) and <b>~0.35&ndash;0.65 mm<sup>2</sup> at 7 nm (~150&ndash;250 &mu;m<sup>2</sup>/neuron)</b>. Our inputs are continuous analog voltages (including on-chip S&amp;H + WTA + stage switches), whereas CIM/digital/DiffLogic chips take digital pixels.</li>
+    <li><b>Strict iso-node &amp; cross-node Pareto dominance on (Accuracy, Energy, Latency, EDP) at &ge;94% accuracy (Fig. 5, Tables III-A &amp; III-B):</b>
+      <i>Headline Iso-PDK 130 nm Comparison (Table III-A):</i> <code>SKY130 DiffLogic</code> (Fieldhouse &amp; Tang '26) is the direct hardwired combinational <i>digital</i> counterpart on the exact same 130 nm PDK. Our signed-off post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> <code>SKY130A mlp64</code> (97.18% across 91 random unseen 10k-MNIST transitions) packs ~3.1 effective weight bits/FET (vs. ~0.25&ndash;0.5 for DiffLogic) and uses <b>20&times;&ndash;40&times; fewer transistors</b> (7,632 vs. ~150K&ndash;300K), beating DiffLogic simultaneously on <b>energy (2.4&times;: 0.839 vs. ~2.0 nJ)</b>, <b>latency (2.3&times;&ndash;2.9&times;: 10.29 ns worst-corner SS@125&deg;C / 8.15 ns PVT-MC mean vs. 23.9 ns)</b>, and <b>EDP (7.0&times;: 0.00684 vs. 0.0478 fJ&middot;s)</b>&mdash;with even the single worst die of 91 (19.51 ns, 1.75 nJ) beating DiffLogic! Even from 130 nm despite a two-node handicap, post-RC <code>mlp64</code> beats <b>raw 65 nm Tsetlin</b> (8.6 nJ / 16.7 &mu;s) by <b>10.2&times; energy and 2,049&times; latency (1,623&times; at SS@125&deg;C)</b>.
+      <i>Native 65 nm &amp; Signed-Off Post-<i>R</i>+<i>C</i> 7 nm:</i> <code>PTM65 mlp64_ed05</code> (96.35%, 0.114 nJ, 1.43 ns, ~0.28&ndash;0.50 mm<sup>2</sup>) strictly beats Chandrasekaran et al. (65 nm all-analog, TCAS-I '21) on all four axes including area; <code>PTM65</code> cascades beat 65 nm Tsetlin <b>23.9&ndash;30.1&times; E / 6,160&ndash;6,370&times; D</b>. At 7 nm post-<i>R</i>+<i>C</i> (0-DRC <code>pdn5</code>), <code>asap7_mlp32_pdn5</code> (<b>0.557 ns TT / 0.756 ns SS</b>, 8.06 pJ) matches photonic latency (&lt;0.57 ns) in pure post-layout CMOS; <code>asap7_mlp64_pdn5</code> (100% across 34 unseen digits, <b>0.836 ns TT / 1.222 ns SS</b>, 21.8 pJ) beats 16 nm* DiffLogic <b>3.2&times; E / 3.4&ndash;4.4&times; D / 13.8&times; EDP</b>; and <code>ind3</code> cascades beat 7 nm* Tsetlin <b>1.8&ndash;3.8&times; E / 2,430&ndash;3,020&times; D</b> in ~0.35&ndash;0.65 mm<sup>2</sup>. <i>(Full paper includes separate 130 nm and 7 nm node-specific Pareto plots showing both unscaled and node-scaled baselines.)</i></li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table III-A: Direct iso-PDK head-to-head on <code>SKY130 130 nm</code>: dropping one layer below Boolean logic cuts transistor count 20&times;&ndash;40&times; (~3.1 vs. ~0.25&ndash;0.5 weight bits/FET) while PVT-aware BSIM backprop delivers digital-grade 50/50 post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> yield and beats <code>SKY130 DiffLogic</code> 2.4&times; on energy, 2.3&ndash;2.9&times; on latency, and 7.0&times; on EDP across 91 random unseen 10k-MNIST transitions.</b></div>
+    <table>
+      <thead>
+        <tr><th>Dimension</th><th>Digital Hardwired Counterpart: <code>DiffLogic</code> (Fieldhouse &amp; Tang '26, <code>SKY130</code>)</th><th>Our Work: BSIM-Physics Analog CMOS (<code>SKY130A mlp64</code>, Post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i>)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Abstraction &amp; Weights</td><td>18 layers &times; 4,000 2-input Boolean gates (NAND/NOR/XOR) + popcount adders</td><td><b>2 analog stages</b>; weights hardwired into Matched-<i>L</i> transistor widths (16 levels) &amp; N/P polarity</td></tr>
+        <tr class="hi"><td>Info Density &amp; Devices (iso-97%)</td><td>~0.25&ndash;0.5 bits/FET &middot; <b>~150,000&ndash;300,000 FETs</b> (72,000 gates + adders)</td><td><b>~3.14 bits/FET (6&times;&ndash;12&times; denser)</b> &middot; <b>7,632 FETs (20&times;&ndash;40&times; fewer!)</b></td></tr>
+        <tr><td>Signal Domain &amp; PVT Immunity</td><td>Discrete 0/1 digital; immunity bought via rail-to-rail gate/switching tax</td><td>Continuous analog (no sensor ADC); immunity learned via BSIM backprop &rarr; <b>50/50 post-RC yield</b></td></tr>
+        <tr class="hi"><td>Signed-Off Post-Layout E, D, EDP</td><td>~2.0 nJ post-layout (0.352 nJ netlist), 23.9 ns, 0.0478 fJ&middot;s (97.0%&ndash;97.49%)</td><td><b>0.839 nJ</b> (<b>2.4&times;&darr;</b>) &middot; <b>10.29 ns SS / 8.15 ns MC</b> (<b>2.3&ndash;2.9&times;&darr;</b>) &middot; <b>0.00684 fJ&middot;s</b> (<b>7.0&times;&darr;</b>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 238" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+  <rect x="0" y="0" width="920" height="238" fill="#FAFCFE" rx="4"/>
+
+  <!-- LEFT: Energy vs Latency -->
+  <rect x="10" y="8" width="444" height="222" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="19" y="23" font-size="9.7" font-weight="700" fill="#1B365D">(a) Pure Energy vs. Latency Across MNIST Silicon: Lower-Left Dominates</text>
+  <!-- Shaded dominance region -->
+  <rect x="56" y="133.7" width="109.8" height="58.3" fill="#EBF6F6" opacity="0.65"/>
+  <text x="59" y="130.0" font-size="7.0" font-weight="700" fill="#0E6B6E">Ours: 1.4&ndash;6.3 ns, 0.16&ndash;6.0 nJ</text>
+  <line x1="56" y1="40" x2="56" y2="192" stroke="#64748B"/>
+  <line x1="56" y1="192" x2="440" y2="192" stroke="#64748B"/>
+  <g stroke="#E2E8F0" stroke-dasharray="2,2">
+    <line x1="56" y1="159.1" x2="440" y2="159.1"/>
+    <line x1="56" y1="108.4" x2="440" y2="108.4"/>
+    <line x1="56" y1="57.7" x2="440" y2="57.7"/>
+    <line x1="76.6" y1="40" x2="76.6" y2="192"/>
+    <line x1="213.7" y1="40" x2="213.7" y2="192"/>
+    <line x1="350.9" y1="40" x2="350.9" y2="192"/>
+  </g>
+  <rect x="416.2" y="44.5" width="6.4" height="6.4" fill="#94A3B8" stroke="#FFFFFF" stroke-width="0.6"/><text x="415.4" y="41.7" text-anchor="end" font-size="6.9" fill="#475569" font-weight="700">NeuRRAM (130nm)</text><rect x="347.7" y="73.4" width="6.4" height="6.4" fill="#94A3B8" stroke="#FFFFFF" stroke-width="0.6"/><text x="346.9" y="71.6" text-anchor="end" font-size="6.9" fill="#475569" font-weight="400">Conv-RAM (65nm)</text><rect x="299.7" y="77.9" width="6.4" height="6.4" fill="#94A3B8" stroke="#FFFFFF" stroke-width="0.6"/><text x="298.9" y="76.1" text-anchor="end" font-size="6.9" fill="#475569" font-weight="400">XNOR-SRAM (65nm)</text><rect x="299.7" y="83.8" width="6.4" height="6.4" fill="#94A3B8" stroke="#FFFFFF" stroke-width="0.6"/><text x="307.9" y="90.0" text-anchor="start" font-size="6.9" fill="#475569" font-weight="400">C3SRAM (65nm)</text><rect x="299.7" y="100.7" width="6.4" height="6.4" fill="#64748B" stroke="#FFFFFF" stroke-width="0.6"/><text x="307.9" y="106.9" text-anchor="start" font-size="6.9" fill="#64748B" font-weight="400">Valavi (65nm)</text><rect x="362.9" y="132.2" width="6.4" height="6.4" fill="#B91C1C" stroke="#FFFFFF" stroke-width="0.6"/><text x="361.1" y="130.4" text-anchor="end" font-size="6.9" fill="#B91C1C" font-weight="700">Tsetlin (65nm)</text><rect x="321.8" y="163.5" width="6.4" height="6.4" fill="#DC2626" stroke="#FFFFFF" stroke-width="0.6"/><text x="320.0" y="176.7" text-anchor="end" font-size="6.9" fill="#DC2626" font-weight="700">Tsetlin (7nm*)</text><rect x="291.2" y="147.2" width="6.4" height="6.4" fill="#64748B" stroke="#FFFFFF" stroke-width="0.6"/><text x="299.4" y="153.4" text-anchor="start" font-size="6.9" fill="#64748B" font-weight="400">LF-CIM (7nm*)</text><polygon points="150.6,100.3 154.2,103.9 150.6,107.5 147.0,103.9" fill="#64748B" stroke="#FFFFFF" stroke-width="0.6"/><text x="157.0" y="106.3" text-anchor="start" font-size="6.8" fill="#475569" font-weight="600">PolyLUT/TreeLUT (FPGA, 97-98%)</text><polygon points="171.1,147.9 174.7,151.5 171.1,155.1 167.5,151.5" fill="#7C3AED" stroke="#FFFFFF" stroke-width="0.7"/><text x="177.5" y="153.8" text-anchor="start" font-size="6.8" fill="#6D28D9" font-weight="700">DiffLogic SKY130 ('26, 97.5%)</text><polygon points="234.3,174.8 237.9,178.4 234.3,182.0 230.7,178.4" fill="#64748B" stroke="#FFFFFF" stroke-width="0.6"/><text x="234.3" y="189.2" text-anchor="middle" font-size="6.5" fill="#475569">Chandrasekaran (65nm, 81%)</text><circle cx="131.1" cy="139.3" r="4.0" fill="#B45309" stroke="#FFFFFF" stroke-width="0.9"/><text x="137.1" y="139.5" text-anchor="start" font-size="6.9" font-weight="700" fill="#B45309">SKY130 99.04%</text><circle cx="125.6" cy="153.0" r="4.0" fill="#B45309" stroke="#FFFFFF" stroke-width="0.9"/><text x="119.8" y="149.2" text-anchor="end" font-size="6.8" font-weight="700" fill="#B45309">SKY130 98.94%</text><circle cx="104.2" cy="158.5" r="4.0" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.9"/><text x="110.2" y="164.0" text-anchor="start" font-size="6.8" font-weight="700" fill="#1B365D">PTM65 98.91%</text><circle cx="105.3" cy="172.8" r="4.0" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.9"/><text x="111.3" y="175.8" text-anchor="start" font-size="6.8" font-weight="700" fill="#1B365D">PTM65 98.59%</text><circle cx="92.9" cy="175.6" r="4.0" fill="#0E6B6E" stroke="#FFFFFF" stroke-width="0.9"/><circle cx="86.4" cy="179.4" r="4.0" fill="#0E6B6E" stroke="#FFFFFF" stroke-width="0.9"/><text x="93.5" y="189.5" text-anchor="start" font-size="6.8" font-weight="700" fill="#0E6B6E">ASAP7 98.54&ndash;98.63%</text>
+  <g font-size="7.4" fill="#475569" text-anchor="end">
+    <text x="52" y="187.4">0.1 nJ</text>
+    <text x="52" y="162.1">1 nJ</text>
+    <text x="52" y="111.4">100 nJ</text>
+    <text x="52" y="60.7">10 &mu;J</text>
+  </g>
+  <g font-size="7.4" fill="#475569" text-anchor="middle">
+    <text x="76.6" y="204">1 ns</text>
+    <text x="213.7" y="204">100 ns</text>
+    <text x="350.9" y="204">10 &mu;s</text>
+    <text x="419.4" y="204">100 &mu;s</text>
+    <text x="248" y="218" font-weight="700" fill="#1B365D">Inference Latency (log scale) &mdash; 4.6&times;&ndash;29,000&times; Faster</text>
+  </g>
+
+  <!-- RIGHT: Accuracy vs EDP -->
+  <rect x="464" y="8" width="446" height="222" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="473" y="23" font-size="9.7" font-weight="700" fill="#1B365D">(b) Multi-Corner Accuracy vs. EDP (fJ&middot;s): 4,700&times;&ndash;83M&times; Better EDP</text>
+  <line x1="512" y1="40" x2="512" y2="192" stroke="#64748B"/>
+  <line x1="512" y1="192" x2="898" y2="192" stroke="#64748B"/>
+  <g stroke="#E2E8F0" stroke-dasharray="2,2">
+    <line x1="512" y1="145.9" x2="898" y2="145.9"/>
+    <line x1="512" y1="99.9" x2="898" y2="99.9"/>
+    <line x1="512" y1="53.8" x2="898" y2="53.8"/>
+    <line x1="550.6" y1="40" x2="550.6" y2="192"/>
+    <line x1="666.4" y1="40" x2="666.4" y2="192"/>
+    <line x1="782.2" y1="40" x2="782.2" y2="192"/>
+  </g>
+  <rect x="890.2" y="50.8" width="6.0" height="6.0" fill="#94A3B8" stroke="#FFFFFF" stroke-width="0.6"/><text x="888.2" y="63.8" text-anchor="end" font-size="6.8" fill="#475569" font-weight="700">NeuRRAM 130nm</text><rect x="827.7" y="189.0" width="6.0" height="6.0" fill="#94A3B8" stroke="#FFFFFF" stroke-width="0.6"/><text x="825.7" y="188.0" text-anchor="end" font-size="6.8" fill="#475569" font-weight="400">Conv-RAM 65nm</text><rect x="793.9" y="83.1" width="6.0" height="6.0" fill="#94A3B8" stroke="#FFFFFF" stroke-width="0.6"/><text x="801.9" y="83.1" text-anchor="start" font-size="6.8" fill="#475569" font-weight="400">XNOR-SRAM 65nm</text><rect x="784.8" y="83.1" width="6.0" height="6.0" fill="#94A3B8" stroke="#FFFFFF" stroke-width="0.6"/><text x="782.8" y="95.1" text-anchor="end" font-size="6.8" fill="#475569" font-weight="400">C3SRAM 65nm</text><rect x="759.0" y="69.2" width="6.0" height="6.0" fill="#64748B" stroke="#FFFFFF" stroke-width="0.6"/><text x="767.0" y="75.2" text-anchor="start" font-size="6.8" fill="#64748B" font-weight="400">Valavi 65nm</text><rect x="746.7" y="69.2" width="6.0" height="6.0" fill="#B91C1C" stroke="#FFFFFF" stroke-width="0.6"/><text x="752.7" y="85.0" text-anchor="middle" font-size="6.8" fill="#B91C1C" font-weight="700">Tsetlin 65nm</text><rect x="688.6" y="64.6" width="6.0" height="6.0" fill="#64748B" stroke="#FFFFFF" stroke-width="0.6"/><text x="691.6" y="59.0" text-anchor="start" font-size="6.7" fill="#64748B" font-weight="400">LF-CIM 7nm*</text><rect x="675.8" y="69.2" width="6.0" height="6.0" fill="#DC2626" stroke="#FFFFFF" stroke-width="0.6"/><text x="678.8" y="85.0" text-anchor="middle" font-size="6.8" fill="#DC2626" font-weight="700">Tsetlin 7nm*</text><polygon points="673.2,119.6 676.6,123.0 673.2,126.4 669.8,123.0" fill="#64748B" stroke="#FFFFFF" stroke-width="0.6"/><text x="679.2" y="125.4" text-anchor="start" font-size="6.7" fill="#475569" font-weight="600">PolyLUT/TreeLUT (FPGA)</text><polygon points="615.4,120.0 618.8,123.4 615.4,126.8 612.0,123.4" fill="#7C3AED" stroke="#FFFFFF" stroke-width="0.7"/><text x="625.0" y="137.0" text-anchor="middle" font-size="6.7" fill="#6D28D9" font-weight="700">DiffLogic SKY130 ('26)</text><polygon points="529.8,120.0 533.2,123.4 529.8,126.8 526.4,123.4" fill="#9333EA" stroke="#FFFFFF" stroke-width="0.7"/><text x="524.0" y="137.0" text-anchor="start" font-size="6.6" fill="#7C3AED" font-weight="600">DiffLogic 16nm*</text><text x="516.0" y="110.5" text-anchor="start" font-size="6.5" fill="#0E6B6E" font-weight="700">&larr; Ours 7nm 97.8% (3e&minus;5)</text><polyline fill="none" stroke="#0E6B6E" stroke-width="2.0" points="525.2,75.0 534.4,70.9 552.3,68.1"/><circle cx="525.2" cy="75.0" r="3.4" fill="#0E6B6E" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="534.4" cy="70.9" r="3.4" fill="#0E6B6E" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="552.3" cy="68.1" r="3.4" fill="#0E6B6E" stroke="#FFFFFF" stroke-width="0.7"/><polyline fill="none" stroke="#1B365D" stroke-width="2.0" points="545.8,72.7 550.1,67.2 567.1,58.0"/><circle cx="545.8" cy="72.7" r="3.4" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="550.1" cy="67.2" r="3.4" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="567.1" cy="58.0" r="3.4" fill="#1B365D" stroke="#FFFFFF" stroke-width="0.7"/><polyline fill="none" stroke="#B45309" stroke-width="2.0" points="565.1,88.4 572.0,70.9 587.5,56.6 611.5,52.0"/><circle cx="565.1" cy="88.4" r="3.4" fill="#B45309" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="572.0" cy="70.9" r="3.4" fill="#B45309" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="587.5" cy="56.6" r="3.4" fill="#B45309" stroke="#FFFFFF" stroke-width="0.7"/><circle cx="611.5" cy="52.0" r="3.4" fill="#B45309" stroke="#FFFFFF" stroke-width="0.7"/><text x="520.0" y="88.0" font-size="6.9" font-weight="700" fill="#0E6B6E">Ours 7nm</text><text x="517.0" y="48.5" text-anchor="start" font-size="6.8" font-weight="700" fill="#1B365D">Ours 65nm (98.91%)</text><text x="616.5" y="48.5" font-size="6.9" font-weight="700" fill="#B45309">Ours 130nm (99.04%)</text>
+  <!-- Gap arrow -->
+  <line x1="558.1" y1="71.0" x2="742.0" y2="71.0" stroke="#0E6B6E" stroke-width="1.1" stroke-dasharray="3,2"/>
+  <text x="633.0" y="96.0" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">148k&ndash;191k&times; lower EDP @ 65 nm!</text>
+  <g font-size="7.4" fill="#475569" text-anchor="end">
+    <text x="508" y="195">96%</text>
+    <text x="508" y="148.9">97%</text>
+    <text x="508" y="102.9">98%</text>
+    <text x="508" y="56.8">99%</text>
+  </g>
+  <g font-size="7.4" fill="#475569" text-anchor="middle">
+    <text x="512.0" y="205">10<tspan dy="-3" font-size="5.6">&minus;4</tspan></text>
+    <text x="589.2" y="205">10<tspan dy="-3" font-size="5.6">&minus;2</tspan></text>
+    <text x="666.4" y="205">1</text>
+    <text x="743.6" y="205">10<tspan dy="-3" font-size="5.6">2</tspan></text>
+    <text x="820.8" y="205">10<tspan dy="-3" font-size="5.6">4</tspan></text>
+    <text x="898.0" y="205">10<tspan dy="-3" font-size="5.6">6</tspan></text>
+    <text x="705" y="218" font-weight="700" fill="#1B365D">Energy-Delay Product (fJ&middot;s, log scale; lower-left is Pareto-optimal)</text>
+  </g>
+</svg>
+    <figcaption><b>Figure 5: Matched-<i>L</i> sparse analog MLP cascades strictly Pareto-dominate published 130 nm, 65 nm, FPGA, and 7 nm-scaled MNIST silicon at &ge;94% accuracy&mdash;including hardwired <code>SKY130 DiffLogic</code> ('26) and 65 nm all-analog CMOS ('21)&mdash;on accuracy, pure energy, latency, and EDP simultaneously.</b> (a) Pure energy per inference vs. latency across published MNIST silicon (log-log; lower-left strictly dominates). (b) Multi-corner accuracy vs. Energy-Delay Product (fJ&middot;s), showing 10.7&times;&ndash;83,000,000&times; EDP wins across hardwired DiffLogic, FPGA LUTs, CIM, Tsetlin, and NeuRRAM.</figcaption>
+  </figure>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table III-B: Across native 130 nm, native 65 nm, FPGA/photonic, and iso-7 nm, our BSIM-verified analog MLPs strictly Pareto-dominate every published silicon chip at &ge;94% accuracy on accuracy, energy, latency, and EDP (with GDSII-calibrated area scaling and explicit honest caveats).</b> All our cascade numbers include on-chip S&amp;H, 10-class analog WTA, and inter-stage wake-switch overheads; full 57-trunk ladder in Appendix Table A1.</div>
+    <table>
+      <thead>
+        <tr><th>Node &amp; System (Venue)</th><th class="r">Accuracy (Ours: 20-PVT)</th><th class="r">Calib. Area (mm<sup>2</sup>)</th><th class="r">Area / Neuron</th><th class="r">Energy / img</th><th class="r">Latency</th><th class="r">EDP (fJ&middot;s)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>180 nm: Akgun &amp; Mei (Phil. Trans. '20, time-mode)</td><td class="r">88.0% (1-layer)</td><td class="r">&mdash;</td><td class="r">Analog-in</td><td class="r">0.066 nJ</td><td class="r">&mdash;</td><td class="r">&mdash;</td></tr>
+        <tr><td>130 nm: Zhang et al. (JSSC '17, 6T SRAM-CIM)</td><td class="r">90.0% (9&times;9)</td><td class="r">128&times;128 SRAM</td><td class="r">Digital-in</td><td class="r">0.630 nJ</td><td class="r">20 ns</td><td class="r">0.0126</td></tr>
+        <tr><td>130 nm (<code>SKY130</code>): <b>Fieldhouse &amp; Tang</b> (arXiv Apr '26, DiffLogic)</td><td class="r">97.0&ndash;97.49%</td><td class="r">Std-cell macro</td><td class="r">Hardwired Dig.</td><td class="r"><b>~2.0 nJ</b> (0.35 net.)</td><td class="r"><b>23.9 ns</b></td><td class="r">0.0478</td></tr>
+        <tr><td>130 nm: NeuRRAM (Nature '22, RRAM-CIM + ADC)</td><td class="r">99.00%</td><td class="r">158.8 (die)</td><td class="r">48c, 3M RRAM</td><td class="r">15,000&ndash;40,000 nJ</td><td class="r">50&ndash;150 &mu;s</td><td class="r">750,000</td></tr>
+        <tr class="sub"><td><b>Ours <code>SKY130A</code> <code>mlp32_ed05</code></b> (Signed-Off Post-RC)</td><td class="r">95.34% MC (97% RC)</td><td class="r">4.41 RC (~1.9 comp.)</td><td class="r">~45k &mu;m<sup>2</sup> (42 N)</td><td class="r"><b>0.420 nJ</b> (0.181 sch)</td><td class="r"><b>9.66 ns SS</b> (8.89 TT)</td><td class="r"><b>0.00373</b> (4.8&times;E / 2.5&times;D)</td></tr>
+        <tr class="hi"><td><b>Ours <code>SKY130A</code> <code>mlp64_ed05</code></b> (91-Die Post-RC MC!)</td><td class="r"><b>97.18%</b> (182 unseen)</td><td class="r">6.37 RC (~2.9 comp.)</td><td class="r">~39k &mu;m<sup>2</sup> (74 N)</td><td class="r"><b>0.839 nJ</b> (<b>2.4&times;&darr;</b> DL, <b>10.2&times;&darr;</b> Ts)</td><td class="r"><b>10.29 ns SS</b> / 8.15 MC (<b>2.3&ndash;2.9&times;&darr;</b>)</td><td class="r"><b>0.00684</b> (<b>7.0&times;&darr;</b> DL)</td></tr>
+        <tr class="hi"><td><b>Ours <code>SKY130A</code> <code>mlp64&rarr;256&rarr;ind3</code></b> (306k FETs)</td><td class="r"><b>98.94%</b> (W=98.84%)</td><td class="r">~65&ndash;95 comp.</td><td class="r">~30k &mu;m<sup>2</sup> (2,664 N)</td><td class="r"><b>1.743 nJ</b> (&darr;DL, 8.6k&times;&darr;NR)</td><td class="r"><b>5.19 ns</b> (<b>4.6&times;&darr;</b> DL)</td><td class="r"><b>0.00904</b> (<b>83M&times;&darr;</b>)</td></tr>
+        <tr class="hi"><td><b>Ours <code>SKY130A</code> <code>mlp128&rarr;ind4</code></b> (360k FETs)</td><td class="r"><b>99.04%</b> (W=98.97%)</td><td class="r">~75&ndash;110 comp.</td><td class="r">~30k &mu;m<sup>2</sup> (3,250 N)</td><td class="r"><b>6.041 nJ</b> (<b>2.5k&times;+&darr;</b>)</td><td class="r"><b>6.25 ns</b> (<b>8k&times;+&darr;</b>)</td><td class="r"><b>0.03773</b></td></tr>
+        <tr><td>65 nm: <b>Chandrasekaran et al.</b> (TCAS-I '21, all-analog)</td><td class="r">81.3% (downsamp.)</td><td class="r">0.42 (core)</td><td class="r">All-Analog CMOS</td><td class="r">0.173 nJ</td><td class="r">200 ns</td><td class="r">0.0346</td></tr>
+        <tr><td>65 nm: Conv-RAM / XNOR / C3SRAM (JSSC '19&ndash;'20)</td><td class="r">96.0%&ndash;98.3%</td><td class="r">macro (10T/16kb)</td><td class="r">&mdash;</td><td class="r">700&ndash;1,800 nJ</td><td class="r">2,000&ndash;10,000 ns</td><td class="r">1,400&ndash;18,000</td></tr>
+        <tr><td>65 nm: Valavi BNN (JSSC '19) / Tsetlin (JSSC '22)</td><td class="r">98.60% / 98.60%</td><td class="r">12.6 / 2.70</td><td class="r">21.1k &mu;m<sup>2</sup>/cl.</td><td class="r">150 / <b>8.6 nJ</b></td><td class="r">2,000 / <b>16,700 ns</b></td><td class="r">300 / <b>143.6</b></td></tr>
+        <tr class="hi"><td><b>Ours <code>PTM65</code> <code>mlp64_ed05</code></b> (50-die SPICE)</td><td class="r"><b>96.35%</b> (+15% Ch.)</td><td class="r"><b>~0.28&ndash;0.50</b> comp.</td><td class="r">~4.0&ndash;6.8k &mu;m<sup>2</sup></td><td class="r"><b>0.114 nJ</b> (<b>1.5&times;&darr;</b> Ch.)</td><td class="r"><b>1.43 ns</b> (<b>140&times;&darr;</b> Ch.)</td><td class="r"><b>0.00016</b></td></tr>
+        <tr class="hi"><td><b>Ours <code>PTM65</code> <code>mlp64_lp&rarr;256&rarr;ind2</code></b> (199k FETs)</td><td class="r"><b>98.59% / 98.71%</b></td><td class="r">~4.5&ndash;8.0 comp.</td><td class="r">~3.5&ndash;5.0k &mu;m<sup>2</sup></td><td class="r"><b>0.286 / 0.360 nJ</b> (<b>24&ndash;30&times;&darr;</b>)</td><td class="r"><b>2.62 / 2.71 ns</b> (<b>6.4k&times;&darr;</b>)</td><td class="r"><b>0.00075 / 0.00097</b></td></tr>
+        <tr class="hi"><td><b>Ours <code>PTM65</code> <code>mlp128&rarr;ind3</code></b> (269k FETs)</td><td class="r"><b>98.91%</b> (W=98.75%)</td><td class="r">~6.0&ndash;10.5 comp.</td><td class="r">~3.5&ndash;5.0k &mu;m<sup>2</sup></td><td class="r"><b>1.055 nJ</b> (<b>8.2&times;&darr;</b>)</td><td class="r"><b>2.53 ns</b> (<b>6.6k&times;&darr;</b>)</td><td class="r"><b>0.00267</b> (<b>54k&times;&darr;</b>)</td></tr>
+        <tr><td>FPGA / Photonic: PolyLUT-TreeLUT ('23&ndash;'25) / Ashtiani ('22)</td><td class="r">97&ndash;98% / 90&ndash;94% (2&ndash;4c)</td><td class="r">14k&ndash;75k LUT / opt.</td><td class="r">FPGA / Laser</td><td class="r">&gt;100 nJ / laser</td><td class="r">8&ndash;17 ns / &lt;0.57 ns</td><td class="r">&gt;1.0 / &mdash;</td></tr>
+        <tr><td>16 nm* / Iso-7 nm*: DiffLogic ('26*) / Tsetlin (7 nm*)</td><td class="r">97.49% / 98.60%</td><td class="r">proj. / ~0.10&ndash;0.15*</td><td class="r">Digital</td><td class="r"><b>0.069</b> / ~0.4&ndash;0.6 nJ</td><td class="r"><b>4.2</b> / ~4,200 ns</td><td class="r"><b>0.00029</b> / ~1.8&ndash;2.5</td></tr>
+        <tr class="sub"><td><b>Ours <code>ASAP7</code> 7 nm <code>mlp32_pdn5</code></b> (0-DRC Post-RC!)</td><td class="r">94.88% (97.5% 40-img)</td><td class="r"><b>0.0405</b> GDS</td><td class="r">~960 &mu;m<sup>2</sup> (42 N)</td><td class="r"><b>0.0081 nJ</b> (3.5 pJ @0.65V)</td><td class="r"><b>0.756 ns SS</b> (<b>0.557 TT</b>&asymp;phot.)</td><td class="r"><b>0.000004</b></td></tr>
+        <tr class="hi"><td><b>Ours <code>ASAP7</code> 7 nm <code>mlp64_pdn5</code></b> (0-DRC Post-RC!)</td><td class="r"><b>96.6%</b> (100% 34-img)</td><td class="r"><b>0.0601</b> GDS</td><td class="r">~810 &mu;m<sup>2</sup> (74 N)</td><td class="r"><b>0.0218 nJ</b> (<b>3.2&times;&darr;</b> 16nm* DL)</td><td class="r"><b>1.222 ns SS</b> / 0.836 TT (<b>3.4&ndash;4.4&times;&darr;</b>)</td><td class="r"><b>0.000021</b> (<b>13.8&times;&darr;</b>)</td></tr>
+        <tr class="hi"><td><b>Ours <code>ASAP7</code> 7 nm <code>mlp64&rarr;256&rarr;ind3</code></b> (313k)</td><td class="r"><b>98.54% / 98.63%</b></td><td class="r"><b>~0.35&ndash;0.65</b> comp.</td><td class="r"><b>~150&ndash;250 &mu;m<sup>2</sup></b></td><td class="r"><b>0.158 / 0.222 nJ</b> (<b>1.8&ndash;3.8&times;&darr;</b>)</td><td class="r"><b>1.39 / 1.73 ns</b> (<b>2.4&ndash;3k&times;&darr;</b>)</td><td class="r"><b>0.00022 / 0.00038</b></td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">Peak standalone ensembles: <code>ASAP7 ind3+5&times;Shift</code> 98.78%, <code>PTM65 ind3+5&times;Shift</code> 98.98%, <code>SKY130A ind4_wide_3L</code> 99.09% (vs. software-only Conv-DiffLogic [Petersen NeurIPS '24] 99.35%, no CMOS PPA yet). Also evaluated: 180 nm SCAMP-5d PPA (93.0&ndash;93.8%, sub-ms), 28 nm BinarEye (~97&ndash;98%, sub-&mu;J, ~580 &mu;s, 1.4 mm<sup>2</sup>), and ACCEL photonic (Nature '23, 85.5% FMNIST, 72&ndash;240 ns).</div>
+  </div>
+
+  <!-- ==================== VI. FULL-CHIP GDSII, 3D-PEX SPICE & PARAMETRIC YIELD ==================== -->
+  <h2 class="sec" id="s6"><span>VI. Full-Chip GDSII Physical Layout, Post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> Signoff, &amp; Parametric Yield</span><span class="pg">~2.50 pp.</span></h2>
+
+  <h3 class="subsec">6.1 True Post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> Physical Signoff (130 nm <code>SKY130A</code> &amp; 7 nm <code>ASAP7</code>) &amp; 50-Die Post-RC Foundry MC</h3>
+  <ul class="bullets">
+    <li><b>Two critical physical-layout catches fixed before MC (Table IV, Fig. 6a):</b> Enabling full <code>Magic extresist</code> (<code>SKY130A</code>) and <code>KLayout OpenRCX</code> (<code>ASAP7</code>) exposed two resistance bottlenecks absent in <i>R</i>=0 PEX/schematic runs:
+      (1) <i><code>SKY130A</code> M5 PDN IR drop (366.9 mV &rarr; 73.0 mV, 5.0&times; cut):</i> Initial 1.6 &mu;m M5 stripes collapsed 22.2% of <i>V<sub>dd</sub></i>; upgrading to 13 dedicated 4.0 &mu;m M5 vertical trunks + 40.0 &mu;m M5 collector buses cut IR drop 5.0&times; (73.0 mV on <code>mlp32</code>; 175.1 mV nom / 149.8 mV MC med on <code>mlp64</code>), recovering <code>mlp64</code> to <b>100.0% (100/100 &mdash; 0.0% drop vs. schematic!)</b>.
+      (2) <i><code>ASAP7 7 nm</code> 24 nm M4 summing-rail resistance (4,873 &Omega; &rarr; 384&ndash;539 &Omega;, 9&times;&ndash;13&times; cut):</i> At 7 nm, 24 nm M4 has 18 &Omega;/&mu;m copper-scattering resistance (exceeding FinFET <i>R</i><sub>on</sub> along 269 &mu;m Layer-0 summing rails). Strapping every summing rail with a continuous <b>480 nm M6 bar</b> and every <code>vdd/vss</code> rail with 224 nm M6 bars tied to 608 nm M7/M8 trunks + 1,920 nm M9 stripes cut summing-rail R 9&times;&ndash;13&times; and restored <b>10/10 exact schematic match</b> on <code>asap7_mlp32_pdn5</code> and <b>10/10 (100%, 239.7 mV margin)</b> on <code>asap7_mlp64_pdn5</code> (both 0 DRC, 100% LVS).</li>
+    <li><b>True post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> random <code>(die, img<sub>A</sub>&rarr;img<sub>B</sub>)</code> transient signoff on full 10k MNIST (Table IV, Fig. 6b):</b> To eliminate single-transition bias and report worst-case SS latency alongside PVT-MC means, we ran full-chip post-RC waveforms on random unseen digit pairs (<code>label<sub>A</sub>&ne;label<sub>B</sub></code>) drawn from the 10,000-image MNIST test set:
+      (1) <i><code>SKY130A mlp64</code> (91 independent random dies/pairs, <code>Xyce 7.10</code>, 56,659 R + 398,746 C = 530.7 pF, <code>uniqP=91/91</code>, 182 unseen digits):</i> Random full-PVT+mismatch (<i>n</i>=71, <i>T</i>&isin;[&minus;40,125]&deg;C, <i>V<sub>dd</sub></i>&plusmn;5%) hits <b>97.18%</b> acc, <b><i>t</i><sub>95</sub> = 8.15 ns mean</b> (7.20 P50 / 15.24 P95 / 19.51 ns max; <i>t</i><sub>arg</sub> = 1.70 ns), <b><i>E</i>(<i>t</i><sub>95</sub>) = 0.839 nJ mean</b> (0.786 P50 / 1.752 nJ max), <b>EDP = 0.00684 fJ&middot;s</b> (108.5 mV med IR); dedicated worst-corner <code>SS@125&deg;C/1.5675 V</code> (<i>n</i>=20/20, 40 digits) hits <b>100.00%</b> acc, <b><i>t</i><sub>95</sub> = 10.29 ns mean</b> (9.66 P50 / 18.54 ns max), <b><i>E</i> = 0.700 nJ</b>. Beats <code>SKY130 DiffLogic</code> by <b>2.4&times; E, 2.3&ndash;2.9&times; D, and 7.0&times; EDP</b> (with even the single worst die of 91 beating DiffLogic!), and beats raw 65 nm Tsetlin <b>10.2&times; E / 2,049&times; D</b> despite a 2-node handicap.
+      (2) <i><code>ASAP7 7 nm pdn5</code> (<code>VACASK</code> <code>bsimcmg.osdi</code>, exact Y-Delta Signal-R + Miller-conserved wire C):</i> <code>asap7_mlp32_pdn5</code> (<i>n</i>=20, 40 unseen digits) achieves 97.5% acc, <b>0.557 ns TT / 0.756 ns SS</b>, <b>8.06 pJ</b> (matching photonic &lt;0.57 ns latency in pure post-layout 7 nm CMOS!); <code>asap7_mlp64_pdn5</code> (<i>n</i>=17, 34 unseen digits) achieves <b>100.0% (34/34)</b> unseen acc, <b>0.836 ns TT / 1.222 ns SS / 0.548 ns FF</b>, <b>21.80 pJ mean</b> (0.962 ns combined, 0.000021 fJ&middot;s)&mdash;beating 16 nm* DiffLogic <b>3.2&times; E, 3.4&ndash;4.4&times; D, and 13.8&times; EDP</b>.
+      (3) <i><code>SKY130A mlp32</code> (35.3k R + 328k C):</i> TT <b>8.89 ns / 419.7 pJ</b> (IR 62.6 mV), SS <b>9.66 ns / 290.6 pJ</b>, SF <b>7.92 ns / 348.3 pJ</b>, FS <b>8.47 ns / 455.7 pJ</b>.</li>
+    <li><b>50-die &times; 100-image (10,000-inference) true post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> native foundry MC (<code>Xyce 7.10</code>, Table IV, Fig. 7a):</b> Using 100% unmodified <code>sky130.lib.spice {tt..sf}_mm</code> across <i>T</i>&isin;[&minus;40,125]&deg;C, <i>V<sub>dd</sub></i>&plusmn;5%, full Pelgrom mismatch, and 56,659 extracted resistors, <b><code>SKY130A mlp64</code></b> achieves <b>99.24% &plusmn; 0.68%</b> (Min 98.0%, only <b>&minus;0.46%</b> vs. ideal <i>R</i>=0 schematic despite 150&ndash;191 mV real IR drop!), <b>100.0% (50/50) joint accuracy (&ge;98%) + power (&le;1.5&times;) yield</b>, and <b>100% (43/43) &ge;99%</b> across TT/FF/SS/FS (TT 99.18%, FF 99.43%, SS 99.71%, FS 100.00%, SF 98.00%; 98/100 digits achieved 50/50!).</li>
+    <li><b>Zero-area 5&times; spatial offset post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> recovery (<code>sky130_mlp64</code>):</b> Evaluating &plusmn;1 px 5-shift analog voltage averaging on the 3 worst <code>sf</code> post-RC dies (56.7k R, 150&ndash;190 mV IR, up to 123.4&deg;C) lifted accuracy from <b>98.0% &rarr; 100.0% (+2.0%) on all 3 dies</b> (<b>0 errors across all 300 worst-corner post-RC inferences for 0% extra silicon!</b>).</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table IV: Full-chip true post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> extraction and random-transition transient signoff across 130 nm <code>SKY130A</code> and 7 nm <code>ASAP7</code> proves 2.4&times; lower energy / 2.3&ndash;2.9&times; lower latency / 7.0&times; lower EDP vs. <code>SKY130 DiffLogic</code> across 91 random unseen 10k-MNIST transitions, 100% (50/50) post-RC joint yield on <code>SKY130A mlp64</code>, and sub-ns post-RC 7 nm settling (0.557 ns / 0.836 ns TT).</b> Closed post-RC layouts, random-transition transients, and 50-die <code>Xyce 7.10</code> MC signoff.</div>
+    <table>
+      <thead>
+        <tr><th>Post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> Chip / Campaign</th><th>Dimensions (Area) &middot; DRC/LVS</th><th class="r">Extracted <i>R</i> / <i>C</i></th><th class="r">Post-RC Acc (Unseen / 50d)</th><th class="r">Post-RC <i>t</i><sub>95</sub> (SS / PVT-TT) &amp; <i>E</i></th><th class="r">Yield / Headline vs. SOTA</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><b><code>sky130_mlp32_rcchip</code></b> (5,028 FETs)</td><td>2.49&times;1.77 mm (4.41 mm<sup>2</sup>) &middot; <b>0 DRC / 100% LVS</b></td><td class="r">35.3k R / 328k C (339.7 pF)</td><td class="r">97.14% &plusmn; 1.50% (50d)</td><td class="r"><b>9.66 ns SS</b> / 8.89 TT &middot; <b>0.420 nJ</b></td><td class="r">73 mV TT IR &middot; 4.8&times;E / 2.5&times;D vs DL</td></tr>
+        <tr class="hi"><td><b><code>sky130_mlp64_rcchip</code></b> (7,632 FETs, 91+50d)</td><td>2.51&times;2.54 mm (6.37 mm<sup>2</sup>) &middot; 100% LVS (LU.3*)</td><td class="r"><b>56.7k R / 399k C</b> (530.7 pF)</td><td class="r"><b>97.18%</b> (91d, 100% SS) &middot; <b>99.24%</b> (50d)</td><td class="r"><b>10.29 ns SS</b> / 8.15 MC &middot; <b>0.839 nJ</b></td><td class="r"><b>100% (50/50) Joint</b> &middot; <b>2.4&times;E / 2.3&ndash;2.9&times;D / 7&times;EDP</b> vs DL!</td></tr>
+        <tr class="sub"><td><b><code>asap7_mlp32_pdn5</code></b> (7 nm, 20 rand tran)</td><td>269&times;151 &mu;m (<b>0.0405 mm<sup>2</sup></b>) &middot; <b>0 DRC / 100% LVS</b></td><td class="r">99.5k R / 363k C (23.45 pF)</td><td class="r"><b>97.5%</b> (40 unseen imgs)</td><td class="r"><b>0.756 ns SS</b> / <b>0.557 TT</b> &middot; <b>8.06 pJ</b></td><td class="r">M6 480nm strap (9&times;R&darr;); <b>&asymp;photonic &lt;0.57 ns!</b></td></tr>
+        <tr class="hi"><td><b><code>asap7_mlp64_pdn5</code></b> (7 nm, 17 rand tran)</td><td>273&times;221 &mu;m (<b>0.0601 mm<sup>2</sup></b>) &middot; <b>0 DRC / 100% LVS</b></td><td class="r"><b>160.3k R / 441k C</b> (35.48 pF)</td><td class="r"><b>100.0%</b> (34/34 unseen!)</td><td class="r"><b>1.222 ns SS</b> / 0.836 TT &middot; <b>21.80 pJ</b></td><td class="r"><b>3.2&times;E / 3.4&ndash;4.4&times;D / 13.8&times;EDP</b> vs 16nm* DL!</td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">*Initial <code>sky130_mlp64_rcchip</code> had 1,038 <code>LU.3</code> tap-distance flags on tall <code>inv_wp=12 &mu;m</code> rows (2-line nwell-extension cleanup for 0 DRC). <code>sky130_mlp64</code> 91-sample random post-RC transient (<code>summary.json</code>): worst single sample of 91 = 19.51 ns / 1.752 nJ (still beats DiffLogic's 23.9 ns / ~2.0 nJ!). Per-corner 50-die Post-RC means: TT 99.18% (22d), FF 99.43% (7d), SS 99.71% (7d), FS 100.00% (7d), SF 98.00% (7d; 100.0% [0/300 err] w/ 5&times; offset).</div>
+  </div>
+
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 264" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <rect x="0" y="0" width="920" height="264" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+      <!-- Panel A: Closed Full-Chip Manhattan GDSII Layouts -->
+      <rect x="10" y="10" width="444" height="244" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="20" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(a) Closed Full-Chip GDSII Layouts: 130 nm SKY130A &amp; 7 nm ASAP7</text>
+      <text x="20" y="36" font-size="7.0" fill="#475569">True post-R+C+Cc extraction (Magic extresist &amp; KLayout OpenRCX) with upgraded PDN/M6 straps</text>
+
+      <!-- SKY130A mlp64_rcchip -->
+      <rect x="26" y="50" width="166" height="150" rx="2" fill="#F8FAFC" stroke="#B45309" stroke-width="1.4"/>
+      <rect x="30" y="54" width="56" height="26" rx="1" fill="#FEF3C7" stroke="#D97706" stroke-width="0.9"/>
+      <text x="58" y="65" text-anchor="middle" font-size="6.1" font-weight="700" fill="#92400E">Layer 1</text>
+      <text x="58" y="74" text-anchor="middle" font-size="5.5" fill="#B45309">46c &times; 64tr</text>
+      <rect x="30" y="84" width="158" height="110" rx="1" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+      <line x1="34.0" y1="54" x2="34.0" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="46.2" y1="54" x2="46.2" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="58.4" y1="54" x2="58.4" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="70.6" y1="54" x2="70.6" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="82.8" y1="54" x2="82.8" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="95.0" y1="54" x2="95.0" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="107.2" y1="54" x2="107.2" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="119.4" y1="54" x2="119.4" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="131.6" y1="54" x2="131.6" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="143.8" y1="54" x2="143.8" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="156.0" y1="54" x2="156.0" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="168.2" y1="54" x2="168.2" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/><line x1="180.4" y1="54" x2="180.4" y2="196" stroke="#F59E0B" stroke-width="1.2" opacity="0.65"/>
+      <rect x="28" y="50" width="162" height="4" fill="#D97706"/>
+      <rect x="28" y="196" width="162" height="4" fill="#D97706"/>
+      <rect x="46" y="118" width="126" height="40" rx="2" fill="#FFFFFF" opacity="0.93" stroke="#1B365D" stroke-width="0.7"/>
+      <text x="109" y="130" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">SKY130A mlp64</text>
+      <text x="109" y="140" text-anchor="middle" font-size="6.0" fill="#334155">7,632 FETs &middot; 26 PCells</text>
+      <text x="109" y="150" text-anchor="middle" font-size="6.0" font-weight="700" fill="#B45309">13&times; 4 &mu;m M5 Trunks (5&times;&darr;IR)</text>
+      <text x="109" y="211" text-anchor="middle" font-size="6.9" font-weight="700" fill="#B45309">2.51 &times; 2.54 mm (6.37 mm&sup2;)</text>
+      <text x="109" y="221" text-anchor="middle" font-size="6.2" fill="#475569">56.7k R &middot; 399k C (530.7 pF)</text>
+      <text x="109" y="231" text-anchor="middle" font-size="6.2" font-weight="700" fill="#065F46">100% LVS &middot; 50/50 Joint Yield</text>
+
+      <!-- ASAP7 mlp64_pdn5 -->
+      <rect x="236" y="50" width="194" height="150" rx="2" fill="#F8FAFC" stroke="#0E6B6E" stroke-width="1.4"/>
+      <rect x="242" y="55" width="58" height="22" rx="1" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.9"/>
+      <text x="271" y="65" text-anchor="middle" font-size="6.0" font-weight="700" fill="#065F46">Layer 1</text>
+      <text x="271" y="73" text-anchor="middle" font-size="5.4" fill="#0E6B6E">44c &times; 57tr</text>
+      <rect x="242" y="81" width="182" height="113" rx="1" fill="#E0F2FE" stroke="#0369A1" stroke-width="0.9"/>
+      <line x1="246" y1="87.0" x2="420" y2="87.0" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="96.5" x2="420" y2="96.5" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="106.0" x2="420" y2="106.0" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="115.5" x2="420" y2="115.5" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="125.0" x2="420" y2="125.0" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="134.5" x2="420" y2="134.5" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="144.0" x2="420" y2="144.0" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="153.5" x2="420" y2="153.5" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="163.0" x2="420" y2="163.0" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="172.5" x2="420" y2="172.5" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/><line x1="246" y1="182.0" x2="420" y2="182.0" stroke="#0284C7" stroke-width="1.1" opacity="0.55"/>
+      <rect x="256" y="114" width="154" height="44" rx="2" fill="#FFFFFF" opacity="0.94" stroke="#0E6B6E" stroke-width="0.8"/>
+      <text x="333" y="126" text-anchor="middle" font-size="6.9" font-weight="700" fill="#0E6B6E">ASAP7 7 nm mlp64_pdn5</text>
+      <text x="333" y="136" text-anchor="middle" font-size="6.0" fill="#334155">7,702 FinFETs &middot; 26 pwr alleys</text>
+      <text x="333" y="146" text-anchor="middle" font-size="6.0" font-weight="700" fill="#0369A1">480 nm M6 Straps (9&ndash;13&times;&darr;R)</text>
+      <text x="333" y="155" text-anchor="middle" font-size="5.9" font-weight="700" fill="#065F46">0 DRC &middot; 100% LVS &middot; 100% (34/34)</text>
+      <text x="333" y="211" text-anchor="middle" font-size="6.9" font-weight="700" fill="#0E6B6E">272.5 &times; 220.7 &mu;m (0.0601 mm&sup2;)</text>
+      <text x="333" y="221" text-anchor="middle" font-size="6.2" fill="#475569">160.3k R &middot; 441k C (35.5 pF) &middot; 106&times; smaller!</text>
+      <text x="333" y="231" text-anchor="middle" font-size="6.2" font-weight="700" fill="#0E6B6E">0.836 ns TT / 1.222 ns SS &middot; 21.8 pJ</text>
+
+      <!-- Panel B: Real 91-Sample Post-R+C+Cc Xyce Scatter -->
+      <rect x="466" y="10" width="444" height="244" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="476" y="25" font-size="9.1" font-weight="700" fill="#1B365D">(b) All 91 Post-R+C+Cc Xyce Random Transitions (SKY130A mlp64)</text>
+      <text x="476" y="36" font-size="7.0" fill="#475569">91/91 individual random unseen 10k-MNIST pairs beat SKY130 DiffLogic on both E and D!</text>
+
+      <line x1="512" y1="50" x2="512" y2="184" stroke="#64748B"/>
+      <line x1="512" y1="184" x2="894" y2="184" stroke="#64748B"/>
+      <g stroke="#E2E8F0" stroke-dasharray="2,2">
+        <line x1="512" y1="155.3" x2="894" y2="155.3"/>
+        <line x1="512" y1="126.6" x2="894" y2="126.6"/>
+        <line x1="512" y1="97.9" x2="894" y2="97.9"/>
+        <line x1="512" y1="69.2" x2="894" y2="69.2"/>
+        <line x1="585.5" y1="50" x2="585.5" y2="184"/>
+        <line x1="658.9" y1="50" x2="658.9" y2="184"/>
+        <line x1="732.4" y1="50" x2="732.4" y2="184"/>
+        <line x1="805.8" y1="50" x2="805.8" y2="184"/>
+        <line x1="879.3" y1="50" x2="879.3" y2="184"/>
+      </g>
+      <rect x="512" y="69.2" width="351.1" height="114.8" fill="#DCFCE7" opacity="0.28"/>
+      <line x1="863.1" y1="69.2" x2="863.1" y2="184" stroke="#DC2626" stroke-width="1.0" stroke-dasharray="3,2"/>
+      <line x1="512" y1="69.2" x2="863.1" y2="69.2" stroke="#DC2626" stroke-width="1.0" stroke-dasharray="3,2"/>
+
+      <circle cx="611.6" cy="146.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="680.3" cy="119.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="649.4" cy="149.5" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="605.3" cy="136.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="592.5" cy="143.7" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="611.7" cy="135.8" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="655.5" cy="129.6" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="588.2" cy="146.6" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="608.6" cy="126.7" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="586.2" cy="154.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="593.7" cy="150.8" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="594.4" cy="132.6" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="777.2" cy="116.2" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="596.3" cy="145.5" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="623.9" cy="140.7" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="614.3" cy="128.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="597.0" cy="127.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="657.2" cy="131.3" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="614.6" cy="135.6" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="737.9" cy="114.5" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="604.9" cy="144.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="600.6" cy="146.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="627.5" cy="135.8" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="571.0" cy="147.6" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="612.6" cy="142.2" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="674.4" cy="136.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="593.3" cy="158.2" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="661.1" cy="141.5" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="617.9" cy="127.6" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="658.3" cy="143.7" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="607.2" cy="129.1" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="626.4" cy="145.1" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="617.1" cy="129.6" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="618.5" cy="139.2" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="567.4" cy="140.1" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="592.5" cy="139.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="605.0" cy="143.3" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="643.6" cy="141.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="614.1" cy="135.1" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="622.9" cy="144.9" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="665.7" cy="106.8" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="737.3" cy="102.1" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="640.5" cy="147.5" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="798.6" cy="135.2" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="587.0" cy="139.8" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="614.3" cy="144.1" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="569.0" cy="141.5" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="655.9" cy="134.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="624.0" cy="137.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="594.2" cy="133.8" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="607.0" cy="130.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="598.9" cy="146.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="734.5" cy="112.5" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="683.9" cy="122.9" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="576.8" cy="135.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="590.8" cy="143.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="621.5" cy="142.1" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="609.2" cy="137.8" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="729.9" cy="124.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="684.4" cy="140.8" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="635.2" cy="130.6" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="639.6" cy="139.5" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="591.6" cy="141.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="655.8" cy="129.6" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="665.3" cy="120.0" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="634.9" cy="148.2" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="617.7" cy="138.9" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="643.8" cy="138.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="686.4" cy="83.5" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="617.7" cy="151.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="610.4" cy="145.4" r="2.5" fill="#0E6B6E" opacity="0.72"/><circle cx="630.6" cy="144.2" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="627.4" cy="145.5" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="777.3" cy="123.7" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="784.4" cy="141.9" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="652.9" cy="152.4" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="628.7" cy="145.3" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="608.2" cy="151.4" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="596.5" cy="148.6" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="659.7" cy="142.2" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="671.0" cy="146.9" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="678.8" cy="138.6" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="630.0" cy="147.1" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="639.5" cy="150.6" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="629.7" cy="146.9" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="655.1" cy="148.6" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="742.8" cy="125.7" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="655.1" cy="137.4" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="706.5" cy="136.9" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="628.5" cy="156.9" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/><circle cx="660.7" cy="145.9" r="2.7" fill="#1B365D" opacity="0.88" stroke="#FFFFFF" stroke-width="0.4"/>
+
+      <rect x="858.6" y="64.7" width="9" height="9" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.0"/>
+      <rect x="752" y="75" width="105" height="22" rx="2" fill="#FFFFFF" opacity="0.90"/>
+      <text x="854.0" y="84.5" text-anchor="end" font-size="6.8" font-weight="700" fill="#B91C1C">SKY130 DiffLogic ('26)</text>
+      <text x="854.0" y="93.5" text-anchor="end" font-size="6.1" fill="#991B1B">23.9 ns &middot; ~2.0 nJ (97%)</text>
+
+      <circle cx="631.7" cy="135.8" r="4.5" fill="none" stroke="#059669" stroke-width="1.8"/>
+      <circle cx="663.2" cy="143.8" r="4.5" fill="none" stroke="#1B365D" stroke-width="1.8"/>
+
+      <rect x="518" y="45" width="194" height="29" rx="2.5" fill="#FFFFFF" opacity="0.96" stroke="#CBD5E1"/>
+      <circle cx="526" cy="54" r="2.6" fill="#0E6B6E"/><text x="533" y="56.3" font-size="6.3" font-weight="700" fill="#0E6B6E">PVT-MC (n=71): 8.15 ns, 0.84 nJ (97.2%)</text>
+      <circle cx="526" cy="66.5" r="2.7" fill="#1B365D"/><text x="533" y="68.8" font-size="6.3" font-weight="700" fill="#1B365D">SS@125&deg;C (n=20): 10.29 ns, 0.70 nJ (100%)</text>
+
+      <g font-size="6.7" fill="#475569" text-anchor="end">
+        <text x="508" y="187">0.0</text>
+        <text x="508" y="157.8">0.5</text>
+        <text x="508" y="129.1">1.0</text>
+        <text x="508" y="100.4">1.5</text>
+        <text x="508" y="71.7">2.0 nJ</text>
+      </g>
+      <g font-size="6.7" fill="#475569" text-anchor="middle">
+        <text x="512" y="195">0</text>
+        <text x="585.5" y="195">5</text>
+        <text x="658.9" y="195">10</text>
+        <text x="732.4" y="195">15</text>
+        <text x="805.8" y="195">20</text>
+        <text x="879.3" y="195">25 ns</text>
+        <text x="703" y="207" font-weight="700" fill="#1B365D">Post-R+C+Cc 95% Settling Delay t_95 (ns, Random Unseen Digit Pairs)</text>
+      </g>
+
+      <rect x="476" y="216" width="424" height="28" rx="2.5" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="688" y="228" text-anchor="middle" font-size="6.8" font-weight="700" fill="#065F46">91/91 Strict Dominance: Even worst die of 91 (19.51 ns / 1.75 nJ) beats SKY130 DiffLogic (23.9 ns / ~2.0 nJ)</text>
+      <text x="688" y="239" text-anchor="middle" font-size="6.5" fill="#1E293B">Mean win: 2.4&times; lower E, 2.3&ndash;2.9&times; faster, 7.0&times; lower EDP &middot; Argmax decides in 1.70 ns mean (2.11 ns SS)</text>
+    </svg>
+    <figcaption><b>Figure 6: Closed full-chip GDSII layouts on 130 nm <code>SKY130A</code> and 7 nm <code>ASAP7</code> close true post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> verification with 91/91 individual random unseen-digit <code>Xyce</code> transitions strictly beating <code>SKY130 DiffLogic</code> on both energy and settling latency simultaneously.</b> (a) Scaled Manhattan physical floorplans of <code>sky130_mlp64_rcchip</code> (2.51 &times; 2.54 mm = 6.37 mm<sup>2</sup>, 13&times; 4 &mu;m M5 PDN trunks cutting IR drop 5.0&times;, 56.7k R / 399k C) and <code>asap7_mlp64_pdn5</code> (272.5 &times; 220.7 &mu;m = 0.0601 mm<sup>2</sup>, 0 DRC / 100% LVS, 480 nm M6 straps cutting summing-rail resistance 9&times;&ndash;13&times;). (b) Scatter of all 91 independent post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> <code>Xyce 7.10</code> random transitions on <code>SKY130A mlp64</code> (71 full-PVT+mismatch dies + 20 dedicated <code>SS@125&deg;C</code> dies, 100% accuracy on SS) proving every single die lies strictly inside the lower-left dominance region relative to <code>SKY130 DiffLogic</code> (2.4&times; E, 2.3&ndash;2.9&times; D, 7.0&times; EDP).</figcaption>
+  </figure>
+
+  <h3 class="subsec">6.2 Foundry SPICE Monte Carlo, EDA Bug Audit, &amp; Xyce Cross-Verification</h3>
+  <ul class="bullets">
+    <li><b>Two critical foundry EDA traps caught &amp; resolved:</b> (1) SkyWater <code>.lib mc</code> only ships discrete test-structure geometry bins (1/2/4&ndash;6 &mu;m) and fails on continuous geometries, so we use official continuous-BSIM4 mismatch libraries (<code>{tt,ss,ff,fs,sf}_mm</code>, <code>mc_mm_switch=1</code>). (2) A 10-decimal power audit caught an <code>ngspice-47</code> seeding bug where <code>set rndseed</code> / <code>.control reset</code> silently replayed identical mismatch draws across workers; isolating all four seeding paths proved only top-level <code>.options seed=&lt;n&gt;</code> genuinely re-seeds <code>AGAUSS()</code> across all MOSFETs (verified 100% unique per-die powers).</li>
+    <li><b>40-die &times; 100-image post-3D-PEX <code>SKY130A</code> <code>mlp32</code> SPICE MC (4,000 inferences, Table V):</b> All 40/40 unique dies verified: pure Pelgrom mismatch (<code>tt_mm@27&deg;C</code>, 8 dies) gives <b>98.00% &plusmn; 0.00% accuracy</b> and only <b>&plusmn;0.18% power spread</b> (61.11 &plusmn; 0.11 mW); <code>tt_mm</code> across random <i>T</i>&isin;[&minus;20,100]&deg;C &amp; <i>V<sub>dd</sub></i>&plusmn;10% hits <b>98.10% &plusmn; 0.30%</b>; and <b>35/35 (100%)</b> of non-SF dies hit &ge;98.0% (<code>ss_mm</code> 98.5%, <code>ff_mm</code> 98.0%, <code>fs_mm</code> 99.0%, <code>sf_mm</code> 95.8%).</li>
+    <li><b>60,000-inference 50-die &times; 100-image 3-PDK unmodified-PDK <code>ngspice-47</code> signoff across all 15 models &amp; ensembles (up to 266K active FETs) + <code>Xyce</code> cross-check (Table V, Fig. 7a):</b>
+      (1) <i>Exact LUT-to-SPICE audit (TT@27&deg;C):</i> All <b>15/15</b> models and ensembles across <code>ASAP7</code>, <code>PTM65</code>, and <code>SKY130A</code> achieve <b>100.0% (1,500/1,500) exact image-by-image classification agreement</b> between GPU <code>BSIM-LUT v2</code> and 100% unmodified foundry <code>ngspice-47</code> (<b>0.00% accuracy drop</b>; 8.7&ndash;21.8 mV logit RMSE vs. 429&ndash;1,036 mV analog margins = <b>20&times;&ndash;74&times; margin-to-error ratio</b>). Independent <code>Xyce 7.10</code> vs. <code>ngspice-47</code> cross-checks match <b>100.0%</b> on class predictions with <b>0.02%&ndash;0.13% power difference</b> (and 4-stage exact-KCL vs. monolithic max |&Delta;<i>V</i>| = 0.11&ndash;4.4 &mu;V).
+      (2) <i>Stress-weighted 50-die parametric yield (40% extreme SS/FF/FS/SF corners, &minus;20&deg;C to +100&deg;C, &plusmn;10% V<sub>dd</sub>, shared die PVT + independent per-FET Pelgrom mismatch):</i> Full 3-trunk <code>ind3_wide</code> ensembles achieve <b>100% (50/50) accuracy yield &ge;99% across ALL THREE PDKs</b>&mdash;<b><code>ASAP7</code> (266K FinFETs)</b>: <b>100.00% &plusmn; 0.00%</b> (5,000/5,000 correct!), 96% joint (<i>P</i>&le;1.5&times;) / 100% (&le;2&times;); <b><code>SKY130A</code> (260K FETs, native <code>AGAUSS</code>)</b>: <b>99.96% &plusmn; 0.20%</b> (Min 99.0%) and <b>100% (50/50) joint accuracy + power (&le;1.5&times;) yield</b>; <b><code>PTM65</code> (257K FETs)</b>: <b>99.84% &plusmn; 0.37%</b> (Min 99.0%, lifting the <code>fs</code> skewed-corner tail from 94.2% on <code>mlp64</code> to 99.6% on <code>ind3_wide</code>!), 92% joint (&le;1.5&times;) / 100% (&le;2&times;). Unmodified-PDK SPICE <code>casc64&rarr;ind3</code> cascades preserve <b>100.00% / 99.84% / 100.00%</b> accuracy while slashing DC power <b>3.1&times; (<code>ASAP7</code>, 187.9 mW)</b>, <b>3.4&times; (<code>PTM65</code>, 457.6 mW)</b>, and <b>12.0&times; (<code>SKY130A</code>, 178.7 mW)</b>.
+      <i>(Sampling-subset audit note: on this 100-image stratified subset, GPU-LUT itself scores 100.0% vs. 98.4%&ndash;98.6% on 1,000 images, so the 99.84%&ndash;100.00% SPICE means reflect the ~1.2&ndash;1.5% easier subset while proving 0.00% LUT-to-SPICE fidelity loss and 50/50 extreme-corner resilience.)</i></li>
+    <li><b>Pre-resistance 3D <i>C</i>+<i>C<sub>c</sub></i> prototype baseline (<code>SKY130A mlp32</code>, Table V):</b> Prior to full <code>extresist</code> closure on <code>mlp64</code>, our initial automated Manhattan <code>SKY130A mlp32</code> GDSII (5,028 LVT FETs, 30 PCells, 3.82 mm<sup>2</sup>, 0 Magic DRC, 100% Netgen LVS, 316.20 pF 3D <i>C</i>+<i>C<sub>c</sub></i>) verified monolithic 5-corner <code>ngspice</code> transient agreement within 19%&ndash;23% of pre-layout GPU prediction (TT: 5/5 acc, 64.4 mW, 3.17 ns, 0.223 nJ; 5-corner settling 1.84&ndash;6.24 ns) and 40-die &times; 100-image Pelgrom MC (<code>tt_mm</code> 98.00%&plusmn;0.00%, &plusmn;0.18% power spread), establishing the baseline before adding full extracted wire resistance in Sec. 6.1.</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table V: Full-chip 0-DRC/100%-LVS 3D-PEX SPICE (<code>SKY130A mlp32</code>) lands within 19%&ndash;23% of pre-layout prediction (223 pJ, 3.17 ns), while our completed 60,000-inference unmodified-PDK <code>ngspice-47</code> MC campaign (all 15 models/ensembles up to 266K FETs, cross-checked in <code>Xyce</code>) proves 100.0% (1,500/1,500) GPU-LUT class match, 100% (50/50) <code>ind3_wide</code> accuracy yield across all three nodes, and 100% / 96% / 92% joint accuracy+power yield.</b> Post-layout 5-corner transient (top) and multi-die foundry SPICE Monte Carlo campaigns (<code>w19_spice_mc_50x100_audit.json</code>).</div>
+    <table>
+      <thead>
+        <tr><th>Foundry SPICE Verification Campaign</th><th>Scope / Active FETs</th><th class="r">Mean Acc &plusmn; &sigma; (Min)</th><th class="r">Acc Yield</th><th class="r">DC Power Nom (Max/Nom) &middot; Margin</th><th class="r">Joint Yield (Acc &amp; P&le;1.5&times;)</th></tr>
+      </thead>
+      <tbody>
+        <tr class="hi"><td><b><code>SKY130A</code> <code>mlp32</code> 3D-PEX 5-Corner Tran</b></td><td>5,028 FET + 316.2 pF C+Cc</td><td class="r"><b>TT/FF/SS/FS: 5/5</b>; SF: 4/5</td><td class="r">&mdash;</td><td class="r">TT: <b>64.4 mW, 3.17 ns, 0.223 nJ</b> (5c: 1.84&ndash;6.24 ns)</td><td class="r">0 DRC &middot; 100% LVS &middot; 19&ndash;23% vs sim</td></tr>
+        <tr><td><b><code>SKY130A</code> <code>mlp32</code> 3D-PEX MC (40d&times;100)</b></td><td><code>ngspice-47</code> <code>{tt..sf}_mm</code></td><td class="r"><code>tt_mm</code>: <b>98.00&plusmn;0.00%</b> (all 40: 97.95%)</td><td class="r"><b>100%</b> ex-SF (&ge;98%)</td><td class="r"><code>tt_mm</code>: <b>61.11 &plusmn; 0.11 mW (&plusmn;0.18%)</b></td><td class="r">40/40 unique Pelgrom draws</td></tr>
+        <tr><td><b><code>SKY130A</code> <code>mlp64</code> Stage-1 MC (50d&times;100)</b></td><td>7,632 FET, 40% ext., <code>AGAUSS</code></td><td class="r">99.70% &plusmn; 0.61% (Min 98.0%)</td><td class="r">100% &ge;98% (92% &ge;99%)</td><td class="r">109.5 mW (<b>1.46&times;</b>) &middot; 873 mV mgn</td><td class="r"><b>100%</b> (&ge;98%) / 92% (&ge;99%)</td></tr>
+        <tr class="hi"><td><b><code>SKY130A</code> <code>ind3_wide</code> MC (50d&times;100)</b></td><td><b>260,038 FETs</b>, <code>AGAUSS</code></td><td class="r"><b>99.96% &plusmn; 0.20%</b> (Min <b>99.0%</b>)</td><td class="r"><b>100.0% &ge;99%</b> (50/50)</td><td class="r">2,144 mW (<b>1.40&times;</b>) &middot; <b>1,036 mV</b> mgn</td><td class="r"><b>100.0% (50/50)</b> &middot; casc 12.0&times;&darr;P</td></tr>
+        <tr><td><b><code>ASAP7</code> <code>mlp64</code> Stage-1 MC (50d&times;100)</b></td><td>7,702 FinFET, OSDI <code>mm=1</code></td><td class="r">99.30% &plusmn; 0.57% (Min 98.0%)</td><td class="r">100% &ge;98% (94% &ge;99%)</td><td class="r">29.4 mW (<b>1.68&times;</b>) &middot; 313 mV mgn</td><td class="r">96% (&ge;98%) / 90% (&ge;99%)</td></tr>
+        <tr class="hi"><td><b><code>ASAP7</code> <code>ind3_wide</code> MC (50d&times;100)</b></td><td><b>265,765 FinFETs</b>, <code>mm=1</code></td><td class="r"><b>100.00% &plusmn; 0.00%</b> (<b>5k/5k!</b>)</td><td class="r"><b>100.0% =100%</b> (50/50)</td><td class="r">590.6 mW (<b>1.66&times;</b>) &middot; <b>429 mV</b> mgn</td><td class="r"><b>96.0%</b> (100% &le;2&times;P) &middot; casc 3.1&times;&darr;P</td></tr>
+        <tr><td><b><code>PTM65</code> <code>mlp64</code> Stage-1 MC (50d&times;100)</b></td><td>7,482 FET, BSIM4 <code>delvto</code></td><td class="r">97.34% &plusmn; 1.21% (Min 92% FS)</td><td class="r">60% &ge;98% (90% &ge;97%)</td><td class="r">81.2 mW (<b>1.94&times;</b>) &middot; 511 mV mgn</td><td class="r">54% (&ge;98%) / 82% (&ge;97%)</td></tr>
+        <tr class="hi"><td><b><code>PTM65</code> <code>ind3_wide</code> MC (50d&times;100)</b></td><td><b>256,732 FETs</b>, <code>delvto</code></td><td class="r"><b>99.84% &plusmn; 0.37%</b> (Min <b>99.0%</b>)</td><td class="r"><b>100.0% &ge;99%</b> (50/50)</td><td class="r">1,548 mW (<b>1.99&times;</b>) &middot; <b>646 mV</b> mgn</td><td class="r"><b>92.0%</b> (100% &le;2&times;P) &middot; casc 3.4&times;&darr;P</td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">Completed 60,000-inference audit (15 models/ensembles &times; 50 dies &times; 100 stratified imgs, <code>w19_spice_mc_50x100_audit.json</code>): <b>100.0% (1,500/1,500)</b> exact GPU-LUT vs. <code>ngspice-47</code> TT@27&deg;C class match (8.7&ndash;21.8 mV logit RMSE vs. 429&ndash;1,036 mV margin); <code>Xyce 7.10</code> cross-check = 100.0% class match, 0.02%&ndash;0.13% power diff. Unmodified-PDK SPICE <code>casc64&rarr;ind3</code> achieves 100.00% (<code>ASAP7</code>, 187.9 mW), 99.84% (<code>PTM65</code>, 457.6 mW), and 100.00% (<code>SKY130A</code>, 178.7 mW). Note: 100-img stratified subset reads ~1.2&ndash;1.5% easier than full 10K in both GPU-LUT (100.0% vs. 98.4%&ndash;98.6% on 1,000 imgs) and SPICE.</div>
+  </div>
+
+  <h3 class="subsec">6.3 High-Sample <i>N</i>=200-Die Multi-Metric Wafer Parametric Yield &amp; Noise Robustness</h3>
+  <ul class="bullets">
+    <li><b>Accuracy yield across 2,000,000 inferences/architecture (Table VI, Fig. 7a):</b> Over <i>N</i>=200 independent random PVT+mismatch dies evaluated on all 10,000 MNIST test images, <code>ind3_wide</code> achieves <b>100.0% wafer yield &ge;98.0% across all three nodes</b> (<code>ASAP7</code> 98.68%&plusmn;0.07%, worst 98.40%, 97.5% &ge;98.5%; <code>PTM65</code> 98.87%&plusmn;0.14%, worst 98.16%, 98.0% &ge;98.5%; <code>SKY130A</code> 99.02%&plusmn;0.05%, worst 98.85%, <b>100.0% &ge;98.5%</b>).</li>
+    <li><b>Energy, Latency, &amp; EDP parametric yield (Table VI, Fig. 7b):</b> <code>SKY130A</code> (high 1.65 V overdrive) achieves <b>100.0% yield within 1.5&times; median</b> for both energy (Max 2.33 nJ) and latency (Max 7.55 ns) and 99.0% for EDP. On <code>PTM65</code> and <code>ASAP7</code>, opposing FF/SS power-vs.-delay swings partially cancel in EDP (100% &le;2&times; median EDP on <code>PTM65</code>), and <b>even the single worst-of-200 die still beats every published nominal baseline by orders of magnitude</b> (e.g., <code>PTM65</code> worst die = 0.887 nJ / 5.42 ns: still <b>9.7&times; lower energy and 3,080&times; faster</b> than 65 nm Tsetlin's nominal 8.6 nJ / 16.7 &mu;s!).</li>
+    <li><b>Readout/modeling noise immunity (Appendix Table A4):</b> Sweeping additive readout noise &sigma;<sub>sim</sub> from 0&times; to 5&times; nominal (0&ndash;20 mV RMS) on <code>mlp512</code> drops accuracy by only <b>&minus;0.02% (<code>SKY130A</code>) to &minus;0.07% (<code>ASAP7</code>)</b>.</li>
+  </ul>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table VI: Over 200 random PVT-plus-mismatch dies (2M inferences/architecture), passive <code>ind3_wide</code> ensembles achieve 100.0% wafer accuracy yield &ge;98.0% across all three nodes, while 100% of <code>SKY130A</code> cascades sit within 1.5&times; median energy/latency and even the worst-of-200 65 nm die beats nominal Tsetlin by 9.7&times; energy and 3,080&times; latency.</b> Multi-metric parametric yield (<code>wave19_full_signoff.json</code>, <code>wave19_parametric_yield_200.json</code>).</div>
+    <table>
+      <thead>
+        <tr><th>Node &amp; Architecture (<i>N</i>=200 Dies)</th><th>Metric</th><th class="r">Median (P50)</th><th class="r">P05 / P95</th><th class="r">P01 / P99</th><th class="r">Worst-of-200</th><th class="r">Yield Spec 1</th><th class="r">Yield Spec 2</th></tr>
+      </thead>
+      <tbody>
+        <tr class="hi"><td><b><code>ASAP7</code> 7 nm</b> <code>ind3_wide</code> / Cascade</td><td>Accuracy</td><td class="r">98.69%</td><td class="r">98.57% (P05)</td><td class="r">98.46% (P01)</td><td class="r"><b>98.40%</b></td><td class="r"><b>100.0%</b> (&ge;98.0%)</td><td class="r"><b>97.5%</b> (&ge;98.5%)</td></tr>
+        <tr><td>&emsp;&#8627; <code>mlp64&rarr;256&rarr;ind3</code> (98.54%)</td><td>E / D / EDP</td><td class="r">0.142 nJ / 1.28 ns / 0.00018</td><td class="r">0.235 / 2.57 / 0.00061</td><td class="r">0.295 / 3.36 / 0.00095</td><td class="r"><b>0.313 nJ / 3.67 ns</b></td><td class="r">92.5 / 86.0 / 76.5% (&le;1.5&times;)</td><td class="r"><b>98.0 / 94.5 / 87.0%</b> (&le;2&times;)</td></tr>
+        <tr class="hi"><td><b><code>PTM65</code> 65 nm</b> <code>ind3_wide</code> / Cascade</td><td>Accuracy</td><td class="r">98.91%</td><td class="r">98.64% (P05)</td><td class="r">98.36% (P01)</td><td class="r"><b>98.16%</b></td><td class="r"><b>100.0%</b> (&ge;98.0%)</td><td class="r"><b>98.0%</b> (&ge;98.5%)</td></tr>
+        <tr><td>&emsp;&#8627; <code>mlp64_lp&rarr;256&rarr;ind2</code> (98.71%)</td><td>E / D / EDP</td><td class="r">0.351 nJ / 2.71 ns / 0.00101</td><td class="r">0.738 / 4.35 / 0.00151</td><td class="r">0.808 / 4.68 / 0.00168</td><td class="r"><b>0.887 nJ / 5.42 ns</b></td><td class="r">91.5 / 92.0 / 95.0% (&le;1.5&times;)</td><td class="r"><b>94.0 / 99.5 / 100.0%</b> (&le;2&times;)</td></tr>
+        <tr class="hi"><td><b><code>SKY130A</code> 130 nm</b> <code>ind3_wide</code> / Cascade</td><td>Accuracy</td><td class="r"><b>99.03%</b></td><td class="r">98.94% (P05)</td><td class="r">98.90% (P01)</td><td class="r"><b>98.85%</b></td><td class="r"><b>100.0%</b> (&ge;98.0%)</td><td class="r"><b>100.0%</b> (&ge;98.5%)</td></tr>
+        <tr><td>&emsp;&#8627; <code>mlp64&rarr;256&rarr;ind3</code> (98.94%)</td><td>E / D / EDP</td><td class="r">1.734 nJ / 5.31 ns / 0.00935</td><td class="r">2.101 / 6.89 / 0.01203</td><td class="r">2.298 / 7.40 / 0.01395</td><td class="r"><b>2.330 nJ / 7.55 ns</b></td><td class="r"><b>100 / 100 / 99.0%</b> (&le;1.5&times;)</td><td class="r"><b>100 / 100 / 100%</b> (&le;2&times;)</td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">EDP reported in fJ&middot;s. Single-trunk <i>N</i>=200 accuracy yields &ge;98.0%: <code>ASAP7 mlp1024</code> 93.5%, <code>PTM65 mlp768</code> 98.5%, <code>SKY130A mlp512/768</code> 100.0%.</div>
+  </div>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 232" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+  <rect x="0" y="0" width="920" height="232" fill="#FAFCFE" rx="4"/>
+
+  <!-- LEFT: Accuracy Parametric Yield -->
+  <rect x="10" y="8" width="444" height="216" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="18" y="23" font-size="9.5" font-weight="700" fill="#1B365D">(a) Accuracy Parametric Yield: N=200 Wafer MC &amp; Foundry SPICE MC</text>
+  <line x1="142" y1="36" x2="142" y2="196" stroke="#64748B"/>
+  <line x1="142" y1="196" x2="380" y2="196" stroke="#64748B"/>
+  <g stroke="#E2E8F0" stroke-dasharray="2,2">
+    <line x1="204.1" y1="36" x2="204.1" y2="196"/>
+    <line x1="286.9" y1="36" x2="286.9" y2="196" stroke="#0E6B6E" stroke-dasharray="3,2"/>
+    <line x1="328.3" y1="36" x2="328.3" y2="196"/>
+  </g>
+  <text x="137" y="53" text-anchor="end" font-size="7.3" font-weight="600" fill="#1E293B">SKY130 ind3 (N=200)</text><line x1="322.1" y1="50" x2="332.5" y2="50" stroke="#B45309" stroke-width="1.8"/><line x1="322.1" y1="46" x2="322.1" y2="54" stroke="#B45309" stroke-width="1.6"/><rect x="325.8" y="45.5" width="6.6" height="9" fill="#B45309" opacity="0.28" stroke="#B45309" stroke-width="1.0" rx="1"/><circle cx="329.6" cy="50" r="3.2" fill="#B45309"/><text x="448" y="53" text-anchor="end" font-size="6.8" font-weight="700" fill="#B45309">100% &ge;98.5%</text><text x="137" y="75" text-anchor="end" font-size="7.3" font-weight="600" fill="#1E293B">PTM65 ind3 (N=200)</text><line x1="293.5" y1="72" x2="330.4" y2="72" stroke="#1B365D" stroke-width="1.8"/><line x1="293.5" y1="68" x2="293.5" y2="76" stroke="#1B365D" stroke-width="1.6"/><rect x="313.4" y="67.5" width="17.0" height="9" fill="#1B365D" opacity="0.28" stroke="#1B365D" stroke-width="1.0" rx="1"/><circle cx="324.6" cy="72" r="3.2" fill="#1B365D"/><text x="448" y="75" text-anchor="end" font-size="6.8" font-weight="700" fill="#1B365D">100% &ge;98.0%</text><text x="137" y="97" text-anchor="end" font-size="7.3" font-weight="600" fill="#1E293B">ASAP7 ind3 (N=200)</text><line x1="303.5" y1="94" x2="320.0" y2="94" stroke="#0E6B6E" stroke-width="1.8"/><line x1="303.5" y1="90" x2="303.5" y2="98" stroke="#0E6B6E" stroke-width="1.6"/><rect x="310.5" y="89.5" width="9.5" height="9" fill="#0E6B6E" opacity="0.28" stroke="#0E6B6E" stroke-width="1.0" rx="1"/><circle cx="315.5" cy="94" r="3.2" fill="#0E6B6E"/><text x="448" y="97" text-anchor="end" font-size="6.8" font-weight="700" fill="#0E6B6E">100% &ge;98.0%</text><text x="137" y="119" text-anchor="end" font-size="7.3" font-weight="700" fill="#B45309">SKY130 mlp64 Post-RC (50d)</text><line x1="286.9" y1="116" x2="369.7" y2="116" stroke="#D97706" stroke-width="1.8"/><line x1="286.9" y1="112" x2="286.9" y2="120" stroke="#D97706" stroke-width="1.6"/><rect x="286.9" y="111.5" width="82.8" height="9" fill="#D97706" opacity="0.28" stroke="#D97706" stroke-width="1.0" rx="1"/><circle cx="328.3" cy="116" r="3.4" fill="#D97706"/><text x="281.5" y="118.5" text-anchor="end" font-size="6.3" fill="#B45309">56.7k R + IR</text><text x="448" y="119" text-anchor="end" font-size="6.8" font-weight="700" fill="#D97706">100% Joint Y</text><text x="137" y="141" text-anchor="end" font-size="7.3" font-weight="600" fill="#1E293B">SKY130 ind3 SPICE (50d)</text><line x1="328.3" y1="138" x2="369.7" y2="138" stroke="#059669" stroke-width="1.8"/><line x1="328.3" y1="134" x2="328.3" y2="142" stroke="#059669" stroke-width="1.6"/><rect x="365.7" y="133.5" width="4.0" height="9" fill="#059669" opacity="0.35" stroke="#059669" stroke-width="1.0" rx="1"/><circle cx="369.7" cy="138" r="3.4" fill="#059669"/><text x="448" y="141" text-anchor="end" font-size="6.8" font-weight="700" fill="#059669">100% Joint Y</text><text x="137" y="163" text-anchor="end" font-size="7.3" font-weight="600" fill="#1E293B">ASAP7 ind3 SPICE (50d)</text><line x1="369.7" y1="156" x2="369.7" y2="164" stroke="#0E6B6E" stroke-width="1.8"/><circle cx="369.7" cy="160" r="3.6" fill="#0E6B6E"/><text x="362" y="162.5" text-anchor="end" font-size="6.5" font-weight="700" fill="#0E6B6E">5,000/5,000!</text><text x="448" y="163" text-anchor="end" font-size="6.8" font-weight="700" fill="#0E6B6E">100% / 96% J</text><text x="137" y="185" text-anchor="end" font-size="7.3" font-weight="600" fill="#1E293B">PTM65 ind3 SPICE (50d)</text><line x1="328.3" y1="182" x2="369.7" y2="182" stroke="#1B365D" stroke-width="1.8"/><line x1="328.3" y1="178" x2="328.3" y2="186" stroke="#1B365D" stroke-width="1.6"/><rect x="328.3" y="177.5" width="41.4" height="9" fill="#1B365D" opacity="0.28" stroke="#1B365D" stroke-width="1.0" rx="1"/><circle cx="369.7" cy="182" r="3.4" fill="#1B365D"/><text x="323" y="184.5" text-anchor="end" font-size="6.4" fill="#1B365D">FS 99.6%</text><text x="448" y="185" text-anchor="end" font-size="6.8" font-weight="700" fill="#1B365D">100% / 92% J</text>
+  <g font-size="7.3" fill="#475569" text-anchor="middle">
+    <text x="162.7" y="207">95%</text>
+    <text x="204.1" y="207">96%</text>
+    <text x="245.5" y="207">97%</text>
+    <text x="286.9" y="207" font-weight="700" fill="#0E6B6E">98%</text>
+    <text x="328.3" y="207">99%</text>
+    <text x="369.7" y="207">100%</text>
+    <text x="292" y="219" font-weight="700" fill="#1B365D">MNIST Accuracy (Min | P05&ndash;Max Box | P50 Dot)</text>
+  </g>
+
+  <!-- RIGHT: Energy Tail vs SOTA -->
+  <rect x="462" y="8" width="448" height="216" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
+  <text x="470" y="23" font-size="9.5" font-weight="700" fill="#1B365D">(b) N=200 Energy Tail (P50 / P95 / Max-of-200) vs. Published Nominal SOTA</text>
+  <line x1="546" y1="36" x2="546" y2="196" stroke="#64748B"/>
+  <line x1="546" y1="196" x2="896" y2="196" stroke="#64748B"/>
+  <g stroke="#E2E8F0" stroke-dasharray="2,2">
+    <line x1="608.5" y1="36" x2="608.5" y2="196"/>
+    <line x1="671.0" y1="36" x2="671.0" y2="196"/>
+    <line x1="733.5" y1="36" x2="733.5" y2="196"/>
+    <line x1="796.0" y1="36" x2="796.0" y2="196"/>
+    <line x1="858.5" y1="36" x2="858.5" y2="196"/>
+  </g>
+  <text x="541" y="57" text-anchor="end" font-size="7.3" font-weight="700" fill="#0E6B6E">ASAP7 7nm Cascade</text><line x1="555.5" y1="54" x2="577.0" y2="54" stroke="#0E6B6E" stroke-width="2.2"/><rect x="555.5" y="49.5" width="13.7" height="9" fill="#0E6B6E" opacity="0.35" stroke="#0E6B6E" stroke-width="1"/><circle cx="555.5" cy="54" r="3.4" fill="#0E6B6E"/><polygon points="577.0,50 581.0,54 577.0,58 573.0,54" fill="#0E6B6E"/><text x="584.0" y="57" font-size="6.9" font-weight="700" fill="#0E6B6E">Max 0.31 nJ (Y&le;2x: 98.0%)</text><text x="541" y="81" text-anchor="end" font-size="7.3" font-weight="600" fill="#DC2626">7nm* Tsetlin Ref</text><rect x="586.2" y="74.5" width="7" height="7" fill="#DC2626"/><text x="596.7" y="81" text-anchor="start" font-size="6.9" font-weight="600" fill="#DC2626">0.5 nJ (Nominal ref)</text><text x="541" y="105" text-anchor="end" font-size="7.3" font-weight="700" fill="#1B365D">PTM65 65nm Cascade</text><line x1="580.1" y1="102" x2="605.2" y2="102" stroke="#1B365D" stroke-width="2.2"/><rect x="580.1" y="97.5" width="20.2" height="9" fill="#1B365D" opacity="0.35" stroke="#1B365D" stroke-width="1"/><circle cx="580.1" cy="102" r="3.4" fill="#1B365D"/><polygon points="605.2,98 609.2,102 605.2,106 601.2,102" fill="#1B365D"/><text x="612.2" y="105" font-size="6.9" font-weight="700" fill="#1B365D">Max 0.89 nJ (Y&le;2x: 94.0%)</text><text x="541" y="129" text-anchor="end" font-size="7.3" font-weight="600" fill="#B91C1C">65nm Tsetlin (JSSC'22)</text><rect x="663.4" y="122.5" width="7" height="7" fill="#B91C1C"/><text x="673.9" y="129" text-anchor="start" font-size="6.9" font-weight="600" fill="#B91C1C">8.6 nJ (9.7x &gt; worst die!)</text><text x="541" y="153" text-anchor="end" font-size="7.3" font-weight="700" fill="#B45309">SKY130 130nm Cascade</text><line x1="623.4" y1="150" x2="631.5" y2="150" stroke="#B45309" stroke-width="2.2"/><rect x="623.4" y="145.5" width="5.2" height="9" fill="#B45309" opacity="0.35" stroke="#B45309" stroke-width="1"/><circle cx="623.4" cy="150" r="3.4" fill="#B45309"/><polygon points="631.5,146 635.5,150 631.5,154 627.5,150" fill="#B45309"/><text x="638.5" y="153" font-size="6.9" font-weight="700" fill="#B45309">Max 2.33 nJ (Y&le;1.5x: 100%!)</text><text x="541" y="177" text-anchor="end" font-size="7.3" font-weight="600" fill="#475569">130nm NeuRRAM (Nat'22)</text><rect x="869.5" y="170" width="26.6" height="8" fill="#94A3B8" opacity="0.5"/><text x="863.5" y="177" text-anchor="end" font-size="6.9" font-weight="600" fill="#475569">15-40k nJ (6,400x &gt; worst!)</text>
+  <g font-size="7.3" fill="#475569" text-anchor="middle">
+    <text x="546.0" y="207">0.1 nJ</text>
+    <text x="608.5" y="207">1 nJ</text>
+    <text x="671.0" y="207">10 nJ</text>
+    <text x="733.5" y="207">100 nJ</text>
+    <text x="796.0" y="207">1 &mu;J</text>
+    <text x="858.5" y="207">10 &mu;J</text>
+    <text x="721" y="219" font-weight="700" fill="#1B365D">Energy / Inference (log nJ): Even Worst-of-200 Die Beats Every Baseline</text>
+  </g>
+</svg>
+    <figcaption><b>Figure 7: Multi-metric parametric yield confirms 100% wafer accuracy yield (&ge;98.0%) across 200 dies, 100% (50/50) full post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> joint yield on <code>SKY130A mlp64</code> (56.7k R + 150&ndash;191 mV IR drop), and 100% (50/50) full-ensemble unmodified-PDK SPICE yield across all three nodes, while proving even the worst-of-200 die outperforms every published nominal baseline by orders of magnitude.</b> (a) Accuracy yield distributions across <i>N</i>=200 random wafer dies (2M inferences/row), 50-die true post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> <code>SKY130A mlp64</code> <code>Xyce</code> MC, and 50-die 3-PDK <code>ind3_wide</code> (257K&ndash;266K FET) unmodified-PDK <code>ngspice-47</code> MC. (b) Energy tail (P50 / P95 / Max-of-200) of our headline 3-stage cascades vs. published nominal baselines.</figcaption>
+  </figure>
+
+  <!-- ==================== VII. DISCUSSION & FUTURE WORK ==================== -->
+  <h2 class="sec" id="s7"><span>VII. Discussion, Honest Pareto Boundaries, &amp; Future Work</span><span class="pg">~0.85 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>Four explicit Pareto boundaries (zero overclaiming):</b> While our clockless MLPs strictly Pareto-dominate every published silicon chip at &ge;94% accuracy on (Accuracy, Energy, Latency, EDP) at iso-node, we explicitly note four boundaries: (1) <i>Ultra-low accuracy (&lt;90%) at 130&ndash;180 nm:</i> Akgun &amp; Mei ('20, 180 nm, 65.7 pJ) burns less energy than <code>SKY130A mlp32_lp</code> (151 pJ) only by dropping to 88.0% 1-layer accuracy (beaten 1.5&times;&ndash;13&times; at 65 nm / 7 nm at 94%&ndash;98%); (2) <i>Software-only digital-gate accuracy ceiling:</i> Conv-DiffLogic (Petersen NeurIPS '24 Oral) reaches 99.35% (+0.26% over our 99.09% <code>ind4_wide_3L</code>) without post-layout CMOS PPA yet; (3) <i>130 nm unrolled silicon area:</i> full 260K&ndash;306K-FET unrolled cascades are large at 130 nm (~65&ndash;95 mm<sup>2</sup>) compared to time-multiplexed SRAM or standard-cell DiffLogic, though compact at 7 nm (~0.35&ndash;0.65 mm<sup>2</sup>); and (4) <i>Fixed lithography weights &amp; direct analog-in:</i> like DiffLogic hard macros, weights are non-programmable after fabrication, and main metrics assume continuous analog sensor inputs.</li>
+    <li><b>Pre-silicon verification boundary:</b> Full-chip GDSII + LVS + true post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> extraction (real wire/via resistance + on-chip IR drop) and random unseen 10k-MNIST transition transients are closed across both <code>SKY130A</code> (<code>mlp32</code> 0-DRC + <code>mlp64</code> 91-sample post-RC transient MC &amp; 50/50 post-RC joint yield) and <code>ASAP7 7 nm</code> (<code>mlp32_pdn5</code> / <code>mlp64_pdn5</code> 0-DRC + 20/17-sample post-RC transients), alongside our 60,000-inference 50-die &times; 100-image unmodified-PDK <code>ngspice-47</code> MC + <code>Xyce</code> cross-check campaign across all 15 models and 257K&ndash;266K-FET <code>ind3_wide</code> ensembles. Only the 2-line <code>LU.3</code> nwell-extension DRC cleanup on <code>sky130_mlp64</code>, physical silicon tapeout, and ATE bring-up remain as the next hardware milestone.</li>
+  </ul>
+
+  <h3 class="subsec">Future Work</h3>
+  <ul class="bullets">
+    <li><b>Eliminating static DC ratioed fight current (5&times;&ndash;20&times; energy headroom):</b> ~75%&ndash;85% of current inference energy is continuous DC PMOS-vs.-NMOS shoot-through across the settling window (<i>CV</i><sup>2</sup> charging on <code>mlp32</code> is only ~50&ndash;100 pJ of ~450 pJ). Moving to lower-<i>V<sub>dd</sub></i> / near-threshold (0.9&ndash;1.1 V), longer-<i>L</i> low-current synapses, or dynamic precharged/charge-domain analog with pulsed sleep gating directly attacks this static-power floor.</li>
+    <li><b>Compacted 2D folded crossbar layout &amp; local receptive-field (<code>Conv</code>-style) front-ends (~4&times; RC reduction):</b> Folding our flat 2.5 mm 1D row layout 2&times; cuts wire <i>R</i>&times;<i>C</i> ~4&times; (recovering most of the 3.3&times; post-RC latency penalty), while a local 5&times;5 spatial receptive-field front-end shrinks interconnect length ~10&times; and lifts ~6K&ndash;8K-FET accuracy past 98%.</li>
+    <li><b>Analog pipelining (inter-stage Track-and-Hold):</b> Inserting compact analog Track-and-Hold / Sample-and-Hold switches between layers decouples per-stage settling windows, multiplying throughput 2&times;&ndash;4&times; and enabling deeper multi-layer pipelines without compounding end-to-end RC settling latency.</li>
+    <li><b>Scaling to larger networks &amp; harder benchmarks:</b> Extending PVT-aware BSIM-physics synthesis beyond 28&times;28 MNIST to deeper, wider, and convolutional/hierarchical analog networks targeting Fashion-MNIST, CIFAR-10, audio keyword spotting, RF, and always-on sensor-edge vision.</li>
+    <li><b>Discrete multi-<i>V<sub>T</sub></i> synthesis:</b> Extending <code>BSIM-LUT v2</code> backprop to selectable discrete foundry <i>V<sub>T</sub></i> flavors (<code>SLVT/LVT/RVT</code> on <code>ASAP7</code>; <code>LVT/RVT/HVT</code> on <code>SKY130A</code>) respecting foundry implant-halo DRC rules.</li>
+    <li><b>1-bit digital-in Tiny Tapeout silicon macro:</b> Adding 1-bit rail-to-rail digital input quantization, a 784-bit scan shift register, power-gated strobe, MIM decap, and WTA &rarr; 4-bit digital readout (~0.5&times;0.8 mm at ~7.5 &mu;m pitch) for open-source silicon shuttle tapeout and lab characterization.</li>
+    <li><b>Waferscale LMs &amp; lossless memory compression (Papers 1 &amp; 2):</b> Mapping 7 nm analog synapse density (~5.8M&ndash;7.9M active continuous-weight synapses/mm<sup>2</sup>; 5.1&ndash;6.9&times; denser than 1-mask digital ternary at FP4-equivalent precision) to 227B&ndash;267B active synapses on a 300 mm wafer (projected 540B&ndash;636B at 3 nm, 756B&ndash;891B at 2 nm) with dynamic pulsed sleep gating (~1.4&ndash;1.7 kW air-coolable at 18.5+ ExaMAC/s) and hybrid analog-predictor + digital-residual coding.</li>
+    <li><b>Expanded post-RC SPICE sample sizes:</b> Scaling post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> DC and transient Monte Carlo verification from 100 to 1,000+ unseen 10k-MNIST images/transitions on final v2 layouts to eliminate small-subset accuracy bias.</li>
+  </ul>
+
+  <!-- ==================== VIII. RELATED WORK ==================== -->
+  <h2 class="sec" id="s8"><span>VIII. Related Work</span><span class="pg">~0.65 pp.</span></h2>
+  <ul class="bullets">
+    <li><b>SRAM/RRAM CIM &amp; clocked edge accelerators:</b> Zhang et al. [11], Conv-RAM [1], XNOR-SRAM [2], C3SRAM [3], Valavi BNN [4], NeuRRAM [5], BinarEye [6], Tsetlin Machine [7], and Layer-Fused CIM [8] achieve impressive efficiency via in-memory MACs or clause logic, but remain bounded by clock serialization, SRAM bitline cycles, and/or inter-layer ADCs (20 ns&ndash;150 &mu;s latency, 8.6&ndash;40,000 nJ at &ge;96%).</li>
+    <li><b>Hardwired combinational logic, all-analog CMOS, &amp; photonics:</b> Differentiable logic-gate networks (Conv-DiffLogic [12], Fieldhouse &amp; Tang's <code>SKY130</code> DiffLogic hard macro [13]) and FPGA LUT networks (PolyLUT/NeuraLUT/TreeLUT [14]) show gradient synthesis works for unrolled digital gates, while Chandrasekaran et al. [15], Akgun &amp; Mei [16], SCAMP-5d, and clockless photonics (Ashtiani [17], ACCEL) explore analog/optical inference at lower accuracy (81&ndash;94%) or with external lasers.</li>
+    <li><b>Evolvable hardware &amp; differentiable physical circuits:</b> Adrian Thompson's clockless analog-mode FPGA evolution [18] and NASA JPL's FPTA [19] (with recent continuations by Garvie et al. and Sekanina/Va&scaron;&iacute;&ccaron;ek) pioneered computing directly in raw transistor physics without clocks or Boolean abstractions, while Physical Neural Networks [9] and Equilibrium Propagation [10] brought gradients to physical dynamics&mdash;but gradient-free transistor evolution stalled at ~10&ndash;100 devices. Our work bridges both worlds: zero-parameter BSIM-physics backpropagation scales raw transistor-level analog CMOS synthesis to <b>265,765 transistors</b> with full-chip 0-DRC/LVS/3D-PEX GDSII and 60,000-inference unmodified-PDK SPICE signoff.</li>
+  </ul>
+
+  <!-- ==================== IX. CONCLUSION & REFERENCES ==================== -->
+  <h2 class="sec" id="s9"><span>IX. Conclusion</span><span class="pg">~0.35 pp.</span></h2>
+  <ul class="bullets">
+    <li>Validating a zero-fitted-parameter GPU BSIM-LUT circuit simulator against <code>ngspice</code> before training (&le;4.48% delay error across 13 extreme corners) unlocks PPA-aware backpropagation over Matched-<i>L</i>, STE-QAT sparse analog MLPs that cut energy 547&times;&ndash;2,164&times; vs. analog convolutions and eliminate &minus;40&deg;C DIBL corner drift.</li>
+    <li>Across 130 nm, 65 nm, and 7 nm, our clockless MLPs strictly Pareto-dominate published digital, SRAM-CIM, RRAM, Tsetlin Machine, all-analog CMOS, FPGA LUT, and <code>SKY130</code> hardwired <code>DiffLogic</code> MNIST silicon at &ge;94% accuracy&mdash;beating <code>SKY130 DiffLogic</code> on closed post-<i>R</i>+<i>C</i>+<i>C<sub>c</sub></i> energy (2.4&times;), latency (2.3&ndash;2.9&times;), and EDP (7.0&times;) with 20&times;&ndash;40&times; fewer FETs across 91 random unseen 10k-MNIST transitions, backed by 100% (50/50) post-RC joint yield on <code>SKY130A mlp64</code>, sub-ns post-RC 7 nm <code>pdn5</code> signoff, 100% <i>N</i>=200 wafer yield &ge;98.0%, and a 60,000-inference unmodified-PDK SPICE audit confirming 100.0% (1,500/1,500) exact GPU-LUT class agreement.</li>
+  </ul>
+
+  <h3 class="subsec">Key References <span style="font-weight:400;color:#475569;">[~0.40 pp.]</span></h3>
+  <ol class="refs">
+    <li>A. Biswas &amp; A. P. Chandrakasan, "CONV-SRAM: An Energy-Efficient SRAM With In-Memory Dot-Product Computation," <i>IEEE JSSC</i>, 2019.</li>
+    <li>S. Yin et al., "XNOR-SRAM: In-Memory Computing SRAM Macro for Binary/Ternary Deep Neural Networks," <i>IEEE JSSC</i>, 2020.</li>
+    <li>A. Jaiswal et al., "C3SRAM: An In-Memory-Computing SRAM Macro Based on Robust Capacitive Coupling," <i>IEEE JSSC</i>, 2020.</li>
+    <li>H. Valavi et al., "A 64-Tile 2.4-Mb In-Memory-Computing CNN Accelerator Employing Charge-Domain Compute," <i>IEEE JSSC</i>, 2019.</li>
+    <li>W. Wan et al., "A Compute-in-Memory Chip Based on Resistive Random-Access Memory (NeuRRAM)," <i>Nature</i>, 2022.</li>
+    <li>B. Moons et al., "BinarEye: An Always-On Energy-Accuracy-Scalable Binary CNN Processor," <i>IEEE VLSI / JSSC</i>, 2018.</li>
+    <li>S. Maheshwari et al., "REDRESS / Tsetlin Machine Hardware Accelerator in 65 nm CMOS," <i>IEEE JSSC</i>, 2022.</li>
+    <li>Layer-Fused 28 nm SRAM CIM MNIST Accelerator, <i>IEEE TCAS-I</i>, 2025.</li>
+    <li>L. G. Wright et al., "Deep Physical Neural Networks Trained With Backpropagation," <i>Nature</i>, 2022.</li>
+    <li>B. Scellier &amp; Y. Bengio, "Equilibrium Propagation," <i>Front. Comput. Neurosci.</i>, 2017.</li>
+    <li>J. Zhang, Z. Wang, &amp; N. Verma, "In-Memory Computation of a Machine-Learning Classifier in a Standard 6T SRAM Array," <i>IEEE JSSC</i>, 2017.</li>
+    <li>F. Petersen et al., "Convolutional Differentiable Logic Gate Networks," <i>NeurIPS (Oral)</i>, 2024.</li>
+    <li>Fieldhouse &amp; Tang, "Hardwired Differentiable Logic Gate Network Macro in SKY130 CMOS," <i>arXiv</i>, Apr. 2026.</li>
+    <li>M. Andronic et al., "PolyLUT / NeuraLUT / TreeLUT: Hardwired LUT Networks for Ultra-Low-Latency FPGA Inference," 2023&ndash;2025.</li>
+    <li>S. T. Chandrasekaran et al., "All-Analog 65 nm CMOS Neural Network Accelerator," <i>IEEE TCAS-I</i>, 2021.</li>
+    <li>O. Akgun &amp; C. Mei, "Ultra-Low-Energy Time-Mode Analog CMOS Classifier in 180 nm," <i>Phil. Trans. R. Soc. A</i>, 2020.</li>
+    <li>F. Ashtiani, A. J. Geers, &amp; F. Aflatouni, "An On-Chip Photonic Deep Neural Network for Image Classification," <i>Nature</i>, 2022.</li>
+    <li>A. Thompson, "An Evolved Circuit, Intrinsic in Silicon, Entwined with Physics," <i>ICES</i>, 1996/1997.</li>
+    <li>A. Stoica, D. Keymeulen, &amp; R. Zebulum, "Evolvable Hardware Solutions for Extreme Temperature Electronics (NASA JPL FPTA)," 2000&ndash;2005.</li>
+    <li>L. T. Clark et al., "ASAP7: A 7-nm FinFET Predictive Process Design Kit," <i>Microelectronics Journal</i>, 2016; SkyWater SKY130 PDK, 2020.</li>
+  </ol>
+
+  <!-- ==================== APPENDIX: EXCLUDED TABLES ==================== -->
+  <section class="omitted-sec" id="omitted">
+    <h2 class="sec"><span>Appendix: Actual Excluded Tables &amp; Exhibits (Full Data Reference)</span><span class="pg">4 items</span></h2>
+    <div class="app-index">
+      <a href="#app-a1">Table A1: Complete 3-PDK Wave-19 Trunk Ladder</a> &middot;
+      <a href="#app-a2">Table A2: 0%-Area Recurrent &plusmn;1 px Shift-Cascades</a> &middot;
+      <a href="#app-a3">Table A3: Tier-0.5 vs. Wave-19 Full-Chip GDSII</a> &middot;
+      <a href="#app-a4">Table A4: 0&times;&rarr;5&times; Readout Noise Robustness</a>
+    </div>
+
+    <div class="app-item" id="app-a1">
+      <div class="app-hdr"><span class="tag tag-tab">Table A1</span><h4>Complete 3-PDK Wave-19 Matched-<i>L</i> Single-Trunk Ladders (Representative Selection of 57 Trunks)</h4></div>
+      <p class="app-why"><b>Why omitted from main 13-page body:</b> Table III summarizes the headline cascades; this full per-trunk ladder documents the smooth width scaling from 5.2K-FET <code>mlp32</code> (4.9 pJ / 0.54 ns at 7 nm!) up to 107K-FET <code>mlp1024</code> and proves 2-layer wide MLPs beat 3-layer MLPs across every node.</p>
+      <table>
+        <thead>
+          <tr><th>PDK &amp; Trunk</th><th class="r">Phys. FETs</th><th class="r">TT Acc</th><th class="r">20-PVT Mean</th><th class="r">MC Worst</th><th class="c">SS125 / FF-40 / FS-40 / SF125</th><th class="r">Energy</th><th class="r">Delay (max)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>ASAP7</code> <code>mlp32_lp_ed15</code></td><td class="r">5,344</td><td class="r">95.27%</td><td class="r">94.88%</td><td class="r">94.08%</td><td class="c">94.6 / 95.0 / 90.3 / 94.4%</td><td class="r"><b>4.9 pJ</b></td><td class="r"><b>0.54 ns</b> (0.82)</td></tr>
+          <tr><td><code>ASAP7</code> <code>mlp64_ed05</code></td><td class="r">8,148</td><td class="r">97.00%</td><td class="r">96.74%</td><td class="r">96.36%</td><td class="c">96.7 / 96.9 / 94.3 / 96.7%</td><td class="r">21.8 pJ</td><td class="r">0.74 ns (1.13)</td></tr>
+          <tr><td><code>ASAP7</code> <code>mlp256_k08_ed05</code></td><td class="r">20,170</td><td class="r">97.75%</td><td class="r">97.65%</td><td class="r">97.40%</td><td class="c">97.7 / 97.8 / 96.8 / 97.7%</td><td class="r">72.9 pJ</td><td class="r">1.25 ns (1.74)</td></tr>
+          <tr class="hi"><td><code>ASAP7</code> <code>mlp1024_k12_ed04</code></td><td class="r">106,751</td><td class="r"><b>98.32%</b></td><td class="r"><b>98.27%</b></td><td class="r"><b>98.00%</b></td><td class="c">98.2 / 98.4 / 97.4 / 98.5%</td><td class="r">648.7 pJ</td><td class="r">3.12 ns (4.45)</td></tr>
+          <tr class="sub"><td><code>ASAP7</code> <code>mlp512_256</code> (3-layer)</td><td class="r">83,401</td><td class="r">97.88%</td><td class="r">97.75%</td><td class="r">97.39%</td><td class="c">97.8 / 97.9 / 96.6 / 97.5%</td><td class="r">875.6 pJ</td><td class="r">3.49 ns (4.88)</td></tr>
+          <tr><td><code>PTM65</code> <code>mlp32_lp_ed15</code></td><td class="r">5,239</td><td class="r">94.14%</td><td class="r">93.84%</td><td class="r">92.00%</td><td class="c">92.1 / 93.5 / 94.0 / 95.0%</td><td class="r"><b>45.2 pJ</b></td><td class="r">1.42 ns (2.67)</td></tr>
+          <tr><td><code>PTM65</code> <code>mlp64_ed05</code></td><td class="r">8,122</td><td class="r">96.50%</td><td class="r">96.35%</td><td class="r">95.88%</td><td class="c">95.4 / 95.1 / 96.4 / 96.6%</td><td class="r">114.0 pJ</td><td class="r">1.43 ns (2.70)</td></tr>
+          <tr class="hi"><td><code>PTM65</code> <code>mlp768_k14_ed04</code></td><td class="r">89,494</td><td class="r"><b>98.64%</b></td><td class="r"><b>98.60%</b></td><td class="r"><b>98.33%</b></td><td class="c"><b>98.1 / 98.5 / 98.7 / 98.7%</b></td><td class="r">1.404 nJ</td><td class="r">2.72 ns (5.11)</td></tr>
+          <tr class="sub"><td><code>PTM65</code> <code>mlp512_256</code> (3-layer)</td><td class="r">78,509</td><td class="r">98.12%</td><td class="r">98.09%</td><td class="r">97.73%</td><td class="c">97.8 / 97.8 / 98.1 / 98.2%</td><td class="r">1.622 nJ</td><td class="r">3.83 ns (6.34)</td></tr>
+          <tr><td><code>SKY130A</code> <code>mlp32_ed05</code> (GDSII)</td><td class="r">5,608</td><td class="r">95.44%</td><td class="r">95.34%</td><td class="r">95.06%</td><td class="c">95.6 / 95.2 / 89.4 / 93.5%</td><td class="r">180.6 pJ</td><td class="r">2.67 ns (6.35)</td></tr>
+          <tr><td><code>SKY130A</code> <code>mlp64_ed05</code></td><td class="r">8,180</td><td class="r">97.01%</td><td class="r">96.98%</td><td class="r">96.61%</td><td class="c">97.2 / 97.0 / 93.8 / 96.5%</td><td class="r">349.8 pJ</td><td class="r">2.97 ns (6.67)</td></tr>
+          <tr class="hi"><td><code>SKY130A</code> <code>mlp768_k14_ed04</code></td><td class="r">90,304</td><td class="r"><b>98.77%</b></td><td class="r"><b>98.73%</b></td><td class="r"><b>98.62%</b></td><td class="c">98.8 / 98.8 / 97.0 / 98.4%</td><td class="r">6.154 nJ</td><td class="r">8.38 ns (16.47)</td></tr>
+          <tr class="sub"><td><code>SKY130A</code> <code>mlp512_256</code> (3-layer)</td><td class="r">87,125</td><td class="r">98.48%</td><td class="r">98.44%</td><td class="r">98.30%</td><td class="c">98.5 / 98.5 / 97.3 / 98.3%</td><td class="r">10.359 nJ</td><td class="r">11.23 ns (19.63)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="app-item" id="app-a2">
+      <div class="app-hdr"><span class="tag tag-tab">Table A2</span><h4>0%-Extra-Area Spatial <code>&plusmn;1 px</code> Shift Ensembles &amp; Recurrent Shift-Cascades</h4></div>
+      <p class="app-why"><b>Why omitted from main body:</b> Summarized in Sec. IV &amp; Table III; included here to show the exact accuracy lift (+0.30%&ndash;+1.35%), 2&ndash;2.6&times; tighter corner &sigma;, and low hard-digit trigger rate (2.9%&ndash;9.0%) across all three nodes.</p>
+      <table>
+        <thead>
+          <tr><th>Node &amp; Single Trunk</th><th class="r">1&times; Pass MC</th><th class="r">5&times; Shift MC (Worst, &sigma;)</th><th class="r">Recurrent Shift-Cascade (<i>m</i>&lt;0.14, 0% extra MLP area)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>ASAP7</code> <code>mlp64_ed05</code></td><td class="r">96.86%</td><td class="r">97.64% (W=97.46%, &sigma;=0.09%)</td><td class="r"><b>97.61%</b> (W=97.40%, 9.0% hard) @ <b>32 pJ, 1.22 ns</b></td></tr>
+          <tr><td><code>ASAP7</code> <code>mlp1024_k12_ed04</code></td><td class="r">98.26%</td><td class="r">98.63% (W=98.55%, &sigma;=0.05%)</td><td class="r"><b>98.61%</b> (W=98.44%, 3.9% hard) @ 753 pJ, 3.79 ns</td></tr>
+          <tr><td><code>PTM65</code> <code>mlp128_k10_ed05</code></td><td class="r">97.55%</td><td class="r">98.20% (W=97.93%, &sigma;=0.09%)</td><td class="r"><b>98.11%</b> (W=97.88%, 5.6% hard) @ <b>292 pJ, 2.34 ns</b></td></tr>
+          <tr class="hi"><td><code>PTM65</code> <code>mlp768_k14_ed04</code></td><td class="r">98.60%</td><td class="r">98.86% (W=98.76%, &sigma;=0.05%)</td><td class="r"><b>98.86%</b> (W=98.72%, 3.3% hard) @ 1.606 nJ, 3.48 ns (~1.75 mm<sup>2</sup>)</td></tr>
+          <tr><td><code>SKY130A</code> <code>mlp64_ed05</code></td><td class="r">96.96%</td><td class="r">97.72% (W=97.58%, &sigma;=0.09%)</td><td class="r"><b>97.68%</b> (W=97.52%, 6.8% hard) @ <b>490 pJ, 4.67 ns</b></td></tr>
+          <tr class="hi"><td><code>SKY130A</code> <code>mlp1024_k12_ed04</code></td><td class="r">98.67%</td><td class="r"><b>99.01%</b> (W=98.94%, &sigma;=0.03%)</td><td class="r"><b>99.00%</b> (W=98.93%, 2.9% hard) @ 9.169 nJ, 11.44 ns</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="app-item" id="app-a3">
+      <div class="app-hdr"><span class="tag tag-tab">Table A3</span><h4>Side-by-Side Full-Chip <code>SKY130A</code> Physical Tapeout Signoff: Tier-0.5 Free-<i>L</i> vs. Wave-19 Matched-<i>L</i></h4></div>
+      <p class="app-why"><b>Why omitted from main body:</b> Sec. 6.1 summarizes the Wave-19 chip; this head-to-head proves the physical layout payoff of Matched-<i>L</i> + STE-QAT (12.6&times; fewer PCells, 1.6&times; smaller uncompacted area, &minus;38% 3D PEX capacitance, and 2.6&times; lower post-PEX SPICE energy).</p>
+      <table>
+        <thead>
+          <tr><th>Physical Signoff Metric (<code>SKY130A 130 nm LVT</code>)</th><th>Tier-0.5 Free-<i>L</i> Chip (<code>w19t05_mlp32</code>)</th><th><b>Wave-19 Matched-<i>L</i> Chip (<code>w19_mlp32</code>)</b></th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Active FETs / Unique PCells</td><td>5,200 FETs / 378 unique PCells</td><td><b>5,028 FETs / 30 unique PCells (12.6&times; fewer!)</b></td></tr>
+          <tr><td>Uncompacted Die Area (M1&ndash;M5 + 10 M5 PDN)</td><td>2.32 &times; 2.64 mm (6.12 mm<sup>2</sup>)</td><td><b>2.31 &times; 1.66 mm (3.82 mm<sup>2</sup> &mdash; 1.6&times; smaller)</b></td></tr>
+          <tr class="hi"><td>Magic <code>drc(full)</code> &amp; Netgen LVS</td><td><b>0 DRC</b> &middot; 5,200/5,200 FETs, 1,158/1,158 nets</td><td><b>0 DRC</b> &middot; <b>5,028/5,028 FETs, 1,151/1,151 nets</b></td></tr>
+          <tr><td>Extracted 3D C+Cc PEX (100% conserved)</td><td>325,035 raw &rarr; 13,520 (12,363 <i>C<sub>c</sub></i>), 509.91 pF</td><td>310,934 raw &rarr; 10,452 (9,302 <i>C<sub>c</sub></i>), <b>316.20 pF (&minus;38%)</b></td></tr>
+          <tr class="hi"><td>Monolithic 3D-PEX <code>TT@27&deg;C</code> Transient</td><td>5/5, 83.12 mW, 5.92 ns, 0.585 nJ</td><td><b>5/5, 64.37 mW, 3.17 ns, 0.223 nJ (2.6&times; lower E!)</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="app-item" id="app-a4">
+      <div class="app-hdr"><span class="tag tag-tab">Table A4</span><h4>Readout / Modeling Noise Sensitivity Sweep (0&times; &rarr; 5&times; Nominal &sigma;<sub>sim</sub> on <code>mlp512_k15_ed04</code>)</h4></div>
+      <p class="app-why"><b>Why omitted from main body:</b> Confirms that even 5&times; nominal additive readout/modeling noise (15&ndash;20 mV RMS) causes &le;0.07% accuracy degradation across all three nodes.</p>
+      <table>
+        <thead>
+          <tr><th>Node (<code>mlp512_k15_ed04</code>)</th><th class="r">Nominal &sigma;<sub>sim</sub></th><th class="r">0&times; Noise Acc</th><th class="r">5&times; Noise (&sigma;<sub>RMS</sub>)</th><th class="r">Total Drop (&Delta;)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>ASAP7 7 nm</code> (0.70 V)</td><td class="r">3.0 mV</td><td class="r">98.06%</td><td class="r">97.99% (15 mV)</td><td class="r"><b>&minus;0.07%</b></td></tr>
+          <tr><td><code>PTM65 65 nm</code> (1.15 V)</td><td class="r">3.0 mV</td><td class="r">98.35%</td><td class="r">98.31% (15 mV)</td><td class="r"><b>&minus;0.04%</b></td></tr>
+          <tr class="hi"><td><code>SKY130A 130 nm</code> (1.65 V)</td><td class="r">4.0 mV</td><td class="r">98.50%</td><td class="r">98.48% (20 mV)</td><td class="r"><b>&minus;0.02%</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

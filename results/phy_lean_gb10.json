@@ -1,0 +1,161 @@
+{
+  "schema_version": "hbm_phy_7nm_lean_dense_1.0",
+  "gpu": "NVIDIA GB10",
+  "results": [
+    {
+      "tag": "U0_K2_Lean",
+      "cfg": {
+        "n_taps": 8,
+        "d_nb": 6,
+        "hidden_dims": [
+          96
+        ],
+        "k_bytes": 2,
+        "use_tiny_copy": false,
+        "shift_only": true
+      },
+      "target_sp": 0.65,
+      "lr": 0.0015,
+      "steps": 30518,
+      "train_mb": 1000.0,
+      "hw_lean": {
+        "family": "LeanWireGatherDense",
+        "k_bytes": 2,
+        "n_layers": 1,
+        "dims": [
+          48,
+          96,
+          96
+        ],
+        "active_params_per_step": 13824,
+        "active_params_per_byte": 6912,
+        "total_ternary_params": 13824,
+        "lean_rom_kb_4bit": 4.753,
+        "nb_rom_bytes_4bit": 771,
+        "hi_to_lo_rom_bytes_4bit": 4096,
+        "copy_sram_bytes_per_stream": 0,
+        "w_zero_pct": [
+          64.6,
+          64.6
+        ],
+        "act_zero_pct": [
+          81.2
+        ],
+        "v6_eco_4p8s_040v_raw_pj_b": 75.0,
+        "v6_eco_4p8s_040v_adj_pj_b": 75.0,
+        "v6_eco_2p5s_mep_adj_pj_b": 65.3,
+        "v6_eco_2p0s_mep_adj_pj_b": 63.8,
+        "v6_eco_4p8s_3nm_pj_bit": 3.75,
+        "v6_eco_2p0s_3nm_pj_bit": 3.19,
+        "pg_route_mult": 1.0,
+        "breakdown_v6_eco_7nm_pj_b": {
+          "matmul": 1.1,
+          "row_rescale": 0.8,
+          "norm": 0.9,
+          "conv_mingru": 0.0,
+          "relu2": 0.2,
+          "wires_8pct": 0.2,
+          "fe_be": 70.0,
+          "leak_v6_ovd": 1.8
+        },
+        "signoff_7nm_read_nj_b": 0.075,
+        "signoff_7nm_leak_nj_b": 0.0018,
+        "signoff_3nm_est_pj_bit": 3.75,
+        "v5_legacy_7nm_raw_pj_b": 74.6,
+        "signoff_7nm_die_mm2": 0.402,
+        "signoff_3nm_die_mm2": 0.126,
+        "breakdown_7nm_nj_b": {
+          "matmul": 0.0011,
+          "row_rescale": 0.0008,
+          "norm": 0.0009,
+          "conv_mingru": 0.0,
+          "relu2": 0.0002,
+          "wires_8pct": 0.0002,
+          "fe_be": 0.07,
+          "leak_pg130x": 0.0018
+        },
+        "shift_only": true,
+        "shift_norm": true,
+        "shift_rescale": true
+      },
+      "eval": {
+        "ac_4kb_16blk": {
+          "Silesia-12": {
+            "mean_bpb": 5.5539,
+            "datasets": {
+              "dickens": 4.5731,
+              "mozilla": 3.8291,
+              "mr": 2.0076,
+              "nci": 4.4362,
+              "ooffice": 7.3126,
+              "osdb": 7.1873,
+              "reymont": 7.0396,
+              "samba": 4.2634,
+              "sao": 8.8657,
+              "webster": 5.692,
+              "x-ray": 4.9735,
+              "xml": 6.4669
+            }
+          },
+          "Modern-7": {
+            "mean_bpb": 4.3286,
+            "datasets": {
+              "audio_pcm16": 5.6895,
+              "elf_arm64": 3.21,
+              "elf_riscv64": 3.0532,
+              "elf_x86_64": 4.7889,
+              "highres_img": 5.9846,
+              "loghub": 3.52,
+              "sdrbench_fp": 4.0537
+            }
+          },
+          "Orig-10": {
+            "mean_bpb": 5.0783,
+            "datasets": {
+              "claude_raw_jsonl": 4.8926,
+              "claude_transcript": 5.0122,
+              "agy_raw_jsonl": 5.5311,
+              "source_code": 5.5511,
+              "magnifica_humanitas": 4.3893,
+              "elf_tar": 4.5602,
+              "elf_sqlite3": 4.8884,
+              "sqlite_db": 4.7838,
+              "raw_image_512": 5.297,
+              "raw_bf16_weights": 5.8772
+            }
+          },
+          "avg3": 4.9869
+        },
+        "ac_4kb_16blk_bypass": {
+          "Silesia-12": 5.4786,
+          "Modern-7": 4.3055,
+          "Orig-10": 5.0783,
+          "avg3": 4.9541
+        },
+        "sub_512b": {
+          "Silesia-12": 5.563,
+          "Modern-7": 4.4522,
+          "Orig-10": 4.6822,
+          "avg3": 4.8991
+        },
+        "sub_256b": {
+          "Silesia-12": 5.6065,
+          "Modern-7": 4.5144,
+          "Orig-10": 4.7316,
+          "avg3": 4.9508
+        },
+        "sub_128b": {
+          "Silesia-12": 5.6323,
+          "Modern-7": 4.5785,
+          "Orig-10": 4.7638,
+          "avg3": 4.9915
+        },
+        "act_zeros_pct": [
+          81.2
+        ],
+        "copy_hit_pct": 0.0
+      },
+      "elapsed_s": 786.1
+    }
+  ]
+}

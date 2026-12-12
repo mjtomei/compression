@@ -1,0 +1,354 @@
+{
+  "suite": "flow_and_isobytes_bf16",
+  "gpu": "NVIDIA GB10",
+  "results": [
+    {
+      "arm": {
+        "name": "71M_bf16_baseline",
+        "preset": "55M_lin",
+        "fmt": "bf16",
+        "lam_rate": 0.0,
+        "beta": 0.0
+      },
+      "param_counts": {
+        "total_m": 70.84,
+        "linear_m": 38.67,
+        "mlp_m": 25.56
+      },
+      "steps": 700,
+      "tokens_m": 22.94,
+      "train_sec": 1060.5,
+      "val_fineweb": {
+        "nll": 5.13918,
+        "ppl": 170.576
+      },
+      "val_wiki": {
+        "nll": 5.48244,
+        "ppl": 240.433
+      },
+      "weight_audit": {
+        "fmt": "bf16",
+        "n_matrices": 56,
+        "total_weights": 38666240,
+        "include_hash_keys": true,
+        "entropy": {
+          "H0_bpw": 10.6132,
+          "H0_bpb": 5.3066,
+          "H0_B1_bpb": 2.7882,
+          "H0_B0_given_B1_bpb": 7.825,
+          "unique_symbols": 5125,
+          "zero_pct": 0.0,
+          "near_zero_pct": 4.01
+        },
+        "classical": {
+          "zstd19_layouts_bpw": {
+            "row_be_b1b0": 12.0777,
+            "col_be_b1b0": 12.3251,
+            "row_plane_b1_b0": 10.7791,
+            "col_plane_b1_b0": 10.7566
+          },
+          "lzma_layouts_bpw": {
+            "col_plane_b1_b0": 10.9713,
+            "row_plane_b1_b0": 10.9714
+          },
+          "zstd19_best_bpw": 10.7566,
+          "zstd19_best_layout": "col_plane_b1_b0",
+          "lzma_best_bpw": 10.9713,
+          "lzma_best_layout": "col_plane_b1_b0",
+          "classical_best_bpw": 10.7566
+        },
+        "causal_ac": {
+          "neural_2d_ac": {
+            "raw_bytes": 50607154,
+            "model_bytes": 12028,
+            "raw_bpw": 10.4706,
+            "model_ovh_bpw": 0.0025,
+            "total_mdl_bpw": 10.473,
+            "ac_verified": true
+          }
+        },
+        "best_lossless_bpw": 10.473,
+        "best_lossless_mb": 48.274,
+        "structural_gain": {
+          "delta_struct_classical_bpw": -0.1434,
+          "delta_struct_zstd19_bpw": -0.1434,
+          "delta_struct_best_bpw": 0.1402,
+          "delta_struct_neural_2d_bpw": 0.1402,
+          "best_lossless_bpb": 5.2365,
+          "delta_struct_best_bpb": 0.0701
+        },
+        "permutation_null": {
+          "perm_zstd19_best_bpw": 10.7542,
+          "perm_classical_best_bpw": 10.7542,
+          "delta_perm_zstd19": -0.0024,
+          "delta_perm_classical": -0.0024,
+          "perm_neural_2d_mdl_bpw": 10.4732,
+          "delta_perm_neural_2d_ac": 0.0002
+        },
+        "cse": {},
+        "eval_sec": 1048.05
+      }
+    },
+    {
+      "arm": {
+        "name": "50M_bf16_smaller_ctrl",
+        "preset": "35M_lin",
+        "fmt": "bf16",
+        "lam_rate": 0.0,
+        "beta": 0.0
+      },
+      "param_counts": {
+        "total_m": 50.64,
+        "linear_m": 24.9,
+        "mlp_m": 16.52
+      },
+      "steps": 700,
+      "tokens_m": 22.94,
+      "train_sec": 865.0,
+      "val_fineweb": {
+        "nll": 5.24545,
+        "ppl": 189.701
+      },
+      "val_wiki": {
+        "nll": 5.58109,
+        "ppl": 265.361
+      },
+      "weight_audit": {
+        "fmt": "bf16",
+        "n_matrices": 56,
+        "total_weights": 24903680,
+        "include_hash_keys": true,
+        "entropy": {
+          "H0_bpw": 10.6149,
+          "H0_bpb": 5.3074,
+          "H0_B1_bpb": 2.7902,
+          "H0_B0_given_B1_bpb": 7.8247,
+          "unique_symbols": 4964,
+          "zero_pct": 0.0,
+          "near_zero_pct": 4.0
+        },
+        "classical": {
+          "zstd19_layouts_bpw": {
+            "row_be_b1b0": 12.3942,
+            "col_be_b1b0": 12.2891,
+            "row_plane_b1_b0": 10.7922,
+            "col_plane_b1_b0": 10.7685
+          },
+          "lzma_layouts_bpw": {
+            "col_plane_b1_b0": 10.9769,
+            "row_plane_b1_b0": 10.9772
+          },
+          "zstd19_best_bpw": 10.7685,
+          "zstd19_best_layout": "col_plane_b1_b0",
+          "lzma_best_bpw": 10.9769,
+          "lzma_best_layout": "col_plane_b1_b0",
+          "classical_best_bpw": 10.7685
+        },
+        "causal_ac": {
+          "neural_2d_ac": {
+            "raw_bytes": 32595262,
+            "model_bytes": 12028,
+            "raw_bpw": 10.4708,
+            "model_ovh_bpw": 0.0039,
+            "total_mdl_bpw": 10.4747,
+            "ac_verified": true
+          }
+        },
+        "best_lossless_bpw": 10.4747,
+        "best_lossless_mb": 31.0968,
+        "structural_gain": {
+          "delta_struct_classical_bpw": -0.1536,
+          "delta_struct_zstd19_bpw": -0.1536,
+          "delta_struct_best_bpw": 0.1402,
+          "delta_struct_neural_2d_bpw": 0.1402,
+          "best_lossless_bpb": 5.2374,
+          "delta_struct_best_bpb": 0.0701
+        },
+        "permutation_null": {
+          "perm_zstd19_best_bpw": 10.7522,
+          "perm_classical_best_bpw": 10.7522,
+          "delta_perm_zstd19": -0.0163,
+          "delta_perm_classical": -0.0163,
+          "perm_neural_2d_mdl_bpw": 10.4749,
+          "delta_perm_neural_2d_ac": 0.0002
+        },
+        "cse": {},
+        "eval_sec": 715.58
+      }
+    },
+    {
+      "arm": {
+        "name": "71M_bf16_A_0.20",
+        "preset": "55M_lin",
+        "fmt": "bf16",
+        "lam_rate": 0.2,
+        "beta": 0.0
+      },
+      "param_counts": {
+        "total_m": 70.84,
+        "linear_m": 38.67,
+        "mlp_m": 25.56
+      },
+      "steps": 700,
+      "tokens_m": 22.94,
+      "train_sec": 1725.7,
+      "val_fineweb": {
+        "nll": 5.24528,
+        "ppl": 189.669
+      },
+      "val_wiki": {
+        "nll": 5.59836,
+        "ppl": 269.982
+      },
+      "weight_audit": {
+        "fmt": "bf16",
+        "n_matrices": 56,
+        "total_weights": 38666240,
+        "include_hash_keys": true,
+        "entropy": {
+          "H0_bpw": 9.2992,
+          "H0_bpb": 4.6496,
+          "H0_B1_bpb": 1.953,
+          "H0_B0_given_B1_bpb": 7.3462,
+          "unique_symbols": 4372,
+          "zero_pct": 0.0,
+          "near_zero_pct": 0.59
+        },
+        "classical": {
+          "zstd19_layouts_bpw": {
+            "row_be_b1b0": 9.5867,
+            "col_be_b1b0": 9.546,
+            "row_plane_b1_b0": 8.977,
+            "col_plane_b1_b0": 9.0298
+          },
+          "lzma_layouts_bpw": {
+            "row_plane_b1_b0": 8.9077,
+            "col_plane_b1_b0": 8.9222
+          },
+          "zstd19_best_bpw": 8.977,
+          "zstd19_best_layout": "row_plane_b1_b0",
+          "lzma_best_bpw": 8.9077,
+          "lzma_best_layout": "row_plane_b1_b0",
+          "classical_best_bpw": 8.9077
+        },
+        "causal_ac": {
+          "neural_2d_ac": {
+            "raw_bytes": 37253089,
+            "model_bytes": 12028,
+            "raw_bpw": 7.7076,
+            "model_ovh_bpw": 0.0025,
+            "total_mdl_bpw": 7.7101,
+            "ac_verified": true
+          }
+        },
+        "best_lossless_bpw": 7.7101,
+        "best_lossless_mb": 35.5387,
+        "structural_gain": {
+          "delta_struct_classical_bpw": 0.3915,
+          "delta_struct_zstd19_bpw": 0.3222,
+          "delta_struct_best_bpw": 1.5891,
+          "delta_struct_neural_2d_bpw": 1.5891,
+          "best_lossless_bpb": 3.855,
+          "delta_struct_best_bpb": 0.7946
+        },
+        "permutation_null": {
+          "perm_zstd19_best_bpw": 9.0012,
+          "perm_classical_best_bpw": 9.0012,
+          "delta_perm_zstd19": 0.0242,
+          "delta_perm_classical": 0.0935,
+          "perm_neural_2d_mdl_bpw": 9.3034,
+          "delta_perm_neural_2d_ac": 1.5933
+        },
+        "cse": {},
+        "eval_sec": 956.13
+      }
+    },
+    {
+      "arm": {
+        "name": "71M_bf16_C_b0.5_0.30",
+        "preset": "55M_lin",
+        "fmt": "bf16",
+        "lam_rate": 0.3,
+        "beta": 0.5
+      },
+      "param_counts": {
+        "total_m": 70.84,
+        "linear_m": 38.67,
+        "mlp_m": 25.56
+      },
+      "steps": 700,
+      "tokens_m": 22.94,
+      "train_sec": 1722.1,
+      "val_fineweb": {
+        "nll": 5.2066,
+        "ppl": 182.472
+      },
+      "val_wiki": {
+        "nll": 5.55369,
+        "ppl": 258.188
+      },
+      "weight_audit": {
+        "fmt": "bf16",
+        "n_matrices": 56,
+        "total_weights": 38666240,
+        "include_hash_keys": true,
+        "entropy": {
+          "H0_bpw": 10.0831,
+          "H0_bpb": 5.0415,
+          "H0_B1_bpb": 2.2991,
+          "H0_B0_given_B1_bpb": 7.784,
+          "unique_symbols": 4768,
+          "zero_pct": 0.0,
+          "near_zero_pct": 1.48
+        },
+        "classical": {
+          "zstd19_layouts_bpw": {
+            "row_be_b1b0": 11.1551,
+            "col_be_b1b0": 11.0846,
+            "row_plane_b1_b0": 10.1391,
+            "col_plane_b1_b0": 10.1926
+          },
+          "lzma_layouts_bpw": {
+            "row_plane_b1_b0": 10.1153,
+            "col_plane_b1_b0": 10.0999
+          },
+          "zstd19_best_bpw": 10.1391,
+          "zstd19_best_layout": "row_plane_b1_b0",
+          "lzma_best_bpw": 10.0999,
+          "lzma_best_layout": "col_plane_b1_b0",
+          "classical_best_bpw": 10.0999
+        },
+        "causal_ac": {
+          "neural_2d_ac": {
+            "raw_bytes": 42564992,
+            "model_bytes": 12028,
+            "raw_bpw": 8.8066,
+            "model_ovh_bpw": 0.0025,
+            "total_mdl_bpw": 8.8091,
+            "ac_verified": true
+          }
+        },
+        "best_lossless_bpw": 8.8091,
+        "best_lossless_mb": 40.6044,
+        "structural_gain": {
+          "delta_struct_classical_bpw": -0.0168,
+          "delta_struct_zstd19_bpw": -0.056,
+          "delta_struct_best_bpw": 1.274,
+          "delta_struct_neural_2d_bpw": 1.274,
+          "best_lossless_bpb": 4.4046,
+          "delta_struct_best_bpb": 0.637
+        },
+        "permutation_null": {
+          "perm_zstd19_best_bpw": 10.1298,
+          "perm_classical_best_bpw": 10.1298,
+          "delta_perm_zstd19": -0.0093,
+          "delta_perm_classical": 0.0299,
+          "perm_neural_2d_mdl_bpw": 11.4208,
+          "delta_perm_neural_2d_ac": 2.6117
+        },
+        "cse": {},
+        "eval_sec": 997.6
+      }
+    }
+  ]
+}

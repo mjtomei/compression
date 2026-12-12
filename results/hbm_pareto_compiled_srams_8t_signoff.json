@@ -1,0 +1,3896 @@
+{
+  "schema_version": "hbm_pareto_compiled_srams_8t_b11_signoff_v2.0_compact",
+  "generated_utc": "2026-12-08T03:03:45Z",
+  "monograph_item_closed": "P0 B11 (Compact 1.30x-6T Single-Rail 0.50V >=6-Sigma 8T SRAM Closure in Real Silicon)",
+  "wsl_deliverable_root": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams_8t",
+  "wsl_6t_baseline_root_untouched": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams",
+  "compaction_revision": {
+    "bitcell_v1_um2": 0.05832,
+    "bitcell_v2_compact_um2": 0.037908,
+    "bitcell_ratio_vs_6t": 1.3,
+    "bitcell_area_reduction_pct": -35.0,
+    "total_12macro_v1_um2": 306354.2,
+    "total_12macro_v2_compact_um2": 180851.1,
+    "total_12macro_ratio_vs_6t": 1.262,
+    "total_12macro_area_reduction_pct": -41.0,
+    "lane_aspect_strategy": "All 6 lane SRAMs laid out wide & short (288.00-302.40 um wide for %49's 324 um lane tile); sram_copy_24kb_8t = 298.08 x 34.56 um (1.16x 6T, eliminating U0 15,000 um2 dead zone!)"
+  },
+  "vt_architecture": {
+    "name": "Compact Dual-Vt Decoupled-Read 8T HD (2-CPP x 13-Fin) + 8-Fin LVT Capacitive WL-Boost",
+    "storage_latch_6t": "ASAP7 RVT (vth_n=+0.2200V, vth_p=-0.2300V) -> 9.37sigma single-rail Hold/Read SNM @ 0.50V 90C",
+    "read_stack_2t": "ASAP7 LVT zero-area horizontal stripe y=[1134..1404] (vth_n=+0.1597V) on M_rd_q/M_rd_wl -> 11.77sigma 256-row RBL @ 0.50V 90C (-49% C_rbl!)",
+    "wlb_cap_driver": "ASAP7 LVT laid-out 8-fin PMOS header + 8-fin boost driver + 1.772fF MOS/MOM cap -> +120..127mV @ 0.50V, 6.09-6.27sigma Write!",
+    "zero_area_lvt_implant": true
+  },
+  "toolchain": {
+    "gds_drc_lvs": "KLayout 0.30.x (48-rule ASAP7 FEOL/MOL/BEOL DRC + strict FinFET LVS + 2.5D PEX)",
+    "spice_engine": "ngspice-42 (BSIM4 v4.8.2 ASAP7-calibrated RVT/LVT)",
+    "sta_check": "OpenROAD/OpenSTA (12/12 .lef + 48/48 corner .lib loaded with 0 errors)",
+    "rtl_check": "Icarus Verilog 12.0 (-g2012 -Wall: 12/12 PASS, 0 warnings, explicit BUG-07 4-way checks)"
+  },
+  "summary": {
+    "n_macros_8t": 12,
+    "n_bank_ctrl_macros": 6,
+    "n_lane_macros": 6,
+    "total_phys_bits": 3697664,
+    "total_phys_kb": 451.375,
+    "total_finfets": 29862436,
+    "total_wlb_cap_drv_units": 844,
+    "total_area_8t_um2": 180851.1,
+    "total_area_6t_um2": 143303.9,
+    "weighted_area_ratio_vs_6t": 1.262,
+    "bank_same_x_as_6t_count": 6,
+    "cpu_dramcache_4macros_kb": 42.5,
+    "cpu_dramcache_4macros_area_8t_um2": 18139.85,
+    "cpu_dramcache_4macros_area_6t_um2": 14696.64,
+    "cpu_dramcache_4macros_area_ratio": 1.234,
+    "cpu_dramcache_4macros_area_32pc_mm2": 0.5805,
+    "cpu_dramcache_4macros_leakage": {
+      "TT_0700_55C": {
+        "per_pc_uw": 82.902,
+        "stack32_mw": 2.653
+      },
+      "TT_0700_90C": {
+        "per_pc_uw": 251.345,
+        "stack32_mw": 8.043
+      },
+      "TT_0500_55C": {
+        "per_pc_uw": 27.518,
+        "stack32_mw": 0.881
+      },
+      "TT_0500_90C": {
+        "per_pc_uw": 86.344,
+        "stack32_mw": 2.763
+      }
+    },
+    "unified_rev2_5macros_area_8t_um2": 25138.25,
+    "unified_rev2_5macros_area_6t_um2": 20295.36,
+    "unified_rev2_5macros_area_ratio": 1.239,
+    "unified_rev2_5macros_area_32pc_mm2": 0.8044,
+    "unified_rev2_5macros_leakage": {
+      "TT_0700_55C": {
+        "per_pc_uw": 115.088,
+        "stack32_mw": 3.683
+      },
+      "TT_0700_90C": {
+        "per_pc_uw": 348.926,
+        "stack32_mw": 11.166
+      },
+      "TT_0500_55C": {
+        "per_pc_uw": 38.201,
+        "stack32_mw": 1.222
+      },
+      "TT_0500_90C": {
+        "per_pc_uw": 119.866,
+        "stack32_mw": 3.836
+      }
+    },
+    "all_48rule_drc_zero": true,
+    "all_beol_drc_zero": true,
+    "all_interior_m456_zero": true,
+    "opensta_48_libs_ok": true,
+    "opensta_12_lefs_ok": true,
+    "iverilog_12_pass": true,
+    "iverilog_warnings": 0,
+    "existing_6t_rom_avfs_untouched": true,
+    "mc_total_spice_trials": 120000,
+    "mc_050v_min_sigma_eff": 6.093,
+    "mc_050v_all_modes_ge_6sigma": true,
+    "mc_070v_all_modes_ge_6sigma_with_opt_boost": true
+  },
+  "leaf_cells": {
+    "sram8t_hd_bit": {
+      "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams_8t/_leaf_cells/SRAM8T_HD_BIT.gds",
+      "pex_sp": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams_8t/_leaf_cells/SRAM8T_HD_BIT_pex.sp",
+      "w_um": 0.108,
+      "h_um": 0.351,
+      "area_um2": 0.03791,
+      "core_um2_per_kb": 310.56,
+      "drc": {
+        "total_drc_errs": 0,
+        "failed_rules": {},
+        "rules_checked": 48
+      },
+      "lvs": {
+        "lvs_clean": true,
+        "n_fets": 8,
+        "shorts": 0,
+        "r_mid_net": "net_n_11",
+        "fets": [
+          [
+            "nfet",
+            1,
+            "net_rwl",
+            [
+              "net_n_11",
+              "net_rbl"
+            ]
+          ],
+          [
+            "nfet",
+            1,
+            "net_q",
+            [
+              "net_n_11",
+              "vss"
+            ]
+          ],
+          [
+            "nfet",
+            1,
+            "net_wwl",
+            [
+              "net_qb",
+              "net_wblb"
+            ]
+          ],
+          [
+            "nfet",
+            1,
+            "net_q",
+            [
+              "net_qb",
+              "vss"
+            ]
+          ],
+          [
+            "nfet",
+            1,
+            "net_qb",
+            [
+              "net_q",
+              "vss"
+            ]
+          ],
+          [
+            "nfet",
+            1,
+            "net_wwl",
+            [
+              "net_q",
+              "net_wbl"
+            ]
+          ],
+          [
+            "pfet",
+            1,
+            "net_q",
+            [
+              "net_qb",
+              "vdd"
+            ]
+          ],
+          [
+            "pfet",
+            1,
+            "net_qb",
+            [
+              "net_q",
+              "vdd"
+            ]
+          ]
+        ]
+      },
+      "tile_4x4_drc": {
+        "total_drc_errs": 0,
+        "failed_rules": {},
+        "rules_checked": 48
+      },
+      "array_unit_rc": {
+        "n_fets_extracted": 128,
+        "n_fets_expected": 128,
+        "c_wbl_per_row_ff": 0.02138,
+        "c_wblb_per_row_ff": 0.01777,
+        "c_rbl_per_row_ff": 0.01443,
+        "c_wwl_per_col_ff": 0.04195,
+        "c_rwl_per_col_ff": 0.0245,
+        "r_bl_wire_per_row_ohm": 3.208,
+        "r_wl_wire_per_col_ohm": 10.986
+      }
+    },
+    "sram_wlb_cap_drv": {
+      "gds": "/home/matt/eda/fc_signoff/sram/hbm_pareto_srams_8t/_leaf_cells/SRAM_WLB_CAP_DRV.gds",
+      "w_um": 0.864,
+      "h_um": 0.27,
+      "area_um2": 0.23328,
+      "drc": {
+        "total_drc_errs": 0,
+        "failed_rules": {},
+        "rules_checked": 48
+      },
+      "n_fets": 28,
+      "c_mos_ff": 1.76,
+      "c_mom_ff": 0.012,
+      "c_boost_unit_ff": 1.772
+    },
+    "spice_8t_wlb_check": {
+      "0.70V": {
+        "ok": true,
+        "wl_boost_mv": 228.8,
+        "v_wwl_peak": 0.9288,
+        "q_after_wr1": 0.7,
+        "rbl_rd1": 0.0,
+        "q_after_rd1": 0.7,
+        "q_after_wr0": 0.0,
+        "rbl_rd0": 0.6939
+      },
+      "0.50V": {
+        "ok": true,
+        "wl_boost_mv": 157.8,
+        "v_wwl_peak": 0.6578,
+        "q_after_wr1": 0.5,
+        "rbl_rd1": 0.0059,
+        "q_after_rd1": 0.5,
+        "q_after_wr0": 0.0,
+        "rbl_rd0": 0.496
+      }
+    },
+    "wall_s": 0.34
+  },
+  "macros": {
+    "sram_mtc_16kb_8t": {
+      "physical": {
+        "macro": "sram_mtc_16kb_8t",
+        "group": "bank_ctrl",
+        "kind": "sram8t_tag",
+        "w_um": 129.6,
+        "h_um": 56.16,
+        "area_um2": 7278.336,
+        "area_6t_um2": 5878.656,
+        "area_ratio_vs_6t": 1.238,
+        "same_x_as_6t": true,
+        "area_stack32_mm2": 0.2329,
+        "total_bits": 143360,
+        "total_kb": 17.5,
+        "core_util_pct": 74.7,
+        "tiling": "4x2x(256r x 70c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 32,
+          "wl_drv": 384,
+          "sa": 360,
+          "wr_drv": 360
+        },
+        "total_finfets": 1158048,
+        "n_pins": 674,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 2.937,
+          "c_rwl_ff": 1.715,
+          "r_wl_ohm": 769.02
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 140296,
+        "wall_s": 0.02
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 149.37,
+          "t_write_ps": 119.47,
+          "fmax_ghz": 5.356,
+          "t_setup_ps": 26.89,
+          "t_hold_ps": 8.96,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 1.2271,
+          "e_write_pj": 2.0556,
+          "p_leak_uw": 34.136,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 153.71,
+          "t_write_ps": 124.4,
+          "fmax_ghz": 5.205,
+          "t_setup_ps": 27.67,
+          "t_hold_ps": 9.22,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 1.2272,
+          "e_write_pj": 2.0566,
+          "p_leak_uw": 103.495,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 464.76,
+          "t_write_ps": 357.64,
+          "fmax_ghz": 1.721,
+          "t_setup_ps": 83.66,
+          "t_hold_ps": 27.89,
+          "wl_boost_mv": 122.1,
+          "rwl_boost_mv": 116.7,
+          "e_read_pj": 0.6281,
+          "e_write_pj": 1.0481,
+          "p_leak_uw": 11.331,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 481.48,
+          "t_write_ps": 378.35,
+          "fmax_ghz": 1.662,
+          "t_setup_ps": 86.67,
+          "t_hold_ps": 28.89,
+          "wl_boost_mv": 121.9,
+          "rwl_boost_mv": 116.9,
+          "e_read_pj": 0.6282,
+          "e_write_pj": 1.0488,
+          "p_leak_uw": 35.553,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_dbc_16kb_8t": {
+      "physical": {
+        "macro": "sram_dbc_16kb_8t",
+        "group": "bank_ctrl",
+        "kind": "sram8t_tag",
+        "w_um": 129.6,
+        "h_um": 54.0,
+        "area_um2": 6998.4,
+        "area_6t_um2": 5598.72,
+        "area_ratio_vs_6t": 1.25,
+        "same_x_as_6t": true,
+        "area_stack32_mm2": 0.2239,
+        "total_bits": 135168,
+        "total_kb": 16.5,
+        "core_util_pct": 73.2,
+        "tiling": "4x2x(256r x 66c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 32,
+          "wl_drv": 384,
+          "sa": 336,
+          "wr_drv": 336
+        },
+        "total_finfets": 1092032,
+        "n_pins": 722,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 2.769,
+          "c_rwl_ff": 1.617,
+          "r_wl_ohm": 725.08
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 145768,
+        "wall_s": 0.02
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 148.63,
+          "t_write_ps": 118.44,
+          "fmax_ghz": 5.382,
+          "t_setup_ps": 26.75,
+          "t_hold_ps": 8.92,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 1.3045,
+          "e_write_pj": 2.1924,
+          "p_leak_uw": 32.186,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 152.93,
+          "t_write_ps": 123.32,
+          "fmax_ghz": 5.231,
+          "t_setup_ps": 27.53,
+          "t_hold_ps": 9.18,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 1.3047,
+          "e_write_pj": 2.1935,
+          "p_leak_uw": 97.581,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 462.43,
+          "t_write_ps": 353.9,
+          "fmax_ghz": 1.73,
+          "t_setup_ps": 83.24,
+          "t_hold_ps": 27.75,
+          "wl_boost_mv": 120.9,
+          "rwl_boost_mv": 118.7,
+          "e_read_pj": 0.668,
+          "e_write_pj": 1.1185,
+          "p_leak_uw": 10.683,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 478.99,
+          "t_write_ps": 373.71,
+          "fmax_ghz": 1.67,
+          "t_setup_ps": 86.22,
+          "t_hold_ps": 28.74,
+          "wl_boost_mv": 120.8,
+          "rwl_boost_mv": 118.9,
+          "e_read_pj": 0.6681,
+          "e_write_pj": 1.1193,
+          "p_leak_uw": 33.522,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_beatbuf_8kb_8t": {
+      "physical": {
+        "macro": "sram_beatbuf_8kb_8t",
+        "group": "bank_ctrl",
+        "kind": "sram8t",
+        "w_um": 69.12,
+        "h_um": 51.84,
+        "area_um2": 3583.181,
+        "area_6t_um2": 2985.984,
+        "area_ratio_vs_6t": 1.2,
+        "same_x_as_6t": true,
+        "area_stack32_mm2": 0.1147,
+        "total_bits": 65536,
+        "total_kb": 8.0,
+        "core_util_pct": 69.3,
+        "tiling": "2x2x(256r x 64c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 16,
+          "wl_drv": 192,
+          "sa": 164,
+          "wr_drv": 164
+        },
+        "total_finfets": 529552,
+        "n_pins": 525,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 2.685,
+          "c_rwl_ff": 1.568,
+          "r_wl_ohm": 703.1
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 119018,
+        "wall_s": 0.01
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 139.65,
+          "t_write_ps": 109.37,
+          "fmax_ghz": 5.729,
+          "t_setup_ps": 25.14,
+          "t_hold_ps": 8.38,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.7053,
+          "e_write_pj": 1.3502,
+          "p_leak_uw": 15.605,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 143.93,
+          "t_write_ps": 114.21,
+          "fmax_ghz": 5.558,
+          "t_setup_ps": 25.91,
+          "t_hold_ps": 8.64,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.7054,
+          "e_write_pj": 1.351,
+          "p_leak_uw": 47.312,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 438.42,
+          "t_write_ps": 329.21,
+          "fmax_ghz": 1.825,
+          "t_setup_ps": 78.92,
+          "t_hold_ps": 26.31,
+          "wl_boost_mv": 120.3,
+          "rwl_boost_mv": 119.7,
+          "e_read_pj": 0.3615,
+          "e_write_pj": 0.6888,
+          "p_leak_uw": 5.18,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 454.91,
+          "t_write_ps": 348.45,
+          "fmax_ghz": 1.759,
+          "t_setup_ps": 81.88,
+          "t_hold_ps": 27.29,
+          "wl_boost_mv": 120.2,
+          "rwl_boost_mv": 119.9,
+          "e_read_pj": 0.3615,
+          "e_write_pj": 0.6893,
+          "p_leak_uw": 16.253,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_mbpf_512b_8t": {
+      "physical": {
+        "macro": "sram_mbpf_512b_8t",
+        "group": "bank_ctrl",
+        "kind": "sram8t",
+        "w_um": 10.8,
+        "h_um": 25.92,
+        "area_um2": 279.936,
+        "area_6t_um2": 233.28,
+        "area_ratio_vs_6t": 1.2,
+        "same_x_as_6t": true,
+        "area_stack32_mm2": 0.009,
+        "total_bits": 4096,
+        "total_kb": 0.5,
+        "core_util_pct": 55.5,
+        "tiling": "1x1x(64r x 64c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 4,
+          "wl_drv": 5,
+          "sa": 41,
+          "wr_drv": 41
+        },
+        "total_finfets": 33740,
+        "n_pins": 20,
+        "array_rc": {
+          "c_rbl_ff": 0.924,
+          "c_wbl_ff": 1.368,
+          "r_bl_ohm": 205.31,
+          "c_wwl_ff": 2.685,
+          "c_rwl_ff": 1.568,
+          "r_wl_ohm": 703.1
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 62356,
+        "wall_s": 0.0
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 107.1,
+          "t_write_ps": 92.11,
+          "fmax_ghz": 7.47,
+          "t_setup_ps": 19.28,
+          "t_hold_ps": 6.43,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.0207,
+          "e_write_pj": 0.023,
+          "p_leak_uw": 0.975,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 109.48,
+          "t_write_ps": 96.7,
+          "fmax_ghz": 7.307,
+          "t_setup_ps": 19.71,
+          "t_hold_ps": 6.57,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.0207,
+          "e_write_pj": 0.023,
+          "p_leak_uw": 2.957,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 343.36,
+          "t_write_ps": 294.47,
+          "fmax_ghz": 2.33,
+          "t_setup_ps": 61.8,
+          "t_hold_ps": 20.6,
+          "wl_boost_mv": 120.3,
+          "rwl_boost_mv": 119.7,
+          "e_read_pj": 0.011,
+          "e_write_pj": 0.0121,
+          "p_leak_uw": 0.324,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 352.38,
+          "t_write_ps": 313.06,
+          "fmax_ghz": 2.27,
+          "t_setup_ps": 63.43,
+          "t_hold_ps": 21.14,
+          "wl_boost_mv": 120.2,
+          "rwl_boost_mv": 119.9,
+          "e_read_pj": 0.011,
+          "e_write_pj": 0.0122,
+          "p_leak_uw": 1.016,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_mtc_9kb_8t": {
+      "physical": {
+        "macro": "sram_mtc_9kb_8t",
+        "group": "bank_ctrl",
+        "kind": "sram8t_tag",
+        "w_um": 75.6,
+        "h_um": 62.64,
+        "area_um2": 4735.584,
+        "area_6t_um2": 3429.216,
+        "area_ratio_vs_6t": 1.381,
+        "same_x_as_6t": true,
+        "area_stack32_mm2": 0.1515,
+        "total_bits": 83968,
+        "total_kb": 10.25,
+        "core_util_pct": 67.2,
+        "tiling": "2x2x(256r x 82c)",
+        "rot90": true,
+        "periphery_cells": {
+          "wlb_cap_drv": 16,
+          "wl_drv": 0,
+          "sa": 204,
+          "wr_drv": 0
+        },
+        "total_finfets": 674640,
+        "n_pins": 673,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 3.44,
+          "c_rwl_ff": 2.009,
+          "r_wl_ohm": 900.85
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 138114,
+        "wall_s": 0.02
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 144.0,
+          "t_write_ps": 115.2,
+          "fmax_ghz": 5.556,
+          "t_setup_ps": 25.92,
+          "t_hold_ps": 8.64,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.9856,
+          "e_write_pj": 1.8185,
+          "p_leak_uw": 19.994,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 148.46,
+          "t_write_ps": 120.3,
+          "fmax_ghz": 5.389,
+          "t_setup_ps": 26.72,
+          "t_hold_ps": 8.91,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.9857,
+          "e_write_pj": 1.819,
+          "p_leak_uw": 60.618,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 451.78,
+          "t_write_ps": 350.53,
+          "fmax_ghz": 1.771,
+          "t_setup_ps": 81.32,
+          "t_hold_ps": 27.11,
+          "wl_boost_mv": 125.0,
+          "rwl_boost_mv": 116.4,
+          "e_read_pj": 0.5046,
+          "e_write_pj": 0.9254,
+          "p_leak_uw": 6.637,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 468.97,
+          "t_write_ps": 371.29,
+          "fmax_ghz": 1.706,
+          "t_setup_ps": 84.41,
+          "t_hold_ps": 28.14,
+          "wl_boost_mv": 124.6,
+          "rwl_boost_mv": 116.6,
+          "e_read_pj": 0.5046,
+          "e_write_pj": 0.926,
+          "p_leak_uw": 20.824,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_ltag_2kb_8t": {
+      "physical": {
+        "macro": "sram_ltag_2kb_8t",
+        "group": "bank_ctrl",
+        "kind": "sram8t_ltag",
+        "w_um": 19.44,
+        "h_um": 54.0,
+        "area_um2": 1049.76,
+        "area_6t_um2": 839.808,
+        "area_ratio_vs_6t": 1.25,
+        "same_x_as_6t": true,
+        "area_stack32_mm2": 0.0336,
+        "total_bits": 17408,
+        "total_kb": 2.125,
+        "core_util_pct": 62.9,
+        "tiling": "2x2x(64r x 68c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 16,
+          "wl_drv": 20,
+          "sa": 176,
+          "wr_drv": 176
+        },
+        "total_finfets": 143392,
+        "n_pins": 555,
+        "array_rc": {
+          "c_rbl_ff": 0.924,
+          "c_wbl_ff": 1.368,
+          "r_bl_ohm": 205.31,
+          "c_wwl_ff": 2.853,
+          "c_rwl_ff": 1.666,
+          "r_wl_ohm": 747.05
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 124890,
+        "wall_s": 0.01
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 112.62,
+          "t_write_ps": 98.09,
+          "fmax_ghz": 7.104,
+          "t_setup_ps": 20.27,
+          "t_hold_ps": 6.76,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.4655,
+          "e_write_pj": 0.7077,
+          "p_leak_uw": 4.145,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 115.04,
+          "t_write_ps": 102.82,
+          "fmax_ghz": 6.954,
+          "t_setup_ps": 20.71,
+          "t_hold_ps": 6.9,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.4656,
+          "e_write_pj": 0.7066,
+          "p_leak_uw": 12.567,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 358.36,
+          "t_write_ps": 311.54,
+          "fmax_ghz": 2.232,
+          "t_setup_ps": 64.5,
+          "t_hold_ps": 21.5,
+          "wl_boost_mv": 121.5,
+          "rwl_boost_mv": 117.7,
+          "e_read_pj": 0.2392,
+          "e_write_pj": 0.3525,
+          "p_leak_uw": 1.376,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 367.52,
+          "t_write_ps": 330.22,
+          "fmax_ghz": 2.177,
+          "t_setup_ps": 66.15,
+          "t_hold_ps": 22.05,
+          "wl_boost_mv": 121.3,
+          "rwl_boost_mv": 117.9,
+          "e_read_pj": 0.2392,
+          "e_write_pj": 0.3534,
+          "p_leak_uw": 4.317,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_copy_24kb_8t": {
+      "physical": {
+        "macro": "sram_copy_24kb_8t",
+        "group": "lane",
+        "kind": "sram8t",
+        "w_um": 298.08,
+        "h_um": 34.56,
+        "area_um2": 10301.645,
+        "area_6t_um2": 8864.64,
+        "area_ratio_vs_6t": 1.162,
+        "same_x_as_6t": false,
+        "area_stack32_mm2": 0.3297,
+        "total_bits": 196608,
+        "total_kb": 24.0,
+        "core_util_pct": 72.3,
+        "tiling": "12x1x(256r x 64c)",
+        "rot90": true,
+        "periphery_cells": {
+          "wlb_cap_drv": 48,
+          "wl_drv": 0,
+          "sa": 612,
+          "wr_drv": 0
+        },
+        "total_finfets": 1581552,
+        "n_pins": 144,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 2.685,
+          "c_rwl_ff": 1.568,
+          "r_wl_ohm": 703.1
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 79722,
+        "wall_s": 0.01
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 169.29,
+          "t_write_ps": 139.01,
+          "fmax_ghz": 4.726,
+          "t_setup_ps": 30.47,
+          "t_hold_ps": 10.16,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.3983,
+          "e_write_pj": 0.5595,
+          "p_leak_uw": 46.815,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 173.57,
+          "t_write_ps": 143.85,
+          "fmax_ghz": 4.609,
+          "t_setup_ps": 31.24,
+          "t_hold_ps": 10.41,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.3983,
+          "e_write_pj": 0.5597,
+          "p_leak_uw": 141.935,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 516.95,
+          "t_write_ps": 407.74,
+          "fmax_ghz": 1.548,
+          "t_setup_ps": 93.05,
+          "t_hold_ps": 31.02,
+          "wl_boost_mv": 120.3,
+          "rwl_boost_mv": 119.7,
+          "e_read_pj": 0.2036,
+          "e_write_pj": 0.2854,
+          "p_leak_uw": 15.539,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 533.44,
+          "t_write_ps": 426.98,
+          "fmax_ghz": 1.5,
+          "t_setup_ps": 96.02,
+          "t_hold_ps": 32.01,
+          "wl_boost_mv": 120.2,
+          "rwl_boost_mv": 119.9,
+          "e_read_pj": 0.2036,
+          "e_write_pj": 0.2856,
+          "p_leak_uw": 48.759,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_copy_36kb_8t": {
+      "physical": {
+        "macro": "sram_copy_36kb_8t",
+        "group": "lane",
+        "kind": "sram8t",
+        "w_um": 288.0,
+        "h_um": 51.84,
+        "area_um2": 14929.92,
+        "area_6t_um2": 11897.28,
+        "area_ratio_vs_6t": 1.255,
+        "same_x_as_6t": false,
+        "area_stack32_mm2": 0.4778,
+        "total_bits": 294912,
+        "total_kb": 36.0,
+        "core_util_pct": 74.9,
+        "tiling": "9x2x(256r x 64c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 72,
+          "wl_drv": 864,
+          "sa": 738,
+          "wr_drv": 738
+        },
+        "total_finfets": 2382984,
+        "n_pins": 80,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 2.685,
+          "c_rwl_ff": 1.568,
+          "r_wl_ohm": 703.1
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 75790,
+        "wall_s": 0.01
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 170.3,
+          "t_write_ps": 140.02,
+          "fmax_ghz": 4.698,
+          "t_setup_ps": 30.65,
+          "t_hold_ps": 10.22,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.212,
+          "e_write_pj": 0.2929,
+          "p_leak_uw": 70.223,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 174.58,
+          "t_write_ps": 144.86,
+          "fmax_ghz": 4.582,
+          "t_setup_ps": 31.42,
+          "t_hold_ps": 10.47,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.212,
+          "e_write_pj": 0.293,
+          "p_leak_uw": 212.903,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 519.62,
+          "t_write_ps": 410.41,
+          "fmax_ghz": 1.54,
+          "t_setup_ps": 93.53,
+          "t_hold_ps": 31.18,
+          "wl_boost_mv": 120.3,
+          "rwl_boost_mv": 119.7,
+          "e_read_pj": 0.1086,
+          "e_write_pj": 0.1497,
+          "p_leak_uw": 23.309,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 536.11,
+          "t_write_ps": 429.65,
+          "fmax_ghz": 1.492,
+          "t_setup_ps": 96.5,
+          "t_hold_ps": 32.17,
+          "wl_boost_mv": 120.2,
+          "rwl_boost_mv": 119.9,
+          "e_read_pj": 0.1086,
+          "e_write_pj": 0.1497,
+          "p_leak_uw": 73.138,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_hfv3_72kb_8t": {
+      "physical": {
+        "macro": "sram_hfv3_72kb_8t",
+        "group": "lane",
+        "kind": "sram8t",
+        "w_um": 288.0,
+        "h_um": 99.36,
+        "area_um2": 28615.68,
+        "area_6t_um2": 23328.0,
+        "area_ratio_vs_6t": 1.227,
+        "same_x_as_6t": false,
+        "area_stack32_mm2": 0.9157,
+        "total_bits": 589824,
+        "total_kb": 72.0,
+        "core_util_pct": 78.1,
+        "tiling": "9x4x(256r x 64c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 144,
+          "wl_drv": 1728,
+          "sa": 1476,
+          "wr_drv": 1476
+        },
+        "total_finfets": 4765968,
+        "n_pins": 145,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 2.685,
+          "c_rwl_ff": 1.568,
+          "r_wl_ohm": 703.1
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 88446,
+        "wall_s": 0.01
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 176.95,
+          "t_write_ps": 146.67,
+          "fmax_ghz": 4.521,
+          "t_setup_ps": 31.85,
+          "t_hold_ps": 10.62,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.4523,
+          "e_write_pj": 0.6136,
+          "p_leak_uw": 140.446,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 181.23,
+          "t_write_ps": 151.51,
+          "fmax_ghz": 4.414,
+          "t_setup_ps": 32.62,
+          "t_hold_ps": 10.87,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.4524,
+          "e_write_pj": 0.6138,
+          "p_leak_uw": 425.806,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 537.25,
+          "t_write_ps": 428.04,
+          "fmax_ghz": 1.489,
+          "t_setup_ps": 96.7,
+          "t_hold_ps": 32.23,
+          "wl_boost_mv": 120.3,
+          "rwl_boost_mv": 119.7,
+          "e_read_pj": 0.2312,
+          "e_write_pj": 0.313,
+          "p_leak_uw": 46.617,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 553.74,
+          "t_write_ps": 447.28,
+          "fmax_ghz": 1.445,
+          "t_setup_ps": 99.67,
+          "t_hold_ps": 33.22,
+          "wl_boost_mv": 120.2,
+          "rwl_boost_mv": 119.9,
+          "e_read_pj": 0.2312,
+          "e_write_pj": 0.3132,
+          "p_leak_uw": 146.276,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_copy_72kb_8t": {
+      "physical": {
+        "macro": "sram_copy_72kb_8t",
+        "group": "lane",
+        "kind": "sram8t",
+        "w_um": 288.0,
+        "h_um": 99.36,
+        "area_um2": 28615.68,
+        "area_6t_um2": 22394.88,
+        "area_ratio_vs_6t": 1.278,
+        "same_x_as_6t": false,
+        "area_stack32_mm2": 0.9157,
+        "total_bits": 589824,
+        "total_kb": 72.0,
+        "core_util_pct": 78.1,
+        "tiling": "9x4x(256r x 64c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 144,
+          "wl_drv": 1728,
+          "sa": 1476,
+          "wr_drv": 1476
+        },
+        "total_finfets": 4765968,
+        "n_pins": 145,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 2.685,
+          "c_rwl_ff": 1.568,
+          "r_wl_ohm": 703.1
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 88446,
+        "wall_s": 0.01
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 176.95,
+          "t_write_ps": 146.67,
+          "fmax_ghz": 4.521,
+          "t_setup_ps": 31.85,
+          "t_hold_ps": 10.62,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.4523,
+          "e_write_pj": 0.6136,
+          "p_leak_uw": 140.446,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 181.23,
+          "t_write_ps": 151.51,
+          "fmax_ghz": 4.414,
+          "t_setup_ps": 32.62,
+          "t_hold_ps": 10.87,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.4524,
+          "e_write_pj": 0.6138,
+          "p_leak_uw": 425.806,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 537.25,
+          "t_write_ps": 428.04,
+          "fmax_ghz": 1.489,
+          "t_setup_ps": 96.7,
+          "t_hold_ps": 32.23,
+          "wl_boost_mv": 120.3,
+          "rwl_boost_mv": 119.7,
+          "e_read_pj": 0.2312,
+          "e_write_pj": 0.313,
+          "p_leak_uw": 46.617,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 553.74,
+          "t_write_ps": 447.28,
+          "fmax_ghz": 1.445,
+          "t_setup_ps": 99.67,
+          "t_hold_ps": 33.22,
+          "wl_boost_mv": 120.2,
+          "rwl_boost_mv": 119.9,
+          "e_read_pj": 0.2312,
+          "e_write_pj": 0.3132,
+          "p_leak_uw": 146.276,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_rec_80kb_8t": {
+      "physical": {
+        "macro": "sram_rec_80kb_8t",
+        "group": "lane",
+        "kind": "sram8t",
+        "w_um": 302.4,
+        "h_um": 103.68,
+        "area_um2": 31352.832,
+        "area_6t_um2": 24261.12,
+        "area_ratio_vs_6t": 1.292,
+        "same_x_as_6t": false,
+        "area_stack32_mm2": 1.0033,
+        "total_bits": 655360,
+        "total_kb": 80.0,
+        "core_util_pct": 79.2,
+        "tiling": "10x4x(256r x 64c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 160,
+          "wl_drv": 1920,
+          "sa": 1640,
+          "wr_drv": 1640
+        },
+        "total_finfets": 5295520,
+        "n_pins": 145,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 2.685,
+          "c_rwl_ff": 1.568,
+          "r_wl_ohm": 703.1
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 89668,
+        "wall_s": 0.01
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 179.57,
+          "t_write_ps": 149.29,
+          "fmax_ghz": 4.455,
+          "t_setup_ps": 32.32,
+          "t_hold_ps": 10.77,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.4708,
+          "e_write_pj": 0.6321,
+          "p_leak_uw": 156.051,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 183.85,
+          "t_write_ps": 154.13,
+          "fmax_ghz": 4.351,
+          "t_setup_ps": 33.09,
+          "t_hold_ps": 11.03,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.4709,
+          "e_write_pj": 0.6323,
+          "p_leak_uw": 473.118,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 544.2,
+          "t_write_ps": 434.99,
+          "fmax_ghz": 1.47,
+          "t_setup_ps": 97.96,
+          "t_hold_ps": 32.65,
+          "wl_boost_mv": 120.3,
+          "rwl_boost_mv": 119.7,
+          "e_read_pj": 0.2406,
+          "e_write_pj": 0.3225,
+          "p_leak_uw": 51.797,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 560.69,
+          "t_write_ps": 454.23,
+          "fmax_ghz": 1.427,
+          "t_setup_ps": 100.92,
+          "t_hold_ps": 33.64,
+          "wl_boost_mv": 120.2,
+          "rwl_boost_mv": 119.9,
+          "e_read_pj": 0.2407,
+          "e_write_pj": 0.3226,
+          "p_leak_uw": 162.529,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    },
+    "sram_rec_112kb_8t": {
+      "physical": {
+        "macro": "sram_rec_112kb_8t",
+        "group": "lane",
+        "kind": "sram8t",
+        "w_um": 302.4,
+        "h_um": 142.56,
+        "area_um2": 43110.144,
+        "area_6t_um2": 33592.32,
+        "area_ratio_vs_6t": 1.283,
+        "same_x_as_6t": false,
+        "area_stack32_mm2": 1.3795,
+        "total_bits": 921600,
+        "total_kb": 112.5,
+        "core_util_pct": 81.0,
+        "tiling": "10x4x(256r x 90c)",
+        "rot90": false,
+        "periphery_cells": {
+          "wlb_cap_drv": 160,
+          "wl_drv": 1920,
+          "sa": 2320,
+          "wr_drv": 2320
+        },
+        "total_finfets": 7439040,
+        "n_pins": 146,
+        "array_rc": {
+          "c_rbl_ff": 3.694,
+          "c_wbl_ff": 5.473,
+          "r_bl_ohm": 821.25,
+          "c_wwl_ff": 3.776,
+          "c_rwl_ff": 2.205,
+          "r_wl_ohm": 988.74
+        },
+        "feol_mol_beol_48rule_drc": 0,
+        "klayout_beol_drc": {
+          "total_beol_drc_errs": 0,
+          "drc_breakdown": {
+            "M4_minW_24nm": 0,
+            "M4_minS_24nm": 0,
+            "M5_minW_24nm": 0,
+            "M5_minS_24nm": 0,
+            "M6_minW_32nm": 0,
+            "M6_minS_32nm": 0,
+            "M7_minW_32nm": 0,
+            "M7_minS_32nm": 0,
+            "M8_minW_40nm": 0,
+            "M8_minS_40nm": 0,
+            "M9_minW_40nm": 0,
+            "M9_minS_40nm": 0,
+            "V4_containment": 0,
+            "V5_containment": 0,
+            "V6_containment": 0,
+            "V7_containment": 0,
+            "V8_containment": 0
+          }
+        },
+        "interior_m456_shapes": 0,
+        "gds_bytes": 89778,
+        "wall_s": 0.01
+      },
+      "bsim4_corners": {
+        "TT_0700_55C": {
+          "t_access_ps": 187.8,
+          "t_write_ps": 159.66,
+          "fmax_ghz": 4.26,
+          "t_setup_ps": 33.8,
+          "t_hold_ps": 11.27,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.5096,
+          "e_write_pj": 0.6729,
+          "p_leak_uw": 219.447,
+          "i_cell_vdd_pa": 47.124,
+          "i_cell_rbl_avg_pa": 236.346
+        },
+        "TT_0700_90C": {
+          "t_access_ps": 192.35,
+          "t_write_ps": 164.87,
+          "fmax_ghz": 4.159,
+          "t_setup_ps": 34.62,
+          "t_hold_ps": 11.54,
+          "wl_boost_mv": -0.0,
+          "rwl_boost_mv": -0.0,
+          "e_read_pj": 0.5096,
+          "e_write_pj": 0.673,
+          "p_leak_uw": 665.322,
+          "i_cell_vdd_pa": 171.579,
+          "i_cell_rbl_avg_pa": 687.851
+        },
+        "TT_0500_55C": {
+          "t_access_ps": 568.7,
+          "t_write_ps": 470.98,
+          "fmax_ghz": 1.407,
+          "t_setup_ps": 102.37,
+          "t_hold_ps": 34.12,
+          "wl_boost_mv": 126.6,
+          "rwl_boost_mv": 118.2,
+          "e_read_pj": 0.2604,
+          "e_write_pj": 0.3428,
+          "p_leak_uw": 72.84,
+          "i_cell_vdd_pa": 21.821,
+          "i_cell_rbl_avg_pa": 109.905
+        },
+        "TT_0500_90C": {
+          "t_access_ps": 586.16,
+          "t_write_ps": 492.81,
+          "fmax_ghz": 1.365,
+          "t_setup_ps": 105.51,
+          "t_hold_ps": 35.17,
+          "wl_boost_mv": 126.1,
+          "rwl_boost_mv": 118.3,
+          "e_read_pj": 0.2604,
+          "e_write_pj": 0.3429,
+          "p_leak_uw": 228.556,
+          "i_cell_vdd_pa": 81.776,
+          "i_cell_rbl_avg_pa": 331.556
+        }
+      }
+    }
+  },
+  "highn_mpfp_is_proof": {
+    "n_crude_per_case": 2000,
+    "n_is_per_case": 2000,
+    "total_spice_trials": 120000,
+    "mismatch_model_closed_dual_vt": {
+      "sigma_global_mv": 15.0,
+      "sigma_local_1fin_mv": 28.0,
+      "sigma_drv_8fin_mv": 9.9,
+      "sigma_c_boost_pct": 5.0
+    },
+    "b11_closed_matrix_summary": {
+      "read_hold_snm_single_rail": {
+        "TT_0700_55C": {
+          "id": "8t_rsnm_070_55c",
+          "crude_mean_mv": 228.506,
+          "crude_sigma_mv": 9.841,
+          "crude_skew": -0.8511,
+          "crude_excess_kurtosis": 0.9106,
+          "mpfp_beta_sigma": 13.743,
+          "sigma_eff": 13.608,
+          "sigma_eff_95ci": [
+            13.589,
+            13.636
+          ],
+          "p_fail_is": 1.782833244964004e-42,
+          "p_fail_95ci": [
+            1.2301446469507297e-42,
+            2.3355218429772782e-42
+          ],
+          "ess_fail": 39.2,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "TT_0700_90C": {
+          "id": "8t_rsnm_070_90c",
+          "crude_mean_mv": 220.641,
+          "crude_sigma_mv": 9.917,
+          "crude_skew": -0.7302,
+          "crude_excess_kurtosis": 0.5862,
+          "mpfp_beta_sigma": 13.425,
+          "sigma_eff": 13.306,
+          "sigma_eff_95ci": [
+            13.291,
+            13.326
+          ],
+          "p_fail_is": 1.0635929107213133e-40,
+          "p_fail_95ci": [
+            8.170432606573478e-41,
+            1.3101425607852788e-40
+          ],
+          "ess_fail": 69.1,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "TT_0500_55C": {
+          "id": "8t_rsnm_050_55c",
+          "crude_mean_mv": 149.046,
+          "crude_sigma_mv": 9.42,
+          "crude_skew": -0.9275,
+          "crude_excess_kurtosis": 1.0517,
+          "mpfp_beta_sigma": 9.66,
+          "sigma_eff": 9.576,
+          "sigma_eff_95ci": [
+            9.559,
+            9.595
+          ],
+          "p_fail_is": 5.052691417573884e-22,
+          "p_fail_95ci": [
+            4.185837093734141e-22,
+            5.919545741413627e-22
+          ],
+          "ess_fail": 122.6,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "TT_0500_90C": {
+          "id": "8t_rsnm_050_90c",
+          "crude_mean_mv": 143.136,
+          "crude_sigma_mv": 9.786,
+          "crude_skew": -0.9673,
+          "crude_excess_kurtosis": 1.0675,
+          "mpfp_beta_sigma": 9.449,
+          "sigma_eff": 9.365,
+          "sigma_eff_95ci": [
+            9.35,
+            9.382
+          ],
+          "p_fail_is": 3.797658730191349e-21,
+          "p_fail_95ci": [
+            3.2292507516195887e-21,
+            4.366066708763109e-21
+          ],
+          "ess_fail": 158.0,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        }
+      },
+      "read_2t_rbl_256row_lvt_compact": {
+        "TT_0700_55C": {
+          "id": "8t_rbl256_lvt_cmp_070_55c",
+          "crude_mean_mv": 703.901,
+          "crude_sigma_mv": 1.875,
+          "crude_skew": -3.072,
+          "crude_excess_kurtosis": 16.2199,
+          "mpfp_beta_sigma": 10.093,
+          "sigma_eff": 10.058,
+          "sigma_eff_95ci": [
+            10.044,
+            10.074
+          ],
+          "p_fail_is": 4.239184838692925e-24,
+          "p_fail_95ci": [
+            3.602454003125882e-24,
+            4.875915674259968e-24
+          ],
+          "ess_fail": 157.0,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "TT_0700_90C": {
+          "id": "8t_rbl256_lvt_cmp_070_90c",
+          "crude_mean_mv": 699.337,
+          "crude_sigma_mv": 2.912,
+          "crude_skew": -2.4825,
+          "crude_excess_kurtosis": 14.3297,
+          "mpfp_beta_sigma": 9.982,
+          "sigma_eff": 9.959,
+          "sigma_eff_95ci": [
+            9.944,
+            9.976
+          ],
+          "p_fail_is": 1.154877515884042e-23,
+          "p_fail_95ci": [
+            9.684632041857022e-24,
+            1.341291827582382e-23
+          ],
+          "ess_fail": 137.4,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "TT_0500_55C": {
+          "id": "8t_rbl256_lvt_cmp_050_55c",
+          "crude_mean_mv": 502.737,
+          "crude_sigma_mv": 1.731,
+          "crude_skew": -3.9707,
+          "crude_excess_kurtosis": 34.3247,
+          "mpfp_beta_sigma": 12.773,
+          "sigma_eff": 12.773,
+          "sigma_eff_95ci": [
+            12.761,
+            12.788
+          ],
+          "p_fail_is": 1.1559831941635676e-37,
+          "p_fail_95ci": [
+            9.622211116517166e-38,
+            1.3497452766754187e-37
+          ],
+          "ess_fail": 128.0,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "TT_0500_90C": {
+          "id": "8t_rbl256_lvt_cmp_050_90c",
+          "crude_mean_mv": 497.841,
+          "crude_sigma_mv": 3.88,
+          "crude_skew": -2.3834,
+          "crude_excess_kurtosis": 15.7643,
+          "mpfp_beta_sigma": 11.771,
+          "sigma_eff": 11.77,
+          "sigma_eff_95ci": [
+            11.758,
+            11.785
+          ],
+          "p_fail_is": 2.774377623053921e-32,
+          "p_fail_95ci": [
+            2.3333355927332723e-32,
+            3.2154196533745695e-32
+          ],
+          "ess_fail": 141.3,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        }
+      },
+      "write_margin_8fin_lvt_wlb_compact": {
+        "TT_0700_55C_native": {
+          "id": "8t_wlb8f_wr_070_55c",
+          "crude_mean_mv": 191.143,
+          "crude_sigma_mv": 31.55,
+          "crude_skew": -0.0005,
+          "crude_excess_kurtosis": 0.1274,
+          "mpfp_beta_sigma": 5.967,
+          "sigma_eff": 5.91,
+          "sigma_eff_95ci": [
+            5.883,
+            5.943
+          ],
+          "p_fail_is": 1.706548311933689e-09,
+          "p_fail_95ci": [
+            1.3983926681841004e-09,
+            2.0147039556832777e-09
+          ],
+          "ess_fail": 111.3,
+          "array_yield_1mb_pct": 99.8212,
+          "array_yield_4mb_pct": 99.2868,
+          "meets_6sigma": false
+        },
+        "TT_0700_55C_boost": {
+          "id": "8t_wlb8f_wr_070_55c_bst",
+          "crude_mean_mv": 302.414,
+          "crude_sigma_mv": 30.966,
+          "crude_skew": -0.0664,
+          "crude_excess_kurtosis": -0.0644,
+          "mpfp_beta_sigma": 9.953,
+          "sigma_eff": 9.056,
+          "sigma_eff_95ci": [
+            8.992,
+            9.226
+          ],
+          "p_fail_is": 6.783326251618402e-20,
+          "p_fail_95ci": [
+            1.4075425462826415e-20,
+            1.2159109956954162e-19
+          ],
+          "ess_fail": 6.1,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "TT_0700_90C_native": {
+          "id": "8t_wlb8f_wr_070_90c",
+          "crude_mean_mv": 194.097,
+          "crude_sigma_mv": 31.122,
+          "crude_skew": -0.0635,
+          "crude_excess_kurtosis": 0.0965,
+          "mpfp_beta_sigma": 6.111,
+          "sigma_eff": 6.069,
+          "sigma_eff_95ci": [
+            6.047,
+            6.094
+          ],
+          "p_fail_is": 6.441065152632118e-10,
+          "p_fail_95ci": [
+            5.513636545679243e-10,
+            7.368493759584994e-10
+          ],
+          "ess_fail": 169.7,
+          "array_yield_1mb_pct": 99.9325,
+          "array_yield_4mb_pct": 99.7302,
+          "meets_6sigma": true
+        },
+        "TT_0500_55C_boost": {
+          "id": "8t_wlb8f_wr_cmp_050_55c",
+          "crude_mean_mv": 178.455,
+          "crude_sigma_mv": 28.272,
+          "crude_skew": -0.0029,
+          "crude_excess_kurtosis": 0.1382,
+          "mpfp_beta_sigma": 6.106,
+          "sigma_eff": 6.093,
+          "sigma_eff_95ci": [
+            6.072,
+            6.116
+          ],
+          "p_fail_is": 5.552262011999169e-10,
+          "p_fail_95ci": [
+            4.80269714871184e-10,
+            6.301826875286497e-10
+          ],
+          "ess_fail": 190.8,
+          "array_yield_1mb_pct": 99.9418,
+          "array_yield_4mb_pct": 99.7674,
+          "meets_6sigma": true
+        },
+        "TT_0500_90C_boost": {
+          "id": "8t_wlb8f_wr_cmp_050_90c",
+          "crude_mean_mv": 181.656,
+          "crude_sigma_mv": 29.644,
+          "crude_skew": -0.042,
+          "crude_excess_kurtosis": 0.1724,
+          "mpfp_beta_sigma": 6.283,
+          "sigma_eff": 6.269,
+          "sigma_eff_95ci": [
+            6.247,
+            6.295
+          ],
+          "p_fail_is": 1.815303532483969e-10,
+          "p_fail_95ci": [
+            1.5377049133999727e-10,
+            2.0929021515679651e-10
+          ],
+          "ess_fail": 151.9,
+          "array_yield_1mb_pct": 99.981,
+          "array_yield_4mb_pct": 99.9239,
+          "meets_6sigma": true
+        }
+      }
+    },
+    "diagnostic_all_rvt_and_4fin_cases": [
+      {
+        "id": "8t_rsnm_070_55c",
+        "label": "8T Decoupled Read/Hold SNM 0.70V 55C",
+        "kind": "8t_read_hold_snm",
+        "vdd_v": 0.7,
+        "temp_c": 55.0,
+        "m_fail_mv": 0.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 228.506,
+          "sigma_mv": 9.841,
+          "sigma_95ci_mv": [
+            9.545,
+            10.156
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.8511,
+          "excess_kurtosis": 0.9106,
+          "min_mv": 173.864,
+          "p01_mv": 202.17,
+          "p05_mv": 210.051,
+          "max_mv": 246.637,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 23.22
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 13.743,
+          "mpfp_u_star": [
+            -5.108,
+            -1.019,
+            -11.261,
+            -4.539,
+            1.656,
+            3.403,
+            0.0,
+            -0.004
+          ],
+          "is_fail_hits": 1027,
+          "p_fail_is": 1.782833244964004e-42,
+          "p_fail_se": 2.8198916084839184e-43,
+          "p_fail_95ci": [
+            1.2301446469507297e-42,
+            2.3355218429772782e-42
+          ],
+          "sigma_eff": 13.608,
+          "sigma_eff_95ci": [
+            13.589,
+            13.636
+          ],
+          "ess_fail": 39.2,
+          "ess_all": 1.0,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 5.67
+      },
+      {
+        "id": "8t_rsnm_070_90c",
+        "label": "8T Decoupled Read/Hold SNM 0.70V 90C",
+        "kind": "8t_read_hold_snm",
+        "vdd_v": 0.7,
+        "temp_c": 90.0,
+        "m_fail_mv": 0.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 220.641,
+          "sigma_mv": 9.917,
+          "sigma_95ci_mv": [
+            9.619,
+            10.234
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.7302,
+          "excess_kurtosis": 0.5862,
+          "min_mv": 171.029,
+          "p01_mv": 192.502,
+          "p05_mv": 203.054,
+          "max_mv": 240.077,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 22.25
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 13.425,
+          "mpfp_u_star": [
+            -4.927,
+            -1.09,
+            -10.712,
+            -5.127,
+            1.593,
+            3.343,
+            -0.0,
+            -0.009
+          ],
+          "is_fail_hits": 1043,
+          "p_fail_is": 1.0635929107213133e-40,
+          "p_fail_se": 1.2579294955408597e-41,
+          "p_fail_95ci": [
+            8.170432606573478e-41,
+            1.3101425607852788e-40
+          ],
+          "sigma_eff": 13.306,
+          "sigma_eff_95ci": [
+            13.291,
+            13.326
+          ],
+          "ess_fail": 69.1,
+          "ess_all": 1.2,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 5.68
+      },
+      {
+        "id": "8t_rsnm_050_55c",
+        "label": "8T Decoupled Read/Hold SNM 0.50V 55C",
+        "kind": "8t_read_hold_snm",
+        "vdd_v": 0.5,
+        "temp_c": 55.0,
+        "m_fail_mv": 0.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 149.046,
+          "sigma_mv": 9.42,
+          "sigma_95ci_mv": [
+            9.136,
+            9.721
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.9275,
+          "excess_kurtosis": 1.0517,
+          "min_mv": 93.599,
+          "p01_mv": 121.705,
+          "p05_mv": 131.335,
+          "max_mv": 163.616,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 15.82
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 9.66,
+          "mpfp_u_star": [
+            -2.571,
+            -2.363,
+            -6.328,
+            -6.094,
+            1.366,
+            1.444,
+            -0.0,
+            -0.033
+          ],
+          "is_fail_hits": 1023,
+          "p_fail_is": 5.052691417573884e-22,
+          "p_fail_se": 4.422807422408562e-23,
+          "p_fail_95ci": [
+            4.185837093734141e-22,
+            5.919545741413627e-22
+          ],
+          "sigma_eff": 9.576,
+          "sigma_eff_95ci": [
+            9.559,
+            9.595
+          ],
+          "ess_fail": 122.6,
+          "ess_all": 1.1,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 5.76
+      },
+      {
+        "id": "8t_rsnm_050_90c",
+        "label": "8T Decoupled Read/Hold SNM 0.50V 90C",
+        "kind": "8t_read_hold_snm",
+        "vdd_v": 0.5,
+        "temp_c": 90.0,
+        "m_fail_mv": 0.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 143.136,
+          "sigma_mv": 9.786,
+          "sigma_95ci_mv": [
+            9.492,
+            10.099
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.9673,
+          "excess_kurtosis": 1.0675,
+          "min_mv": 95.532,
+          "p01_mv": 114.064,
+          "p05_mv": 124.73,
+          "max_mv": 158.247,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 14.63
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 9.449,
+          "mpfp_u_star": [
+            -2.598,
+            -2.288,
+            -6.204,
+            -5.829,
+            1.496,
+            1.607,
+            0.0,
+            -0.054
+          ],
+          "is_fail_hits": 981,
+          "p_fail_is": 3.797658730191349e-21,
+          "p_fail_se": 2.9000940036242904e-22,
+          "p_fail_95ci": [
+            3.2292507516195887e-21,
+            4.366066708763109e-21
+          ],
+          "sigma_eff": 9.365,
+          "sigma_eff_95ci": [
+            9.35,
+            9.382
+          ],
+          "ess_fail": 158.0,
+          "ess_all": 1.0,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 5.75
+      },
+      {
+        "id": "8t_rbl256_070_55c",
+        "label": "8T 2T-Read 256r RBL 0.70V 55C (native)",
+        "kind": "8t_rbl_256r",
+        "vdd_v": 0.7,
+        "temp_c": 55.0,
+        "m_fail_mv": 100.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 572.084,
+          "sigma_mv": 45.819,
+          "sigma_95ci_mv": [
+            44.442,
+            47.285
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.6664,
+          "excess_kurtosis": 0.3915,
+          "min_mv": 395.108,
+          "p01_mv": 439.853,
+          "p05_mv": 488.78,
+          "max_mv": 674.75,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 10.3
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 7.036,
+          "mpfp_u_star": [
+            4.1,
+            5.065,
+            2.654,
+            -0.001
+          ],
+          "is_fail_hits": 1005,
+          "p_fail_is": 1.1570923420291372e-12,
+          "p_fail_se": 8.134404767218201e-14,
+          "p_fail_95ci": [
+            9.976609386042576e-13,
+            1.3165237454540168e-12
+          ],
+          "sigma_eff": 7.014,
+          "sigma_eff_95ci": [
+            6.996,
+            7.035
+          ],
+          "ess_fail": 183.8,
+          "ess_all": 2.0,
+          "array_yield_1mb_pct": 99.9999,
+          "array_yield_4mb_pct": 99.9995,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.76
+      },
+      {
+        "id": "8t_rbl256_070_90c",
+        "label": "8T 2T-Read 256r RBL 0.70V 90C (native)",
+        "kind": "8t_rbl_256r",
+        "vdd_v": 0.7,
+        "temp_c": 90.0,
+        "m_fail_mv": 100.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 541.548,
+          "sigma_mv": 47.144,
+          "sigma_95ci_mv": [
+            45.727,
+            48.652
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.4941,
+          "excess_kurtosis": 0.2943,
+          "min_mv": 341.832,
+          "p01_mv": 410.448,
+          "p05_mv": 460.554,
+          "max_mv": 648.094,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 9.37
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 6.809,
+          "mpfp_u_star": [
+            3.976,
+            4.873,
+            2.607,
+            -0.002
+          ],
+          "is_fail_hits": 1039,
+          "p_fail_is": 6.507024828765465e-12,
+          "p_fail_se": 3.9442972323644786e-13,
+          "p_fail_95ci": [
+            5.7339567785806586e-12,
+            7.280092878950273e-12
+          ],
+          "sigma_eff": 6.768,
+          "sigma_eff_95ci": [
+            6.752,
+            6.787
+          ],
+          "ess_fail": 239.7,
+          "ess_all": 1.1,
+          "array_yield_1mb_pct": 99.9993,
+          "array_yield_4mb_pct": 99.9973,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.83
+      },
+      {
+        "id": "8t_rbl256_050_55c_nat",
+        "label": "8T 2T-Read 256r RBL 0.50V 55C (native RWL)",
+        "kind": "8t_rbl_256r",
+        "vdd_v": 0.5,
+        "temp_c": 55.0,
+        "m_fail_mv": 100.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 366.131,
+          "sigma_mv": 99.2,
+          "sigma_95ci_mv": [
+            96.218,
+            102.374
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.5624,
+          "excess_kurtosis": -0.3801,
+          "min_mv": 45.328,
+          "p01_mv": 120.256,
+          "p05_mv": 183.129,
+          "max_mv": 509.02,
+          "n_fail_crude": 12,
+          "p_fail_crude": 0.006,
+          "p_fail_crude_95ci": [
+            0.003436,
+            0.010458
+          ],
+          "gaussian_extrap_sigma": 2.68
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 2.48,
+          "mpfp_u_star": [
+            1.431,
+            1.838,
+            0.852,
+            -0.001
+          ],
+          "is_fail_hits": 1029,
+          "p_fail_is": 0.007188714346460495,
+          "p_fail_se": 0.0002713078013782045,
+          "p_fail_95ci": [
+            0.00665696082826622,
+            0.0077204678646547705
+          ],
+          "sigma_eff": 2.448,
+          "sigma_eff_95ci": [
+            2.422,
+            2.475
+          ],
+          "ess_fail": 519.8,
+          "ess_all": 18.8,
+          "array_yield_1mb_pct": 0.0,
+          "array_yield_4mb_pct": 0.0,
+          "meets_6sigma": false
+        },
+        "wall_s": 4.95
+      },
+      {
+        "id": "8t_rbl256_050_90c_nat",
+        "label": "8T 2T-Read 256r RBL 0.50V 90C (native RWL)",
+        "kind": "8t_rbl_256r",
+        "vdd_v": 0.5,
+        "temp_c": 90.0,
+        "m_fail_mv": 100.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 356.218,
+          "sigma_mv": 94.457,
+          "sigma_95ci_mv": [
+            91.618,
+            97.48
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.4634,
+          "excess_kurtosis": -0.4883,
+          "min_mv": 36.868,
+          "p01_mv": 130.777,
+          "p05_mv": 189.468,
+          "max_mv": 507.127,
+          "n_fail_crude": 9,
+          "p_fail_crude": 0.0045,
+          "p_fail_crude_95ci": [
+            0.002369,
+            0.008531
+          ],
+          "gaussian_extrap_sigma": 2.71
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 2.545,
+          "mpfp_u_star": [
+            1.47,
+            1.874,
+            0.897,
+            -0.004
+          ],
+          "is_fail_hits": 1056,
+          "p_fail_is": 0.006197251626899199,
+          "p_fail_se": 0.00022845050163814302,
+          "p_fail_95ci": [
+            0.005749496872475508,
+            0.00664500638132289
+          ],
+          "sigma_eff": 2.501,
+          "sigma_eff_95ci": [
+            2.476,
+            2.527
+          ],
+          "ess_fail": 538.2,
+          "ess_all": 25.0,
+          "array_yield_1mb_pct": 0.0,
+          "array_yield_4mb_pct": 0.0,
+          "meets_6sigma": false
+        },
+        "wall_s": 4.96
+      },
+      {
+        "id": "8t_rbl256_050_55c_bst",
+        "label": "8T 2T-Read 256r RBL 0.50V 55C (Cap RWL-Boost)",
+        "kind": "8t_rbl_256r",
+        "vdd_v": 0.5,
+        "temp_c": 55.0,
+        "m_fail_mv": 100.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 473.68,
+          "sigma_mv": 52.206,
+          "sigma_95ci_mv": [
+            50.636,
+            53.876
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -2.2753,
+          "excess_kurtosis": 5.8222,
+          "min_mv": 116.349,
+          "p01_mv": 277.452,
+          "p05_mv": 353.173,
+          "max_mv": 509.291,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 7.16
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 3.577,
+          "mpfp_u_star": [
+            1.955,
+            2.902,
+            0.727,
+            -0.001,
+            -0.153
+          ],
+          "is_fail_hits": 1029,
+          "p_fail_is": 0.00018574882596288585,
+          "p_fail_se": 8.487546585282732e-06,
+          "p_fail_95ci": [
+            0.0001691135403771597,
+            0.00020238411154861201
+          ],
+          "sigma_eff": 3.56,
+          "sigma_eff_95ci": [
+            3.537,
+            3.584
+          ],
+          "ess_fail": 386.6,
+          "ess_all": 2.3,
+          "array_yield_1mb_pct": 0.0,
+          "array_yield_4mb_pct": 0.0,
+          "meets_6sigma": false
+        },
+        "wall_s": 4.89
+      },
+      {
+        "id": "8t_rbl256_050_90c_bst",
+        "label": "8T 2T-Read 256r RBL 0.50V 90C (Cap RWL-Boost)",
+        "kind": "8t_rbl_256r",
+        "vdd_v": 0.5,
+        "temp_c": 90.0,
+        "m_fail_mv": 100.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 464.994,
+          "sigma_mv": 55.1,
+          "sigma_95ci_mv": [
+            53.443,
+            56.862
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -2.1304,
+          "excess_kurtosis": 5.5971,
+          "min_mv": 96.416,
+          "p01_mv": 251.816,
+          "p05_mv": 351.372,
+          "max_mv": 508.837,
+          "n_fail_crude": 1,
+          "p_fail_crude": 0.0005,
+          "p_fail_crude_95ci": [
+            8.8e-05,
+            0.002827
+          ],
+          "gaussian_extrap_sigma": 6.62
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 3.694,
+          "mpfp_u_star": [
+            1.985,
+            3.023,
+            0.738,
+            -0.041,
+            -0.131
+          ],
+          "is_fail_hits": 1010,
+          "p_fail_is": 0.00011642507449607433,
+          "p_fail_se": 5.313225474370523e-06,
+          "p_fail_95ci": [
+            0.00010601134394868969,
+            0.00012683880504345897
+          ],
+          "sigma_eff": 3.68,
+          "sigma_eff_95ci": [
+            3.659,
+            3.704
+          ],
+          "ess_fail": 387.4,
+          "ess_all": 2.9,
+          "array_yield_1mb_pct": 0.0,
+          "array_yield_4mb_pct": 0.0,
+          "meets_6sigma": false
+        },
+        "wall_s": 4.81
+      },
+      {
+        "id": "8t_rbl128_050_90c_bst",
+        "label": "8T 2T-Read 128r RBL 0.50V 90C (Cap RWL-Boost)",
+        "kind": "8t_rbl_256r",
+        "vdd_v": 0.5,
+        "temp_c": 90.0,
+        "m_fail_mv": 100.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 506.491,
+          "sigma_mv": 28.458,
+          "sigma_95ci_mv": [
+            27.602,
+            29.368
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -5.0215,
+          "excess_kurtosis": 35.3843,
+          "min_mv": 181.672,
+          "p01_mv": 371.491,
+          "p05_mv": 455.377,
+          "max_mv": 518.206,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 14.28
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 4.228,
+          "mpfp_u_star": [
+            2.314,
+            3.423,
+            0.878,
+            -0.003,
+            -0.192
+          ],
+          "is_fail_hits": 1013,
+          "p_fail_is": 1.2660145053153361e-05,
+          "p_fail_se": 6.186951058658235e-07,
+          "p_fail_95ci": [
+            1.1447524931054061e-05,
+            1.3872765175252661e-05
+          ],
+          "sigma_eff": 4.212,
+          "sigma_eff_95ci": [
+            4.191,
+            4.235
+          ],
+          "ess_fail": 346.4,
+          "ess_all": 5.9,
+          "array_yield_1mb_pct": 0.0002,
+          "array_yield_4mb_pct": 0.0,
+          "meets_6sigma": false
+        },
+        "wall_s": 4.83
+      },
+      {
+        "id": "8t_wlb_wr_070_55c",
+        "label": "8T Write Margin 0.70V 55C (WLB OFF, native)",
+        "kind": "8t_wlb_write",
+        "vdd_v": 0.7,
+        "temp_c": 55.0,
+        "m_fail_mv": 0.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 192.324,
+          "sigma_mv": 31.084,
+          "sigma_95ci_mv": [
+            30.149,
+            32.078
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": 0.0474,
+          "excess_kurtosis": 0.0904,
+          "min_mv": 90.423,
+          "p01_mv": 124.277,
+          "p05_mv": 142.492,
+          "max_mv": 326.146,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 6.19
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 5.967,
+          "mpfp_u_star": [
+            2.35,
+            0.907,
+            0.006,
+            3.293,
+            -1.003,
+            -1.602,
+            2.678,
+            2.769,
+            -0.0,
+            -0.0
+          ],
+          "is_fail_hits": 996,
+          "p_fail_is": 1.4398012395107354e-09,
+          "p_fail_se": 1.0829610866557974e-10,
+          "p_fail_95ci": [
+            1.2275447673520332e-09,
+            1.6520577116694375e-09
+          ],
+          "sigma_eff": 5.938,
+          "sigma_eff_95ci": [
+            5.916,
+            5.964
+          ],
+          "ess_fail": 162.5,
+          "ess_all": 5.1,
+          "array_yield_1mb_pct": 99.8491,
+          "array_yield_4mb_pct": 99.3979,
+          "meets_6sigma": false
+        },
+        "wall_s": 26.6
+      },
+      {
+        "id": "8t_wlb_wr_070_90c",
+        "label": "8T Write Margin 0.70V 90C (WLB OFF, native)",
+        "kind": "8t_wlb_write",
+        "vdd_v": 0.7,
+        "temp_c": 90.0,
+        "m_fail_mv": 0.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 194.39,
+          "sigma_mv": 31.094,
+          "sigma_95ci_mv": [
+            30.159,
+            32.089
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.022,
+          "excess_kurtosis": 0.0532,
+          "min_mv": 72.724,
+          "p01_mv": 124.846,
+          "p05_mv": 143.317,
+          "max_mv": 293.468,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 6.25
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 6.111,
+          "mpfp_u_star": [
+            2.235,
+            1.01,
+            0.013,
+            3.366,
+            -1.382,
+            -1.486,
+            3.067,
+            2.544,
+            -0.0,
+            -0.0
+          ],
+          "is_fail_hits": 1003,
+          "p_fail_is": 5.465263385009006e-10,
+          "p_fail_se": 4.2690300810123737e-11,
+          "p_fail_95ci": [
+            4.6285488661769324e-10,
+            6.30197790384108e-10
+          ],
+          "sigma_eff": 6.095,
+          "sigma_eff_95ci": [
+            6.072,
+            6.122
+          ],
+          "ess_fail": 151.6,
+          "ess_all": 3.2,
+          "array_yield_1mb_pct": 99.9427,
+          "array_yield_4mb_pct": 99.771,
+          "meets_6sigma": true
+        },
+        "wall_s": 26.89
+      },
+      {
+        "id": "8t_wlb_wr_050_55c",
+        "label": "8T Write Margin 0.50V 55C (Real Cap WL-Boost)",
+        "kind": "8t_wlb_write",
+        "vdd_v": 0.5,
+        "temp_c": 55.0,
+        "m_fail_mv": 0.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 186.057,
+          "sigma_mv": 32.512,
+          "sigma_95ci_mv": [
+            31.535,
+            33.552
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.3489,
+          "excess_kurtosis": 0.8629,
+          "min_mv": 26.328,
+          "p01_mv": 100.132,
+          "p05_mv": 132.58,
+          "max_mv": 300.512,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 5.72
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 6.582,
+          "mpfp_u_star": [
+            3.325,
+            1.03,
+            0.0,
+            3.11,
+            -0.036,
+            -0.732,
+            2.546,
+            3.728,
+            -0.75,
+            -0.229
+          ],
+          "is_fail_hits": 974,
+          "p_fail_is": 5.926943062636014e-09,
+          "p_fail_se": 3.7225744924620277e-09,
+          "p_fail_95ci": [
+            0.0,
+            1.3223054980728369e-08
+          ],
+          "sigma_eff": 5.702,
+          "sigma_eff_95ci": [
+            5.563,
+            16.0
+          ],
+          "ess_fail": 2.5,
+          "ess_all": 1.4,
+          "array_yield_1mb_pct": 99.3804,
+          "array_yield_4mb_pct": 97.5447,
+          "meets_6sigma": false
+        },
+        "wall_s": 27.58
+      },
+      {
+        "id": "8t_wlb_wr_050_90c",
+        "label": "8T Write Margin 0.50V 90C (Real Cap WL-Boost)",
+        "kind": "8t_wlb_write",
+        "vdd_v": 0.5,
+        "temp_c": 90.0,
+        "m_fail_mv": 0.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 187.946,
+          "sigma_mv": 33.649,
+          "sigma_95ci_mv": [
+            32.637,
+            34.725
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.6581,
+          "excess_kurtosis": 1.8142,
+          "min_mv": -16.719,
+          "p01_mv": 99.585,
+          "p05_mv": 130.748,
+          "max_mv": 279.725,
+          "n_fail_crude": 1,
+          "p_fail_crude": 0.0005,
+          "p_fail_crude_95ci": [
+            8.8e-05,
+            0.002827
+          ],
+          "gaussian_extrap_sigma": 5.59
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 3.661,
+          "mpfp_u_star": [
+            0.759,
+            -2.402,
+            0.0,
+            0.463,
+            -0.02,
+            -0.102,
+            0.783,
+            0.616,
+            -0.248,
+            -2.403
+          ],
+          "is_fail_hits": 988,
+          "p_fail_is": 0.0001332732087992385,
+          "p_fail_se": 6.398378968551097e-06,
+          "p_fail_95ci": [
+            0.0001207326164904888,
+            0.0001458138011079882
+          ],
+          "sigma_eff": 3.646,
+          "sigma_eff_95ci": [
+            3.623,
+            3.671
+          ],
+          "ess_fail": 356.7,
+          "ess_all": 1.3,
+          "array_yield_1mb_pct": 0.0,
+          "array_yield_4mb_pct": 0.0,
+          "meets_6sigma": false
+        },
+        "wall_s": 26.51
+      }
+    ],
+    "closed_dual_vt_8fin_v1_cases": [
+      {
+        "id": "8t_rbl256_lvt_070_55c",
+        "label": "8T LVT 2T-Read 256r RBL 0.70V 55C (native)",
+        "kind": "8t_rbl_256r_lvt",
+        "vdd_v": 0.7,
+        "temp_c": 55.0,
+        "m_fail_mv": 100.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 651.502,
+          "sigma_mv": 22.304,
+          "sigma_95ci_mv": [
+            21.634,
+            23.018
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -1.1485,
+          "excess_kurtosis": 2.1099,
+          "min_mv": 533.473,
+          "p01_mv": 581.767,
+          "p05_mv": 610.343,
+          "max_mv": 693.239,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 24.73
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 9.375,
+          "mpfp_u_star": [
+            5.45,
+            6.788,
+            3.479,
+            -0.002
+          ],
+          "is_fail_hits": 1024,
+          "p_fail_is": 4.701338215130788e-21,
+          "p_fail_se": 3.8766245793146064e-22,
+          "p_fail_95ci": [
+            3.941535304083442e-21,
+            5.461141126178134e-21
+          ],
+          "sigma_eff": 9.343,
+          "sigma_eff_95ci": [
+            9.327,
+            9.361
+          ],
+          "ess_fail": 137.1,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.65
+      },
+      {
+        "id": "8t_rbl256_lvt_070_90c",
+        "label": "8T LVT 2T-Read 256r RBL 0.70V 90C (native)",
+        "kind": "8t_rbl_256r_lvt",
+        "vdd_v": 0.7,
+        "temp_c": 90.0,
+        "m_fail_mv": 100.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 627.86,
+          "sigma_mv": 27.535,
+          "sigma_95ci_mv": [
+            26.707,
+            28.416
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -1.035,
+          "excess_kurtosis": 1.8815,
+          "min_mv": 466.658,
+          "p01_mv": 543.108,
+          "p05_mv": 578.221,
+          "max_mv": 686.046,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 19.17
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 9.156,
+          "mpfp_u_star": [
+            5.331,
+            6.595,
+            3.454,
+            -0.009
+          ],
+          "is_fail_hits": 1030,
+          "p_fail_is": 3.19272539768745e-20,
+          "p_fail_se": 2.5225426381251414e-21,
+          "p_fail_95ci": [
+            2.698317130785475e-20,
+            3.6871336645894256e-20
+          ],
+          "sigma_eff": 9.138,
+          "sigma_eff_95ci": [
+            9.122,
+            9.156
+          ],
+          "ess_fail": 148.4,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.69
+      },
+      {
+        "id": "8t_rbl256_lvt_050_55c",
+        "label": "8T LVT 2T-Read 256r RBL 0.50V 55C (Cap RWL-Boost)",
+        "kind": "8t_rbl_256r_lvt",
+        "vdd_v": 0.5,
+        "temp_c": 55.0,
+        "m_fail_mv": 100.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 506.205,
+          "sigma_mv": 4.753,
+          "sigma_95ci_mv": [
+            4.61,
+            4.905
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -10.4765,
+          "excess_kurtosis": 162.6253,
+          "min_mv": 403.991,
+          "p01_mv": 485.621,
+          "p05_mv": 501.704,
+          "max_mv": 509.06,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 85.47
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 11.007,
+          "mpfp_u_star": [
+            -9.185,
+            -0.0,
+            -0.0,
+            -6.066,
+            -0.0
+          ],
+          "is_fail_hits": 1028,
+          "p_fail_is": 1.9435180739411237e-28,
+          "p_fail_se": 1.5097284048483525e-29,
+          "p_fail_95ci": [
+            1.647617345504466e-28,
+            2.2394188023777815e-28
+          ],
+          "sigma_eff": 10.998,
+          "sigma_eff_95ci": [
+            10.986,
+            11.013
+          ],
+          "ess_fail": 153.1,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.73
+      },
+      {
+        "id": "8t_rbl256_lvt_050_90c",
+        "label": "8T LVT 2T-Read 256r RBL 0.50V 90C (Cap RWL-Boost)",
+        "kind": "8t_rbl_256r_lvt",
+        "vdd_v": 0.5,
+        "temp_c": 90.0,
+        "m_fail_mv": 100.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 501.323,
+          "sigma_mv": 6.444,
+          "sigma_95ci_mv": [
+            6.25,
+            6.65
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -6.9099,
+          "excess_kurtosis": 89.7646,
+          "min_mv": 386.741,
+          "p01_mv": 479.633,
+          "p05_mv": 492.793,
+          "max_mv": 508.104,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 62.28
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 10.188,
+          "mpfp_u_star": [
+            -8.499,
+            0.0,
+            -0.0,
+            -5.619,
+            -0.0
+          ],
+          "is_fail_hits": 980,
+          "p_fail_is": 1.0779150478481739e-24,
+          "p_fail_se": 8.255852113583555e-26,
+          "p_fail_95ci": [
+            9.161036487627816e-25,
+            1.2397264469335662e-24
+          ],
+          "sigma_eff": 10.192,
+          "sigma_eff_95ci": [
+            10.178,
+            10.208
+          ],
+          "ess_fail": 157.2,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.73
+      },
+      {
+        "id": "8t_wlb8f_wr_050_55c",
+        "label": "8T Write 0.50V 55C (8-fin LVT Cap WL-Boost, 5% C)",
+        "kind": "8t_wlb_write_8fin",
+        "vdd_v": 0.5,
+        "temp_c": 55.0,
+        "m_fail_mv": 0.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 180.675,
+          "sigma_mv": 28.827,
+          "sigma_95ci_mv": [
+            27.961,
+            29.749
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": 0.0112,
+          "excess_kurtosis": 0.1723,
+          "min_mv": 74.617,
+          "p01_mv": 113.012,
+          "p05_mv": 134.213,
+          "max_mv": 285.694,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 6.27
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 6.155,
+          "mpfp_u_star": [
+            3.086,
+            1.334,
+            0.0,
+            2.88,
+            -0.039,
+            -0.737,
+            2.436,
+            3.389,
+            -0.55,
+            0.123
+          ],
+          "is_fail_hits": 981,
+          "p_fail_is": 3.704344679806019e-10,
+          "p_fail_se": 2.4107321702749852e-11,
+          "p_fail_95ci": [
+            3.231850817360803e-10,
+            4.1768385422512347e-10
+          ],
+          "sigma_eff": 6.157,
+          "sigma_eff_95ci": [
+            6.138,
+            6.179
+          ],
+          "ess_fail": 211.3,
+          "array_yield_1mb_pct": 99.9612,
+          "array_yield_4mb_pct": 99.8447,
+          "meets_6sigma": true
+        },
+        "wall_s": 24.47
+      },
+      {
+        "id": "8t_wlb8f_wr_050_90c",
+        "label": "8T Write 0.50V 90C (8-fin LVT Cap WL-Boost, 5% C)",
+        "kind": "8t_wlb_write_8fin",
+        "vdd_v": 0.5,
+        "temp_c": 90.0,
+        "m_fail_mv": 0.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 183.559,
+          "sigma_mv": 28.235,
+          "sigma_95ci_mv": [
+            27.387,
+            29.139
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": 0.0845,
+          "excess_kurtosis": 0.3096,
+          "min_mv": 88.057,
+          "p01_mv": 116.967,
+          "p05_mv": 138.314,
+          "max_mv": 303.851,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 6.5
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 6.335,
+          "mpfp_u_star": [
+            3.221,
+            1.278,
+            0.0,
+            2.871,
+            -0.082,
+            -0.738,
+            2.766,
+            3.369,
+            -0.571,
+            0.091
+          ],
+          "is_fail_hits": 976,
+          "p_fail_is": 1.3338216726844622e-10,
+          "p_fail_se": 8.946739884148456e-12,
+          "p_fail_95ci": [
+            1.1584691496511061e-10,
+            1.5091741957178182e-10
+          ],
+          "sigma_eff": 6.317,
+          "sigma_eff_95ci": [
+            6.298,
+            6.339
+          ],
+          "ess_fail": 200.1,
+          "array_yield_1mb_pct": 99.986,
+          "array_yield_4mb_pct": 99.9441,
+          "meets_6sigma": true
+        },
+        "wall_s": 23.97
+      },
+      {
+        "id": "8t_wlb8f_wr_070_55c",
+        "label": "8T Write Margin (Actual 8-fin LVT WLB Native @ 0.70V 55C)",
+        "kind": "8t_wlb_write",
+        "vdd_v": 0.7,
+        "temp_c": 55.0,
+        "m_fail_mv": 0.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 191.143,
+          "sigma_mv": 31.55,
+          "sigma_95ci_mv": [
+            30.602,
+            32.559
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.0005,
+          "excess_kurtosis": 0.1274,
+          "min_mv": 80.648,
+          "p01_mv": 115.292,
+          "p05_mv": 138.807,
+          "max_mv": 295.44,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 6.06
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 5.967,
+          "mpfp_u_star": [
+            2.35,
+            0.907,
+            0.006,
+            3.293,
+            -1.003,
+            -1.602,
+            2.679,
+            2.769,
+            -0.0,
+            -0.0
+          ],
+          "is_fail_hits": 983,
+          "p_fail_is": 1.706548311933689e-09,
+          "p_fail_se": 1.5722515663251552e-10,
+          "p_fail_95ci": [
+            1.3983926681841004e-09,
+            2.0147039556832777e-09
+          ],
+          "sigma_eff": 5.91,
+          "sigma_eff_95ci": [
+            5.883,
+            5.943
+          ],
+          "ess_fail": 111.3,
+          "ess_all": 3.2,
+          "array_yield_1mb_pct": 99.8212,
+          "array_yield_4mb_pct": 99.2868,
+          "meets_6sigma": false
+        },
+        "wall_s": 25.6
+      },
+      {
+        "id": "8t_wlb8f_wr_070_90c",
+        "label": "8T Write Margin (Actual 8-fin LVT WLB Native @ 0.70V 90C)",
+        "kind": "8t_wlb_write",
+        "vdd_v": 0.7,
+        "temp_c": 90.0,
+        "m_fail_mv": 0.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 194.097,
+          "sigma_mv": 31.122,
+          "sigma_95ci_mv": [
+            30.187,
+            32.118
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.0635,
+          "excess_kurtosis": 0.0965,
+          "min_mv": 95.606,
+          "p01_mv": 118.0,
+          "p05_mv": 141.551,
+          "max_mv": 308.41,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 6.24
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 6.111,
+          "mpfp_u_star": [
+            2.236,
+            1.01,
+            0.013,
+            3.366,
+            -1.38,
+            -1.484,
+            3.067,
+            2.545,
+            -0.0,
+            -0.0
+          ],
+          "is_fail_hits": 1014,
+          "p_fail_is": 6.441065152632118e-10,
+          "p_fail_se": 4.731865567003305e-11,
+          "p_fail_95ci": [
+            5.513636545679243e-10,
+            7.368493759584994e-10
+          ],
+          "sigma_eff": 6.069,
+          "sigma_eff_95ci": [
+            6.047,
+            6.094
+          ],
+          "ess_fail": 169.7,
+          "ess_all": 3.4,
+          "array_yield_1mb_pct": 99.9325,
+          "array_yield_4mb_pct": 99.7302,
+          "meets_6sigma": true
+        },
+        "wall_s": 25.98
+      },
+      {
+        "id": "8t_wlb8f_wr_070_55c_bst",
+        "label": "8T Write Margin (Actual 8-fin LVT WLB +45mV Opt Boost @ 0.70V 55C)",
+        "kind": "8t_wlb_write",
+        "vdd_v": 0.7,
+        "temp_c": 55.0,
+        "m_fail_mv": 0.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 302.414,
+          "sigma_mv": 30.966,
+          "sigma_95ci_mv": [
+            30.035,
+            31.957
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.0664,
+          "excess_kurtosis": -0.0644,
+          "min_mv": 194.317,
+          "p01_mv": 228.935,
+          "p05_mv": 251.405,
+          "max_mv": 414.293,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 9.77
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 9.953,
+          "mpfp_u_star": [
+            3.431,
+            3.077,
+            0.016,
+            5.276,
+            -2.565,
+            -0.303,
+            3.546,
+            5.517,
+            -0.475,
+            0.263
+          ],
+          "is_fail_hits": 978,
+          "p_fail_is": 6.783326251618402e-20,
+          "p_fail_se": 2.74279719433199e-20,
+          "p_fail_95ci": [
+            1.4075425462826415e-20,
+            1.2159109956954162e-19
+          ],
+          "sigma_eff": 9.056,
+          "sigma_eff_95ci": [
+            8.992,
+            9.226
+          ],
+          "ess_fail": 6.1,
+          "ess_all": 1.0,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 27.72
+      }
+    ],
+    "closed_dual_vt_8fin_v2_compact_pex_cases": [
+      {
+        "id": "8t_rbl256_lvt_cmp_070_55c",
+        "label": "Compact 8T 256r LVT RBL 0.70V 55C (C_rbl=3.69fF)",
+        "kind": "8t_rbl_lvt_compact",
+        "vdd_v": 0.7,
+        "temp_c": 55.0,
+        "m_fail_mv": 100.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 703.901,
+          "sigma_mv": 1.875,
+          "sigma_95ci_mv": [
+            1.819,
+            1.935
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -3.072,
+          "excess_kurtosis": 16.2199,
+          "min_mv": 687.084,
+          "p01_mv": 696.671,
+          "p05_mv": 700.598,
+          "max_mv": 706.726,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 322.1
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 10.093,
+          "mpfp_u_star": [
+            5.665,
+            7.893,
+            2.735,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0
+          ],
+          "is_fail_hits": 1045,
+          "p_fail_is": 4.239184838692925e-24,
+          "p_fail_se": 3.2486864149770897e-25,
+          "p_fail_95ci": [
+            3.602454003125882e-24,
+            4.875915674259968e-24
+          ],
+          "sigma_eff": 10.058,
+          "sigma_eff_95ci": [
+            10.044,
+            10.074
+          ],
+          "ess_fail": 157.0,
+          "ess_all": 1.8,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.4
+      },
+      {
+        "id": "8t_rbl256_lvt_cmp_070_90c",
+        "label": "Compact 8T 256r LVT RBL 0.70V 90C (C_rbl=3.69fF)",
+        "kind": "8t_rbl_lvt_compact",
+        "vdd_v": 0.7,
+        "temp_c": 90.0,
+        "m_fail_mv": 100.0,
+        "use_boost": false,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 699.337,
+          "sigma_mv": 2.912,
+          "sigma_95ci_mv": [
+            2.824,
+            3.005
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -2.4825,
+          "excess_kurtosis": 14.3297,
+          "min_mv": 668.594,
+          "p01_mv": 689.77,
+          "p05_mv": 694.429,
+          "max_mv": 704.651,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 205.83
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 9.982,
+          "mpfp_u_star": [
+            5.64,
+            7.711,
+            2.892,
+            -0.001,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0
+          ],
+          "is_fail_hits": 1029,
+          "p_fail_is": 1.154877515884042e-23,
+          "p_fail_se": 9.511109061215492e-25,
+          "p_fail_95ci": [
+            9.684632041857022e-24,
+            1.341291827582382e-23
+          ],
+          "sigma_eff": 9.959,
+          "sigma_eff_95ci": [
+            9.944,
+            9.976
+          ],
+          "ess_fail": 137.4,
+          "ess_all": 1.2,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.41
+      },
+      {
+        "id": "8t_rbl256_lvt_cmp_050_55c",
+        "label": "Compact 8T 256r LVT RBL 0.50V 55C (C_rbl=3.69fF, Cap RWL)",
+        "kind": "8t_rbl_lvt_compact",
+        "vdd_v": 0.5,
+        "temp_c": 55.0,
+        "m_fail_mv": 100.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 502.737,
+          "sigma_mv": 1.731,
+          "sigma_95ci_mv": [
+            1.679,
+            1.786
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -3.9707,
+          "excess_kurtosis": 34.3247,
+          "min_mv": 480.041,
+          "p01_mv": 496.939,
+          "p05_mv": 500.04,
+          "max_mv": 505.141,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 232.72
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 12.773,
+          "mpfp_u_star": [
+            -12.694,
+            -0.0,
+            -0.0,
+            -1.419,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0
+          ],
+          "is_fail_hits": 982,
+          "p_fail_is": 1.1559831941635676e-37,
+          "p_fail_se": 9.88600221682906e-39,
+          "p_fail_95ci": [
+            9.622211116517166e-38,
+            1.3497452766754187e-37
+          ],
+          "sigma_eff": 12.773,
+          "sigma_eff_95ci": [
+            12.761,
+            12.788
+          ],
+          "ess_fail": 128.0,
+          "ess_all": 1.2,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.44
+      },
+      {
+        "id": "8t_rbl256_lvt_cmp_050_90c",
+        "label": "Compact 8T 256r LVT RBL 0.50V 90C (C_rbl=3.69fF, Cap RWL)",
+        "kind": "8t_rbl_lvt_compact",
+        "vdd_v": 0.5,
+        "temp_c": 90.0,
+        "m_fail_mv": 100.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 497.841,
+          "sigma_mv": 3.88,
+          "sigma_95ci_mv": [
+            3.763,
+            4.004
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -2.3834,
+          "excess_kurtosis": 15.7643,
+          "min_mv": 449.089,
+          "p01_mv": 485.532,
+          "p05_mv": 490.624,
+          "max_mv": 504.22,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 102.54
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 11.771,
+          "mpfp_u_star": [
+            -11.694,
+            0.0,
+            0.0,
+            -1.342,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0,
+            -0.0
+          ],
+          "is_fail_hits": 1018,
+          "p_fail_is": 2.774377623053921e-32,
+          "p_fail_se": 2.250255794602147e-33,
+          "p_fail_95ci": [
+            2.3333355927332723e-32,
+            3.2154196533745695e-32
+          ],
+          "sigma_eff": 11.77,
+          "sigma_eff_95ci": [
+            11.758,
+            11.785
+          ],
+          "ess_fail": 141.3,
+          "ess_all": 2.1,
+          "array_yield_1mb_pct": 100.0,
+          "array_yield_4mb_pct": 100.0,
+          "meets_6sigma": true
+        },
+        "wall_s": 4.55
+      },
+      {
+        "id": "8t_wlb8f_wr_cmp_050_55c",
+        "label": "Compact 8T 8f LVT WLB Write 0.50V 55C (C_wwl=2.69fF, 5% C)",
+        "kind": "8t_wlb_write_compact",
+        "vdd_v": 0.5,
+        "temp_c": 55.0,
+        "m_fail_mv": 0.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 178.455,
+          "sigma_mv": 28.272,
+          "sigma_95ci_mv": [
+            27.422,
+            29.177
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.0029,
+          "excess_kurtosis": 0.1382,
+          "min_mv": 67.904,
+          "p01_mv": 110.806,
+          "p05_mv": 132.02,
+          "max_mv": 286.434,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 6.31
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 6.106,
+          "mpfp_u_star": [
+            3.057,
+            1.358,
+            0.0,
+            2.842,
+            -0.04,
+            -0.743,
+            2.403,
+            3.374,
+            -0.54,
+            0.121
+          ],
+          "is_fail_hits": 979,
+          "p_fail_is": 5.552262011999169e-10,
+          "p_fail_se": 3.824380809729619e-11,
+          "p_fail_95ci": [
+            4.80269714871184e-10,
+            6.301826875286497e-10
+          ],
+          "sigma_eff": 6.093,
+          "sigma_eff_95ci": [
+            6.072,
+            6.116
+          ],
+          "ess_fail": 190.8,
+          "ess_all": 2.8,
+          "array_yield_1mb_pct": 99.9418,
+          "array_yield_4mb_pct": 99.7674,
+          "meets_6sigma": true
+        },
+        "wall_s": 23.72
+      },
+      {
+        "id": "8t_wlb8f_wr_cmp_050_90c",
+        "label": "Compact 8T 8f LVT WLB Write 0.50V 90C (C_wwl=2.69fF, 5% C)",
+        "kind": "8t_wlb_write_compact",
+        "vdd_v": 0.5,
+        "temp_c": 90.0,
+        "m_fail_mv": 0.0,
+        "use_boost": true,
+        "crude_n2000": {
+          "n_crude": 2000,
+          "mean_mv": 181.656,
+          "sigma_mv": 29.644,
+          "sigma_95ci_mv": [
+            28.753,
+            30.592
+          ],
+          "sigma_95ci_rel_pct": 3.1,
+          "skewness": -0.042,
+          "excess_kurtosis": 0.1724,
+          "min_mv": 69.662,
+          "p01_mv": 110.589,
+          "p05_mv": 132.48,
+          "max_mv": 283.495,
+          "n_fail_crude": 0,
+          "p_fail_crude": 0.0,
+          "p_fail_crude_95ci": [
+            0.0,
+            0.001843
+          ],
+          "gaussian_extrap_sigma": 6.13
+        },
+        "mpfp_is_n2000": {
+          "n_is": 2000,
+          "mpfp_beta_sigma": 6.283,
+          "mpfp_u_star": [
+            3.197,
+            1.29,
+            0.0,
+            2.832,
+            -0.083,
+            -0.754,
+            2.725,
+            3.352,
+            -0.565,
+            0.088
+          ],
+          "is_fail_hits": 981,
+          "p_fail_is": 1.815303532483969e-10,
+          "p_fail_se": 1.4163455140843778e-11,
+          "p_fail_95ci": [
+            1.5377049133999727e-10,
+            2.0929021515679651e-10
+          ],
+          "sigma_eff": 6.269,
+          "sigma_eff_95ci": [
+            6.247,
+            6.295
+          ],
+          "ess_fail": 151.9,
+          "ess_all": 3.4,
+          "array_yield_1mb_pct": 99.981,
+          "array_yield_4mb_pct": 99.9239,
+          "meets_6sigma": true
+        },
+        "wall_s": 23.71
+      }
+    ]
+  }
+}

@@ -1,0 +1,640 @@
+{
+  "schema": "u0_d2_neural_roundtrip_proof_1.0",
+  "generated_utc": "2026-12-08T03:06:54Z",
+  "status": "PASS",
+  "verdict": "MONOGRAPH D2 CLOSED: 6/6 real 512B held-out GPU corpus pages (24,576/24,576 bits) passed real post-route 98,607-cell U0 hardware encode -> autoregressive hardware decode BIT-FOR-BIT (0 bit mismatches, 0 X/Z leaks, 100% HW-vs-bitmodel state parity).",
+  "silicon_architecture_linked": {
+    "total_real_post_route_cells": 98607,
+    "zero_black_boxes": true,
+    "zero_behavioral_math_stubs": true,
+    "macros": {
+      "u_w1": {
+        "module": "u0_gpu_w1_0",
+        "cells": 11770,
+        "weights": "U0_K2_1L_gpu_sp65.npz['w1'] (96x48, 1,632 nz)"
+      },
+      "u_exactnorm": {
+        "module": "blk_exactnorm_96_p6_u60",
+        "cells": 24702,
+        "notes": "BUG-03-clean 96-dim ExactNorm; fed via 0-gate wire shift w1_y>>1 ({0..6}) to prevent unsigned relu2={9,12} -> signed 4b wrap"
+      },
+      "u_head0": {
+        "module": "u0_gpu_head_0",
+        "cells": 7363,
+        "weights": "U0_K2_1L_gpu_sp65.npz['head'][0:52,:] (52x96, 1,768 nz)"
+      },
+      "u_head1": {
+        "module": "u0_gpu_head_1",
+        "cells": 7500,
+        "weights": "U0_K2_1L_gpu_sp65.npz['head'][52:104,:] (52x96, 1,768 nz)"
+      },
+      "u_sm0_to_u_sm3": {
+        "module": "4x blk_nibble_softmax_p10_u60",
+        "cells": 34564,
+        "notes": "10-stage integer 64ths softmax + prefix-sum CDF (sum(freq)==64, freq[i]>=1)"
+      },
+      "u_tans0_to_u_tans3": {
+        "module": "4x blk_tans4b_p7_u60",
+        "cells": 12708,
+        "notes": "7-stage 12-bit bijective rANS (M=64, state in [64,4095], 1-cycle real-pin state-load in decode, ZERO force)"
+      },
+      "u_copy_sram": {
+        "module": "sram_copy_24kb_8t",
+        "notes": "%53 B11 Compact-v2 8T SRAM (2048x64b) storing 2-way LRU TinyCopy (2,4)-gram tables (key_bits=7)"
+      },
+      "u_lean_rom": {
+        "module": "rom_lean_4p75kb",
+        "notes": "%53 Via-ROM (1024x48b) storing calibrated 4.75KB nb_emb (257x6x4b) + hi_to_lo_lut0/1 (2x256x16x3b), 769/1024 entries used"
+      }
+    },
+    "decode_autonomy": "100% autoregressive: decoder has ZERO access to original 512B page; loads 4x12b final encode states via real blk_tans4b_p7_u60 pins, decodes hi-nibbles first, queries rom_lean_4p75kb hi_to_lo_lut with decoded hi-nibbles, decodes lo-nibbles, and updates sram_copy_24kb_8t causally.",
+    "architectural_transparency_notes": [
+      "u0_k2_1l_lane_tile_u60_routed.v is the physical macro-integration timing/power/CTS tile; tb_u0_d2_roundtrip.v instantiates the EXACT SAME post-route leaf macros + B11 8T SRAM + 4.75KB ROM with the full autoregressive K=2 codec datapath & LIFO framer/deframer.",
+      "Inter-macro D2 finding closed with 0 gates: u0_gpu_w1_0 emits unsigned 4-bit relu2 in {0,1,2,4,6,9,12} whereas blk_exactnorm_96_p6_u60 interprets x_in[3:0] as signed [-8,+7]; inserting a 0-gate wire shift (w1_y >> 1 in {0..6}) eliminates signed wrap completely.",
+      "Because GPU_S1_U0_K2_1L.pt is not archived on disk (only U0_K2_1L_gpu_sp65.npz w1 & head), ONLY the 4.75KB rom_lean_4p75kb tables (nb_emb + hi_to_lo_lut0/1) were calibrated on strictly *_train_4kb.bin (0% overlap with *_test_4kb.bin) with w1 & head 100% frozen to the baked silicon U0_K2_1L_gpu_sp65.npz."
+    ]
+  },
+  "aggregate_summary": {
+    "pages_tested": 6,
+    "pages_passed": 6,
+    "total_bits_verified": 24576,
+    "total_bit_mismatches": 0,
+    "total_xprop_violations": 0,
+    "all_t0_explicit_x_boot_verified": true,
+    "all_6_pages_100pct_bitmodel_match": true,
+    "total_post_route_cycles_simulated": 184640,
+    "non_adv_5wl_mean_sw_pytorch_ac_bpb_raw": 5.6969,
+    "non_adv_5wl_mean_hw_silicon_tans_bpb_raw": 5.7516,
+    "non_adv_5wl_mean_delta_hw_minus_sw_bpb": 0.0547,
+    "non_adv_5wl_mean_delta_64ths_softmax_quant_bpb": -0.0135,
+    "non_adv_5wl_mean_delta_12b_rans_plus_48b_state_bpb": 0.0785
+  },
+  "gls_replay_package_for_pane55": {
+    "testbench": "/home/matt/compression/fc_signoff/hbm_pareto_test/u0_d2_roundtrip/tb_u0_d2_roundtrip.v",
+    "plusargs": "+PAGE=0 .. +PAGE=5 (or omit +PAGE to run all 6)",
+    "rom_hex": "/home/matt/compression/fc_signoff/hbm_pareto_test/u0_d2_roundtrip/rom_lean_u0_d2.hex",
+    "pages_hex": "/home/matt/compression/fc_signoff/hbm_pareto_test/u0_d2_roundtrip/pages_512b.hex",
+    "sdf_annotation_instances": [
+      "tb_u0_d2_roundtrip.u_w1",
+      "tb_u0_d2_roundtrip.u_exactnorm",
+      "tb_u0_d2_roundtrip.u_head0",
+      "tb_u0_d2_roundtrip.u_head1",
+      "tb_u0_d2_roundtrip.u_sm0",
+      "tb_u0_d2_roundtrip.u_sm1",
+      "tb_u0_d2_roundtrip.u_sm2",
+      "tb_u0_d2_roundtrip.u_sm3",
+      "tb_u0_d2_roundtrip.u_tans0",
+      "tb_u0_d2_roundtrip.u_tans1",
+      "tb_u0_d2_roundtrip.u_tans2",
+      "tb_u0_d2_roundtrip.u_tans3"
+    ]
+  },
+  "file_provenance_sha256": {
+    "asap7_cell_lib": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v",
+      "sha256": "f411bd6f57a46c91047dbda32e10ecc6ee143a5e7281c9551a0b1093148bc23d"
+    },
+    "sram_copy_24kb_8t": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/sram_8t_12/sram_copy_24kb_8t.v",
+      "sha256": "08b4e0767bb0a390c4428516b2e7decd3c667b081c4f599c0446ece9ca7a9e40"
+    },
+    "rom_lean_4p75kb": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/sram_18/rom_lean_4p75kb.v",
+      "sha256": "86a4197d1d753bdb8aa1dc8f488ce26ccf79c3e76d061329265784763f5b25eb"
+    },
+    "u0_gpu_w1_0_routed_part256": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_gls/wave1_baked_work/u0_gpu_w1_0_part256.v",
+      "sha256": "b57b3439c0bb3654b8c53831c201752ec2ae883718f38bb60493c0e6f510feda"
+    },
+    "u0_gpu_head_0_routed_part256": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_gls/wave1_baked_work/u0_gpu_head_0_part256.v",
+      "sha256": "4935f155c6899f3dfbd1b093e6a9a43362b4652b1650343a7b5d306e4d19256e"
+    },
+    "u0_gpu_head_1_routed_part256": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_gls/wave1_baked_work/u0_gpu_head_1_part256.v",
+      "sha256": "b287197d7936f731f2299407c5706ddbeb0440990a04eb6496d55e540b1b0e21"
+    },
+    "blk_exactnorm_96_p6_u60_part256": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_gls/pass1_bug03fix_work/blk_exactnorm_96_p6_u60_part256.v",
+      "sha256": "eb1ea62b9562bbb9633d0fc0801325edb07e6d7c253abd32ef647235bf82399e"
+    },
+    "blk_nibble_softmax_p10_u60_part256": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_gls/pass1_work/blk_nibble_softmax_p10_u60_part256.v",
+      "sha256": "1e07c6e7182832656c59aa19d10c08ab756b07b8502fd491c6fcea20a75dff74"
+    },
+    "blk_tans4b_p7_u60_part256": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_gls/pass1_work/blk_tans4b_p7_u60_part256.v",
+      "sha256": "fdddefc74c5bbe31a7d9a3233dd3f832f89aa723457039f2e3fa22d93d4cec84"
+    },
+    "u0_gpu_npz_weights": {
+      "path": "/home/matt/compression/results/hbm_phy_7nm_gpu_npz/U0_K2_1L_gpu_sp65.npz",
+      "sha256": "6a959180ad1438534bc45ca1dca8bae2730fd7adf209397afc3f2c95af32ae57"
+    },
+    "tb_u0_d2_roundtrip": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_test/u0_d2_roundtrip/tb_u0_d2_roundtrip.v",
+      "sha256": "88cf2865bdaed6c0142f0335ea08020d3a5cbd0de701009983b2550961e387e1"
+    },
+    "rom_lean_u0_d2_hex": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_test/u0_d2_roundtrip/rom_lean_u0_d2.hex",
+      "sha256": "f784beecbe6dd763b087db832914860c1ecd9cebe56167a18d8cddc7cf81facc"
+    },
+    "pages_512b_hex": {
+      "path": "/home/matt/compression/fc_signoff/hbm_pareto_test/u0_d2_roundtrip/pages_512b.hex",
+      "sha256": "451898360efdbdedf085dd3de536d6830a29ca82d49c703316b47ede5bfb5de4"
+    }
+  },
+  "pages": [
+    {
+      "page_index": 0,
+      "workload": "gpu_hpc_spmv_csr",
+      "source_file": "data/hbm_real_gpu_pages/gpu_hpc_spmv_csr_test_4kb.bin[0:512]",
+      "orig_bytes": 512,
+      "orig_sha256": "2086618a79092b555f30f6dd22039ce03e89b0b52d5d4d21716b6077f7adf6e7",
+      "sw_pytorch_matched_frozen_silicon": {
+        "ce_bpb": 4.6258,
+        "ac_bytes_raw": 297,
+        "ac_bytes_capped_512": 297,
+        "ac_bpb_raw": 4.6406,
+        "ac_bpb_with_16b_hdr_and_cap": 4.6719
+      },
+      "sw_pytorch_published_gpu_stage1_wl_avg_512b_bpb": 3.1655,
+      "hw_bitmodel_exact": {
+        "bit_mismatches": 0,
+        "q64_ce_bpb": 4.4778,
+        "payload_6b_words": 379,
+        "stream_word_counts": [
+          101,
+          108,
+          88,
+          82
+        ],
+        "final_states": [
+          885,
+          102,
+          97,
+          478
+        ],
+        "payload_bits": 2274,
+        "total_bits_payload_plus_4x12state": 2322,
+        "total_bits_with_16b_hdr": 2338,
+        "hw_coded_bytes_raw": 291,
+        "hw_coded_bytes_framed": 293,
+        "hw_coded_bytes_capped_512": 291,
+        "hw_bpb_raw": 4.5352,
+        "hw_bpb_framed": 4.5664,
+        "hw_bpb_with_raw_bypass_cap": 4.5781
+      },
+      "delta_analysis_bpb": {
+        "hw_raw_minus_sw_ac_raw": -0.1054,
+        "hw_capped_minus_sw_ac_capped": -0.0938,
+        "component_int_datapath_and_64ths_softmax_vs_float_ce": -0.148,
+        "component_12b_rans_plus_4x12b_state_vs_64ths_ce": 0.0574
+      },
+      "post_route_4state_silicon_gls": {
+        "simulator": "iverilog 13.0 (4-state, explicit t=0 1'bx boot)",
+        "t0_explicit_x_boot": true,
+        "sim_cycles": 30733,
+        "decoded_sha256_equals_orig_sha256": true,
+        "bit_mismatches": 0,
+        "bits_verified": 4096,
+        "xprop_violations": 0,
+        "payload_6b_words": 379,
+        "total_bits_payload_plus_4x12state": 2322,
+        "hw_coded_bytes_raw": 291,
+        "hw_coded_bytes_capped_512": 291,
+        "hw_bpb_raw": 4.5352,
+        "hw_bpb_with_raw_bypass_cap": 4.5781,
+        "encode_final_states": [
+          885,
+          102,
+          97,
+          478
+        ],
+        "decode_end_states": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "decode_remaining_stack_words": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "matches_python_bitmodel_100pct": true,
+        "pass": true
+      }
+    },
+    {
+      "page_index": 1,
+      "workload": "gpu_gfx_gbuffer_rgba_z",
+      "source_file": "data/hbm_real_gpu_pages/gpu_gfx_gbuffer_rgba_z_test_4kb.bin[0:512]",
+      "orig_bytes": 512,
+      "orig_sha256": "4c67f86c75d74a8ebd17307c1432f7f4c71295239607e5da005ef4b502a0a669",
+      "sw_pytorch_matched_frozen_silicon": {
+        "ce_bpb": 5.6528,
+        "ac_bytes_raw": 362,
+        "ac_bytes_capped_512": 362,
+        "ac_bpb_raw": 5.6562,
+        "ac_bpb_with_16b_hdr_and_cap": 5.6875
+      },
+      "sw_pytorch_published_gpu_stage1_wl_avg_512b_bpb": 2.9094,
+      "hw_bitmodel_exact": {
+        "bit_mismatches": 0,
+        "q64_ce_bpb": 5.4757,
+        "payload_6b_words": 463,
+        "stream_word_counts": [
+          126,
+          131,
+          108,
+          98
+        ],
+        "final_states": [
+          238,
+          723,
+          1162,
+          69
+        ],
+        "payload_bits": 2778,
+        "total_bits_payload_plus_4x12state": 2826,
+        "total_bits_with_16b_hdr": 2842,
+        "hw_coded_bytes_raw": 354,
+        "hw_coded_bytes_framed": 356,
+        "hw_coded_bytes_capped_512": 354,
+        "hw_bpb_raw": 5.5195,
+        "hw_bpb_framed": 5.5508,
+        "hw_bpb_with_raw_bypass_cap": 5.5625
+      },
+      "delta_analysis_bpb": {
+        "hw_raw_minus_sw_ac_raw": -0.1368,
+        "hw_capped_minus_sw_ac_capped": -0.125,
+        "component_int_datapath_and_64ths_softmax_vs_float_ce": -0.1771,
+        "component_12b_rans_plus_4x12b_state_vs_64ths_ce": 0.0438
+      },
+      "post_route_4state_silicon_gls": {
+        "simulator": "iverilog 13.0 (4-state, explicit t=0 1'bx boot)",
+        "t0_explicit_x_boot": true,
+        "sim_cycles": 30555,
+        "decoded_sha256_equals_orig_sha256": true,
+        "bit_mismatches": 0,
+        "bits_verified": 4096,
+        "xprop_violations": 0,
+        "payload_6b_words": 463,
+        "total_bits_payload_plus_4x12state": 2826,
+        "hw_coded_bytes_raw": 354,
+        "hw_coded_bytes_capped_512": 354,
+        "hw_bpb_raw": 5.5195,
+        "hw_bpb_with_raw_bypass_cap": 5.5625,
+        "encode_final_states": [
+          238,
+          723,
+          1162,
+          69
+        ],
+        "decode_end_states": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "decode_remaining_stack_words": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "matches_python_bitmodel_100pct": true,
+        "pass": true
+      }
+    },
+    {
+      "page_index": 2,
+      "workload": "gpu_gfx_bvh_raytrace",
+      "source_file": "data/hbm_real_gpu_pages/gpu_gfx_bvh_raytrace_test_4kb.bin[0:512]",
+      "orig_bytes": 512,
+      "orig_sha256": "afb3713ab6e80e2e49a2b4863d93afb7c6cf86f8b7980f6f5680fb16fe3e7741",
+      "sw_pytorch_matched_frozen_silicon": {
+        "ce_bpb": 5.2522,
+        "ac_bytes_raw": 337,
+        "ac_bytes_capped_512": 337,
+        "ac_bpb_raw": 5.2656,
+        "ac_bpb_with_16b_hdr_and_cap": 5.2969
+      },
+      "sw_pytorch_published_gpu_stage1_wl_avg_512b_bpb": 3.9011,
+      "hw_bitmodel_exact": {
+        "bit_mismatches": 0,
+        "q64_ce_bpb": 5.1754,
+        "payload_6b_words": 440,
+        "stream_word_counts": [
+          127,
+          116,
+          109,
+          88
+        ],
+        "final_states": [
+          132,
+          145,
+          2091,
+          1972
+        ],
+        "payload_bits": 2640,
+        "total_bits_payload_plus_4x12state": 2688,
+        "total_bits_with_16b_hdr": 2704,
+        "hw_coded_bytes_raw": 336,
+        "hw_coded_bytes_framed": 338,
+        "hw_coded_bytes_capped_512": 336,
+        "hw_bpb_raw": 5.25,
+        "hw_bpb_framed": 5.2812,
+        "hw_bpb_with_raw_bypass_cap": 5.2812
+      },
+      "delta_analysis_bpb": {
+        "hw_raw_minus_sw_ac_raw": -0.0156,
+        "hw_capped_minus_sw_ac_capped": -0.0157,
+        "component_int_datapath_and_64ths_softmax_vs_float_ce": -0.0768,
+        "component_12b_rans_plus_4x12b_state_vs_64ths_ce": 0.0746
+      },
+      "post_route_4state_silicon_gls": {
+        "simulator": "iverilog 13.0 (4-state, explicit t=0 1'bx boot)",
+        "t0_explicit_x_boot": true,
+        "sim_cycles": 30343,
+        "decoded_sha256_equals_orig_sha256": true,
+        "bit_mismatches": 0,
+        "bits_verified": 4096,
+        "xprop_violations": 0,
+        "payload_6b_words": 440,
+        "total_bits_payload_plus_4x12state": 2688,
+        "hw_coded_bytes_raw": 336,
+        "hw_coded_bytes_capped_512": 336,
+        "hw_bpb_raw": 5.25,
+        "hw_bpb_with_raw_bypass_cap": 5.2812,
+        "encode_final_states": [
+          132,
+          145,
+          2091,
+          1972
+        ],
+        "decode_end_states": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "decode_remaining_stack_words": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "matches_python_bitmodel_100pct": true,
+        "pass": true
+      }
+    },
+    {
+      "page_index": 3,
+      "workload": "gpu_llm_bf16_weights",
+      "source_file": "data/hbm_real_gpu_pages/gpu_llm_bf16_weights_test_4kb.bin[0:512]",
+      "orig_bytes": 512,
+      "orig_sha256": "7b06475b72ecbcb6ef2fce0b779e431802f9a83b09e7df2417f251854cec2920",
+      "sw_pytorch_matched_frozen_silicon": {
+        "ce_bpb": 6.613,
+        "ac_bytes_raw": 424,
+        "ac_bytes_capped_512": 424,
+        "ac_bpb_raw": 6.625,
+        "ac_bpb_with_16b_hdr_and_cap": 6.6562
+      },
+      "sw_pytorch_published_gpu_stage1_wl_avg_512b_bpb": 5.6712,
+      "hw_bitmodel_exact": {
+        "bit_mismatches": 0,
+        "q64_ce_bpb": 6.7742,
+        "payload_6b_words": 578,
+        "stream_word_counts": [
+          175,
+          179,
+          95,
+          129
+        ],
+        "final_states": [
+          109,
+          3561,
+          110,
+          279
+        ],
+        "payload_bits": 3468,
+        "total_bits_payload_plus_4x12state": 3516,
+        "total_bits_with_16b_hdr": 3532,
+        "hw_coded_bytes_raw": 440,
+        "hw_coded_bytes_framed": 442,
+        "hw_coded_bytes_capped_512": 440,
+        "hw_bpb_raw": 6.8672,
+        "hw_bpb_framed": 6.8984,
+        "hw_bpb_with_raw_bypass_cap": 6.9062
+      },
+      "delta_analysis_bpb": {
+        "hw_raw_minus_sw_ac_raw": 0.2422,
+        "hw_capped_minus_sw_ac_capped": 0.25,
+        "component_int_datapath_and_64ths_softmax_vs_float_ce": 0.1612,
+        "component_12b_rans_plus_4x12b_state_vs_64ths_ce": 0.093
+      },
+      "post_route_4state_silicon_gls": {
+        "simulator": "iverilog 13.0 (4-state, explicit t=0 1'bx boot)",
+        "t0_explicit_x_boot": true,
+        "sim_cycles": 31003,
+        "decoded_sha256_equals_orig_sha256": true,
+        "bit_mismatches": 0,
+        "bits_verified": 4096,
+        "xprop_violations": 0,
+        "payload_6b_words": 578,
+        "total_bits_payload_plus_4x12state": 3516,
+        "hw_coded_bytes_raw": 440,
+        "hw_coded_bytes_capped_512": 440,
+        "hw_bpb_raw": 6.8672,
+        "hw_bpb_with_raw_bypass_cap": 6.9062,
+        "encode_final_states": [
+          109,
+          3561,
+          110,
+          279
+        ],
+        "decode_end_states": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "decode_remaining_stack_words": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "matches_python_bitmodel_100pct": true,
+        "pass": true
+      }
+    },
+    {
+      "page_index": 4,
+      "workload": "gpu_llm_bf16_kvcache",
+      "source_file": "data/hbm_real_gpu_pages/gpu_llm_bf16_kvcache_test_4kb.bin[0:512]",
+      "orig_bytes": 512,
+      "orig_sha256": "2efb0a14fc036e6bc8c66e11a211f129d0c6dcd8c9a861ef2ea13bd935cfe67d",
+      "sw_pytorch_matched_frozen_silicon": {
+        "ce_bpb": 6.2891,
+        "ac_bytes_raw": 403,
+        "ac_bytes_capped_512": 403,
+        "ac_bpb_raw": 6.2969,
+        "ac_bpb_with_16b_hdr_and_cap": 6.3281
+      },
+      "sw_pytorch_published_gpu_stage1_wl_avg_512b_bpb": 5.8363,
+      "hw_bitmodel_exact": {
+        "bit_mismatches": 0,
+        "q64_ce_bpb": 6.4622,
+        "payload_6b_words": 554,
+        "stream_word_counts": [
+          175,
+          177,
+          108,
+          94
+        ],
+        "final_states": [
+          182,
+          304,
+          80,
+          1020
+        ],
+        "payload_bits": 3324,
+        "total_bits_payload_plus_4x12state": 3372,
+        "total_bits_with_16b_hdr": 3388,
+        "hw_coded_bytes_raw": 422,
+        "hw_coded_bytes_framed": 424,
+        "hw_coded_bytes_capped_512": 422,
+        "hw_bpb_raw": 6.5859,
+        "hw_bpb_framed": 6.6172,
+        "hw_bpb_with_raw_bypass_cap": 6.625
+      },
+      "delta_analysis_bpb": {
+        "hw_raw_minus_sw_ac_raw": 0.289,
+        "hw_capped_minus_sw_ac_capped": 0.2969,
+        "component_int_datapath_and_64ths_softmax_vs_float_ce": 0.1731,
+        "component_12b_rans_plus_4x12b_state_vs_64ths_ce": 0.1237
+      },
+      "post_route_4state_silicon_gls": {
+        "simulator": "iverilog 13.0 (4-state, explicit t=0 1'bx boot)",
+        "t0_explicit_x_boot": true,
+        "sim_cycles": 31003,
+        "decoded_sha256_equals_orig_sha256": true,
+        "bit_mismatches": 0,
+        "bits_verified": 4096,
+        "xprop_violations": 0,
+        "payload_6b_words": 554,
+        "total_bits_payload_plus_4x12state": 3372,
+        "hw_coded_bytes_raw": 422,
+        "hw_coded_bytes_capped_512": 422,
+        "hw_bpb_raw": 6.5859,
+        "hw_bpb_with_raw_bypass_cap": 6.625,
+        "encode_final_states": [
+          182,
+          304,
+          80,
+          1020
+        ],
+        "decode_end_states": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "decode_remaining_stack_words": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "matches_python_bitmodel_100pct": true,
+        "pass": true
+      }
+    },
+    {
+      "page_index": 5,
+      "workload": "gpu_adversarial_rng_curand",
+      "source_file": "data/hbm_real_gpu_pages/gpu_adversarial_rng_curand_test_4kb.bin[0:512]",
+      "orig_bytes": 512,
+      "orig_sha256": "27d649ce6dea8d0660dfbdf5643dd317818d8c1f85a6f53566bc9e2a8f31607f",
+      "sw_pytorch_matched_frozen_silicon": {
+        "ce_bpb": 8.4515,
+        "ac_bytes_raw": 541,
+        "ac_bytes_capped_512": 512,
+        "ac_bpb_raw": 8.4531,
+        "ac_bpb_with_16b_hdr_and_cap": 8.0312
+      },
+      "sw_pytorch_published_gpu_stage1_wl_avg_512b_bpb": 7.3138,
+      "hw_bitmodel_exact": {
+        "bit_mismatches": 0,
+        "q64_ce_bpb": 8.5479,
+        "payload_6b_words": 730,
+        "stream_word_counts": [
+          175,
+          186,
+          178,
+          191
+        ],
+        "final_states": [
+          1018,
+          1315,
+          580,
+          75
+        ],
+        "payload_bits": 4380,
+        "total_bits_payload_plus_4x12state": 4428,
+        "total_bits_with_16b_hdr": 4444,
+        "hw_coded_bytes_raw": 554,
+        "hw_coded_bytes_framed": 556,
+        "hw_coded_bytes_capped_512": 512,
+        "hw_bpb_raw": 8.6484,
+        "hw_bpb_framed": 8.6797,
+        "hw_bpb_with_raw_bypass_cap": 8.0312
+      },
+      "delta_analysis_bpb": {
+        "hw_raw_minus_sw_ac_raw": 0.1953,
+        "hw_capped_minus_sw_ac_capped": -0.0,
+        "component_int_datapath_and_64ths_softmax_vs_float_ce": 0.0964,
+        "component_12b_rans_plus_4x12b_state_vs_64ths_ce": 0.1005
+      },
+      "post_route_4state_silicon_gls": {
+        "simulator": "iverilog 13.0 (4-state, explicit t=0 1'bx boot)",
+        "t0_explicit_x_boot": true,
+        "sim_cycles": 31003,
+        "decoded_sha256_equals_orig_sha256": true,
+        "bit_mismatches": 0,
+        "bits_verified": 4096,
+        "xprop_violations": 0,
+        "payload_6b_words": 730,
+        "total_bits_payload_plus_4x12state": 4428,
+        "hw_coded_bytes_raw": 554,
+        "hw_coded_bytes_capped_512": 512,
+        "hw_bpb_raw": 8.6484,
+        "hw_bpb_with_raw_bypass_cap": 8.0312,
+        "encode_final_states": [
+          1018,
+          1315,
+          580,
+          75
+        ],
+        "decode_end_states": [
+          64,
+          64,
+          64,
+          64
+        ],
+        "decode_remaining_stack_words": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "matches_python_bitmodel_100pct": true,
+        "pass": true
+      }
+    }
+  ]
+}

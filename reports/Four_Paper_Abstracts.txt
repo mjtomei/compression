@@ -1,0 +1,177 @@
+FOUR PAPER ABSTRACTS — REVIEW DRAFT (DECEMBER 11, 2026)
+
+================================================================================
+PAPER 1 (ISCA / MICRO / ASPLOS)
+Inline Ternary Neural Memory Compression for HBM3E, HBM4, and CXL Systems
+================================================================================
+
+Hardware memory compression faces a Pareto gap. Classical pattern and LZ
+compressors sustain terabyte-per-second throughput inside memory controllers but
+plateau below 1.5x compression, whereas neural lossless compressors rely on
+GPU-bound floating-point models with O(L) attention scans that run at kilobytes
+to megabytes per second and cannot fit inside a memory interface. We present a
+bottom-up, silicon-first architecture for inline ternary neural memory
+compression co-designed across machine learning, 7 nm custom circuits,
+variation-aware near-threshold yield, cache controller microarchitecture, and
+package integration.
+
+Our five-point codec frontier (NC-1 through NC-5, spanning 14.6K to 1.86M
+structurally sparse ternary weights with O(1) recurrence and tied-key hash
+attention) achieves 2.13x to 3.26x compression on 512-byte blocks (2.23x to
+3.44x on 4 KB blocks) across 21 CPU workloads and 1.35x to 1.56x on 512-byte
+blocks (1.38x to 1.60x on 4 KB blocks) across 19 GPU workloads, outperforming
+BDI, BPC, HyComp, LZ4, DFloat11, and zstd -19 when trained on subsets of all
+tested workloads, with NC-3 through NC-5 remaining ahead of zstd -19 on fully
+held-out workloads in leave-one-out evaluation. With a hardened boot-time
+clamping BIST that achieves 99.95% whole-design yield, our smallest routed codec
+(NC-1 at 0.70 V) spans 3.42 mm^2 at 7 nm for a 128 GB/s PCIe/CXL 3.0 link up to
+28.19 to 40.12 mm^2 per HBM stack for 1.0 to 1.5 TB/s/stack GPU interfaces.
+
+We pair the codecs with a unified non-blocking 512-byte-block controller
+(dual-bank 8T cache, per-lane clock gating cutting CPU power 7.3x vs. coarse
+gating, and adaptive latency- and bandwidth-aware pass-through), evaluated
+across 37 CPU/GPU applications in 3,840 live RTL co-simulations and mapped onto
+five bandwidth-right-sized system architectures, delivering up to 1.96x CPU
+speedup, zero GPU regressions, and 2x LLM GPU consolidation. Every architectural
+result is anchored in physical 7 nm silicon closure. All components and chip top
+are placed, routed, and post-layout SDF-annotated gate-level verified with zero
+DRC errors, with power measured via post-layout replays across all 37
+applications. Instrumenting this cross-layer co-design process across 35 logged
+iterations and calibrating against published agile-ASIC tapeouts and a
+conservative bottom-up parametric model yields 61x to 103x human-hour leverage,
+17x to 26x wall-clock compression over a conventional team following the same
+design path, and 4.0x to 5.1x wall-clock compression over a team building only a
+single-codec academic prototype.
+
+================================================================================
+PAPER 2 (ISCA / MICRO / ASPLOS)
+Constant-Attention Hardwired Ternary Waferscale Language Models
+================================================================================
+
+Long-context language model inference hits two simultaneous memory walls:
+off-chip HBM weight bandwidth limits low-batch decode speed and dominates GPU
+energy, while O(L) KV-cache storage and per-token bandwidth overwhelm on-die
+memory at million-token context. Hardwiring weights onto waferscale silicon
+eliminates weight fetches, yet naive unrolled ASICs break on four practical
+barriers: (a) prohibitive full-custom mask NRE, (b) O(L) attention spills that
+erase the matrix energy advantage at long context, (c) low-batch standby leakage
+and pipeline-depth stalls, and (d) near-threshold defect and variation yield
+collapse. We present a full-stack co-design that resolves all four barriers by
+uniting constant-memory sparse attention with single-via-mask hardwired ternary
+silicon.
+
+Until recently, it was unclear whether subquadratic or constant-memory attention
+could match dense attention on long-range recall. Recent work such as YOCO has
+since shown that it can. We show that a ternary, hardware-aware 3:1 hybrid of
+Mamba-2 and shared-bank INT4 YOCO (0.6B parameters, 32x smaller KV SRAM than
+0.6B BF16, 1.6x smaller weights than 150M BF16) lands squarely between 150M and
+0.6B full-precision BF16 on short-context perplexity (25.51 FineWeb / 2.34 Code
+vs. 31.65 / 3.12 and 21.92 / 2.29) while beating 0.6B BF16 outright past 32K --
+holding 100% single-needle recall at 64K and 80% at 131K (where 0.6B BF16
+collapses to 30% and 0%) and winning every natural Code Far-Copy bin through
+131K.
+
+At the physical level, anchored to eight hardened 7 nm tile families and a 130
+nm open-PDK endpoint, our design resolves all four barriers: (a) fusing four
+weights onto shared 1-fin compressors on a single upper via mask (V4) cuts
+54-field mask NRE 123x, enabling viable 1-to-3-month model refreshes while
+fitting 110.7B raw ternary weights per 300 mm wafer at 7 nm and a projected
+368.9B at 2 nm; (b) shared-bank INT4 YOCO plus 8T-SRAM-folded recurrence (+1.5%
+area and +4.7% energy at 10B scale) eliminates off-chip O(L) KV spills; (c)
+power-gated shallow pipelines cut idle leakage and sustain 1.0M to 1.5M tok/s
+low-batch decode; and (d) interleaved 2-3 mm supertiles cut lateral thermal
+stress 167x to 251x (0.023 C), 0.69% SRAM spare rows lift full-wafer defect
+yield from 0% to 99.997%, and boot-time clamping cuts 0.50 V synchronous area
+15% to 30%.
+
+Under strict iso-intelligence scaling (2.5x and 3.0x as many ternary parameters
+to match FP4 and FP8 models, plus a 6x conservative energy derate), this
+architecture achieves a projected 70x to 150x prefill and 300x to 1,000x decode
+energy advantage over 2025-2028+ GPUs (100x to 300x at fixed 1M context, 200K to
+1.0M tok/s). Because this energy margin is so wide, even non-EUV mature-node (12
+nm to 40 nm) diced 48-BGA air-cooled boxes beat projected 3 nm GPUs by 12x to
+180x in prefill energy and undercut a GB200 NVL72 by 6.8x to 23x in three-year
+TCO at parity with a 30B-parameter FP8 model.
+
+
+================================================================================
+PAPER 3 (IEEE JSSC / VLSI SYMPOSIUM / ISSCC)
+Near-Threshold Hardwired Ternary Computing in 7 nm FinFET: Custom 1-Fin
+Primitives, 1.30x Dual-Vt 8T SRAMs, and Boot-Time Variation Clamping
+================================================================================
+
+Operating hardwired ternary neural accelerators in the near-threshold regime
+(0.40 V to 0.55 V) cuts dynamic energy quadratically, but exposes four acute
+7 nm FinFET barriers: carry-save area and energy inflation, 6T SRAM read-disturb
+collapse at 0.50 V, non-Gaussian near-threshold delay tails, and standby leakage
+under low utilization. This work presents a physically closed, single-rail 7 nm
+FinFET near-threshold circuit toolkit that resolves all four barriers.
+
+First, custom 1-fin zero-diffusion-break mirror adders, wire-only ternary
+compressors, Booth squarers, and 0.30 V-capable zero-contention quad flip-flops
+(124 cells recharacterized in post-layout SPICE down to 0.34 V) enable tiled
+bit-parallel datapaths that beat bit-serial designs by 4.6x to 10.2x in
+area-per-throughput and 2.1x to 2.8x in energy per weight. Second, a compact
+1.30x-area dual-Vt 8T SRAM compiler with capacitive wordline boost restores
+0.50 V single-rail operation with 9.37-sigma read static noise margin (100% 4 Mb
+yield vs. 0% for 6T) at >=1.41 GHz (0.50 V) and >=4.26 GHz (0.70 V). Third, a
+hardened boot-time clamping BIST (+0.62% area) masks slow outlier rows on a
+single fixed clock, cutting 0.50 V synchronous area 15% to 25% at 99.95% yield
+without voltage/frequency tuning loops. Fourth, high-Vt overdrive power gating
+cuts standby leakage 1,550x to 1,850x (0.46 ns wake, 0.78% droop), while
+physical per-lane clock gating cuts idle dynamic power >99.99% (7.3x system
+power reduction).
+
+Verified across placed-and-routed 7 nm macros, multi-level banks, and a
+DRC-clean 28.0 mm^2 32-channel full-chip top (31.3M equivalent cells) with
+post-layout 3D-RC gate-level timing/power verification, post-layout SPICE
+correlation, formal equivalence, LVS, and microbump IR-drop signoff (<3.4%
+droop), the toolkit achieves 1,818 TOPS/W pre-silicon at 7 nm (conservative
+FP4-equivalent).
+
+
+================================================================================
+PAPER 4 (NATURE ELECTRONICS / JSSC / ISSCC / DAC)
+Zero-Parameter BSIM-Verified Analog CMOS MLPs: GPU-Accelerated PPA-Aware
+Backpropagation, Full-Chip GDSII Tapeout Signoff, and Parametric Yield Across
+130 nm, 65 nm, and 7 nm
+================================================================================
+
+Published digital, compute-in-memory (CIM), all-analog CMOS, and hardwired
+combinational logic-gate accelerators targeting MNIST either serialize inference
+across hundreds to thousands of clock cycles and include analog-to-digital
+conversions or plateau in accuracy and energy-delay efficiency. Unrolled,
+clockless analog CMOS can evaluate a network in a single nanosecond-scale
+voltage-settling wave without clocks or inter-layer ADCs. Prior analog CMOS
+efforts relied on approximate analytical transistor models, slow gradient-free
+search, or spatially replicated convolutional fabrics that burned tens to
+hundreds of nanojoules and lacked full-chip post-layout SPICE parametric yield
+verification.
+
+We introduce a zero-fitted-parameter GPU circuit simulator (BSIM-LUT v2) paired
+with a PPA-aware backpropagation engine to train PVT-tolerant sparse analog CMOS
+multi-layer perceptrons (MLPs) directly on exact foundry BSIM4 and BSIM-CMG
+physics across 130 nm (SKY130A), 65 nm (PTM65), and 7 nm (ASAP7). We validate
+the GPU solver directly against monolithic ngspice across all 13 extreme foundry
+corners, achieving 0.03 mV DC voltage RMSE, 0.00% to -0.23% DC power error, and
++0.09% to -4.48% digit-to-digit 95% settling-delay error with zero empirical
+fudge factors. Backpropagating accuracy, energy, delay, and PVT-margin losses
+through this differentiable physics engine -- while locking every crossbar
+synapse to a uniform matched channel length (Matched-L) and quantizing widths
+via straight-through estimation to integer unit fingers -- enables clockless
+MLPs that go one layer below Boolean logic to pack ~3.1 effective weight bits
+per transistor vs. ~0.25 to 0.5 for hardwired DiffLogic (6x to 12x denser).
+
+On the same 130 nm SKY130 PDK, our 7,632-transistor analog MLP matches hardwired
+combinational DiffLogic's 97% accuracy using 20x to 40x fewer transistors while
+beating it simultaneously on closed post-R+C+Cc energy and latency (2.4x lower
+energy [0.84 nJ vs. ~2.0 nJ] and 2.3x lower latency [10.29 ns worst-corner
+SS@125 C vs. 23.9 ns]). We implement cascades and ensembling to scale to 99.1%
+accuracy while outperforming even raw 65 nm digital and CIM silicon despite a
+two-node handicap. We close full-chip GDSII layouts on 130 nm SKY130A and 7 nm
+ASAP7, achieving digital-grade 100% (50/50) post-R+C+Cc joint accuracy-and-power
+yield on SKY130A mlp64 across all five corners, -40 C to 125 C, +/-5% Vdd, and
+native Pelgrom mismatch. ngspice-47 parametric yield signoff across all three
+nodes cross-checked in Xyce further confirms exact GPU-LUT-to-SPICE class
+agreement, 100% ensemble accuracy yield across all three nodes, and 100% / 96% /
+92% joint accuracy-and-power yield on SKY130A / ASAP7 / PTM65.
