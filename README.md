@@ -1,11 +1,10 @@
 # Inline Neural Memory Compression for HBM (`HashFormerV3`)
 
 > **Main Reviewed Writing (Start Here):**
-> - **Full Monograph (HTML):** [**`reports/claude/dist/index.html`**](reports/claude/dist/index.html) — *Inline Neural Memory Compression for HBM* (our primary reviewed technical report covering ML/codec design, 7 nm ASAP7 circuits & custom cells, microarchitecture, full-system CPU/GPU/CXL architecture evaluation, methodology, and physical signoff).
-> - **Interactive Architecture & Silicon Explorer (HTML):** [**`reports/claude/dist/explorer.html`**](reports/claude/dist/explorer.html) — *HBM Codec Explorer*.
+> - **Full Monograph (Live HTML):** [**Read Online**](https://mjtomei.github.io/compression/reports/claude/dist/index.html) · [`reports/claude/dist/index.html`](reports/claude/dist/index.html) — *Inline Neural Memory Compression for HBM* (our primary reviewed technical report covering ML/codec design, 7 nm ASAP7 circuits & custom cells, microarchitecture, full-system CPU/GPU/CXL architecture evaluation, methodology, and physical signoff).
+> - **Interactive Architecture & Silicon Explorer (Live HTML):** [**Open Explorer**](https://mjtomei.github.io/compression/reports/claude/dist/explorer.html) · [`reports/claude/dist/explorer.html`](reports/claude/dist/explorer.html) — *HBM Codec Explorer*.
+> - **All Reports & Paper Outlines Index:** [**mjtomei.github.io/compression**](https://mjtomei.github.io/compression/) · [`index.html`](index.html).
 > - **Open Items & Signoff Audit:** [`reports/claude/WEAKNESSES.md`](reports/claude/WEAKNESSES.md) · **Source & Builder:** [`reports/claude/build.py`](reports/claude/build.py) (`reports/claude/src/`) · **Third-Party Licenses:** [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
->
-> *Tip:* GitHub does not render standalone HTML files directly in the blob viewer—clone the repo and open `reports/claude/dist/index.html` (or serve via `python3 -m http.server --directory reports/claude/dist`) in a browser.
 
 ---
 
