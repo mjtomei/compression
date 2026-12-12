@@ -1,0 +1,113 @@
+{
+  "gpus": {
+    "RTX_3080_Ti_12GB": {
+      "vram_gb": 12.0,
+      "bw_gbs": 912.0,
+      "fp16_tc_tflops": 136.0,
+      "fp32_tflops": 34.1,
+      "ridge_fp16_flop_per_byte": 149.1,
+      "ridge_fp32_flop_per_byte": 37.4
+    },
+    "NVIDIA_GB10_128GB": {
+      "vram_gb": 128.52,
+      "measured_stream_gbs": 212.05,
+      "measured_cublas_gemv_gbs": 165.54,
+      "fp16_tc_tflops_est": 100.0,
+      "ridge_fp16_flop_per_byte": 471.6
+    },
+    "H100_SXM_80GB": {
+      "vram_gb": 80.0,
+      "bw_gbs": 3350.0,
+      "fp16_tc_tflops": 989.0,
+      "fp32_tflops": 67.0,
+      "ridge_fp16_flop_per_byte": 295.2,
+      "ridge_fp32_flop_per_byte": 20.0
+    },
+    "B200_SXM_192GB": {
+      "vram_gb": 192.0,
+      "bw_gbs": 8000.0,
+      "fp16_tc_tflops": 2250.0,
+      "fp32_tflops": 80.0,
+      "ridge_fp16_flop_per_byte": 281.3,
+      "ridge_fp32_flop_per_byte": 10.0
+    }
+  },
+  "llama3_8b_full_audit": {
+    "total_raw_gb": 16.0605,
+    "huff12_gb": 10.6692,
+    "huff12_ratio": 1.5053,
+    "gpu_rans32_gb": 10.7158,
+    "gpu_rans32_ratio": 1.4988,
+    "rowcol64_ctx_gb": 10.6753,
+    "rowcol64_ctx_ratio": 1.5045,
+    "linear_224_raw_gb": 13.9586,
+    "linear_224_rans32_gb": 9.3116,
+    "linear_224_rc_gb": 9.2767,
+    "fits_in_12gb_3080ti_vram": true,
+    "per_group": {
+      "embed_tokens": {
+        "raw_bytes": 1050673152,
+        "huff_bits": 5596953560,
+        "rans_bits": 5619397168,
+        "rc_bits": 5595373792,
+        "count": 1
+      },
+      "down_proj": {
+        "raw_bytes": 3758096384,
+        "huff_bits": 19942958816,
+        "rans_bits": 20026115024,
+        "rc_bits": 19976059088,
+        "count": 32
+      },
+      "gate_proj": {
+        "raw_bytes": 3758096384,
+        "huff_bits": 19962722264,
+        "rans_bits": 20057474064,
+        "rc_bits": 19980157464,
+        "count": 32
+      },
+      "up_proj": {
+        "raw_bytes": 3758096384,
+        "huff_bits": 19925329048,
+        "rans_bits": 20010295792,
+        "rc_bits": 19972194504,
+        "count": 32
+      },
+      "k_proj": {
+        "raw_bytes": 268435456,
+        "huff_bits": 1440174680,
+        "rans_bits": 1445694560,
+        "rc_bits": 1429101392,
+        "count": 32
+      },
+      "o_proj": {
+        "raw_bytes": 1073741824,
+        "huff_bits": 5707469288,
+        "rans_bits": 5731398400,
+        "rc_bits": 5710007928,
+        "count": 32
+      },
+      "q_proj": {
+        "raw_bytes": 1073741824,
+        "huff_bits": 5760520576,
+        "rans_bits": 5785253776,
+        "rc_bits": 5716220640,
+        "count": 32
+      },
+      "v_proj": {
+        "raw_bytes": 268435456,
+        "huff_bits": 1430502440,
+        "rans_bits": 1436532768,
+        "rc_bits": 1429741712,
+        "count": 32
+      },
+      "lm_head": {
+        "raw_bytes": 1050673152,
+        "huff_bits": 5582981456,
+        "rans_bits": 5610224880,
+        "rc_bits": 5589017680,
+        "count": 1
+      }
+    }
+  }
+}

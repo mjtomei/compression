@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.14)
+project(dr_memtrace_llc C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3")
+
+find_package(DynamoRIO REQUIRED)
+add_library(dr_memtrace_llc SHARED dr_memtrace_llc.cpp)
+configure_DynamoRIO_client(dr_memtrace_llc)
+use_DynamoRIO_extension(dr_memtrace_llc drmgr)
+use_DynamoRIO_extension(dr_memtrace_llc drreg)
+use_DynamoRIO_extension(dr_memtrace_llc drutil)
+use_DynamoRIO_extension(dr_memtrace_llc drx)

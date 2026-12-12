@@ -1,0 +1,51 @@
+diff --git a/gpu-simulator/Makefile b/gpu-simulator/Makefile
+index f2bec7c..4e319f6 100644
+--- a/gpu-simulator/Makefile
++++ b/gpu-simulator/Makefile
+@@ -42,9 +42,9 @@ else
+ 	CXXFLAGS = -Wall -O3 -g3 -fPIC -std=c++17
+ endif
+ 
+-CXXFLAGS+=-I./trace-driven -I./trace-parser -I$(GPGPUSIM_ROOT)/libcuda -I$(GPGPUSIM_ROOT)/src -I$(CUDA_INSTALL_PATH)/include -I$(BUILD_DIR)
++CXXFLAGS+=-I./trace-driven -I./trace-parser -I../util/tracer_nvbit/tracer_tool -I$(GPGPUSIM_ROOT)/libcuda -I$(GPGPUSIM_ROOT)/src -I$(CUDA_INSTALL_PATH)/include -I$(BUILD_DIR)
+ 
+-LIBS+=-L$(GPGPUSIM_ROOT)/lib/$(GPGPUSIM_CONFIG)/ -lcudart -lm -lz -lGL -lzstd -pthread $(BUILD_DIR)/*.o
++LIBS+=-L$(GPGPUSIM_ROOT)/lib/$(GPGPUSIM_CONFIG)/ -lcudart -lm -lz -lzstd -pthread $(BUILD_DIR)/*.o
+ 
+ all: $(BIN_DIR)/accel-sim.out
+ 
+@@ -64,7 +64,7 @@ checkenv: makedirs
+ 	fi
+ 
+ $(BIN_DIR)/accel-sim.out: trace-driven trace-parser gpgpu-sim makedirs version
+-	$(CXX) $(CXXFLAGS) $(LIBS) -o $(BIN_DIR)/accel-sim.out accel-sim.cc main.cc 
++	$(CXX) $(CXXFLAGS) accel-sim.cc main.cc $(BUILD_DIR)/*.o -L$(GPGPUSIM_ROOT)/lib/$(GPGPUSIM_CONFIG)/ -lcudart -lm -lz -lzstd -ldl -pthread -Wl,-rpath,$(GPGPUSIM_ROOT)/lib/$(GPGPUSIM_CONFIG)/ -o $(BIN_DIR)/accel-sim.out 
+ 
+ version:
+ 	echo "const char *g_accelsim_version=\"$(ACCELSIM_BUILD)\";" > $(BUILD_DIR)/accelsim_version.h
+diff --git a/gpu-simulator/trace-driven/Makefile b/gpu-simulator/trace-driven/Makefile
+index 2880ae7..d54e15b 100644
+--- a/gpu-simulator/trace-driven/Makefile
++++ b/gpu-simulator/trace-driven/Makefile
+@@ -55,7 +55,7 @@ OBJS = $(CSRCS:%.cc=$(BUILD_DIR)/%.o)
+ trace-driven:$(OBJS)
+ 
+ $(BUILD_DIR)/%.o: %.cc
+-	$(CXX) $(OPTFLAGS) $(CXXFLAGS) -I$(CUDA_INSTALL_PATH)/include -I. -I$(GPGPUSIM_ROOT)/libcuda -I$(GPGPUSIM_ROOT)/src -c $*.cc -o $(BUILD_DIR)/$*.o
++	$(CXX) $(OPTFLAGS) $(CXXFLAGS) -I$(CUDA_INSTALL_PATH)/include -I. -I../../util/tracer_nvbit/tracer_tool -I$(GPGPUSIM_ROOT)/libcuda -I$(GPGPUSIM_ROOT)/src -c $*.cc -o $(BUILD_DIR)/$*.o
+ 
+ $(BUILD_DIR)/trace-driven.Makefile.makedepend: depend
+ 
+diff --git a/gpu-simulator/trace-parser/Makefile b/gpu-simulator/trace-parser/Makefile
+index c4873e9..f9dc936 100644
+--- a/gpu-simulator/trace-parser/Makefile
++++ b/gpu-simulator/trace-parser/Makefile
+@@ -55,7 +55,7 @@ OBJS = $(CSRCS:%.cc=$(BUILD_DIR)/%.o)
+ trace-parser:$(OBJS)
+ 
+ $(BUILD_DIR)/%.o: %.cc
+-	$(CXX) $(OPTFLAGS) $(CXXFLAGS) -I$(CUDA_INSTALL_PATH)/include -I. -I$(GPGPUSIM_ROOT)/libcuda -I$(GPGPUSIM_ROOT)/src -c $*.cc -o $(BUILD_DIR)/$*.o
++	$(CXX) $(OPTFLAGS) $(CXXFLAGS) -I$(CUDA_INSTALL_PATH)/include -I. -I../../util/tracer_nvbit/tracer_tool -I$(GPGPUSIM_ROOT)/libcuda -I$(GPGPUSIM_ROOT)/src -c $*.cc -o $(BUILD_DIR)/$*.o
+ 
+ $(BUILD_DIR)/trace-parser.Makefile.makedepend: depend
+ 

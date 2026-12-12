@@ -1,0 +1,150 @@
+{
+  "schema": "stage2_cpu_pin_stimulus_v1.0",
+  "source_traces": [
+    "legion-wsl:/home/matt/arch_sim/traces_large/gapbs_bfs.llctrc",
+    "legion-wsl:/home/matt/arch_sim/traces_large/columnar_duckdb.llctrc"
+  ],
+  "target_rtl_module": "pc_hbm3e_ctrl_cap_bw.v (Tri-Mode K=32/K=16 zsmalloc + Pass-Through)",
+  "hex_320b_bit_layout": {
+    "319": "cfg_passthrough_all",
+    "318": "host_req_valid",
+    "317": "host_req_wr",
+    "316:296": "host_req_blk_addr[20:0]",
+    "295": "host_req_user_ovr",
+    "294:293": "host_req_user_mode[1:0] (0=PT, 1=512B, 2=4KB)",
+    "292:285": "host_req_pt_bursts[7:0]",
+    "284": "host_wdata_valid",
+    "283": "host_rdata_ready",
+    "282:256": "reserved_zero[26:0]",
+    "255:0": "host_wdata[255:0] (real 256-bit .llctrc trace data beat)"
+  },
+  "windows": {
+    "cpu_gapbs_bfs": {
+      "name": "cpu_gapbs_bfs",
+      "total_cycles": 2000,
+      "total_host_reqs": 158,
+      "read_reqs": 132,
+      "write_reqs": 26,
+      "overwrite_reqs": 19,
+      "idle_stall_cycles": 1452,
+      "idle_stall_pct": 72.6,
+      "mode_transitions": 2,
+      "real_nonzero_256b_wdata_beats": 416,
+      "mtc_4way_audit": {
+        "mtc_hits": 95,
+        "mtc_misses": 63
+      },
+      "mode_schedule": [
+        {
+          "start_cycle": 0,
+          "user_mode": 1,
+          "cfg_passthrough_all": 0
+        },
+        {
+          "start_cycle": 800,
+          "user_mode": 2,
+          "cfg_passthrough_all": 0
+        },
+        {
+          "start_cycle": 1500,
+          "user_mode": 1,
+          "cfg_passthrough_all": 0
+        }
+      ],
+      "files": {
+        "jsonl": "/home/matt/compression/hbm_sys_sim/cosim_stage2/windows/cpu_gapbs_bfs.jsonl",
+        "csv": "/home/matt/compression/hbm_sys_sim/cosim_stage2/windows/cpu_gapbs_bfs.csv",
+        "hex_320b": "/home/matt/compression/hbm_sys_sim/cosim_stage2/windows/cpu_gapbs_bfs.hex",
+        "hex_sha256": "7a40b28a7cb77e3f"
+      }
+    },
+    "cpu_duckdb": {
+      "name": "cpu_duckdb",
+      "total_cycles": 2000,
+      "total_host_reqs": 51,
+      "read_reqs": 38,
+      "write_reqs": 13,
+      "overwrite_reqs": 5,
+      "idle_stall_cycles": 1754,
+      "idle_stall_pct": 87.7,
+      "mode_transitions": 2,
+      "real_nonzero_256b_wdata_beats": 208,
+      "mtc_4way_audit": {
+        "mtc_hits": 39,
+        "mtc_misses": 12
+      },
+      "mode_schedule": [
+        {
+          "start_cycle": 0,
+          "user_mode": 2,
+          "cfg_passthrough_all": 0
+        },
+        {
+          "start_cycle": 900,
+          "user_mode": 1,
+          "cfg_passthrough_all": 0
+        },
+        {
+          "start_cycle": 1450,
+          "user_mode": 2,
+          "cfg_passthrough_all": 0
+        }
+      ],
+      "files": {
+        "jsonl": "/home/matt/compression/hbm_sys_sim/cosim_stage2/windows/cpu_duckdb.jsonl",
+        "csv": "/home/matt/compression/hbm_sys_sim/cosim_stage2/windows/cpu_duckdb.csv",
+        "hex_320b": "/home/matt/compression/hbm_sys_sim/cosim_stage2/windows/cpu_duckdb.hex",
+        "hex_sha256": "684e24dc4497e0c6"
+      }
+    },
+    "mode00_passthrough": {
+      "name": "mode00_passthrough",
+      "total_cycles": 1500,
+      "total_host_reqs": 141,
+      "read_reqs": 117,
+      "write_reqs": 24,
+      "overwrite_reqs": 17,
+      "idle_stall_cycles": 1263,
+      "idle_stall_pct": 84.2,
+      "mode_transitions": 2,
+      "real_nonzero_256b_wdata_beats": 120,
+      "mtc_4way_audit": {
+        "mtc_hits": 9,
+        "mtc_misses": 10
+      },
+      "mode_schedule": [
+        {
+          "start_cycle": 0,
+          "user_mode": 0,
+          "cfg_passthrough_all": 0
+        },
+        {
+          "start_cycle": 450,
+          "user_mode": 2,
+          "cfg_passthrough_all": 0
+        },
+        {
+          "start_cycle": 700,
+          "user_mode": 0,
+          "cfg_passthrough_all": 0
+        },
+        {
+          "start_cycle": 1050,
+          "user_mode": 1,
+          "cfg_passthrough_all": 1
+        },
+        {
+          "start_cycle": 1300,
+          "user_mode": 0,
+          "cfg_passthrough_all": 0
+        }
+      ],
+      "files": {
+        "jsonl": "/home/matt/compression/hbm_sys_sim/cosim_stage2/windows/mode00_passthrough.jsonl",
+        "csv": "/home/matt/compression/hbm_sys_sim/cosim_stage2/windows/mode00_passthrough.csv",
+        "hex_320b": "/home/matt/compression/hbm_sys_sim/cosim_stage2/windows/mode00_passthrough.hex",
+        "hex_sha256": "92e9b5270dfc79b0"
+      }
+    }
+  }
+}

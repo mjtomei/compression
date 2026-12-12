@@ -1,0 +1,397 @@
+diff --git a/src/gpgpu-sim/dram.cc b/src/gpgpu-sim/dram.cc
+index ef2dfd7..d861ee7 100644
+--- a/src/gpgpu-sim/dram.cc
++++ b/src/gpgpu-sim/dram.cc
+@@ -160,6 +160,13 @@ dram_t::dram_t(unsigned int partition_id, const memory_config *config,
+     mrqq_Dist = StatCreate("mrqq_length", 1, queue_limit());
+   else                                             // queue length is unlimited;
+     mrqq_Dist = StatCreate("mrqq_length", 1, 64);  // track up to 64 entries
++
++  m_comp_burst_accum = 0.0;
++  m_comp_seq = 0;
++  m_comp_logical_bursts = 0;
++  m_comp_phys_bursts = 0;
++  m_comp_coalesced_reqs = 0;
++  m_comp_mtc_misses = 0;
+ }
+ 
+ bool dram_t::full(bool is_write) const {
+@@ -173,8 +180,9 @@ bool dram_t::full(bool is_write) const {
+         return m_frfcfs_scheduler->num_pending() >=
+                m_config->gpgpu_frfcfs_dram_sched_queue_size;
+     } else
+-      return m_frfcfs_scheduler->num_pending() >=
+-             m_config->gpgpu_frfcfs_dram_sched_queue_size;
++      return (m_frfcfs_scheduler->num_pending() + mrqq->get_length()) >=
++                 m_config->gpgpu_frfcfs_dram_sched_queue_size ||
++             mrqq->full();
+   } else
+     return mrqq->full();
+ }
+@@ -249,9 +257,55 @@ void dram_t::push(class mem_fetch *data) {
+   assert(id == data->get_tlx_addr()
+                    .chip);  // Ensure request is in correct memory partition
+ 
++  const hbm_comp_cfg_t &ccfg = hbm_comp_cfg_t::get();
++  unsigned override_nbytes = 0;
++  if (ccfg.enabled) {
++    double log_b = std::max(
++        1.0, static_cast<double>(data->get_data_size()) /
++                 static_cast<double>(m_config->dram_atom_size));
++    m_comp_logical_bursts += static_cast<unsigned long long>(std::llround(log_b));
++    double R = ccfg.eff_dram_ratio();
++    bool mtc_miss = false;
++    if (ccfg.mode == 1 || ccfg.mode == 4) {
++      double u = hbm_comp_cfg_t::hash_unit(
++          (static_cast<uint64_t>(data->get_addr()) >> 12) ^
++          ((m_comp_seq++) * 0x9e3779b97f4a7c15ULL) ^
++          static_cast<uint64_t>(id));
++      if (u >= ccfg.mtc_hit_rate) {
++        mtc_miss = true;
++        m_comp_mtc_misses++;
++      }
++    }
++    double phys_b = (log_b / R) + (mtc_miss ? 1.0 : 0.0);
++    m_comp_burst_accum += phys_b;
++    unsigned issue_bursts =
++        static_cast<unsigned>(std::floor(m_comp_burst_accum + 1e-9));
++    m_comp_burst_accum -= static_cast<double>(issue_bursts);
++    m_comp_phys_bursts += issue_bursts;
++    if (issue_bursts == 0) {
++      // Packed inside preceding compressed 512B/4KB slab burst: no extra DRAM
++      // column command needed; still models DRAM tCL pipeline latency before return.
++      m_comp_coalesced_reqs++;
++      comp_coal_t ce;
++      ce.ready_dram_cycle = n_cmd + m_config->CL;
++      ce.req = data;
++      m_comp_coalesced_q.push_back(ce);
++      data->set_status(IN_PARTITION_MC_INTERFACE_QUEUE,
++                       m_gpu->gpu_sim_cycle + m_gpu->gpu_tot_sim_cycle);
++      n_req += 1;
++      n_req_partial += 1;
++      m_stats->memlatstat_dram_access(data);
++      return;
++    }
++    override_nbytes = issue_bursts * m_config->dram_atom_size;
++  }
++
+   dram_req_t *mrq =
+       new dram_req_t(data, m_config->nbk, m_config->dram_bnk_indexing_policy,
+                      m_memory_partition_unit->get_mgpu());
++  if (override_nbytes > 0) {
++    mrq->nbytes = override_nbytes;
++  }
+ 
+   data->set_status(IN_PARTITION_MC_INTERFACE_QUEUE,
+                    m_gpu->gpu_sim_cycle + m_gpu->gpu_tot_sim_cycle);
+@@ -318,6 +372,28 @@ void dram_t::cycle() {
+     }
+   }
+ 
++  // Drain compressed slab-coalesced requests into returnq after DRAM tCL latency
++  for (int c_drain = 0; c_drain < 2 && !m_comp_coalesced_q.empty(); c_drain++) {
++    if (n_cmd < m_comp_coalesced_q.front().ready_dram_cycle) break;
++    mem_fetch *cmf = m_comp_coalesced_q.front().req;
++    if (cmf->get_access_type() == L1_WRBK_ACC ||
++        cmf->get_access_type() == L2_WRBK_ACC) {
++      m_comp_coalesced_q.pop_front();
++      cmf->set_status(IN_PARTITION_MC_RETURNQ,
++                      m_gpu->gpu_sim_cycle + m_gpu->gpu_tot_sim_cycle);
++      m_memory_partition_unit->set_done(cmf);
++      delete cmf;
++    } else if (!returnq->full()) {
++      m_comp_coalesced_q.pop_front();
++      cmf->set_status(IN_PARTITION_MC_RETURNQ,
++                      m_gpu->gpu_sim_cycle + m_gpu->gpu_tot_sim_cycle);
++      cmf->set_reply();
++      returnq->push(cmf);
++    } else {
++      break;
++    }
++  }
++
+   /* check if the upcoming request is on an idle bank */
+   /* Should we modify this so that multiple requests are checked? */
+ 
+@@ -778,6 +854,17 @@ void dram_t::print(FILE *simFile) const {
+   if (m_config->scheduler_type == DRAM_FRFCFS)
+     fprintf(simFile, "mrqq: max=%d avg=%g\n", max_mrqs,
+             (float)ave_mrqs / n_cmd);
++  if (hbm_comp_cfg_t::get().enabled && m_comp_logical_bursts > 0) {
++    double eff_r = m_comp_phys_bursts > 0
++                       ? static_cast<double>(m_comp_logical_bursts) /
++                             static_cast<double>(m_comp_phys_bursts)
++                       : 1.0;
++    fprintf(simFile,
++            "HBM_COMP(%u): logical_bursts=%llu phys_bursts=%llu coalesced=%llu "
++            "mtc_misses=%llu eff_burst_ratio=%.4f\n",
++            id, m_comp_logical_bursts, m_comp_phys_bursts,
++            m_comp_coalesced_reqs, m_comp_mtc_misses, eff_r);
++  }
+ }
+ 
+ void dram_t::visualize() const {
+@@ -808,6 +895,17 @@ void dram_t::print_stat(FILE *simFile) {
+   fprintf(simFile, "\ndram_eff_bins:");
+   for (unsigned i = 0; i < 10; i++) fprintf(simFile, " %d", dram_eff_bins[i]);
+   fprintf(simFile, "\n");
++  if (hbm_comp_cfg_t::get().enabled && m_comp_logical_bursts > 0) {
++    double eff_r = m_comp_phys_bursts > 0
++                       ? static_cast<double>(m_comp_logical_bursts) /
++                             static_cast<double>(m_comp_phys_bursts)
++                       : 1.0;
++    fprintf(simFile,
++            "HBM_COMP(%u): logical_bursts=%llu phys_bursts=%llu coalesced=%llu "
++            "mtc_misses=%llu eff_burst_ratio=%.4f\n",
++            id, m_comp_logical_bursts, m_comp_phys_bursts,
++            m_comp_coalesced_reqs, m_comp_mtc_misses, eff_r);
++  }
+   max_mrqs_temp = 0;
+ }
+ 
+diff --git a/src/gpgpu-sim/dram.h b/src/gpgpu-sim/dram.h
+index 9e9517b..f63532f 100644
+--- a/src/gpgpu-sim/dram.h
++++ b/src/gpgpu-sim/dram.h
+@@ -37,6 +37,7 @@
+ #include <stdlib.h>
+ #include <zlib.h>
+ #include <bitset>
++#include <deque>
+ #include <fstream>
+ #include <iomanip>
+ #include <set>
+@@ -44,6 +45,7 @@
+ #include <string>
+ #include <vector>
+ #include "delayqueue.h"
++#include "hbm_comp_ctrl.h"
+ 
+ #define READ 'R'  // define read and write states
+ #define WRITE 'W'
+@@ -121,6 +123,7 @@ class dram_t {
+   void print_stat(FILE *simFile);
+   unsigned que_length() const;
+   bool returnq_full() const;
++  bool comp_busy() const { return !m_comp_coalesced_q.empty(); }
+   unsigned int queue_limit() const;
+   void visualizer_print(gzFile visualizer_file);
+ 
+@@ -244,6 +247,19 @@ class dram_t {
+   class memory_stats_t *m_stats;
+   class Stats *mrqq_Dist;  // memory request queue inside DRAM
+ 
++  // Compressed HBM3E controller burst-reduction state
++  double m_comp_burst_accum;
++  unsigned long long m_comp_seq;
++  unsigned long long m_comp_logical_bursts;
++  unsigned long long m_comp_phys_bursts;
++  unsigned long long m_comp_coalesced_reqs;
++  unsigned long long m_comp_mtc_misses;
++  struct comp_coal_t {
++    unsigned long long ready_dram_cycle;
++    class mem_fetch *req;
++  };
++  std::deque<comp_coal_t> m_comp_coalesced_q;
++
+   friend class frfcfs_scheduler;
+ };
+ 
+diff --git a/src/gpgpu-sim/l2cache.cc b/src/gpgpu-sim/l2cache.cc
+index 308d43d..b22bcfc 100644
+--- a/src/gpgpu-sim/l2cache.cc
++++ b/src/gpgpu-sim/l2cache.cc
+@@ -141,6 +141,11 @@ memory_partition_unit::arbitration_metadata::arbitration_metadata(
+                           (config->m_n_sub_partition_per_memory_channel - 1);
+   if (config->seperate_write_queue_enabled)
+     m_shared_credit_limit += config->gpgpu_frfcfs_dram_write_queue_size;
++  if (hbm_comp_cfg_t::get().enabled && hbm_comp_cfg_t::get().mode != 2 &&
++      m_shared_credit_limit > 0) {
++    // Hardware compressed HBM3E controller pipelined codec ROB credits
++    m_shared_credit_limit += 512;
++  }
+   if (config->gpgpu_frfcfs_dram_sched_queue_size == 0 or
+       config->gpgpu_dram_return_queue_size == 0) {
+     m_shared_credit_limit =
+@@ -206,6 +211,10 @@ bool memory_partition_unit::busy() const {
+       busy = true;
+     }
+   }
++  if (!m_dram_latency_queue.empty() || !m_comp_return_queue.empty() ||
++      m_dram->comp_busy()) {
++    busy = true;
++  }
+   return busy;
+ }
+ 
+@@ -333,30 +342,95 @@ void memory_partition_unit::simple_dram_model_cycle() {
+ }
+ 
+ void memory_partition_unit::dram_cycle() {
++  const hbm_comp_cfg_t &ccfg = hbm_comp_cfg_t::get();
++  const unsigned long long now_cyc =
++      m_gpu->gpu_sim_cycle + m_gpu->gpu_tot_sim_cycle;
++
+   // pop completed memory request from dram and push it to dram-to-L2 queue
+-  // of the original sub partition
+-  mem_fetch *mf_return = m_dram->return_queue_top();
+-  if (mf_return) {
+-    unsigned dest_global_spid = mf_return->get_sub_partition_id();
+-    int dest_spid = global_sub_partition_id_to_local_id(dest_global_spid);
+-    assert(m_sub_partition[dest_spid]->get_id() == dest_global_spid);
+-    if (!m_sub_partition[dest_spid]->dram_L2_queue_full()) {
+-      if (mf_return->get_access_type() == L1_WRBK_ACC) {
+-        m_sub_partition[dest_spid]->set_done(mf_return);
+-        delete mf_return;
++  // of the original sub partition (routed through compressed HBM3E controller
++  // return latency + Regime 1/2 BW pacer when HBM_COMP_ENABLE=1)
++  if (ccfg.enabled) {
++    // 1) Drain ready responses from compressed controller pipeline to L2
++    for (int drained = 0; drained < 4 && !m_comp_return_queue.empty(); drained++) {
++      if (m_comp_return_queue.top().ready_cycle > now_cyc) break;
++      mem_fetch *mf_ready = m_comp_return_queue.top().req;
++      unsigned dest_global_spid = mf_ready->get_sub_partition_id();
++      int dest_spid = global_sub_partition_id_to_local_id(dest_global_spid);
++      assert(m_sub_partition[dest_spid]->get_id() == dest_global_spid);
++      if (m_sub_partition[dest_spid]->dram_L2_queue_full()) break;
++      m_comp_return_queue.pop();
++      if (mf_ready->get_access_type() == L1_WRBK_ACC) {
++        m_sub_partition[dest_spid]->set_done(mf_ready);
++        delete mf_ready;
+       } else {
+-        m_sub_partition[dest_spid]->dram_L2_queue_push(mf_return);
+-        mf_return->set_status(IN_PARTITION_DRAM_TO_L2_QUEUE,
+-                              m_gpu->gpu_sim_cycle + m_gpu->gpu_tot_sim_cycle);
++        m_sub_partition[dest_spid]->dram_L2_queue_push(mf_ready);
++        mf_ready->set_status(IN_PARTITION_DRAM_TO_L2_QUEUE, now_cyc);
+         m_arbitration_metadata.return_credit(dest_spid);
+-        MEMPART_DPRINTF(
+-            "mem_fetch request %p return from dram to sub partition %d\n",
+-            mf_return, dest_spid);
++      }
++    }
++
++    // 2) Pull completed reads from DRAM returnq into compressed controller pipe
++    int max_pull = (ccfg.mode == 2) ? 1 : 2;
++    for (int pulled = 0; pulled < max_pull; pulled++) {
++      mem_fetch *mf_return = m_dram->return_queue_top();
++      if (!mf_return) {
++        m_dram->return_queue_pop();
++        break;
+       }
+       m_dram->return_queue_pop();
++      double extra_ns = 0.0;
++      if (ccfg.mode == 2) {
++        extra_ns = 0.833;  // Pass-Through mode=2'b00: 1 ctrl cycle @ 1.20 GHz
++      } else if (ccfg.mode == 3) {
++        // Buddy Compression (ISCA '20): 8ns BPC + 450ns PCIe spill on spilled pages
++        double u = hbm_comp_cfg_t::hash_unit(
++            (static_cast<uint64_t>(mf_return->get_addr()) >> 12) ^
++            ((m_comp_ret_seq++) * 0x517cc1b727220a95ULL) ^ m_id);
++        extra_ns = 8.0 + ((u < ccfg.spill_frac) ? 450.0 : 0.0);
++      } else if (ccfg.mode == 1 || ccfg.mode == 4) {
++        double mtc_lookup_ns = 2.0 / std::max(0.05, ccfg.f_ctrl_ghz);
++        double u = hbm_comp_cfg_t::hash_unit(
++            (static_cast<uint64_t>(mf_return->get_addr()) >> 12) ^
++            ((m_comp_ret_seq++) * 0x517cc1b727220a95ULL) ^ m_id);
++        double mtc_miss_ns = (u >= ccfg.mtc_hit_rate) ? 28.0 : 0.0;
++        double ucie_ns = (ccfg.placement == 2) ? ccfg.ucie_rt_ns : 0.0;
++        extra_ns = mtc_lookup_ns + mtc_miss_ns + ccfg.codec_par_ns + ucie_ns;
++      }
++      double bw_cap_gbs = ccfg.channel_bw_cap_gbs(m_config->dram_atom_size);
++      double pace_cyc =
++          (static_cast<double>(mf_return->get_data_size()) / bw_cap_gbs) *
++          ccfg.core_freq_ghz;
++      double base_cyc = std::max(static_cast<double>(now_cyc), m_comp_pace_free_cyc);
++      m_comp_pace_free_cyc = base_cyc + pace_cyc;
++      comp_ret_t cr;
++      cr.ready_cycle = static_cast<unsigned long long>(
++          std::llround(m_comp_pace_free_cyc + extra_ns * ccfg.core_freq_ghz));
++      cr.req = mf_return;
++      m_comp_return_queue.push(cr);
+     }
+   } else {
+-    m_dram->return_queue_pop();
++    mem_fetch *mf_return = m_dram->return_queue_top();
++    if (mf_return) {
++      unsigned dest_global_spid = mf_return->get_sub_partition_id();
++      int dest_spid = global_sub_partition_id_to_local_id(dest_global_spid);
++      assert(m_sub_partition[dest_spid]->get_id() == dest_global_spid);
++      if (!m_sub_partition[dest_spid]->dram_L2_queue_full()) {
++        if (mf_return->get_access_type() == L1_WRBK_ACC) {
++          m_sub_partition[dest_spid]->set_done(mf_return);
++          delete mf_return;
++        } else {
++          m_sub_partition[dest_spid]->dram_L2_queue_push(mf_return);
++          mf_return->set_status(IN_PARTITION_DRAM_TO_L2_QUEUE, now_cyc);
++          m_arbitration_metadata.return_credit(dest_spid);
++          MEMPART_DPRINTF(
++              "mem_fetch request %p return from dram to sub partition %d\n",
++              mf_return, dest_spid);
++        }
++        m_dram->return_queue_pop();
++      }
++    } else {
++      m_dram->return_queue_pop();
++    }
+   }
+ 
+   m_dram->cycle();
+@@ -393,14 +467,19 @@ void memory_partition_unit::dram_cycle() {
+   }
+   //}
+ 
+-  // DRAM latency queue
+-  if (!m_dram_latency_queue.empty() &&
+-      ((m_gpu->gpu_sim_cycle + m_gpu->gpu_tot_sim_cycle) >=
+-       m_dram_latency_queue.front().ready_cycle) &&
+-      !m_dram->full(m_dram_latency_queue.front().req->is_write())) {
+-    mem_fetch *mf = m_dram_latency_queue.front().req;
+-    m_dram_latency_queue.pop_front();
+-    m_dram->push(mf);
++  // DRAM latency queue (drain up to 2/cycle in Regime 2 to avoid ingress cap)
++  int max_drain = (ccfg.enabled && ccfg.regime == 2) ? 2 : 1;
++  for (int d_cnt = 0; d_cnt < max_drain; d_cnt++) {
++    if (!m_dram_latency_queue.empty() &&
++        ((m_gpu->gpu_sim_cycle + m_gpu->gpu_tot_sim_cycle) >=
++         m_dram_latency_queue.front().ready_cycle) &&
++        !m_dram->full(m_dram_latency_queue.front().req->is_write())) {
++      mem_fetch *mf = m_dram_latency_queue.front().req;
++      m_dram_latency_queue.pop_front();
++      m_dram->push(mf);
++    } else {
++      break;
++    }
+   }
+ }
+ 
+diff --git a/src/gpgpu-sim/l2cache.h b/src/gpgpu-sim/l2cache.h
+index 6434dea..359e780 100644
+--- a/src/gpgpu-sim/l2cache.h
++++ b/src/gpgpu-sim/l2cache.h
+@@ -43,6 +43,7 @@
+ #include "../abstract_hardware_model.h"
+ #include "dram.h"
+ #include "gpu-cache.h"
++#include "hbm_comp_ctrl.h"
+ #include "mem_latency_stat.h"
+ 
+ // std::pair<mem_fetch *, bool>: mf, reply_sent
+@@ -325,6 +326,17 @@ class memory_partition_unit {
+   };
+   std::list<dram_delay_t> m_dram_latency_queue;
+ 
++  // Compressed HBM3E return-path codec/UCIe/MTC latency + Regime 1/2 BW pacer
++  struct comp_ret_t {
++    unsigned long long ready_cycle;
++    class mem_fetch *req;
++    bool operator>(const comp_ret_t &o) const { return ready_cycle > o.ready_cycle; }
++  };
++  std::priority_queue<comp_ret_t, std::vector<comp_ret_t>, std::greater<comp_ret_t>>
++      m_comp_return_queue;
++  double m_comp_pace_free_cyc = 0.0;
++  unsigned long long m_comp_ret_seq = 0;
++
+   class gpgpu_sim *m_gpu;
+ };
+ 

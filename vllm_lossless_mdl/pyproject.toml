@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vllm-lossless-mdl"
+version = "0.1.0"
+description = "Bit-exact idle-compute lossless weight compression plugin for vLLM with auto-profiling and V4 fused CUDA rANS kernels"
+requires-python = ">=3.10"
+
+[project.entry-points."vllm.general_plugins"]
+lossless_mdl = "vllm_lossless_mdl.plugin:register"
+
+[tool.setuptools]
+packages = ["vllm_lossless_mdl"]
+
+[tool.setuptools.package-dir]
+vllm_lossless_mdl = "."
+
+[tool.setuptools.package-data]
+vllm_lossless_mdl = ["csrc/*.so", "csrc/*.ptx", "csrc/*.cubin", "csrc/*.cu", "csrc/*.c"]
