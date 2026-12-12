@@ -1,0 +1,121 @@
+{
+  "schema": "rev2_routed_gls_signoff_v1",
+  "sram_mode": "8t",
+  "audit": {
+    "PASS": true,
+    "path": "/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/pc_hbm3e_ctrl_rev2_routed.v",
+    "bytes": 20521497,
+    "md5": "01eed61e56176dd7792bdae9e659acca",
+    "total_cells": 177653,
+    "ant_diode_cells": 18540,
+    "unique_cell_types": 85,
+    "dff_sync_DFFHQN": 15365,
+    "dff_async_DFFASRHQN": 0,
+    "icg_cells": 3,
+    "hb_cells": 0,
+    "banned_stack4": {},
+    "non_slvt_cells": {},
+    "missing_from_asap7_lib": []
+  },
+  "standalone_tb_gls": {
+    "PASS": true,
+    "compile_s": 30.51,
+    "run_s": 99.07,
+    "log_tail": "[PASS C1] mode=2'b00 (1w_64B+SD): hit, 3x K=4 byp, 4th promote+HBM-install(2b BUG-R2-02)+reset(3->0), 5th byp, PSEL_K=500, codec_clk_en=0.000%\n[PASS C5+R2-4] 4B+1B tag probe (<<7) + 8-cyc 2-bank 512b DBC fill (par_wr=9) + 1-cyc 64B R/W hits (par_rd=2)!\n[PASS R2-1] Non-Blocking Hit-Under-Miss OoO Overtake proven! resp_ids=[2(DBC), 3(ZERO), 4(1w), 1(100c-Miss)]\n[PASS R2-2+R2-3] Concurrent MSHRs + Secondary Coalescing (coal=1) + CWF Beat-2 (cwf=6) + Async VBQ Lazy-Comp (lazy=1, +68 hdr, 0 bk_wb)!\n[PASS R2-2b] Full N_MSHR=32 simultaneous occupancy verified (stat_mshr_occ=32, host_req_ready=0 backpressure on 33rd miss)!\n[PASS R2-B01] Mixed 36/36 concurrent 1w_64B-miss + Q4-miss burst completed across N_MSHR=32 (0 drops, 0 deadlock)!\n[PASS R2-3b] Dirty 2-bank DBC victim evicted BIT-EXACT to HBM3E via N_VBQ (vbq_hbm=1, b2=CAFE_1111_0000, b3=CAFE_1111_0001, 0 shift, 0 bk_wb)!\n[PASS C6] K=16 zsmalloc 4B back-ptr 2-to-1 compaction + atomic MTC/HBM interlock!\n[PASS C7+C8] CPU 3-Wall [192,320]+6.25% flipped Q4->1w_64B (PSEL=176) + Staggered Chunk Drain (drains=6, WAY_COMP decode WB=1)!\n[PASS R2-5a] GPU Idle-Tag PT (0 codec, 0 DBC SRAM CE) -> 8-fill warmup -> 2-win Promote to Comp 512B (prom=1)!\n[PASS R2-5b] GPU Comp 512B -> Sparse Window Immediate Demote to PT + Backoff (demotes=1)!\n[PASS R2-6] Native ICG Clock-Gating Idle-Off verified (mshr_en=0, q4_en=0, codec_clk_en=0.000%)!\n[PASS R2-B04_08] 32/32 Mixed 1w+Q4 R/W Concurrent Stress + Bit-Exact BeatBuf Write Data (mask=FFFFFFFF, BEEF/CAFE 0 bit-err)!\n[PASS R2-DATA-RFO] Q4 Write-Miss RFO 64B Overlay into 2-Bank DBC verified BIT-EXACT (FACE_1234_5678_0000/0001)!\n[PASS R2-B09] Duplicate same-addr MBPF-bypass reads 2/2 completed (0 stranded coalesced waiter)!\n[PASS R2-B06a] GPU spmv sparse incompressible stayed 100% PT (prom=0, codec_clk_en=0.000%)!\n[PASS R2-B06b] GPU gemv tiled compressible promoted cleanly to Comp 512B (prom=1)!\n[PASS R2-B06c] GPU Stage-2 win5 cycle-0 active reset verified (stat_gpu_active_pt=0 at cyc 0)!\n====================================================================\nUNIFIED REV-2 SUMMARY: errs=0 x_viols=0 clk_gate_viols=0\n  HUM=0 Coalesced=0 CWF=0 | DBC hits=0 misses=0 parR=0 parW=0\n  MTC hits=0 misses=0 | LazyComp=0 Compact=0 Drains=0 | GPU prom=0 dem=0\n====================================================================\nALL_REV2_TESTS_PASSED_BIT_EXACT\n/home/matt/compression/hbm_phy_io_bank/ctrl_dramcache_rev2/rtl/tb_pc_hbm3e_ctrl_rev2.v:1340: $finish called at 6327500 (1ps)"
+  },
+  "stage2_routed_gls": {
+    "PASS": true,
+    "tag": "routed_gls",
+    "compile_s": 34.16,
+    "windows_passed": 7,
+    "windows_total": 7,
+    "total_cycles": 13617,
+    "windows": [
+      {
+        "window": "win1_ddr5_2x_gapbs_pr_rev2_hum_vbq_2bankdbc",
+        "PASS": true,
+        "cycles": 2000,
+        "cfg_gpu_flat_mode": 0,
+        "starts_from_reset": true,
+        "ctrl_mism": 0,
+        "data_mism": 0,
+        "x_mism": 0,
+        "run_s": 34.39,
+        "log_tail": "WARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:289: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win1_ddr5_2x_gapbs_pr_rev2_hum_vbq_2bankdbc_stimulus.hex): Not enough words in the file for the requested range [0:16383].\nWARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:290: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win1_ddr5_2x_gapbs_pr_rev2_hum_vbq_2bankdbc_golden.hex): Not enough words in the file for the requested range [0:16383].\nREV2_STAGE2_REPLAY cyc=2000 ctrl_mism=0 data_mism=0 x_mism=0\nREV2_STAGE2_REPLAY_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:335: $finish called at 2000000 (1ps)"
+      },
+      {
+        "window": "win2_cxl3_2x_gapbs_bfs_sparse_mbpf_mshr",
+        "PASS": true,
+        "cycles": 1600,
+        "cfg_gpu_flat_mode": 0,
+        "starts_from_reset": true,
+        "ctrl_mism": 0,
+        "data_mism": 0,
+        "x_mism": 0,
+        "run_s": 29.34,
+        "log_tail": "WARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:289: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win2_cxl3_2x_gapbs_bfs_sparse_mbpf_mshr_stimulus.hex): Not enough words in the file for the requested range [0:16383].\nWARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:290: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win2_cxl3_2x_gapbs_bfs_sparse_mbpf_mshr_golden.hex): Not enough words in the file for the requested range [0:16383].\nREV2_STAGE2_REPLAY cyc=1600 ctrl_mism=0 data_mism=0 x_mism=0\nREV2_STAGE2_REPLAY_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:335: $finish called at 1600000 (1ps)"
+      },
+      {
+        "window": "win3_ddr5_3x_crypto_aes_mode00_1w64_icg",
+        "PASS": true,
+        "cycles": 1600,
+        "cfg_gpu_flat_mode": 0,
+        "starts_from_reset": true,
+        "ctrl_mism": 0,
+        "data_mism": 0,
+        "x_mism": 0,
+        "run_s": 29.02,
+        "log_tail": "WARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:289: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win3_ddr5_3x_crypto_aes_mode00_1w64_icg_stimulus.hex): Not enough words in the file for the requested range [0:16383].\nWARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:290: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win3_ddr5_3x_crypto_aes_mode00_1w64_icg_golden.hex): Not enough words in the file for the requested range [0:16383].\nREV2_STAGE2_REPLAY cyc=1600 ctrl_mism=0 data_mism=0 x_mism=0\nREV2_STAGE2_REPLAY_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:335: $finish called at 1600000 (1ps)"
+      },
+      {
+        "window": "win4_dynamic_switch_q4_to_1w64_drain_rev2",
+        "PASS": true,
+        "cycles": 2000,
+        "cfg_gpu_flat_mode": 0,
+        "starts_from_reset": true,
+        "ctrl_mism": 0,
+        "data_mism": 0,
+        "x_mism": 0,
+        "run_s": 41.21,
+        "log_tail": "WARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:289: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win4_dynamic_switch_q4_to_1w64_drain_rev2_stimulus.hex): Not enough words in the file for the requested range [0:16383].\nWARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:290: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win4_dynamic_switch_q4_to_1w64_drain_rev2_golden.hex): Not enough words in the file for the requested range [0:16383].\nREV2_STAGE2_REPLAY cyc=2000 ctrl_mism=0 data_mism=0 x_mism=0\nREV2_STAGE2_REPLAY_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:335: $finish called at 2000000 (1ps)"
+      },
+      {
+        "window": "win5_gpu_gemv_512b_active",
+        "PASS": true,
+        "cycles": 2000,
+        "cfg_gpu_flat_mode": 1,
+        "starts_from_reset": true,
+        "ctrl_mism": 0,
+        "data_mism": 0,
+        "x_mism": 0,
+        "run_s": 37.06,
+        "log_tail": "WARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:289: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win5_gpu_gemv_512b_active_stimulus.hex): Not enough words in the file for the requested range [0:16383].\nWARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:290: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win5_gpu_gemv_512b_active_golden.hex): Not enough words in the file for the requested range [0:16383].\nREV2_STAGE2_REPLAY cyc=2000 ctrl_mism=0 data_mism=0 x_mism=0\nREV2_STAGE2_REPLAY_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:335: $finish called at 2000000 (1ps)"
+      },
+      {
+        "window": "win6_gpu_sparse_idletag_pt",
+        "PASS": true,
+        "cycles": 2000,
+        "cfg_gpu_flat_mode": 1,
+        "starts_from_reset": true,
+        "ctrl_mism": 0,
+        "data_mism": 0,
+        "x_mism": 0,
+        "run_s": 39.63,
+        "log_tail": "WARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:289: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win6_gpu_sparse_idletag_pt_stimulus.hex): Not enough words in the file for the requested range [0:16383].\nWARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:290: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win6_gpu_sparse_idletag_pt_golden.hex): Not enough words in the file for the requested range [0:16383].\nREV2_STAGE2_REPLAY cyc=2000 ctrl_mism=0 data_mism=0 x_mism=0\nREV2_STAGE2_REPLAY_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:335: $finish called at 2000000 (1ps)"
+      },
+      {
+        "window": "win7_t10_data_integrity_all9paths",
+        "PASS": true,
+        "cycles": 2417,
+        "cfg_gpu_flat_mode": 0,
+        "starts_from_reset": true,
+        "ctrl_mism": 0,
+        "data_mism": 0,
+        "x_mism": 0,
+        "run_s": 53.5,
+        "log_tail": "WARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:289: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win7_t10_data_integrity_all9paths_stimulus.hex): Not enough words in the file for the requested range [0:16383].\nWARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:290: $readmemh(/home/matt/compression/results/rev2_stage2_windows/win7_t10_data_integrity_all9paths_golden.hex): Not enough words in the file for the requested range [0:16383].\nREV2_STAGE2_REPLAY cyc=2417 ctrl_mism=0 data_mism=0 x_mism=0\nREV2_STAGE2_REPLAY_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:335: $finish called at 2417000 (1ps)"
+      }
+    ]
+  },
+  "ALL_PASS": true
+}

@@ -27,8 +27,74 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import torch
+import torch.nn as nn
+import torch.nn.functional as F
 
-from train_v2_canonical import BitLinearA, HashFormerV2, PRESETS
+from delta_ternary_bench import parallel_mingru_scan
+from ema_hashformer_test import RMSNorm
+from frontend_ablation_ema import MultiScaleCausalConv
+from train_v2_canonical import BitLinearA, Dense1SlotHashAttn, HashFormerV2, PRESETS
+
+
+class RecThenParBlock(nn.Module):
+    """Canonical 1L_RecThenPar_SubLN 2-stage hardware block (matches pane 0.0 / colab_full_recpar_showdown.py):
+      Stage 1: RMSNorm -> MultiScaleCausalConv -> SiLU -> rec_k/v -> MinGRU -> SubLN -> rec_out -> x_mid
+      Stage 2: RMSNorm -> [Dense1SlotHashAttn || SwiGLU -> SubLN -> w3] -> x_out
+    """
+    def __init__(self, d_model: int, n_heads: int, d_ff: int, key_bits: int = 9, val_bits: int = 16, act_bits: int = 5):
+        super().__init__()
+        self.parallel_sub = False
+        self.rec_then_par = True
+        self.subln = True
+        self.n_rec = RMSNorm(d_model)
+        self.dw_conv = MultiScaleCausalConv(d_model)
+        self.rec_k = BitLinearA(d_model, d_model, bias=True, act_bits=act_bits)
+        self.rec_v = BitLinearA(d_model, d_model, bias=False, act_bits=act_bits)
+        horizons = torch.exp(torch.linspace(math.log(1.5), math.log(512.0), d_model))
+        z = 1.0 / horizons
+        with torch.no_grad():
+            self.rec_k.bias.copy_(torch.log(z / (1.0 - z)))
+        self.n_rec_mid = RMSNorm(d_model)
+        self.rec_out = BitLinearA(d_model, d_model, bias=False, act_bits=act_bits)
+        self.n_par = RMSNorm(d_model)
+        self.hash_attn = Dense1SlotHashAttn(d_model, n_heads=n_heads, key_bits=key_bits, val_bits=val_bits, act_bits=act_bits)
+        self.w12 = BitLinearA(d_model, 2 * d_ff, bias=False, act_bits=act_bits)
+        self.n_ff_mid = RMSNorm(d_ff)
+        self.w3 = BitLinearA(d_ff, d_model, bias=False, act_bits=act_bits)
+
+    def forward(self, x: torch.Tensor, exact_sram: bool = True):
+        xn = self.n_rec(x)
+        hc = F.silu(self.dw_conv(xn))
+        hr = parallel_mingru_scan(self.rec_k(hc), self.rec_v(hc)).to(x.dtype)
+        x_mid = x + self.rec_out(self.n_rec_mid(hr))
+        xp = self.n_par(x_mid)
+        ao, st = self.hash_attn.forward_exact_sram(xp)
+        u, g = self.w12(xp).chunk(2, dim=-1)
+        ff = self.w3(self.n_ff_mid(F.silu(u) * g))
+        return x_mid + ao + ff, st
+
+
+class HashFormerRecThenPar(nn.Module):
+    """Modular parameterized 1L_RecThenPar_SubLN model (default: 2.1M_Zybo_1L_RecThenPar_SubLN)."""
+    def __init__(self, d_model: int = 408, n_layers: int = 1, n_heads: int = 16, d_ff: int = 912,
+                 key_bits: int = 9, val_bits: int = 16, act_bits: int = 5):
+        super().__init__()
+        self.key_bits, self.n_heads, self.val_bits, self.act_bits = key_bits, n_heads, val_bits, act_bits
+        self.emb = nn.Embedding(257, d_model)
+        self.blocks = nn.ModuleList([
+            RecThenParBlock(d_model, n_heads=n_heads, d_ff=d_ff, key_bits=key_bits, val_bits=val_bits, act_bits=act_bits)
+            for _ in range(n_layers)
+        ])
+        self.norm = RMSNorm(d_model)
+        self.head = BitLinearA(d_model, 256, bias=False, act_bits=act_bits)
+
+    def forward(self, x_in: torch.Tensor, exact_sram: bool = True):
+        h = self.emb(x_in)
+        stats = []
+        for blk in self.blocks:
+            h, st = blk(h, exact_sram=exact_sram)
+            stats.append(st)
+        return self.head(self.norm(h)), torch.zeros(()), torch.zeros(()), stats
 
 
 # =============================================================================
@@ -161,15 +227,18 @@ def build_rsqrt_lut(n_entries: int = 256, out_frac: int = 15) -> np.ndarray:
 
 @dataclass
 class FixedPointConfig:
-    act_frac: int = 8            # Residual / general activations: Q8.8 (INT16, [-128, +128))
-    norm_frac: int = 11          # Post-RMSNorm activations: Q5.11 (INT16, [-16, +16))
-    ff_act_frac: int = 7         # SwiGLU act = SiLU(u)*g: Q9.7 (INT16, [-256, +256))
+    act_frac: int = 8            # General activations & residual: Q16.8 (INT24, [-32768, +32768))
+    norm_frac: int = 7           # Post-RMSNorm / Post-SubLN activations: Q9.7 (INT16, [-256, +256))
+    ff_act_frac: int = 6         # Pre-SubLN ReLU^2/SwiGLU act: Q18.6 (INT24, [-131072, +131072))
     mingru_frac: int = 16        # MinGRU state h: UQ8.16 (24-bit unsigned, [0, 256))
-    gamma_bits: int = 16         # BitLinearA gamma precision: 16 (UQ1.15) or 12 (UQ1.11)
-    emb_bits: int = 8            # Byte embedding weight bits: 8 (INT8 + global scale) or 16
-    emb_per_row: bool = False    # Per-row INT8 scale vs single global scale for embedding
-    conv_bits: int = 8           # MultiScaleCausalConv weight bits: 8 (Q2.6) or 16 (Q4.12)
-    conv_state_bits: int = 16    # Conv shift buffer bits: 16 (Q5.11) or 8 (Q4.4)
+    gamma_bits: int = 12         # BitLinearA gamma precision: 16 (UQ1.15) or 12 (UQ1.11)
+    emb_bits: int = 6            # Byte embedding weight bits: 8 (INT8), 6 (INT6), 4 (INT4), or 16
+    emb_per_row: bool = True     # Per-row scale vs single global scale for embedding
+    bi_emb_bits: int = 4         # BigramEmb weight bits: 8 (INT8), 6 (INT6), 4 (INT4), or 16
+    bi_emb_per_row: bool = True  # Per-row scale for BigramEmb (recommended for INT4/INT6!)
+    conv_bits: int = 8           # MultiScaleCausalConv weight bits: 16 (Q4.12) or 8 (Q2.6)
+    conv_state_bits: int = 8     # Conv shift buffer bits: 8 (Q4.4) or 16 (Q9.7)
+    copy_gate_bits: int = 8      # copy_gate weight precision: 16 (Q4.12) or 8 (Q0.7)
     softmax_exp_frac: int = 18   # Exp LUT output fraction bits (UQ0.18 -> 18-bit integer)
     ac_state_bits: int = 23      # FPGA Binary AC state bits (23 -> range <= 2^23 fits 1 DSP48E1!)
     ac_freq_bits: int = 14       # FPGA Binary AC freq bits (14 -> TOTAL_FREQ = 16384; or 16)
@@ -189,18 +258,145 @@ def q_clip_int16(val: np.ndarray) -> np.ndarray:
     return np.clip(val, -32768, 32767).astype(np.int64)
 
 
-class ZyboFixedPointModel:
-    """Bit-exact integer/fixed-point model of HashFormerV2 (supports 2.1M_Zybo and 6.7M)."""
+def q_clip_int24(val: np.ndarray) -> np.ndarray:
+    return np.clip(val, -(1 << 23), (1 << 23) - 1).astype(np.int64)
 
-    def __init__(self, torch_model: HashFormerV2, cfg: FixedPointConfig):
+
+def _mix32_u32(h: int, x: int) -> int:
+    """Exact 32-bit unsigned mix32 (shift+add+XOR, 0 multipliers!) matching DirectByteCopy."""
+    return (h ^ ((x + 0x9E3779B9 + ((h << 6) & 0xFFFFFFFF) + (h >> 2)) & 0xFFFFFFFF)) & 0xFFFFFFFF
+
+
+class DirectByteCopySRAM:
+    """Exact hardware-faithful N-Way LRU tagged n-gram DirectByteCopy SRAM.
+
+    - W=1 (1-way): 4 x 512 x 17b = 4.25 KB = 2 RAMB36E1 (4 x RAMB18E1 1024x18b -> holds B<=2 streams!)
+    - W=2 (2-way LRU, HashFormerV3 Zybo): 4 x 512 x 34b = 8.5 KB = 4 RAMB36E1 (1024x36b -> holds B<=2 streams!)
+    Matches train_v3_canonical.py `exact_byte_copy_nway` 100% bit-for-bit!
+    """
+    def __init__(self, ngrams: Tuple[int, ...] = (2, 3, 4, 6), key_bits: int = 9, ways: int = 1):
+        self.ngrams = tuple(int(g) for g in ngrams)
+        self.n_heads = len(self.ngrams)
+        self.ways = int(ways)
+        self.n_out = self.n_heads * self.ways
+        self.max_ng = max(self.ngrams)
+        self.key_bits = key_bits
+        self.n_slots = 1 << key_bits
+        self.addr_mask = self.n_slots - 1
+        self.seeds = [
+            (0x243F6A88 ^ ((hi * 0x85EBCA6B) & 0xFFFFFFFF)) & 0xFFFFFFFF
+            for hi in range(self.n_heads)
+        ]
+
+    def init_state(self) -> dict:
+        return {
+            "t": 0,
+            "hist": [0] * self.max_ng,  # last max_ng tokens (index -1 = cur)
+            "tbl_byte": np.zeros((self.n_heads, self.n_slots, self.ways), dtype=np.uint8),
+            "tbl_tag": np.zeros((self.n_heads, self.n_slots, self.ways), dtype=np.uint8),
+            "tbl_vld": np.zeros((self.n_heads, self.n_slots, self.ways), dtype=np.bool_),
+            "prev_addr": [-1] * self.n_heads,
+            "prev_tag": [0] * self.n_heads,
+        }
+
+    def step(self, token_id: int, st: dict) -> Tuple[np.ndarray, np.ndarray]:
+        """Single-byte causal step: returns (pred_bytes[H*W], hit_mask[H*W])."""
+        t = st["t"]
+        hist = st["hist"]
+        hist[:-1] = hist[1:]
+        hist[-1] = token_id
+
+        W = self.ways
+        pred_b = np.zeros(self.n_out, dtype=np.int64)
+        hit_m = np.zeros(self.n_out, dtype=np.int64)
+        tbl_b, tbl_t, tbl_v = st["tbl_byte"], st["tbl_tag"], st["tbl_vld"]
+        p_addr, p_tag = st["prev_addr"], st["prev_tag"]
+        mask = self.addr_mask
+        cur_valid_byte = (t >= 1) and (0 <= token_id < 256)
+
+        for hi, ng in enumerate(self.ngrams):
+            pa = p_addr[hi]
+            if cur_valid_byte and pa >= 0:
+                pt = p_tag[hi]
+                # Exact N-way LRU promotion/insertion (matches exact_byte_copy_nway C loop!)
+                found = W - 1
+                for w in range(W):
+                    if tbl_v[hi, pa, w] and int(tbl_t[hi, pa, w]) == pt and int(tbl_b[hi, pa, w]) == token_id:
+                        found = w
+                        break
+                for w in range(found, 0, -1):
+                    tbl_b[hi, pa, w] = tbl_b[hi, pa, w - 1]
+                    tbl_t[hi, pa, w] = tbl_t[hi, pa, w - 1]
+                    tbl_v[hi, pa, w] = tbl_v[hi, pa, w - 1]
+                tbl_b[hi, pa, 0] = token_id
+                tbl_t[hi, pa, 0] = pt
+                tbl_v[hi, pa, 0] = True
+
+            if t >= ng:
+                h1 = self.seeds[hi]
+                h2 = (h1 ^ 0x9E3779B9) & 0xFFFFFFFF
+                for k in range(ng):
+                    v = hist[-1 - k] & 0x1FF
+                    h1 = _mix32_u32(h1, v)
+                    h2 = _mix32_u32(h2, v ^ ((k * 37 + 13) & 0xFFFFFFFF))
+                addr = h1 & mask
+                tag = (h2 >> 8) & 0xFF
+                base_o = hi * W
+                for w in range(W):
+                    if tbl_v[hi, addr, w] and int(tbl_t[hi, addr, w]) == tag:
+                        pred_b[base_o + w] = int(tbl_b[hi, addr, w])
+                        hit_m[base_o + w] = 1
+                p_addr[hi] = addr
+                p_tag[hi] = tag
+            else:
+                p_addr[hi] = -1
+        st["t"] = t + 1
+        return pred_b, hit_m
+
+    def run_block(self, x_in: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """Run exact causal lookup over a sequence x_in (L,) -> (pred_b[L, H*W], hit_m[L, H*W])."""
+        L = len(x_in)
+        pred_b = np.zeros((L, self.n_out), dtype=np.int64)
+        hit_m = np.zeros((L, self.n_out), dtype=np.int64)
+        st = self.init_state()
+        for t in range(L):
+            pred_b[t], hit_m[t] = self.step(int(x_in[t]), st)
+        return pred_b, hit_m
+
+
+class ZyboFixedPointModel:
+    """Bit-exact integer/fixed-point model supporting HashFormer V2 & V3 topologies:
+      - `HashFormerV3` (W1.58 x A4 INT4 + ReLU^2 + SubLN + 100% Tied + N-Way LRU Copy4H + BigramEmb!)
+      - `rec_then_par` (2L or 1L RecThenPar + SubLN + SwiGLU/ReLU^2)
+      - `parallel` / `sequential` (legacy V2)
+    """
+
+    def __init__(self, torch_model: nn.Module, cfg: FixedPointConfig):
         self.cfg = cfg
         self.d_model = torch_model.emb.weight.shape[1]
         self.n_layers = len(torch_model.blocks)
-        self.n_heads = torch_model.n_heads
-        self.key_bits = torch_model.key_bits
-        self.val_bits = torch_model.val_bits
-        self.n_tied = self.n_heads // 2
-        self.parallel_sub = torch_model.blocks[0].parallel_sub
+        self.n_heads = getattr(torch_model, "n_heads", None) or getattr(torch_model, "nh")
+        self.key_bits = getattr(torch_model, "key_bits", None) or getattr(torch_model, "kb")
+        self.val_bits = getattr(torch_model, "val_bits", None) or getattr(torch_model, "vb")
+        self.act_bits = int(getattr(torch_model, "act_bits", 5))
+        self.qmax = (1 << (self.act_bits - 1)) - 1  # 7 for A4 (INT4), 15 for A5 (INT5)
+        blk0 = torch_model.blocks[0]
+        ha0 = blk0.hash_attn
+        self.tied_all = bool(getattr(ha0, "tied_all", False) or (getattr(ha0, "k_untied_proj", None) is None))
+        self.n_tied = self.n_heads if self.tied_all else (self.n_heads // 2)
+        self.ffn_type = getattr(blk0, "ffn_type", "relu2" if hasattr(blk0, "w1") else "swiglu")
+        if getattr(blk0, "rec_then_par", False) or hasattr(blk0, "n_par"):
+            self.arch_mode = "rec_then_par"
+        elif getattr(blk0, "parallel_sub", False):
+            self.arch_mode = "parallel"
+        else:
+            self.arch_mode = "sequential"
+        self.subln = hasattr(blk0, "n_rec_mid") and hasattr(blk0, "n_ff_mid")
+        dc_ng = getattr(torch_model, "copy_ngrams", None) or getattr(torch_model, "direct_copy_ngrams", None)
+        copy_kb = int(getattr(torch_model, "copy_key_bits", self.key_bits))
+        copy_ways = int(getattr(torch_model, "copy_ways", 1))
+        self.direct_copy = DirectByteCopySRAM(dc_ng, key_bits=copy_kb, ways=copy_ways) if dc_ng else None
+        self.bigram_slots = int(getattr(torch_model, "bigram_slots", 0)) if getattr(torch_model, "bi_emb", None) is not None else 0
         self.n_slots = 1 << self.key_bits
         self.gamma_frac = cfg.gamma_bits - 1  # UQ1.(B-1), range [0, 2.0)
 
@@ -271,39 +467,48 @@ class ZyboFixedPointModel:
 
     def _quant_rmsnorm(self, norm_mod) -> np.ndarray:
         w = norm_mod.w.detach().cpu().numpy().astype(np.float64)
-        # Q4.12 signed/unsigned (norm weights in [0.8, 1.9])
-        return np.clip(np.rint(w * (1 << 12)), -32768, 32767).astype(np.int64)
+        # Q5.11 signed INT16 (range [-16, +16) — safely holds SubLN weights up to ~8+!)
+        return np.clip(np.rint(w * (1 << 11)), -32768, 32767).astype(np.int64)
+
+    def _quant_embedding(self, emb_f: np.ndarray, bits: int, per_row: bool):
+        if bits in (4, 6, 8):
+            qmax = float((1 << (bits - 1)) - 1)
+            if per_row:
+                sc = np.maximum(np.max(np.abs(emb_f), axis=1, keepdims=True), 1e-5) / qmax
+                emb_iq = np.clip(np.rint(emb_f / sc), -qmax, qmax).astype(np.int64)
+                sc_q = np.clip(np.rint(sc.reshape(-1) * (1 << 15)), 1, 65535).astype(np.int64)  # UQ1.15
+                emb_q = q_clip_int16(q_round_shift(emb_iq * sc_q[:, None], 15 - self.cfg.act_frac))
+                return emb_q, emb_iq.astype(np.int8), sc_q
+            else:
+                sc = max(float(np.max(np.abs(emb_f))), 1e-5) / qmax
+                emb_iq = np.clip(np.rint(emb_f / sc), -qmax, qmax).astype(np.int64)
+                sc_q = int(np.clip(round(sc * (1 << 15)), 1, 65535))
+                emb_q = q_clip_int16(q_round_shift(emb_iq * sc_q, 15 - self.cfg.act_frac))
+                return emb_q, emb_iq.astype(np.int8), sc_q
+        return q_clip_int16(np.rint(emb_f * (1 << self.cfg.act_frac)).astype(np.int64)), None, None
 
     def _quantize_from_torch(self, m: HashFormerV2):
-        # 1. Byte Embedding (257 x D)
+        # 1. Byte Embedding (257 x D) + optional BigramEmb (bigram_slots x D)
         emb_f = m.emb.weight.detach().cpu().numpy().astype(np.float64)
-        if self.cfg.emb_bits == 8:
-            if self.cfg.emb_per_row:
-                sc = np.maximum(np.max(np.abs(emb_f), axis=1, keepdims=True), 1e-5) / 127.0
-                emb_i8 = np.clip(np.rint(emb_f / sc), -127, 127).astype(np.int64)
-                sc_q = np.clip(np.rint(sc.reshape(-1) * (1 << 15)), 1, 65535).astype(np.int64)  # UQ1.15
-                # Pre-dequantize into Q8.8 using exact integer shift (matches hardware read + 1 DSP multiply)
-                self.emb_q = q_clip_int16(q_round_shift(emb_i8 * sc_q[:, None], 15 - self.cfg.act_frac))
-                self.emb_raw_i8 = emb_i8.astype(np.int8)
-                self.emb_scale_q = sc_q
-            else:
-                sc = max(float(np.max(np.abs(emb_f))), 1e-5) / 127.0
-                emb_i8 = np.clip(np.rint(emb_f / sc), -127, 127).astype(np.int64)
-                sc_q = int(np.clip(round(sc * (1 << 15)), 1, 65535))
-                self.emb_q = q_clip_int16(q_round_shift(emb_i8 * sc_q, 15 - self.cfg.act_frac))
-                self.emb_raw_i8 = emb_i8.astype(np.int8)
-                self.emb_scale_q = sc_q
+        self.emb_q, self.emb_raw_i8, self.emb_scale_q = self._quant_embedding(emb_f, self.cfg.emb_bits, self.cfg.emb_per_row)
+        if self.bigram_slots > 0:
+            bi_f = m.bi_emb.weight.detach().cpu().numpy().astype(np.float64)
+            self.bi_emb_q, self.bi_emb_raw_i8, self.bi_emb_scale_q = self._quant_embedding(
+                bi_f, self.cfg.bi_emb_bits, self.cfg.bi_emb_per_row
+            )
         else:
-            self.emb_q = q_clip_int16(np.rint(emb_f * (1 << self.cfg.act_frac)).astype(np.int64))
-            self.emb_raw_i8 = None
-            self.emb_scale_q = None
+            self.bi_emb_q = self.bi_emb_raw_i8 = self.bi_emb_scale_q = None
 
         # 2. Layers
         self.layers = []
         for blk in m.blocks:
-            c = blk.dw_conv.c
+            dw = blk.dw_conv
+            c = dw.c
             convs = []
-            for conv_mod, ksz in [(blk.dw_conv.conv4, 4), (blk.dw_conv.conv8, 8), (blk.dw_conv.conv16, 16)]:
+            c4 = getattr(dw, "conv4", None) or dw.c4
+            c8 = getattr(dw, "conv8", None) or dw.c8
+            c16 = getattr(dw, "conv16", None) or dw.c16
+            for conv_mod, ksz in [(c4, 4), (c8, 8), (c16, 16)]:
                 wf = conv_mod.weight.detach().cpu().numpy().reshape(c, ksz).astype(np.float64)
                 bf = conv_mod.bias.detach().cpu().numpy().astype(np.float64)
                 if self.cfg.conv_bits == 8:
@@ -328,21 +533,47 @@ class ZyboFixedPointModel:
                 "rec_v": self._quant_bitlinear(blk.rec_v),
                 "rec_out": self._quant_bitlinear(blk.rec_out),
                 "q_proj": self._quant_bitlinear(blk.hash_attn.q_proj),
-                "k_untied_proj": self._quant_bitlinear(blk.hash_attn.k_untied_proj),
+                "k_untied_proj": (
+                    None if self.tied_all else self._quant_bitlinear(blk.hash_attn.k_untied_proj)
+                ),
                 "v_proj": self._quant_bitlinear(blk.hash_attn.v_proj),
                 "v_scale_q": vs_q,
                 "out_proj": self._quant_bitlinear(blk.hash_attn.out_proj),
-                "w12": self._quant_bitlinear(blk.w12),
-                "w3": self._quant_bitlinear(blk.w3),
+                "w1": self._quant_bitlinear(blk.w1) if self.ffn_type == "relu2" else None,
+                "w2": self._quant_bitlinear(blk.w2) if self.ffn_type == "relu2" else None,
+                "w12": None if self.ffn_type == "relu2" else self._quant_bitlinear(blk.w12),
+                "w3": None if self.ffn_type == "relu2" else self._quant_bitlinear(blk.w3),
             }
-            if not self.parallel_sub:
+            if self.arch_mode == "rec_then_par":
+                ld["n_par"] = self._quant_rmsnorm(blk.n_par)
+            elif self.arch_mode == "sequential":
                 ld["n_attn"] = self._quant_rmsnorm(blk.n_attn)
                 ld["n_ff"] = self._quant_rmsnorm(blk.n_ff)
+            if self.subln:
+                ld["n_rec_mid"] = self._quant_rmsnorm(blk.n_rec_mid)
+                ld["n_ff_mid"] = self._quant_rmsnorm(blk.n_ff_mid)
             self.layers.append(ld)
 
-        # 3. Final norm + Output head
+        # 3. Final norm + Output head (+ optional DirectByteCopy copy_gate!)
         self.final_norm = self._quant_rmsnorm(m.norm)
         self.head = self._quant_bitlinear(m.head)
+        if self.direct_copy is not None:
+            cg_w = m.copy_gate.weight.detach().cpu().numpy().astype(np.float64)  # (H_copy*W, D)
+            cg_b = m.copy_gate.bias.detach().cpu().numpy().astype(np.float64)    # (H_copy*W,)
+            if self.cfg.copy_gate_bits == 8:
+                # INT8 with global power-of-2 scale (Q0.8 or Q1.7 -> amax=0.18 fits Q0.9 = [-0.25, +0.25)!)
+                amax_cg = max(float(np.max(np.abs(cg_w))), 1e-4)
+                cg_frac = max(6, min(12, int(math.floor(math.log2(127.0 / amax_cg)))))
+                self.copy_gate_w_frac = cg_frac
+                self.copy_gate_w = np.clip(np.rint(cg_w * (1 << cg_frac)), -128, 127).astype(np.int64)
+            else:
+                self.copy_gate_w_frac = 12
+                self.copy_gate_w = np.clip(np.rint(cg_w * (1 << 12)), -32768, 32767).astype(np.int64)  # Q4.12
+            self.copy_gate_b = np.clip(np.rint(cg_b * (1 << self.cfg.act_frac)), -32768, 32767).astype(np.int64)
+        else:
+            self.copy_gate_w = None
+            self.copy_gate_b = None
+            self.copy_gate_w_frac = 12
 
     # -------------------------------------------------------------------------
     # Hardware Fixed-Point Ops (100% Integer Arithmetic!)
@@ -394,46 +625,36 @@ class ZyboFixedPointModel:
         neg_sh = np.maximum(-sh1, 0)
         x_norm_q12 = np.where(sh1 >= 0, (prod1 + (1 << np.maximum(pos_sh - 1, 0))) >> pos_sh, prod1 << neg_sh)
         x_norm_q12 = np.where(sh1 == 0, prod1, x_norm_q12)
-        # Stage 2: multiply by w_q (Q4.12) -> Q5.11 (shift = 24 - norm_frac)
-        out = q_round_shift(x_norm_q12 * w_q, 24 - self.cfg.norm_frac)
+        # Stage 2: multiply by w_q (Q5.11) -> norm_frac (Q8.8: shift = 23 - norm_frac)
+        out = q_round_shift(x_norm_q12 * w_q, 23 - self.cfg.norm_frac)
         return q_clip_int16(out)
 
     def hw_bitlinear(self, x_q: np.ndarray, layer: dict, in_frac: int, out_frac: int) -> np.ndarray:
-        """Exact W1.58 x A5 (INT5, [-15, +15]) BitLinearA in pure integer arithmetic!
+        """Exact W1.58 x A{4|5} (INT4 [-7,+7] or INT5 [-15,+15]) BitLinearA in pure integer arithmetic!
 
         Hardware datapath:
           1. amax = max_j |x_q[j]| (integer)
-          2. xq_j = clamp(round(x_q[j] * 15 / amax), -15, +15) -> 5-bit signed integer!
+          2. xq_j = clamp(round(x_q[j] * qmax / amax), -qmax, +qmax) -> 4b or 5b signed integer!
           3. acc_i = sum_j (w_trit[i, j] * xq_j) -> pure add/sub/skip, ZERO multipliers!
-          4. scale = amax / 15 (kept in fixed-point: scale_q = round(amax * 2^12 / 15) in Q?.(in_frac+12))
+          4. scale = amax / qmax (kept in fixed-point: scale_q = round(amax * 2^12 / qmax))
           5. y_i = acc_i * (gamma_q[i] * scale_q) + bias_q[i]  (1 scalar DSP48 per output row!)
         """
+        qmax = self.qmax
         x = x_q.astype(np.int64)
         amax = np.max(np.abs(x), axis=-1, keepdims=True)  # integer in units of 2^-in_frac
         amax_safe = np.maximum(amax, 1)
 
-        # Quantize x -> INT5 [-15, +15]: exact integer round(x * 15 / amax)
-        # Hardware: 1 reciprocal lookup/divider per token (1/amax in Q0.16), then 1 multiply per channel!
-        # Using exact integer round-half-away-from-zero:
-        num = np.abs(x) * 15 + (amax_safe >> 1)
-        xq_abs = np.minimum(num // amax_safe, 15)
+        # Quantize x -> INT{act_bits} [-qmax, +qmax]: exact integer round(x * qmax / amax)
+        num = np.abs(x) * qmax + (amax_safe >> 1)
+        xq_abs = np.minimum(num // amax_safe, qmax)
         xq = np.where(x >= 0, xq_abs, -xq_abs)
         xq = np.where(amax == 0, 0, xq).astype(np.int32)
 
         # Zero-multiplier ternary matmul: exact integer accumulation!
-        # Using float64 BLAS for speed on CPU: exact for all integer sums < 2^53 (max |acc| <= 15*K <= 21,600!)
         acc = np.rint(xq.astype(np.float64) @ layer["w_trit_f64T"]).astype(np.int64)
 
-        # Scalar row rescaling:
-        # Real value = acc * (amax / (15 * 2^in_frac)) * (gamma_q / 2^gamma_frac)
-        # Hardware: compute scale_15 = (amax * 43691) >> 16  (since 43691 / 65536 = 1/15 to 16 bits, or <<16 / 15)
-        # Keep scale_q in frac = (in_frac + 12): scale_q = round(amax * 4096 / 15)
-        scale_q = (amax * 4096 + 7) // 15  # exact fixed-point amax/15 with frac = in_frac + 12
-        # Row scale factor: rs = round((gamma_q * scale_q) >> shift_rs) -> 1 DSP48 per row!
-        # Combined product: acc * gamma_q * scale_q has frac = gamma_frac + in_frac + 12
-        # Want out_frac -> total right shift = gamma_frac + in_frac + 12 - out_frac
-        # Do row_scale in Q?.16 first (fits 24-bit DSP48 cleanly):
-        # row_scale_q16 has frac = 16 -> shift_rs = gamma_frac + in_frac + 12 - 16
+        # Scalar row rescaling: scale_q = round(amax * 4096 / qmax)
+        scale_q = (amax * 4096 + (qmax >> 1)) // qmax
         sh_rs = self.gamma_frac + in_frac + 12 - 16
         row_scale_q16 = q_round_shift(scale_q * layer["gamma_q"], sh_rs)
         y = q_round_shift(acc * row_scale_q16, 16 - out_frac)
@@ -443,7 +664,8 @@ class ZyboFixedPointModel:
             if out_frac != self.cfg.act_frac:
                 bias = q_round_shift(bias, self.cfg.act_frac - out_frac)
             y = y + bias
-        return q_clip_int16(y)
+        # Return INT24 (Q16.8, +-32768) straight from DSP48 rescale — prevents clipping on L1.ff (~1418) & L1.ao (~281)!
+        return q_clip_int24(y)
 
     def hw_conv_block(self, xn_q: np.ndarray, layer: dict) -> np.ndarray:
         """Exact causal MultiScaleCausalConv (k=4, 8, 16) over sequence (L, D) in integer arithmetic."""
@@ -499,13 +721,16 @@ class ZyboFixedPointModel:
         L, _ = xn_q.shape
         H, KB, VB = self.n_heads, self.key_bits, self.val_bits
         qr = self.hw_bitlinear(xn_q, layer["q_proj"], self.cfg.norm_frac, self.cfg.act_frac).reshape(L, H, KB)
-        ku = self.hw_bitlinear(xn_q, layer["k_untied_proj"], self.cfg.norm_frac, self.cfg.act_frac).reshape(L, H - self.n_tied, KB)
-        kr = np.concatenate([qr[:, : self.n_tied, :], ku], axis=1)
         vr = self.hw_bitlinear(xn_q, layer["v_proj"], self.cfg.norm_frac, self.cfg.act_frac).reshape(L, H, VB)
 
         powers = (1 << np.arange(KB, dtype=np.int64))
         q_addr = ((qr >= 0).astype(np.int64) * powers).sum(axis=-1)  # (L, H)
-        k_addr = ((kr >= 0).astype(np.int64) * powers).sum(axis=-1)  # (L, H)
+        if self.tied_all:
+            k_addr = q_addr
+        else:
+            ku = self.hw_bitlinear(xn_q, layer["k_untied_proj"], self.cfg.norm_frac, self.cfg.act_frac).reshape(L, H - self.n_tied, KB)
+            kr = np.concatenate([qr[:, : self.n_tied, :], ku], axis=1)
+            k_addr = ((kr >= 0).astype(np.int64) * powers).sum(axis=-1)  # (L, H)
         v_bits = np.where(vr >= 0, 1, -1).astype(np.int8)            # (L, H, VB)
 
         # Simulate exact 1R1W SRAM banks: valid bitmask + 16-bit value bank
@@ -538,51 +763,87 @@ class ZyboFixedPointModel:
     def forward_block_logits(self, x_in: np.ndarray) -> Tuple[np.ndarray, List[dict]]:
         """Run full fixed-point forward pass over a block x_in (L,) -> logits_q (L, 256) in Q8.8."""
         h = self.emb_q[x_in].copy()  # (L, D) Q8.8
+        if self.bigram_slots > 0:
+            p1 = np.zeros_like(x_in)
+            p1[1:] = x_in[:-1]
+            bi_idx = (x_in * 131 + p1 * 17) & (self.bigram_slots - 1)
+            h = q_clip_int24(h + self.bi_emb_q[bi_idx])
         all_stats = []
+        last_xn = h
         for ld in self.layers:
-            if self.parallel_sub:
-                xn = self.hw_rmsnorm(h, ld["n_rec"], self.cfg.act_frac)
-                # Branch 1: MultiScaleCausalConv + SiLU + MinGRU
-                cv = self.hw_conv_block(xn, ld)
+            def _rec_branch(xn_in: np.ndarray) -> np.ndarray:
+                cv = self.hw_conv_block(xn_in, ld)
                 hc = q_clip_int16(self.silu_lut.eval_int(cv))
                 rk = self.hw_bitlinear(hc, ld["rec_k"], self.cfg.act_frac, self.cfg.act_frac)
                 rv = self.hw_bitlinear(hc, ld["rec_v"], self.cfg.act_frac, self.cfg.act_frac)
                 h_rec = self.hw_mingru_block(rk, rv)
-                rec_o = self.hw_bitlinear(h_rec, ld["rec_out"], self.cfg.act_frac, self.cfg.act_frac)
-                # Branch 2: 1R1W Hash SRAM
-                ao, st = self.hw_hash_sram_block(xn, ld)
-                # Branch 3: SwiGLU FFN
-                ug = self.hw_bitlinear(xn, ld["w12"], self.cfg.norm_frac, self.cfg.act_frac)
+                if self.subln:
+                    h_rec_in = self.hw_rmsnorm(h_rec, ld["n_rec_mid"], self.cfg.act_frac)
+                    return self.hw_bitlinear(h_rec_in, ld["rec_out"], self.cfg.norm_frac, self.cfg.act_frac)
+                return self.hw_bitlinear(h_rec, ld["rec_out"], self.cfg.act_frac, self.cfg.act_frac)
+
+            def _ffn_branch(xf_in: np.ndarray) -> np.ndarray:
+                if self.ffn_type == "relu2":
+                    # ReLU^2 FFN (HashFormerV3): ZERO SiLU LUTs, ZERO FFN gate multiply!
+                    u = self.hw_bitlinear(xf_in, ld["w1"], self.cfg.norm_frac, self.cfg.act_frac)
+                    r = np.maximum(u, 0)
+                    act = q_clip_int24(q_round_shift(r * r, 2 * self.cfg.act_frac - self.cfg.ff_act_frac))
+                    if self.subln:
+                        act_in = self.hw_rmsnorm(act, ld["n_ff_mid"], self.cfg.ff_act_frac)
+                        return self.hw_bitlinear(act_in, ld["w2"], self.cfg.norm_frac, self.cfg.act_frac)
+                    return self.hw_bitlinear(act, ld["w2"], self.cfg.ff_act_frac, self.cfg.act_frac)
+                ug = self.hw_bitlinear(xf_in, ld["w12"], self.cfg.norm_frac, self.cfg.act_frac)
                 d_ff = ug.shape[-1] // 2
                 u, g = ug[:, :d_ff], ug[:, d_ff:]
                 su = self.silu_lut.eval_int(u)
-                act = q_clip_int16(q_round_shift(su * g, 2 * self.cfg.act_frac - self.cfg.ff_act_frac))
-                ff_o = self.hw_bitlinear(act, ld["w3"], self.cfg.ff_act_frac, self.cfg.act_frac)
-                h = q_clip_int16(h + rec_o + ao + ff_o)
+                act = q_clip_int24(q_round_shift(su * g, 2 * self.cfg.act_frac - self.cfg.ff_act_frac))
+                if self.subln:
+                    act_in = self.hw_rmsnorm(act, ld["n_ff_mid"], self.cfg.ff_act_frac)
+                    return self.hw_bitlinear(act_in, ld["w3"], self.cfg.norm_frac, self.cfg.act_frac)
+                return self.hw_bitlinear(act, ld["w3"], self.cfg.ff_act_frac, self.cfg.act_frac)
+
+            if self.arch_mode == "rec_then_par":
+                # Stage 1: Conv + MinGRU (+ SubLN) -> INT24 Q16.8 residual
+                xn = self.hw_rmsnorm(h, ld["n_rec"], self.cfg.act_frac)
+                h_mid = q_clip_int24(h + _rec_branch(xn))
+                # Stage 2: HashAttn || SwiGLU-FFN (+ SubLN) in parallel from shared n_par
+                xp = self.hw_rmsnorm(h_mid, ld["n_par"], self.cfg.act_frac)
+                last_xn = xp
+                ao, st = self.hw_hash_sram_block(xp, ld)
+                ff_o = _ffn_branch(xp)
+                h = q_clip_int24(h_mid + ao + ff_o)
+            elif self.arch_mode == "parallel":
+                xn = self.hw_rmsnorm(h, ld["n_rec"], self.cfg.act_frac)
+                last_xn = xn
+                rec_o = _rec_branch(xn)
+                ao, st = self.hw_hash_sram_block(xn, ld)
+                ff_o = _ffn_branch(xn)
+                h = q_clip_int24(h + rec_o + ao + ff_o)
             else:
                 xn = self.hw_rmsnorm(h, ld["n_rec"], self.cfg.act_frac)
-                cv = self.hw_conv_block(xn, ld)
-                hc = q_clip_int16(self.silu_lut.eval_int(cv))
-                rk = self.hw_bitlinear(hc, ld["rec_k"], self.cfg.act_frac, self.cfg.act_frac)
-                rv = self.hw_bitlinear(hc, ld["rec_v"], self.cfg.act_frac, self.cfg.act_frac)
-                h_rec = self.hw_mingru_block(rk, rv)
-                h = q_clip_int16(h + self.hw_bitlinear(h_rec, ld["rec_out"], self.cfg.act_frac, self.cfg.act_frac))
-
+                h = q_clip_int24(h + _rec_branch(xn))
                 ha = self.hw_rmsnorm(h, ld["n_attn"], self.cfg.act_frac)
                 ao, st = self.hw_hash_sram_block(ha, ld)
-                h = q_clip_int16(h + ao)
-
+                h = q_clip_int24(h + ao)
                 hf = self.hw_rmsnorm(h, ld["n_ff"], self.cfg.act_frac)
-                ug = self.hw_bitlinear(hf, ld["w12"], self.cfg.norm_frac, self.cfg.act_frac)
-                d_ff = ug.shape[-1] // 2
-                u, g = ug[:, :d_ff], ug[:, d_ff:]
-                su = self.silu_lut.eval_int(u)
-                act = q_clip_int16(q_round_shift(su * g, 2 * self.cfg.act_frac - self.cfg.ff_act_frac))
-                h = q_clip_int16(h + self.hw_bitlinear(act, ld["w3"], self.cfg.ff_act_frac, self.cfg.act_frac))
+                last_xn = hf
+                h = q_clip_int24(h + _ffn_branch(hf))
             all_stats.append(st)
 
         hn = self.hw_rmsnorm(h, self.final_norm, self.cfg.act_frac)
         logits_q = self.hw_bitlinear(hn, self.head, self.cfg.norm_frac, self.cfg.act_frac)
+        if self.direct_copy is not None:
+            pred_b, hit_m = self.direct_copy.run_block(x_in)
+            # copy_gate(last_xn): norm_frac * copy_gate_w_frac -> act_frac (+ bias), then Softplus LUT -> act_frac
+            raw_g = q_round_shift(last_xn @ self.copy_gate_w.T, self.cfg.norm_frac + self.copy_gate_w_frac - self.cfg.act_frac) + self.copy_gate_b
+            alpha_q16 = self.sp_lut.eval_int(q_clip_int16(raw_g))
+            alpha_q = q_round_shift(alpha_q16, self.cfg.mingru_frac - self.cfg.act_frac) * hit_m
+            logits_q = logits_q.copy()
+            for hi in range(self.direct_copy.n_out):
+                np.add.at(logits_q, (np.arange(len(x_in)), pred_b[:, hi]), alpha_q[:, hi])
+            logits_q = q_clip_int16(logits_q)
+            if all_stats:
+                all_stats[-1]["copy_hit_pct"] = float(hit_m[1:].mean() * 100.0)
         return logits_q, all_stats
 
     # -------------------------------------------------------------------------
@@ -603,15 +864,24 @@ class ZyboFixedPointModel:
                 "sram_vld": np.zeros((self.n_heads, self.n_slots), dtype=np.bool_),
                 "k_addr_prev": np.zeros(self.n_heads, dtype=np.int64),
             })
-        return {"t": 0, "layers": layer_states}
+        st = {"t": 0, "prev_tok_bi": 0, "layers": layer_states}
+        if self.direct_copy is not None:
+            st["copy_sram"] = self.direct_copy.init_state()
+        return st
 
     def step_stream(self, token_id: int, state: dict) -> np.ndarray:
         """Execute ONE byte step (token_id in 0..256) -> returns logits_q (256,) in Q8.8."""
         t = state["t"]
         h = self.emb_q[token_id].copy()  # (D,)
+        if self.bigram_slots > 0:
+            p1 = state["prev_tok_bi"]
+            bi_idx = (token_id * 131 + p1 * 17) & (self.bigram_slots - 1)
+            h = q_clip_int24(h + self.bi_emb_q[bi_idx])
+            state["prev_tok_bi"] = token_id
         H, KB, VB = self.n_heads, self.key_bits, self.val_bits
         powers = (1 << np.arange(KB, dtype=np.int64))
         h_idx = np.arange(H)
+        last_xn = h
 
         for li, ld in enumerate(self.layers):
             ls = state["layers"][li]
@@ -643,15 +913,21 @@ class ZyboFixedPointModel:
                 vt = self.sp_lut.eval_int(rv)
                 ls["h_mingru"] = ((65536 - zt) * ls["h_mingru"] + zt * vt + 32768) >> 16
                 h_rec = q_clip_int16(q_round_shift(ls["h_mingru"], self.cfg.mingru_frac - self.cfg.act_frac))
+                if self.subln:
+                    h_rec_in = self.hw_rmsnorm(h_rec, ld["n_rec_mid"], self.cfg.act_frac)
+                    return self.hw_bitlinear(h_rec_in, ld["rec_out"], self.cfg.norm_frac, self.cfg.act_frac)
                 return self.hw_bitlinear(h_rec, ld["rec_out"], self.cfg.act_frac, self.cfg.act_frac)
 
             def run_hash_sram(x_vec: np.ndarray) -> np.ndarray:
                 qr = self.hw_bitlinear(x_vec, ld["q_proj"], self.cfg.norm_frac, self.cfg.act_frac).reshape(H, KB)
-                ku = self.hw_bitlinear(x_vec, ld["k_untied_proj"], self.cfg.norm_frac, self.cfg.act_frac).reshape(H - self.n_tied, KB)
-                kr = np.concatenate([qr[: self.n_tied], ku], axis=0)
                 vr = self.hw_bitlinear(x_vec, ld["v_proj"], self.cfg.norm_frac, self.cfg.act_frac).reshape(H, VB)
                 qa = ((qr >= 0).astype(np.int64) * powers).sum(axis=-1)
-                ka = ((kr >= 0).astype(np.int64) * powers).sum(axis=-1)
+                if self.tied_all:
+                    ka = qa
+                else:
+                    ku = self.hw_bitlinear(x_vec, ld["k_untied_proj"], self.cfg.norm_frac, self.cfg.act_frac).reshape(H - self.n_tied, KB)
+                    kr = np.concatenate([qr[: self.n_tied], ku], axis=0)
+                    ka = ((kr >= 0).astype(np.int64) * powers).sum(axis=-1)
                 vb = np.where(vr >= 0, 1, -1).astype(np.int8)
                 if t >= 1:
                     kp = ls["k_addr_prev"]
@@ -666,29 +942,61 @@ class ZyboFixedPointModel:
                 return self.hw_bitlinear(y_scaled, ld["out_proj"], 12, self.cfg.act_frac)
 
             def run_ffn(x_vec: np.ndarray) -> np.ndarray:
+                if self.ffn_type == "relu2":
+                    u = self.hw_bitlinear(x_vec, ld["w1"], self.cfg.norm_frac, self.cfg.act_frac)
+                    r = np.maximum(u, 0)
+                    act = q_clip_int24(q_round_shift(r * r, 2 * self.cfg.act_frac - self.cfg.ff_act_frac))
+                    if self.subln:
+                        act_in = self.hw_rmsnorm(act, ld["n_ff_mid"], self.cfg.ff_act_frac)
+                        return self.hw_bitlinear(act_in, ld["w2"], self.cfg.norm_frac, self.cfg.act_frac)
+                    return self.hw_bitlinear(act, ld["w2"], self.cfg.ff_act_frac, self.cfg.act_frac)
                 ug = self.hw_bitlinear(x_vec, ld["w12"], self.cfg.norm_frac, self.cfg.act_frac)
                 d_ff = len(ug) // 2
                 su = self.silu_lut.eval_int(ug[:d_ff])
-                act = q_clip_int16(q_round_shift(su * ug[d_ff:], 2 * self.cfg.act_frac - self.cfg.ff_act_frac))
+                act = q_clip_int24(q_round_shift(su * ug[d_ff:], 2 * self.cfg.act_frac - self.cfg.ff_act_frac))
+                if self.subln:
+                    act_in = self.hw_rmsnorm(act, ld["n_ff_mid"], self.cfg.ff_act_frac)
+                    return self.hw_bitlinear(act_in, ld["w3"], self.cfg.norm_frac, self.cfg.act_frac)
                 return self.hw_bitlinear(act, ld["w3"], self.cfg.ff_act_frac, self.cfg.act_frac)
 
-            if self.parallel_sub:
+            if self.arch_mode == "rec_then_par":
                 xn = self.hw_rmsnorm(h, ld["n_rec"], self.cfg.act_frac)
+                h_mid = q_clip_int24(h + run_conv_mingru(xn))
+                xp = self.hw_rmsnorm(h_mid, ld["n_par"], self.cfg.act_frac)
+                last_xn = xp
+                ao = run_hash_sram(xp)
+                ff_o = run_ffn(xp)
+                h = q_clip_int24(h_mid + ao + ff_o)
+            elif self.arch_mode == "parallel":
+                xn = self.hw_rmsnorm(h, ld["n_rec"], self.cfg.act_frac)
+                last_xn = xn
                 rec_o = run_conv_mingru(xn)
                 ao = run_hash_sram(xn)
                 ff_o = run_ffn(xn)
-                h = q_clip_int16(h + rec_o + ao + ff_o)
+                h = q_clip_int24(h + rec_o + ao + ff_o)
             else:
                 xn = self.hw_rmsnorm(h, ld["n_rec"], self.cfg.act_frac)
-                h = q_clip_int16(h + run_conv_mingru(xn))
+                h = q_clip_int24(h + run_conv_mingru(xn))
                 ha = self.hw_rmsnorm(h, ld["n_attn"], self.cfg.act_frac)
-                h = q_clip_int16(h + run_hash_sram(ha))
+                h = q_clip_int24(h + run_hash_sram(ha))
                 hf = self.hw_rmsnorm(h, ld["n_ff"], self.cfg.act_frac)
-                h = q_clip_int16(h + run_ffn(hf))
+                last_xn = hf
+                h = q_clip_int24(h + run_ffn(hf))
 
         state["t"] = t + 1
         hn = self.hw_rmsnorm(h, self.final_norm, self.cfg.act_frac)
-        return self.hw_bitlinear(hn, self.head, self.cfg.norm_frac, self.cfg.act_frac)
+        logits_q = self.hw_bitlinear(hn, self.head, self.cfg.norm_frac, self.cfg.act_frac)
+        if self.direct_copy is not None:
+            pred_b, hit_m = self.direct_copy.step(token_id, state["copy_sram"])
+            raw_g = q_round_shift(last_xn @ self.copy_gate_w.T, self.cfg.norm_frac + self.copy_gate_w_frac - self.cfg.act_frac) + self.copy_gate_b
+            alpha_q16 = self.sp_lut.eval_int(q_clip_int16(raw_g))
+            alpha_q = q_round_shift(alpha_q16, self.cfg.mingru_frac - self.cfg.act_frac) * hit_m
+            logits_q = logits_q.copy()
+            for hi in range(self.direct_copy.n_out):
+                if hit_m[hi]:
+                    logits_q[pred_b[hi]] += alpha_q[hi]
+            logits_q = q_clip_int16(logits_q)
+        return logits_q
 
     # -------------------------------------------------------------------------
     # Fixed-Point Softmax Exp Weights (for 8-Level Integer Bit-Tree!)
@@ -928,44 +1236,147 @@ class FPGABinaryAC:
 # 5. Exact Zybo Z7-20 (XC7Z020) Hardware Architecture Auditor
 # =============================================================================
 
-def audit_zybo_architecture() -> dict:
-    """Stress-test every BRAM36, LUT6, DSP48, cycle count, and batching claim for 2.1M_Zybo."""
-    cfg = PRESETS["2.1M_Zybo"]
-    d, nl, nh, dff = cfg["d_model"], cfg["n_layers"], cfg["n_heads"], cfg["d_ff"]
-    kb, vb = cfg["key_bits"], cfg["val_bits"]
+def audit_zybo_architecture(arch: str = "2.1M_Zybo_V3_A4") -> dict:
+    """Stress-test every BRAM36, LUT6, DSP48, cycle count, and batching claim on Zybo Z7-20 (XC7Z020).
 
-    # Fused BitLinearA matrices per byte step
-    bitlinear_ops = []
-    for li in range(nl):
-        bitlinear_ops += [
-            (f"L{li}.rec_k", d, d),
-            (f"L{li}.rec_v", d, d),
-            (f"L{li}.rec_out", d, d),
-            (f"L{li}.qkv_fused", nh * kb + (nh // 2) * kb + nh * vb, d),  # 236 x 288
-            (f"L{li}.out_proj", d, nh * vb),                              # 288 x 128
-            (f"L{li}.w12", 2 * dff, d),                                   # 1440 x 288
-            (f"L{li}.w3", d, dff),                                        # 288 x 720
+    Supports:
+      - `2.1M_Zybo_V3_A4`        (LOCKED V3: d=288, 2L, 8H, d_ff=1104 ReLU^2, A4 INT4, Tied, 2-Way LRU Copy4H, BigramEmb256)
+      - `W9_Zybo_2L_Tied_Copy4H` (V2 SwiGLU: d=288, 2L, 8H, d_ff=744 SwiGLU, A5, Tied, 1-Way Copy4H)
+      - `W8_Zybo_1L_Tied_Copy4H` (1L alt:    d=408, 1L, 16H, d_ff=936, A5, Tied, 1-Way Copy4H)
+      - `2L_Parallel`            (legacy 2L: d=288, 2L, 8H, d_ff=720, A5)
+    """
+    copy_heads = 0
+    copy_ways = 1
+    tied_all = False
+    bigram_slots = 0
+    act_bits = 5
+    ffn_type = "swiglu"
+    if arch == "2.1M_Zybo_V3_A4":
+        d, nl, nh, dff, kb, vb = 288, 2, 8, 1104, 9, 16
+        subln, tied_all, copy_heads, copy_ways, bigram_slots = True, True, 4, 2, 256
+        act_bits, ffn_type = 4, "relu2"
+        bitlinear_ops = []
+        for li in range(nl):
+            bitlinear_ops += [
+                (f"L{li}.rec_k", d, d),
+                (f"L{li}.rec_v", d, d),
+                (f"L{li}.rec_out", d, d),
+                (f"L{li}.qv_fused", nh * kb + nh * vb, d),  # 72+128 = 200 x 288 (100% Tied!)
+                (f"L{li}.out_proj", d, nh * vb),            # 288 x 128
+                (f"L{li}.w1", dff, d),                      # 1104 x 288 (ReLU^2: single matrix, 46x24 exact!)
+                (f"L{li}.w2", d, dff),                      # 288 x 1104 (97.5% exact A4==0 sparsity!)
+            ]
+        bitlinear_ops.append(("head", 256, d))
+        n_norm = nl * (3 * d + dff) + d
+        conv_taps = nl * (d // 3) * (3 + 7 + 15)  # 4,800 taps
+        mingru_bytes = nl * d * 3                 # 1,728 B
+        # Hash SRAM: 8H x 2L x 512 x 16b -> 8 x RAMB18E1 (1024x18b) = 4 RAMB36E1/stream (1-cyc 8H!)
+        # 2-Way LRU Copy4H: 4H x 512 x (2x17b=34b) -> 4 x RAMB36E1 (1024x36b -> holds B<=2 streams in SAME 4 tiles!)
+        hash_bram_per_stream = 4.0
+        copy_bram_b1 = 4
+        copy_bram_b2 = 4  # 1024x36b holds 2 streams x 512 slots x 2 ways in 1 cycle!
+        copy_bram_per_stream_batched = 2.0
+        non_matvec_cyc = 440  # ReLU^2 removes FFN SiLU + gate mult!
+    elif arch == "W9_Zybo_2L_Tied_Copy4H":
+        d, nl, nh, dff, kb, vb = 288, 2, 8, 744, 9, 16
+        subln, tied_all, copy_heads, copy_ways = True, True, 4, 1
+        bitlinear_ops = []
+        for li in range(nl):
+            bitlinear_ops += [
+                (f"L{li}.rec_k", d, d),
+                (f"L{li}.rec_v", d, d),
+                (f"L{li}.rec_out", d, d),
+                (f"L{li}.qv_fused", nh * kb + nh * vb, d),
+                (f"L{li}.out_proj", d, nh * vb),
+                (f"L{li}.w12", 2 * dff, d),
+                (f"L{li}.w3", d, dff),
+            ]
+        bitlinear_ops.append(("head", 256, d))
+        n_norm = nl * (3 * d + dff) + d
+        conv_taps = nl * (d // 3) * (3 + 7 + 15)
+        mingru_bytes = nl * d * 3
+        hash_bram_per_stream = 4.0
+        copy_bram_b1 = 2
+        copy_bram_b2 = 2
+        copy_bram_per_stream_batched = 1.0
+        non_matvec_cyc = 470
+    elif arch == "W8_Zybo_1L_Tied_Copy4H":
+        d, nl, nh, dff, kb, vb = 408, 1, 16, 936, 9, 16
+        subln, tied_all, copy_heads, copy_ways = True, True, 4, 1
+        bitlinear_ops = [
+            ("L0.rec_k", d, d),
+            ("L0.rec_v", d, d),
+            ("L0.rec_out", d, d),
+            ("L0.qv_fused", nh * kb + nh * vb, d),
+            ("L0.out_proj", d, nh * vb),
+            ("L0.w12", 2 * dff, d),
+            ("L0.w3", d, dff),
+            ("head", 256, d),
         ]
-    bitlinear_ops.append(("head", 256, d))
+        n_norm = 4 * d + dff
+        conv_taps = (d // 3) * (3 + 7 + 15)
+        mingru_bytes = d * 3
+        hash_bram_per_stream = 4.0
+        copy_bram_b1 = 2
+        copy_bram_b2 = 2
+        copy_bram_per_stream_batched = 1.0
+        non_matvec_cyc = 390
+    else:
+        cfg = PRESETS["2.1M_Zybo"]
+        d, nl, nh, dff, kb, vb = cfg["d_model"], cfg["n_layers"], cfg["n_heads"], cfg["d_ff"], cfg["key_bits"], cfg["val_bits"]
+        subln = False
+        bitlinear_ops = []
+        for li in range(nl):
+            bitlinear_ops += [
+                (f"L{li}.rec_k", d, d),
+                (f"L{li}.rec_v", d, d),
+                (f"L{li}.rec_out", d, d),
+                (f"L{li}.qkv_fused", nh * kb + (nh // 2) * kb + nh * vb, d),
+                (f"L{li}.out_proj", d, nh * vb),
+                (f"L{li}.w12", 2 * dff, d),
+                (f"L{li}.w3", d, dff),
+            ]
+        bitlinear_ops.append(("head", 256, d))
+        n_norm = (nl + 1) * d
+        conv_taps = nl * (d // 3) * (3 + 7 + 15)
+        mingru_bytes = nl * d * 3
+        hash_bram_per_stream = 4.0
+        copy_bram_b1 = 0
+        copy_bram_b2 = 0
+        copy_bram_per_stream_batched = 0.0
+        non_matvec_cyc = 450
 
     total_trits = sum(m * k for _, m, k in bitlinear_ops)
+    n_gamma = sum(m for _, m, _ in bitlinear_ops)
+    n_bias = nl * (d + nh * kb + (0 if tied_all else (nh // 2) * kb))
+    n_conv_w = nl * (d // 3) * (4 + 8 + 16)
+    n_conv_b = nl * d
+    n_vscale = nl * nh
+    n_copy_gate = copy_heads * copy_ways * (d + 1)
+    # Row scales for INT6/INT4 embeddings (256 + bigram_slots) * 2B
+    n_emb_scales = (256 + bigram_slots)
 
-    # Exact scalar parameter counts
-    n_gamma = sum(m for _, m, _ in bitlinear_ops)  # 6,488
-    n_bias = nl * (d + nh * kb + (nh // 2) * kb)   # 792
-    n_norm = (nl + 1) * d                          # 864
-    n_conv_w = nl * (d // 3) * (4 + 8 + 16)        # 5,376
-    n_conv_b = nl * d                              # 576
-    n_vscale = nl * nh                             # 16
-    scalar_bytes_16b = (n_gamma + n_bias + n_norm + n_conv_w + n_conv_b + n_vscale) * 2
+    scalar_bytes_16b = (n_gamma + n_bias + n_norm + n_conv_w + n_conv_b + n_vscale + n_copy_gate + n_emb_scales) * 2 + d
     scalar_bytes_compact = (
-        math.ceil(n_gamma * 12 / 8)   # gamma UQ1.11 (12b)
-        + (n_bias + n_norm + n_conv_b + n_vscale) * 2
-        + n_conv_w * 1                # dw_conv weights INT8 (Q2.6)
-        + d * 1                       # BOS embedding row (INT8)
+        math.ceil(n_gamma * 12 / 8)
+        + (n_bias + n_norm + n_conv_b + n_vscale + n_emb_scales) * 2
+        + (n_conv_w + n_copy_gate) * 1  # INT8 conv_w + INT8 copy_gate
+        + d * 1
     )
 
-    # Evaluate two concrete rolled configurations using full 72-bit (9B) RAMB36E1 words
+    def _emb_tiles(rows_e: int, bits_e: int) -> int:
+        if rows_e == 0:
+            return 0
+        return math.ceil((rows_e * d * bits_e) / 36864)
+
+    emb_modes = {
+        "emb8_bi8": _emb_tiles(256, 8) + _emb_tiles(bigram_slots, 8),
+        "emb6_bi6": _emb_tiles(256, 6) + _emb_tiles(bigram_slots, 6),
+        "emb6_bi4": _emb_tiles(256, 6) + _emb_tiles(bigram_slots, 4),
+        "emb4_bi4": _emb_tiles(256, 4) + _emb_tiles(bigram_slots, 4),
+    }
+    stream_state_kb_int8 = (conv_taps * 1 + mingru_bytes + d * 4) / 1024.0
+
     configs = {}
     for label, n_banks, rows, c_bytes in [
         ("360-lane (8x72b)", 8, 24, 3),
@@ -975,52 +1386,32 @@ def audit_zybo_architecture() -> dict:
         matvec_cyc = sum(math.ceil(m / rows) * math.ceil(k / c_trits) for _, m, k in bitlinear_ops)
         bram_depth = math.ceil(matvec_cyc / 512)
         weight_bram36 = bram_depth * n_banks
-        tail_words = (bram_depth * 512 - matvec_cyc) * n_banks
-        tail_bytes = tail_words * 9  # 9 bytes per 72-bit word
-        scalars_in_tail = tail_bytes >= scalar_bytes_compact
+        tail_bytes = (bram_depth * 512 - matvec_cyc) * n_banks * 9
+        scalar_extra_16b = 0 if tail_bytes >= scalar_bytes_16b else math.ceil((scalar_bytes_16b - tail_bytes) / 4608)
+        scalar_extra_compact = 0 if tail_bytes >= scalar_bytes_compact else math.ceil((scalar_bytes_compact - tail_bytes) / 4608)
 
-        # Non-weight BRAM36 for B=1:
-        # - Byte embedding 256 x 288 INT8 = 73,728 B = EXACTLY 16.00 RAMB36E1 (BOS row in scalar tail!)
-        # - Hash SRAM: 16 heads x 512 x 16b = 16 KB -> 8 RAMB36E1 (1 RAMB18E1/head for 1-cycle parallel 8H)
-        #   OR 4 RAMB36E1 if 2 heads share a 1024x36b bank (1-cycle 8H across L0/L1 since L0 and L1 never run simultaneously!)
-        #   WAIT: L0 and L1 NEVER execute simultaneously in a rolled 2-layer engine!
-        #   So Layer 0 and Layer 1 Hash SRAMs can SHARE the SAME 8 RAMB36E1 (2048x18b -> 4 banks of 512x17b per RAMB36E1 = 2 layers x 2 streams)!
-        # - Conv shift buffers + MinGRU 24b state + working activations (B=1):
-        #   Conv shift: 2 * 96 * (3+7+15) = 4,800 vals (9.6 KB @ INT16 or 4.8 KB @ INT8)
-        #   MinGRU 24b: 2 * 288 * 3 = 1,728 B; Working buffers (x, xn, hc, u/g, logits): ~6 KB -> 4 RAMB36E1 @ INT16 (3 @ INT8)
-        emb_bram36 = 16
-        scalar_extra_bram36 = 0 if scalars_in_tail else math.ceil(scalar_bytes_compact / 4608)
-        # Per-stream state BRAM36 (sharing L0/L1 banks in 2048x18b RAMB36E1):
-        # 1 stream needs 8 heads x 2 layers x 512 x 17b -> 8 RAMB18E1 = 4 RAMB36E1!
-        # Wait: for 8 heads in parallel in 1 cycle, you need 8 independent ports -> 8 RAMB18E1 = 4 RAMB36E1 (each RAMB36E1 = 2x RAMB18E1, each RAMB18E1 = 1024x18b holds BOTH L0 and L1 for 1 head!)
-        hash_bram36_b1 = 4   # 8 x RAMB18E1 (1024x18b = L0 + L1 per head, 1-cycle 8-head parallel!)
-        state_bram36_b1 = 4  # Conv shift + MinGRU 24b + working buffers + 4KB I/O FIFO
-        lut_bram36 = 1       # PWL LUTs (SiLU, Sigmoid, Softplus, Exp, Rsqrt)
-        total_b1 = weight_bram36 + scalar_extra_bram36 + emb_bram36 + hash_bram36_b1 + state_bram36_b1 + lut_bram36
+        lut_bram36 = 1
+        io_fifo_bram36 = 2
+        b1_state = math.ceil(stream_state_kb_int8 / 4.5)
+        b2_state = math.ceil((2 * stream_state_kb_int8) / 4.5)
 
-        # Max on-chip batch size B_max (strictly <= 140 RAMB36E1, zero DDR3!):
-        # Fixed BRAM = weight + scalar_extra + emb + lut + 2 (shared FIFOs/AC)
-        fixed_bram = weight_bram36 + scalar_extra_bram36 + emb_bram36 + lut_bram36 + 2
-        avail_for_streams = 140 - fixed_bram
-        # Each stream needs:
-        # - Hash SRAM: 4 RAMB36E1 (8x 1024x18b holds L0+L1 for 1 stream; 8x 2048x18b = 8 RAMB36E1 holds 2 streams -> 4.0 RAMB36E1/stream!)
-        # - Conv shift (INT8 = 4.8 KB) + MinGRU 24b (1.7 KB) + residual/working (2.3 KB) = 8.8 KB = 2.0 RAMB36E1/stream!
-        # Total = 6.0 RAMB36E1/stream (or 7.0 @ INT16 conv shift)
-        b_max_int8_conv = avail_for_streams // 6
-        b_max_int16_conv = avail_for_streams // 7
+        bram_summary = {}
+        for mname, e_tiles in emb_modes.items():
+            b1 = weight_bram36 + scalar_extra_compact + e_tiles + int(hash_bram_per_stream) + copy_bram_b1 + b1_state + lut_bram36 + 1
+            b2 = weight_bram36 + scalar_extra_compact + e_tiles + int(2 * hash_bram_per_stream) + copy_bram_b2 + b2_state + lut_bram36 + io_fifo_bram36
+            bram_summary[mname] = {"B1": b1, "B2_2x2048B": b2, "fits_B1": b1 <= 140, "fits_B2": b2 <= 140}
 
-        # Non-matvec overhead per byte (~450 cycles for RMSNorm, Conv, MinGRU, Softmax, Bit-Tree AC)
-        total_cyc_b1 = matvec_cyc + 450
-        kbps_b1_150 = 150e6 / total_cyc_b1 / 1024.0
-        # Batched throughput (weight reads shared across B streams; non-matvec scales with B, partially overlapped)
-        kbps_bmax_150 = 150e6 * b_max_int8_conv / (matvec_cyc + 450 * b_max_int8_conv) / 1024.0
+        total_cyc_b1 = matvec_cyc + non_matvec_cyc
+        kbps_b1 = 150e6 / total_cyc_b1 / 1024.0
+        kbps_b2 = 150e6 * 2 / (matvec_cyc + 2 * non_matvec_cyc) / 1024.0
 
-        # Realistic LUT6 estimate on XC7Z020 (53,200 LUT6s)
+        # A4 (INT4) add/sub lanes are ~20% narrower (~9.5 LUT6/lane vs 12 LUT6/lane for A5 INT5!)
+        lut_per_lane = 9.5 if act_bits == 4 else 12.0
         bytes_per_cyc = rows * c_bytes
-        lut_unpack = bytes_per_cyc * 32          # ~32 LUT6s per 256x10b base-3 byte ROM
-        lut_mac = rows * c_trits * 12            # ~12 LUT6s per INT5 ternary add/sub lane
-        lut_ctrl_misc = 3200                     # FSM, RMSNorm, Conv, MinGRU, Softmax, Binary AC, AXI
-        total_lut6 = lut_unpack + lut_mac + lut_ctrl_misc
+        lut_unpack = bytes_per_cyc * 32
+        lut_mac = int(round(rows * c_trits * lut_per_lane))
+        lut_ctrl = (2400 if ffn_type == "relu2" else 3100) + (450 if copy_heads else 0)
+        total_lut6 = lut_unpack + lut_mac + lut_ctrl
 
         configs[label] = {
             "lanes": rows * c_trits,
@@ -1030,23 +1421,26 @@ def audit_zybo_architecture() -> dict:
             "pad_pct": round(100.0 * (matvec_cyc * rows * c_trits - total_trits) / total_trits, 2),
             "weight_bram36": weight_bram36,
             "tail_spare_kb": round(tail_bytes / 1024.0, 2),
-            "scalars_fit_in_tail": scalars_in_tail,
-            "total_bram36_b1": total_b1,
-            "free_bram36_b1": 140 - total_b1,
-            "max_onchip_batch_int8conv": b_max_int8_conv,
-            "max_onchip_batch_int16conv": b_max_int16_conv,
+            "scalar_extra_bram36_compact": scalar_extra_compact,
+            "scalar_extra_bram36_16b": scalar_extra_16b,
+            "bram36_by_emb_mode": bram_summary,
             "est_lut6": total_lut6,
             "est_lut6_pct": round(100.0 * total_lut6 / 53200.0, 1),
-            "kbps_b1_150mhz": round(kbps_b1_150, 1),
-            "kbps_bmax_150mhz": round(kbps_bmax_150, 1),
+            "kbps_b1_150mhz": round(kbps_b1, 1),
+            "kbps_b2_2x2048B_150mhz": round(kbps_b2, 1),
         }
 
     return {
+        "arch": arch,
+        "dims": dict(d=d, nl=nl, nh=nh, d_ff=dff, kb=kb, vb=vb, act_bits=act_bits, ffn_type=ffn_type,
+                     subln=subln, tied_all=tied_all, copy_heads=copy_heads, copy_ways=copy_ways, bigram_slots=bigram_slots),
         "total_trits": total_trits,
+        "emb_plus_bi_bram36": emb_modes,
         "scalar_counts": {
-            "gamma": n_gamma, "bias": n_bias, "norm": n_norm,
+            "gamma": n_gamma, "bias": n_bias, "norm_plus_subln": n_norm,
             "conv_w": n_conv_w, "conv_b": n_conv_b, "v_scale": n_vscale,
-            "scalar_kb_int16": round(scalar_bytes_16b / 1024.0, 2),
+            "copy_gate": n_copy_gate, "emb_scales": n_emb_scales,
+            "scalar_kb_16b": round(scalar_bytes_16b / 1024.0, 2),
             "scalar_kb_compact": round(scalar_bytes_compact / 1024.0, 2),
         },
         "configs": configs,
@@ -1174,6 +1568,34 @@ def verify_streaming_and_roundtrip(fp_model: ZyboFixedPointModel, raw_block: np.
     return {"bytes_in": L, "bytes_out": len(framed), "bpb": round(bpb, 4), "mode": mode}
 
 
+def verify_2x2048_subblock_roundtrip(fp_model: ZyboFixedPointModel, raw_4k: np.ndarray, label: str, force_ac: bool = False):
+    """Verify intra-4KB 2x2048B parallel sub-block framing & 100% lossless autoregressive decode."""
+    assert len(raw_4k) == 4096
+    ac = FPGABinaryAC(state_bits=fp_model.cfg.ac_state_bits, freq_bits=fp_model.cfg.ac_freq_bits)
+    t0 = time.perf_counter()
+    framed_halves = []
+    for half in (raw_4k[:2048], raw_4k[2048:]):
+        x_in = np.empty(2048, dtype=np.int64)
+        x_in[0] = 256
+        x_in[1:] = half[:-1]
+        lq, _ = fp_model.forward_block_logits(x_in)
+        ew = fp_model.logits_to_exp_weights(lq)
+        if force_ac:
+            framed_halves.append(struct.pack("<I", 2048) + ac.encode_bits_from_exp_weights(half, ew))
+        else:
+            framed_halves.append(ac.encode_block_framed(half, ew))
+    dec_halves = [ac.decode_block_streaming(fr, fp_model) for fr in framed_halves]
+    decoded = np.concatenate(dec_halves)
+    dt = time.perf_counter() - t0
+    if not np.array_equal(raw_4k, decoded):
+        bad = int(np.argmax(raw_4k != decoded))
+        raise AssertionError(f"[{label}] 2x2048B LOSSLESS DECODE FAILED at byte {bad}!")
+    tot_out = sum(len(fr) for fr in framed_halves)
+    bpb = tot_out * 8.0 / 4096.0
+    print(f"  [PASS] {label} [2x2048B]: 4096B -> {tot_out}B ({bpb:.4f} bpb) | 100% lossless ({dt:.2f}s)")
+    return {"bytes_in": 4096, "bytes_out": tot_out, "bpb": round(bpb, 4)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--blocks", type=int, default=4, help="Number of 4 KB blocks per dataset for drift eval")
@@ -1182,96 +1604,115 @@ def main():
 
     torch.set_num_threads(4)
     print("=" * 80)
-    print("1. ZYBO Z7-20 (XC7Z020) ARCHITECTURE & BRAM36 AUDIT (2.1M_Zybo)")
+    print("1. ZYBO Z7-20 (XC7Z020) ARCHITECTURE & BRAM36 AUDIT: 1L_RecThenPar_SubLN vs Legacy 2L")
     print("=" * 80)
-    audit = audit_zybo_architecture()
-    print(f"Total BitLinearA trits: {audit['total_trits']:,}")
-    print(f"Scalar params: {audit['scalar_counts']}")
-    for name, info in audit["configs"].items():
-        print(f"  {name}:")
-        for k, v in info.items():
-            print(f"    {k:28s}: {v}")
+    audits = {}
+    for arch_name in ["1L_RecThenPar_SubLN", "2L_Parallel"]:
+        au = audit_zybo_architecture(arch_name)
+        audits[arch_name] = au
+        print(f"\n--- {arch_name} ({au['dims']}) ---")
+        print(f"Total trits: {au['total_trits']:,} | conv_taps/stream={au['conv_taps_per_stream']} | minGRU={au['mingru_bytes_per_stream']}B | emb_BRAM36={au['emb_bram36']}")
+        print(f"Scalars: {au['scalar_counts']}")
+        for cname, info in au["configs"].items():
+            print(f"  {cname}: lanes={info['lanes']} ({info['rows_x_trits']}), cyc={info['matvec_cycles']} (pad={info['pad_pct']}%), "
+                  f"wBRAM={info['weight_bram36']} (tail={info['tail_spare_kb']}KB, 16b_fit={info['scalars_16b_fit_in_tail']})")
+            print(f"    INT8 emb: B1={info['bram36_b1_int8emb']}/140, B2(2x2048B)={info['bram36_b2_2x2048B_int8emb']}/140, Bmax={info['max_batch_int8emb']} | "
+                  f"INT6 emb: B1={info['bram36_b1_int6emb']}/140, B2={info['bram36_b2_2x2048B_int6emb']}/140, Bmax={info['max_batch_int6emb']}")
+            print(f"    LUT6~{info['est_lut6']:,} ({info['est_lut6_pct']}%) | @150MHz: B1={info['kbps_b1_150mhz']} KB/s, B2(2x2048B)={info['kbps_b2_2x2048B_150mhz']} KB/s, Bmax(INT6)={info['kbps_bmax_int6emb_150mhz']} KB/s")
 
     print("\n" + "=" * 80)
-    print("2. QUANTIZATION DRIFT SWEEP ON REAL TRAINED HashFormerV2 CHECKPOINTS")
+    print("2. QUANTIZATION DRIFT ON REAL TRAINED SubLN CHECKPOINT (6.7M_2L_SubLN Universal Hard1)")
     print("=" * 80)
-    tests = [
-        ("6.7M_prose / dickens", "/home/matt/compression/results/specialists/specialist_6.7M_prose.pt",
-         "/home/matt/compression/data/bench_v2/silesia/dickens"),
-        ("6.7M_code / samba", "/home/matt/compression/results/specialists/specialist_6.7M_code.pt",
-         "/home/matt/compression/data/bench_v2/silesia/samba"),
-    ]
+    subln_ckpt = "/home/matt/compression/results/HashFormerV2_6.7M_2L_SubLN_A5_Universal_Hard1.pt"
     fp_variants = [
-        ("FP_High (emb8, conv16, g16, AC14)", FixedPointConfig(emb_bits=8, conv_bits=16, conv_state_bits=16, gamma_bits=16, ac_freq_bits=14)),
-        ("FP_Compact (emb8, conv8, g12, AC14)", FixedPointConfig(emb_bits=8, conv_bits=8, conv_state_bits=8, gamma_bits=12, ac_freq_bits=14)),
-        ("FP_Compact_AC16 (emb8, conv8, g12, AC16)", FixedPointConfig(emb_bits=8, conv_bits=8, conv_state_bits=8, gamma_bits=12, ac_freq_bits=16)),
-        ("FP_Conv16_g12 (emb8, conv16, st8, g12, AC14)", FixedPointConfig(emb_bits=8, conv_bits=16, conv_state_bits=8, gamma_bits=12, ac_freq_bits=14)),
+        ("FP_16b_Tail (emb8, conv16, g16, st8, AC14)", FixedPointConfig(emb_bits=8, conv_bits=16, conv_state_bits=8, gamma_bits=16, ac_freq_bits=14)),
+        ("FP_Compact_INT8 (emb8, conv8, g12, st8, AC14)", FixedPointConfig(emb_bits=8, conv_bits=8, conv_state_bits=8, gamma_bits=12, ac_freq_bits=14)),
+        ("FP_Compact_INT6 (emb6, conv16, g16, st8, AC14)", FixedPointConfig(emb_bits=6, conv_bits=16, conv_state_bits=8, gamma_bits=16, ac_freq_bits=14)),
+        ("FP_Compact_INT6_Row (emb6_row, conv16, g16, st8, AC14)", FixedPointConfig(emb_bits=6, emb_per_row=True, conv_bits=16, conv_state_bits=8, gamma_bits=16, ac_freq_bits=14)),
     ]
 
     drift_results = {}
-    for tname, ckpt_path, data_path in tests:
-        if not Path(ckpt_path).exists() or not Path(data_path).exists():
-            continue
-        sd = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-        m = HashFormerV2(**PRESETS["6.7M"], act_bits=5)
-        m.load_state_dict(sd, strict=True)
-        raw = np.frombuffer(Path(data_path).read_bytes()[: args.blocks * 4096], dtype=np.uint8).reshape(args.blocks, 4096)
-
-        ref = eval_fp32_reference(m, raw)
-        print(
-            f"\n[{tname}] ({args.blocks}x4KB) FP32 Baseline: "
-            f"CE={ref['ce_bpb']:.4f} | C_AC28={ref['bpb_c28']:.4f} | FPGA_AC14(fp32)={ref['bpb_fpga14']:.4f} bpb "
-            f"(hit={ref['avg_hit_pct']:.1f}%)"
-        )
-        drift_results[tname] = {
-            "fp32_ce": round(ref["ce_bpb"], 4),
-            "fp32_c28": round(ref["bpb_c28"], 4),
-            "fp32_fpga14": round(ref["bpb_fpga14"], 4),
-            "variants": {},
-        }
-        for vname, fcfg in fp_variants:
-            fpm = ZyboFixedPointModel(m, fcfg)
-            res = eval_fixed_point(fpm, raw)
-            d_ce = res["ce_bpb"] - ref["ce_bpb"]
-            d_ac = res["bpb"] - ref["bpb_fpga14"]
-            d_c28 = res["bpb"] - ref["bpb_c28"]
+    if Path(subln_ckpt).exists():
+        sd = torch.load(subln_ckpt, map_location="cpu", weights_only=False)
+        sd = sd["model"] if isinstance(sd, dict) and "model" in sd else sd
+        m_subln = HashFormerV2(**PRESETS["6.7M_2L_SubLN"], act_bits=5)
+        m_subln.load_state_dict(sd, strict=True)
+        for dname, dpath in [
+            ("6.7M_2L_SubLN / dickens", "/home/matt/compression/data/bench_v2/silesia/dickens"),
+            ("6.7M_2L_SubLN / samba", "/home/matt/compression/data/bench_v2/silesia/samba"),
+        ]:
+            if not Path(dpath).exists():
+                continue
+            raw = np.frombuffer(Path(dpath).read_bytes()[: args.blocks * 4096], dtype=np.uint8).reshape(args.blocks, 4096)
+            ref = eval_fp32_reference(m_subln, raw)
             print(
-                f"  {vname:46s}: CE={res['ce_bpb']:.4f} ({d_ce:+.4f}) | "
-                f"AC={res['bpb']:.4f} ({d_ac:+.4f} vs fp32+AC14, {d_c28:+.4f} vs C_AC28, hit={res['avg_hit_pct']:.1f}%)"
+                f"\n[{dname}] ({args.blocks}x4KB) FP32 Baseline: "
+                f"CE={ref['ce_bpb']:.4f} | C_AC28={ref['bpb_c28']:.4f} | FPGA_AC14(fp32)={ref['bpb_fpga14']:.4f} bpb "
+                f"(hit={ref['avg_hit_pct']:.1f}%)"
             )
-            drift_results[tname]["variants"][vname] = {
-                "ce_bpb": round(res["ce_bpb"], 4),
-                "ce_drift": round(d_ce, 4),
-                "ac_bpb": round(res["bpb"], 4),
-                "ac_drift_same_codec": round(d_ac, 4),
-                "ac_drift_vs_c28": round(d_c28, 4),
+            drift_results[dname] = {
+                "fp32_ce": round(ref["ce_bpb"], 4),
+                "fp32_c28": round(ref["bpb_c28"], 4),
+                "fp32_fpga14": round(ref["bpb_fpga14"], 4),
+                "variants": {},
             }
+            for vname, fcfg in fp_variants:
+                fpm = ZyboFixedPointModel(m_subln, fcfg)
+                res = eval_fixed_point(fpm, raw)
+                d_ce = res["ce_bpb"] - ref["ce_bpb"]
+                d_ac = res["bpb"] - ref["bpb_fpga14"]
+                d_c28 = res["bpb"] - ref["bpb_c28"]
+                print(
+                    f"  {vname:54s}: CE={res['ce_bpb']:.4f} ({d_ce:+.4f}) | "
+                    f"AC={res['bpb']:.4f} ({d_ac:+.4f} vs fp32+AC14, {d_c28:+.4f} vs C_AC28, hit={res['avg_hit_pct']:.1f}%)"
+                )
+                drift_results[dname]["variants"][vname] = {
+                    "ce_bpb": round(res["ce_bpb"], 4),
+                    "ce_drift": round(d_ce, 4),
+                    "ac_bpb": round(res["bpb"], 4),
+                    "ac_drift_same_codec": round(d_ac, 4),
+                    "ac_drift_vs_c28": round(d_c28, 4),
+                }
 
     print("\n" + "=" * 80)
-    print("3. BIT-EXACT STREAMING & 100% LOSSLESS ROUND-TRIP VERIFICATION")
+    print("3. BIT-EXACT STREAMING & 100% LOSSLESS ROUND-TRIP (1L_RecThenPar_SubLN + 2x2048B + Trained SubLN)")
     print("=" * 80)
-    # 3a. 2.1M_Zybo (parallel_sub=True!) full 4 KB block round-trip on real Silesia dickens bytes
-    torch.manual_seed(123)
-    m_zybo = HashFormerV2(**PRESETS["2.1M_Zybo"], act_bits=5)
-    zybo_cfg = FixedPointConfig(emb_bits=8, conv_bits=8, conv_state_bits=8, gamma_bits=12, ac_freq_bits=14)
-    fpm_zybo = ZyboFixedPointModel(m_zybo, zybo_cfg)
     raw_dickens = np.frombuffer(Path("/home/matt/compression/data/bench_v2/silesia/dickens").read_bytes()[: args.roundtrip_len], dtype=np.uint8)
-    # Test BOTH raw-bailout framing AND forced-AC full 4KB autoregressive decode on 2.1M_Zybo!
-    rt_zybo_bail = verify_streaming_and_roundtrip(fpm_zybo, raw_dickens, "2.1M_Zybo (parallel_sub=True) bailout check", force_ac=False)
-    rt_zybo_ac = verify_streaming_and_roundtrip(fpm_zybo, raw_dickens, "2.1M_Zybo (parallel_sub=True) forced AC stream", force_ac=True)
 
-    # 3b. Real trained 6.7M_prose full 4 KB lossless encode -> decode (real AC compression ~2.84 bpb!)
-    sd_prose = torch.load("/home/matt/compression/results/specialists/specialist_6.7M_prose.pt", map_location="cpu", weights_only=False)
-    m_prose = HashFormerV2(**PRESETS["6.7M"], act_bits=5)
-    m_prose.load_state_dict(sd_prose, strict=True)
-    fpm_prose = ZyboFixedPointModel(m_prose, zybo_cfg)
-    rt_prose = verify_streaming_and_roundtrip(fpm_prose, raw_dickens, "Trained 6.7M_prose on dickens (real AC)", force_ac=False)
+    # 3a. NEW BASE: 2.1M_Zybo_1L_RecThenPar_SubLN (d=408, 1L, 16H, d_ff=912)
+    torch.manual_seed(2026)
+    m_recpar = HashFormerRecThenPar(d_model=408, n_layers=1, n_heads=16, d_ff=912, key_bits=9, val_bits=16, act_bits=5)
+    zybo_cfg = FixedPointConfig(emb_bits=8, conv_bits=16, conv_state_bits=8, gamma_bits=16, ac_freq_bits=14)
+    fpm_recpar = ZyboFixedPointModel(m_recpar, zybo_cfg)
+    # Verify PyTorch FP32 vs FixedPoint CE correlation on 2.1M_Zybo_1L_RecThenPar_SubLN!
+    x_in_t = np.empty(len(raw_dickens), dtype=np.int64); x_in_t[0] = 256; x_in_t[1:] = raw_dickens[:-1]
+    with torch.inference_mode():
+        l_ref, _, _, _ = m_recpar(torch.from_numpy(x_in_t[None, :]), exact_sram=True)
+    l_hw, _ = fpm_recpar.forward_block_logits(x_in_t)
+    corr = float(np.corrcoef(l_ref[0].numpy().ravel(), (l_hw / 256.0).ravel())[0, 1])
+    print(f"  [CHECK] 2.1M_Zybo_1L_RecThenPar_SubLN FP32 vs FixedPoint logits corr = {corr:.6f}")
+    assert corr > 0.98, f"Unexpectedly low corr={corr}!"
+
+    rt_recpar_4k = verify_streaming_and_roundtrip(fpm_recpar, raw_dickens, "2.1M_Zybo_1L_RecThenPar_SubLN (4096B)", force_ac=True)
+    rt_recpar_2x2k = verify_2x2048_subblock_roundtrip(fpm_recpar, raw_dickens, "2.1M_Zybo_1L_RecThenPar_SubLN", force_ac=True)
+
+    # 3b. Real trained 6.7M_2L_SubLN lossless round-trip (both 4KB and 2x2048B!)
+    rt_subln_4k = rt_subln_2x2k = None
+    if Path(subln_ckpt).exists():
+        fpm_subln = ZyboFixedPointModel(m_subln, zybo_cfg)
+        rt_subln_4k = verify_streaming_and_roundtrip(fpm_subln, raw_dickens, "Trained 6.7M_2L_SubLN on dickens (4096B)", force_ac=False)
+        rt_subln_2x2k = verify_2x2048_subblock_roundtrip(fpm_subln, raw_dickens, "Trained 6.7M_2L_SubLN on dickens", force_ac=False)
 
     out_path = Path("/home/matt/compression/results/zybo_fpga_golden_results.json")
     out_path.write_text(json.dumps({
-        "audit": audit,
-        "drift": drift_results,
-        "roundtrip": {"zybo_bailout": rt_zybo_bail, "zybo_forced_ac": rt_zybo_ac, "trained_prose": rt_prose},
+        "audits": audits,
+        "drift_subln": drift_results,
+        "roundtrip": {
+            "zybo_1L_RecThenPar_4k": rt_recpar_4k,
+            "zybo_1L_RecThenPar_2x2048B": rt_recpar_2x2k,
+            "trained_6.7M_2L_SubLN_4k": rt_subln_4k,
+            "trained_6.7M_2L_SubLN_2x2048B": rt_subln_2x2k,
+        },
     }, indent=2))
     print(f"\nSaved full audit & sim report -> {out_path}")
 

@@ -1,0 +1,327 @@
+{
+  "stage": "Stage-1 Final Verilator C Shared Library (`libhbm_final_rtl_cosim.so`) + Stage-2 Real-Page $readmemh Traces & Post-Route GLS Replay",
+  "artifacts_linked": {
+    "controller": "%50 FINAL K=32/K=16 zsmalloc pc_hbm3e_ctrl_cap_bw.v (replayed on 2.89MB post-route pc_hbm3e_ctrl_cap_bw_routed.v)",
+    "arbiter": "%49 FINAL BUG-02-fixed sync-reset pc_codec_lane_arbiter",
+    "nway_glue": "%50 FINAL hardened pc_hbm3e_nway_glue_n2",
+    "srams_avfs": "%53 FINAL canonical BUG-07-fixed sram_mtc_9kb_6t.v, sram_beatbuf_8kb_6t.v, nominal-bounded blk_avfs_canary_500.v"
+  },
+  "build": {
+    "so_path": "/home/matt/compression/fc_signoff/hbm_pareto_test/cosim_stage1/libhbm_final_rtl_cosim.so",
+    "header_path": "/home/matt/compression/fc_signoff/hbm_pareto_test/cosim_stage1/cosim_stage1_abi.h",
+    "so_bytes": 479304,
+    "build_s": 25.78,
+    "threads": 4
+  },
+  "stage1_verilator": {
+    "benchmarks": {
+      "regime1_n1": {
+        "cycles": 115758,
+        "wall_s": 0.305,
+        "kcps": 379.9,
+        "errs": 0
+      },
+      "regime2_n2": {
+        "cycles": 115758,
+        "wall_s": 0.126,
+        "kcps": 915.1,
+        "errs": 0
+      }
+    },
+    "traces": {
+      "gpu_gemv_bf16": {
+        "schema": "HBM3E_STAGE2_READMEMH v1.0",
+        "window": "gpu_gemv_bf16",
+        "description": "4KB GPU BF16 GEMV peak streaming",
+        "design_id": "1_U0_K2_1L",
+        "model_id": 0,
+        "regime_mode": 1,
+        "n_way": 1,
+        "comp_4k_default": 67,
+        "comp_512_default": 9,
+        "btt_base_burst": "0x0800000",
+        "slab_base_id": 4,
+        "cycles": 1442,
+        "txns": 6,
+        "mtc_hits": 3,
+        "zsmalloc_inplaces": 0,
+        "codec_clk_en_cycles": 1422,
+        "stage1_errs": 0,
+        "real_4kb_source_bin": "/home/matt/compression/data/hbm_real_gpu_pages/gpu_llm_bf16_weights_test_4kb.bin",
+        "real_4kb_source_sha256_64kb": "8780a87a85589da536546ad36a2cc3651297faf22b3683ae67b925e83f5ed287",
+        "stimulus_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/gpu_gemv_bf16/stimulus.hex",
+          "width_bits": 640,
+          "hex_chars_per_line": 160,
+          "sha256": "1273490d7c32b9ce15226aa441bcad0d972aba46cace327c431f00ca906c45a1"
+        },
+        "golden_expected_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/gpu_gemv_bf16/golden_expected.hex",
+          "width_bits": 576,
+          "hex_chars_per_line": 144,
+          "sha256": "ee5252a7cc13f280b744a8023a2a10b2467494d8d1b01b170d63aae3df6ecbfe"
+        }
+      },
+      "gpu_sdpa_kv": {
+        "schema": "HBM3E_STAGE2_READMEMH v1.0",
+        "window": "gpu_sdpa_kv",
+        "description": "4KB GPU SDPA KV-cache + zsmalloc same-class in-place",
+        "design_id": "1_U0_K2_1L",
+        "model_id": 0,
+        "regime_mode": 1,
+        "n_way": 1,
+        "comp_4k_default": 67,
+        "comp_512_default": 9,
+        "btt_base_burst": "0x0800000",
+        "slab_base_id": 4,
+        "cycles": 1050,
+        "txns": 4,
+        "mtc_hits": 3,
+        "zsmalloc_inplaces": 1,
+        "codec_clk_en_cycles": 868,
+        "stage1_errs": 0,
+        "real_4kb_source_bin": "/home/matt/compression/data/hbm_real_gpu_pages/gpu_llm_bf16_kvcache_test_4kb.bin",
+        "real_4kb_source_sha256_64kb": "bd6bd2eb545e7c1b104088f20fdbee685b23cd2bced38a94dbc3152077fbd1f5",
+        "stimulus_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/gpu_sdpa_kv/stimulus.hex",
+          "width_bits": 640,
+          "hex_chars_per_line": 160,
+          "sha256": "6591762b4db008958e6a84b8302734e6eef01b89eb19ca361b5fa26fd75e5720"
+        },
+        "golden_expected_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/gpu_sdpa_kv/golden_expected.hex",
+          "width_bits": 576,
+          "hex_chars_per_line": 144,
+          "sha256": "e1cdf75f7b7c77d7043bd499036faf17299db56c4e61a9c5b4b65b0fca19c457"
+        }
+      },
+      "gpu_adamw": {
+        "schema": "HBM3E_STAGE2_READMEMH v1.0",
+        "window": "gpu_adamw",
+        "description": "4KB GPU AdamW RMW + zsmalloc O(1) LIFO reuse",
+        "design_id": "1_U0_K2_1L",
+        "model_id": 0,
+        "regime_mode": 1,
+        "n_way": 1,
+        "comp_4k_default": 67,
+        "comp_512_default": 9,
+        "btt_base_burst": "0x0800000",
+        "slab_base_id": 4,
+        "cycles": 1159,
+        "txns": 5,
+        "mtc_hits": 3,
+        "zsmalloc_inplaces": 0,
+        "codec_clk_en_cycles": 1140,
+        "stage1_errs": 0,
+        "real_4kb_source_bin": "/home/matt/compression/data/hbm_real_gpu_pages/gpu_train_adamw_moments_test_4kb.bin",
+        "real_4kb_source_sha256_64kb": "27d6f4c8cb01a0e82df070eb4cc45bd4a9b9939fd7b6a9e0ca990bec8d380945",
+        "stimulus_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/gpu_adamw/stimulus.hex",
+          "width_bits": 640,
+          "hex_chars_per_line": 160,
+          "sha256": "7c4c94ed19fdba7e66a102ad8e4dec233df9707457ae99cb31ae2316144703e4"
+        },
+        "golden_expected_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/gpu_adamw/golden_expected.hex",
+          "width_bits": 576,
+          "hex_chars_per_line": 144,
+          "sha256": "4fc99360dcdc9afea2db712ee844bd479eaad7911a77bffb34cdf003417c9621"
+        }
+      },
+      "gpu_spmv": {
+        "schema": "HBM3E_STAGE2_READMEMH v1.0",
+        "window": "gpu_spmv",
+        "description": "512B GPU SpMV sparse CSR + idle bubbles",
+        "design_id": "1_U0_K2_1L",
+        "model_id": 0,
+        "regime_mode": 1,
+        "n_way": 1,
+        "comp_4k_default": 67,
+        "comp_512_default": 9,
+        "btt_base_burst": "0x0800000",
+        "slab_base_id": 4,
+        "cycles": 1085,
+        "txns": 14,
+        "mtc_hits": 7,
+        "zsmalloc_inplaces": 0,
+        "codec_clk_en_cycles": 637,
+        "stage1_errs": 0,
+        "real_4kb_source_bin": "/home/matt/compression/data/hbm_real_gpu_pages/gpu_hpc_spmv_csr_test_4kb.bin",
+        "real_4kb_source_sha256_64kb": "650ef175b9b4daf602d5e645ec9a25dd3ef21311638d0915be7334dce68fc4c0",
+        "stimulus_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/gpu_spmv/stimulus.hex",
+          "width_bits": 640,
+          "hex_chars_per_line": 160,
+          "sha256": "ff46408f25d5e9cb0ca3ae885d988cb5a12f4f40b96fa319829576c0a0162a59"
+        },
+        "golden_expected_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/gpu_spmv/golden_expected.hex",
+          "width_bits": 576,
+          "hex_chars_per_line": 144,
+          "sha256": "f950cff95ca942a2c6114db3ac4c6563cc8c4e85f139f77e30fbfd68f8fef217"
+        }
+      },
+      "cpu_gapbs_bfs": {
+        "schema": "HBM3E_STAGE2_READMEMH v1.0",
+        "window": "cpu_gapbs_bfs",
+        "description": "512B CPU GAPBS-BFS 4-way MTC thrashing + BTT refill",
+        "design_id": "1_U0_K2_1L",
+        "model_id": 0,
+        "regime_mode": 1,
+        "n_way": 1,
+        "comp_4k_default": 67,
+        "comp_512_default": 9,
+        "btt_base_burst": "0x0800000",
+        "slab_base_id": 4,
+        "cycles": 1050,
+        "txns": 12,
+        "mtc_hits": 0,
+        "zsmalloc_inplaces": 0,
+        "codec_clk_en_cycles": 630,
+        "stage1_errs": 0,
+        "real_4kb_source_bin": "/home/matt/compression/data/hbm_real_gpu_pages/gpu_graph_bfs_pr_test_4kb.bin",
+        "real_4kb_source_sha256_64kb": "92b3c1cd16cdc66b30f0292741466c2223201a044c667f6e27cfaeef37ae11fc",
+        "stimulus_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/cpu_gapbs_bfs/stimulus.hex",
+          "width_bits": 640,
+          "hex_chars_per_line": 160,
+          "sha256": "029775f1c82b83507d5fdcef987e829724028966b15ffbaa4c6c6bc9eaad7b66"
+        },
+        "golden_expected_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/cpu_gapbs_bfs/golden_expected.hex",
+          "width_bits": 576,
+          "hex_chars_per_line": 144,
+          "sha256": "12be1b8a610a124556908659c58f145dbb8b5bbcc571bfb6bcff7147b88b4719"
+        }
+      },
+      "cpu_duckdb": {
+        "schema": "HBM3E_STAGE2_READMEMH v1.0",
+        "window": "cpu_duckdb",
+        "description": "Mixed 4KB scan + 512B index lookup + idle bubbles",
+        "design_id": "1_U0_K2_1L",
+        "model_id": 0,
+        "regime_mode": 1,
+        "n_way": 1,
+        "comp_4k_default": 67,
+        "comp_512_default": 9,
+        "btt_base_burst": "0x0800000",
+        "slab_base_id": 4,
+        "cycles": 1278,
+        "txns": 8,
+        "mtc_hits": 4,
+        "zsmalloc_inplaces": 0,
+        "codec_clk_en_cycles": 1136,
+        "stage1_errs": 0,
+        "real_4kb_source_bin": "/home/matt/compression/data/hbm_real_gpu_pages/gpu_llm_fp8_weights_kv_test_4kb.bin",
+        "real_4kb_source_sha256_64kb": "88ce5da11b023cf5d81ecef1ed6c3938e4aa4e5f7bdb5d9aa5f68def2e526ba3",
+        "stimulus_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/cpu_duckdb/stimulus.hex",
+          "width_bits": 640,
+          "hex_chars_per_line": 160,
+          "sha256": "7620ebed7e98fa44f8a62c2410043e70c59e82a0dc90c67296481563302bc306"
+        },
+        "golden_expected_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/cpu_duckdb/golden_expected.hex",
+          "width_bits": 576,
+          "hex_chars_per_line": 144,
+          "sha256": "61d01b6a0623d61446b87d2b1215b6539532539bca33b20e043ada31f16c6465"
+        }
+      },
+      "mode00_passthrough": {
+        "schema": "HBM3E_STAGE2_READMEMH v1.0",
+        "window": "mode00_passthrough",
+        "description": "Consumer Pass-Through (mode=00 & kill-switch, 32B-4KB, clk_en=0)",
+        "design_id": "1_U0_K2_1L",
+        "model_id": 0,
+        "regime_mode": 1,
+        "n_way": 1,
+        "comp_4k_default": 67,
+        "comp_512_default": 9,
+        "btt_base_burst": "0x0800000",
+        "slab_base_id": 4,
+        "cycles": 1102,
+        "txns": 26,
+        "mtc_hits": 0,
+        "zsmalloc_inplaces": 0,
+        "codec_clk_en_cycles": 0,
+        "stage1_errs": 0,
+        "real_4kb_source_bin": "/home/matt/compression/data/hbm_real_gpu_pages/gpu_gfx_gbuffer_rgba_z_test_4kb.bin",
+        "real_4kb_source_sha256_64kb": "027eb15a7108e0b3a8d06e14d72f8437a3d7d56cb4ec962458577e5a531e45ba",
+        "stimulus_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/mode00_passthrough/stimulus.hex",
+          "width_bits": 640,
+          "hex_chars_per_line": 160,
+          "sha256": "776844467d3fa8fbac4137f5c790358231ab8d10fd7336c0468991ee4e8b2970"
+        },
+        "golden_expected_hex": {
+          "file": "/home/matt/compression/cosim_stage2_traces/mode00_passthrough/golden_expected.hex",
+          "width_bits": 576,
+          "hex_chars_per_line": 144,
+          "sha256": "3f7bfbda57214b73515a0f93b338c25accb6748cc911eda08ac16c048765c24d"
+        }
+      }
+    }
+  },
+  "stage2_post_route_gls_replay": {
+    "gpu_gemv_bf16": {
+      "cycles": 1442,
+      "ctrl_mismatches": 0,
+      "data_mismatches": 0,
+      "xprop_viols": 0,
+      "wall_s": 7.44,
+      "pass_0cycle_0bit": true
+    },
+    "gpu_sdpa_kv": {
+      "cycles": 1050,
+      "ctrl_mismatches": 0,
+      "data_mismatches": 0,
+      "xprop_viols": 0,
+      "wall_s": 6.29,
+      "pass_0cycle_0bit": true
+    },
+    "gpu_adamw": {
+      "cycles": 1159,
+      "ctrl_mismatches": 0,
+      "data_mismatches": 0,
+      "xprop_viols": 0,
+      "wall_s": 6.93,
+      "pass_0cycle_0bit": true
+    },
+    "gpu_spmv": {
+      "cycles": 1085,
+      "ctrl_mismatches": 0,
+      "data_mismatches": 0,
+      "xprop_viols": 0,
+      "wall_s": 6.28,
+      "pass_0cycle_0bit": true
+    },
+    "cpu_gapbs_bfs": {
+      "cycles": 1050,
+      "ctrl_mismatches": 0,
+      "data_mismatches": 0,
+      "xprop_viols": 0,
+      "wall_s": 5.88,
+      "pass_0cycle_0bit": true
+    },
+    "cpu_duckdb": {
+      "cycles": 1278,
+      "ctrl_mismatches": 0,
+      "data_mismatches": 0,
+      "xprop_viols": 0,
+      "wall_s": 7.11,
+      "pass_0cycle_0bit": true
+    },
+    "mode00_passthrough": {
+      "cycles": 1102,
+      "ctrl_mismatches": 0,
+      "data_mismatches": 0,
+      "xprop_viols": 0,
+      "wall_s": 6.0,
+      "pass_0cycle_0bit": true
+    }
+  },
+  "trace_root": "/home/matt/compression/cosim_stage2_traces",
+  "trace_schema": "/home/matt/compression/fc_signoff/hbm_pareto_test/cosim_stage1/COSIM_STAGE2_TRACE_SCHEMA.md",
+  "c_header": "/home/matt/compression/fc_signoff/hbm_pareto_test/cosim_stage1/cosim_stage1_abi.h",
+  "replay_tb": "/home/matt/compression/fc_signoff/hbm_pareto_test/cosim_stage1/tb_stage2_trace_replay.v"
+}

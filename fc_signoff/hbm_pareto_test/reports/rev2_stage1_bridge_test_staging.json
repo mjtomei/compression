@@ -1,0 +1,169 @@
+{
+  "schema": "rev2_stage1_bridge_verification_v1",
+  "so_path": "/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/libhbm_rev2_rtl_cosim_staging.so",
+  "so_bytes": 613680,
+  "build_s": 14.01,
+  "ctrl_rtl": "/home/matt/compression/hbm_phy_io_bank/ctrl_dramcache_rev2/rtl/pc_hbm3e_ctrl_rev2.v",
+  "sram_models_linked": 18,
+  "struct_sizes": {
+    "Rev2RtlReq": 32,
+    "Rev2RtlResp": 56,
+    "Rev2RtlStats": 192
+  },
+  "tests": {
+    "T1_hum_overtake": {
+      "PASS": true,
+      "completion_order_req_id": [
+        2,
+        3,
+        1
+      ],
+      "details": [
+        [
+          2,
+          1002,
+          1,
+          4,
+          1,
+          0,
+          4
+        ],
+        [
+          3,
+          1003,
+          1,
+          4,
+          1,
+          0,
+          4
+        ],
+        [
+          1,
+          1001,
+          0,
+          0,
+          0,
+          1,
+          177
+        ]
+      ],
+      "hum_overtake_cnt": 2,
+      "hw_n_mshr": 32,
+      "hw_n_vbq": 4
+    },
+    "T2_mshr32_nonblocking": {
+      "PASS": true,
+      "pushed": 40,
+      "completed": 40,
+      "max_inflight": 33,
+      "saw_backpressure": true,
+      "mshr_full_cyc": 170,
+      "hw_n_mshr": 32,
+      "total_cyc": 744
+    },
+    "T3_1w_64b_mbpf_zero_codec": {
+      "PASS": true,
+      "mbpf_bypasses": 4,
+      "dram_hits": 1,
+      "bridge_r2_01_cold_false_hits": 0,
+      "bridge_r2_01_warm_concurrent_hits": 8,
+      "codec_clk_en_cyc": 0,
+      "trace": [
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          1
+        ]
+      ]
+    },
+    "T4_q4_cwf_dbc_vbq_lazy": {
+      "PASS": true,
+      "cwf_serves": 6,
+      "dbc_hits": 6,
+      "lazy_comp_triggers": 2,
+      "incomp_evict_triggers": 4,
+      "codec_clk_en_cyc": 70,
+      "icg_vbq_active_cyc": 474
+    },
+    "T5_way_zero_reclaim": {
+      "PASS": true,
+      "hit_type": 3,
+      "hbm_rd_bursts": 0,
+      "codec_clk_en_cyc": 0
+    },
+    "T6_gpu_512b_idletag_promote": {
+      "PASS": true,
+      "pt_warmup_codec_clk_en": 0,
+      "gpu_idletag_promotes": 1,
+      "gpu_idletag_demotes": 0,
+      "gpu_pt_reqs": 1021,
+      "gpu_comp_reqs": 4,
+      "post_promote_codec_clk_en_cyc": 96
+    },
+    "T7_icg_trace_and_speed": {
+      "PASS": true,
+      "idle_icg_mshr_cyc": 0,
+      "idle_icg_vbq_cyc": 0,
+      "idle_codec_clk_en_cyc": 0,
+      "trace_cycles": 442,
+      "starts_from_reset": true,
+      "throughput_kcyc_s": 105.7
+    },
+    "T8_32req_mixed_rw_burst": {
+      "PASS": true,
+      "pushed": 32,
+      "completed": 32,
+      "unique_tags": 32,
+      "hum_overtake_cnt": 7,
+      "mshr_full_cyc": 0,
+      "total_cyc": 506
+    },
+    "T9_gpu_spmv_pt_stay": {
+      "PASS": true,
+      "reqs": 900,
+      "pt_active_reqs": 900,
+      "gpu_idletag_promotes": 0,
+      "codec_clk_en_cyc": 0
+    }
+  },
+  "stage2_replay": {
+    "PASS": true,
+    "cycles": 442,
+    "compile_s": 0.5,
+    "run_s": 0.16,
+    "log": "WARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:289: $readmemh(/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/smoke_rev2_stage2_stimulus.hex): Not enough words in the file for the requested range [0:16383].\nWARNING: /home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:290: $readmemh(/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/smoke_rev2_stage2_golden.hex): Not enough words in the file for the requested range [0:16383].\nREV2_STAGE2_REPLAY cyc=442 ctrl_mism=0 data_mism=0 x_mism=0\nREV2_STAGE2_REPLAY_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/rev2/tb_rev2_stage2_replay.v:335: $finish called at 442000 (1ps)"
+  },
+  "ALL_STAGE1_TESTS_PASS": true,
+  "ALL_PASS": true
+}

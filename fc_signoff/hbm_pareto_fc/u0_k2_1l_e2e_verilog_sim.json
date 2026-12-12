@@ -1,0 +1,33 @@
+{
+  "simulator": "Icarus Verilog (iverilog/vvp) on real Tri-Mode RTL (pc_hbm3e_ctrl_cap_bw.v w/ 2b Pass-Through)",
+  "errors": 0,
+  "pt_codec_clk_en_violations": 0,
+  "transactions_verified": 29,
+  "beats_256b_bitexact_checked": 889,
+  "bytes_bitexact_checked": 28448,
+  "unified_design_b_cap_bw_passthrough": {
+    "compressed_mode_raw_32B_bursts": 1168,
+    "compressed_mode_hbm_32B_bursts": 543,
+    "effective_bw_cap_amplification_x": 2.151,
+    "passthrough_raw_32B_bursts": 105,
+    "passthrough_ops_counter": 12,
+    "hbm_wr_bursts": 648,
+    "hbm_rd_bursts": 519,
+    "mtc_hits": 10,
+    "mtc_misses": 7,
+    "codec_calls": 16,
+    "dead_bursts_tracked": 52,
+    "active_slab_id": 4,
+    "active_slab_offset_bursts": 449
+  },
+  "workloads_verified": [
+    "Consumer Pass-Through Raw (mode=2'b00, 1/4/16/64 BL8 bursts): 0 codec calls, 0 MTC lookups, codec_clk_en=0",
+    "BF16/FP16 LLM KV-Cache 4KB pages (mode=2'b10, 128->52 BL8 bursts = 2.46x)",
+    "Sparse Activation 512B low-latency blocks (mode=2'b01, 16->5 BL8 bursts = 3.20x)",
+    "Structured Weights overwrite shrink (in-place, 0 slab bump) & grow (slab append + dead bursts)",
+    "Incompressible PRNG entropy bypass=1 (0 codec calls on readback)",
+    "Tier-A direct-mapped region + AXI 2b ARUSER/AWUSER Pass-Through override + backpressure + 4-way MTC eviction/refill",
+    "Global cfg_passthrough_all=1 CSR kill-switch overriding 4KB/AXI-USER + AVFS canary alert spine"
+  ],
+  "wall_s": 0.59
+}

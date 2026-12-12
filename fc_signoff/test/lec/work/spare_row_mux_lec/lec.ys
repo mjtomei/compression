@@ -1,0 +1,22 @@
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/cells/v5_custom_cells_behav.v
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/test/lec/work/spare_row_mux_lec/spare_row_mux_lec_gold.v
+hierarchy -check -top spare_row_mux_lec
+proc; opt; memory; opt; flatten; opt
+opt_clean
+rename spare_row_mux_lec gold
+design -stash gold
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/cells/v5_custom_cells_behav.v
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/test/lec/work/spare_row_mux_lec/spare_row_mux_lec_gate.v
+hierarchy -check -top spare_row_mux_lec
+proc; opt; memory; opt; flatten; opt
+opt_clean
+rename spare_row_mux_lec gate
+design -stash gate
+design -copy-from gold -as gold gold
+design -copy-from gate -as gate gate
+equiv_make gold gate equiv
+prep -top equiv
+opt_clean
+equiv_simple -undef
+equiv_induct -undef
+equiv_status -assert

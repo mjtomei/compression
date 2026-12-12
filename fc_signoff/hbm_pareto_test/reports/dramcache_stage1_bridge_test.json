@@ -1,0 +1,82 @@
+{
+  "so_path": "/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/libhbm_dramcache_rtl_cosim.so",
+  "so_bytes": 547408,
+  "abi_header": "/home/matt/compression/hbm_sys_sim/dram_cache_lazy/DRAMCACHE_RTL_COSIM_ABI.h",
+  "rtl_ctrl": "/home/matt/compression/hbm_phy_io_bank/ctrl_dramcache/rtl/pc_hbm3e_ctrl_dramcache.v",
+  "sram_models_linked": [
+    "blk_avfs_canary_500.v",
+    "sram_mtc_16kb_6t.v",
+    "sram_dbc_16kb_6t.v",
+    "sram_mbpf_512b_6t.v",
+    "sram_beatbuf_8kb_6t.v",
+    "sram_mtc_9kb_6t.v",
+    "sram_ltag_2kb_6t.v",
+    "sram_copy_24kb_6t.v",
+    "sram_copy_36kb_6t.v",
+    "sram_copy_72kb_6t.v",
+    "sram_hfv3_72kb_6t.v",
+    "sram_rec_80kb_6t.v",
+    "sram_rec_112kb_6t.v",
+    "rom_lean_4p75kb.v",
+    "rom_d1_5p5kb.v",
+    "rom_d2_12kb.v",
+    "rom_d3_18kb.v",
+    "rom_d5_48kb.v"
+  ],
+  "build_s": 24.59,
+  "all_pass": true,
+  "checks": {
+    "test1_1w64b_mbpf_promote_hit": {
+      "pass": true,
+      "k4_bypasses": 3,
+      "hit_cyc": 16,
+      "hit_hbm_rd_bursts": 2
+    },
+    "test2_q4_tag_probe_mtc_hit": {
+      "pass": true,
+      "cold_miss_tag_bursts": 5,
+      "cold_miss_cyc": 131,
+      "hot_mtc_hit_cyc": 21,
+      "hot_hit_type": 1
+    },
+    "test3_way_zero_reclaim": {
+      "pass": true,
+      "zero_rd_cyc": 9,
+      "zero_hit_type": 3,
+      "zero_hbm_rd_bursts": 0
+    },
+    "test4_idle_and_stage2_trace": {
+      "pass": true,
+      "idle_codec_clk_en_cyc": 0,
+      "trace_cycles_dumped": 748,
+      "starts_from_reset": true,
+      "stimulus_bits": 1280,
+      "golden_bits": 1152,
+      "open_loop_4state_replay_pass": true
+    },
+    "test5_raw_passthrough": {
+      "pass": true,
+      "pt_rd_cyc": 8,
+      "codec_clk_en_cyc": 0
+    },
+    "test6_sustained_speed_bench": {
+      "pass": true,
+      "accesses": 2000,
+      "total_rtl_cycles": 58331,
+      "wall_s": 0.478,
+      "kcyc_per_s": 122.0,
+      "accesses_per_s": 4182.1,
+      "dram_hits": 1531,
+      "mtc_hits": 1440,
+      "tag_hbm_rd_bursts": 1938,
+      "final_psel_mode": 244,
+      "final_psel_k": 482,
+      "final_target_mode": 1
+    },
+    "test7_bug10c_lazy_victim_and_ctrl_cfgs": {
+      "pass": true,
+      "lazy_comp_triggers": 3,
+      "lazy_codec_clk_en_cyc": 99
+    }
+  }
+}

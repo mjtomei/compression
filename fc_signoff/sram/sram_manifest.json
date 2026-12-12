@@ -1,0 +1,2186 @@
+{
+  "schema_version": "1.1",
+  "track": "compression-sram",
+  "technology": "ASAP7 7nm (7.5T 1x true scale, 48/48 DRC clean, zero push-rule waivers)",
+  "rail_vt": "Always-on RVT (vth_n=0.2200V, vth_p=-0.2300V, kt1=-0.1067) + optional M5 VDD_WL (+50mV WL-boost rail)",
+  "wsl_root": "/home/matt/eda/fc_signoff/sram/macros",
+  "local_root": "/home/matt/compression/fc_signoff/sram",
+  "corners_rvt_standard": [
+    "TT_0700_25C",
+    "SS_0630_85C",
+    "FF_0770_0C",
+    "TT_0450_55C",
+    "SS_0450_85C",
+    "TT_0400_55C",
+    "TT_0340_55C"
+  ],
+  "corners_rvt_wl_boost_50mv": [
+    "TT_0400_55C_WLB50",
+    "SS_0400_85C_WLB50"
+  ],
+  "leaf_bitcells": {
+    "SRAM8T_ARRAY_BIT": {
+      "dimensions_um": "0.594 x 0.27",
+      "area_um2": 0.16038,
+      "drc_errs": 0,
+      "lvs_clean": true,
+      "spice_wwl0_isolation_verified": true,
+      "pex_unit_rc": {
+        "n_rows": 4,
+        "n_cols": 4,
+        "n_fets_extracted": 128,
+        "n_fets_expected": 128,
+        "c_wbl_per_row_ff": 0.02127,
+        "r_wbl_per_row_ohm": 37.5,
+        "c_wblb_per_row_ff": 0.02155,
+        "r_wblb_per_row_ohm": 37.5,
+        "c_rbl_per_row_ff": 0.02028,
+        "r_rbl_per_row_ohm": 37.5,
+        "c_wwl_per_col_ff": 0.04482,
+        "r_wwl_per_col_ohm": 89.775,
+        "c_rwl_per_col_ff": 0.03422,
+        "r_rwl_per_col_ohm": 47.8
+      }
+    },
+    "VIAROM_QUAD_0_to_F": {
+      "area_per_bit_um2": 0.010935,
+      "core_um2_per_kb": 89.58,
+      "drc_errs": 0,
+      "lvs_clean": true,
+      "pex_unit_rc": {
+        "n_rows": 8,
+        "n_cols": 8,
+        "n_fets_extracted": 64,
+        "n_fets_expected": 64,
+        "c_rbl_per_row_ff": 0.01649,
+        "r_rbl_per_row_ohm": 29.625,
+        "c_wl_per_col_ff": 0.0161,
+        "r_wl_per_col_ohm": 43.6
+      }
+    }
+  },
+  "banks": {
+    "SRAM8T_HASH_BANK": {
+      "type": "8T_SRAM",
+      "recommended_for_fc_top": false,
+      "qty_on_chip": 2,
+      "role": "L0/L1 8-Head Tied-Key Hash SRAM (B=8 streams)",
+      "organization": {
+        "n_independent_heads": 1,
+        "depth": 4096,
+        "addr_w": 12,
+        "data_w": 128,
+        "logical_kbit": 512.0,
+        "logical_kb": 64.0,
+        "n_subarrays": 32,
+        "subarray_grid": "2x16",
+        "head_subarray_partition": "shared_address",
+        "subarray_rows": 64,
+        "spare_rows_per_subarray": 2,
+        "subarray_cols": 256
+      },
+      "physical": {
+        "w_um": 317.952,
+        "h_um": 349.92,
+        "area_um2": 111257.76,
+        "density_um2_per_kbit": 217.3,
+        "density_um2_per_kb": 1738.4,
+        "grid_snapped_0p432x1p080": true,
+        "pin_layer_signal": "M4 (y = 0.060 + 0.048*k, make_tracks_safe.tcl)",
+        "pin_layer_power": "M5 VDD/VSS/VDD_WL (x = 0.060 + 0.048*k, SHAPE ABUTMENT)",
+        "obs_layers": [
+          "M1",
+          "M2",
+          "M3",
+          "M4 (0.240um edge inset)"
+        ],
+        "n_in_pins": 163,
+        "n_out_pins": 129,
+        "vdd_wl_hook": {
+          "enabled": true,
+          "n_m5_stripes": 2,
+          "xs_um": [
+            1.02,
+            162.156
+          ],
+          "single_rail_tie": "VDD_WL==VDD",
+          "mep_040v_boost": "VDD_WL=VDD+50mV"
+        },
+        "n_fets_total": 4637952,
+        "drc_errs": 0,
+        "lvs_clean": true
+      },
+      "wsl_deliverables": {
+        "gds": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK.lef",
+        "spef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK.spef",
+        "behav_v": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_behav.v",
+        "drc_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_drc.rpt",
+        "lvs_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_lvs.rpt",
+        "libs_rvt": {
+          "TT_0700_25C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_TT_0700_25C.lib",
+          "SS_0630_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_SS_0630_85C.lib",
+          "FF_0770_0C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_FF_0770_0C.lib",
+          "TT_0450_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_TT_0450_55C.lib",
+          "SS_0450_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_SS_0450_85C.lib",
+          "TT_0400_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_TT_0400_55C.lib",
+          "TT_0340_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_TT_0340_55C.lib",
+          "TT_0400_55C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_TT_0400_55C_WLB50.lib",
+          "SS_0400_85C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK/SRAM8T_HASH_BANK_SS_0400_85C_WLB50.lib"
+        }
+      },
+      "local_behav_v": "/home/matt/compression/fc_signoff/sram/behav/SRAM8T_HASH_BANK_behav.v",
+      "local_drc_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_HASH_BANK_drc.rpt",
+      "local_lvs_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_HASH_BANK_lvs.rpt",
+      "corners": {
+        "TT_0700_25C": {
+          "vdd": 0.7,
+          "vdd_wl": 0.7,
+          "t_acc_ps": 544.61,
+          "t_setup_ps": 65.35,
+          "t_hold_ps": 21.78,
+          "e_read_pj": 1.1958,
+          "e_write_pj": 0.683,
+          "leakage_uw": 21.4519,
+          "wl_drv_leakage_uw": 0.059
+        },
+        "SS_0630_85C": {
+          "vdd": 0.63,
+          "vdd_wl": 0.63,
+          "t_acc_ps": 1415.03,
+          "t_setup_ps": 169.8,
+          "t_hold_ps": 56.6,
+          "e_read_pj": 0.9766,
+          "e_write_pj": 0.5549,
+          "leakage_uw": 2.8524,
+          "wl_drv_leakage_uw": 0.008
+        },
+        "FF_0770_0C": {
+          "vdd": 0.77,
+          "vdd_wl": 0.77,
+          "t_acc_ps": 303.43,
+          "t_setup_ps": 36.41,
+          "t_hold_ps": 12.14,
+          "e_read_pj": 1.477,
+          "e_write_pj": 0.8292,
+          "leakage_uw": 162.6975,
+          "wl_drv_leakage_uw": 0.4459
+        },
+        "TT_0450_55C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 12059.64,
+          "t_setup_ps": 1447.16,
+          "t_hold_ps": 482.39,
+          "e_read_pj": 0.498,
+          "e_write_pj": 0.2909,
+          "leakage_uw": 4.9685,
+          "wl_drv_leakage_uw": 0.0138
+        },
+        "SS_0450_85C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 45694.91,
+          "t_setup_ps": 5483.39,
+          "t_hold_ps": 1827.8,
+          "e_read_pj": 0.4934,
+          "e_write_pj": 0.2909,
+          "leakage_uw": 0.9706,
+          "wl_drv_leakage_uw": 0.0028
+        },
+        "TT_0400_55C": {
+          "vdd": 0.4,
+          "vdd_wl": 0.4,
+          "t_acc_ps": 47482.99,
+          "t_setup_ps": 5697.96,
+          "t_hold_ps": 1899.32,
+          "e_read_pj": 0.3923,
+          "e_write_pj": 0.2332,
+          "leakage_uw": 3.4578,
+          "wl_drv_leakage_uw": 0.0096
+        },
+        "TT_0340_55C": {
+          "vdd": 0.34,
+          "vdd_wl": 0.34,
+          "t_acc_ps": 311315.0,
+          "t_setup_ps": 37357.8,
+          "t_hold_ps": 12452.6,
+          "e_read_pj": 0.2827,
+          "e_write_pj": 0.1729,
+          "leakage_uw": 2.1292,
+          "wl_drv_leakage_uw": 0.006
+        },
+        "TT_0400_55C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 28079.5,
+          "t_setup_ps": 3369.54,
+          "t_hold_ps": 1123.18,
+          "e_read_pj": 0.4016,
+          "e_write_pj": 0.2337,
+          "leakage_uw": 3.4619,
+          "wl_drv_leakage_uw": 0.0138
+        },
+        "SS_0400_85C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 122169.46,
+          "t_setup_ps": 14660.34,
+          "t_hold_ps": 4886.78,
+          "e_read_pj": 0.3988,
+          "e_write_pj": 0.2337,
+          "leakage_uw": 0.6813,
+          "wl_drv_leakage_uw": 0.0028
+        }
+      }
+    },
+    "SRAM8T_CM_BANK": {
+      "type": "8T_SRAM",
+      "recommended_for_fc_top": true,
+      "qty_on_chip": 2,
+      "role": "L0/L1 Conv1D Ring + MinGRU Hidden State (B=8 streams)",
+      "organization": {
+        "n_independent_heads": 1,
+        "depth": 6144,
+        "addr_w": 13,
+        "data_w": 64,
+        "logical_kbit": 384.0,
+        "logical_kb": 48.0,
+        "n_subarrays": 24,
+        "subarray_grid": "2x12",
+        "head_subarray_partition": "shared_address",
+        "subarray_rows": 64,
+        "spare_rows_per_subarray": 2,
+        "subarray_cols": 256
+      },
+      "physical": {
+        "w_um": 317.952,
+        "h_um": 263.52,
+        "area_um2": 83786.71,
+        "density_um2_per_kbit": 218.19,
+        "density_um2_per_kb": 1745.56,
+        "grid_snapped_0p432x1p080": true,
+        "pin_layer_signal": "M4 (y = 0.060 + 0.048*k, make_tracks_safe.tcl)",
+        "pin_layer_power": "M5 VDD/VSS/VDD_WL (x = 0.060 + 0.048*k, SHAPE ABUTMENT)",
+        "obs_layers": [
+          "M1",
+          "M2",
+          "M3",
+          "M4 (0.240um edge inset)"
+        ],
+        "n_in_pins": 101,
+        "n_out_pins": 65,
+        "vdd_wl_hook": {
+          "enabled": true,
+          "n_m5_stripes": 2,
+          "xs_um": [
+            1.02,
+            162.156
+          ],
+          "single_rail_tie": "VDD_WL==VDD",
+          "mep_040v_boost": "VDD_WL=VDD+50mV"
+        },
+        "n_fets_total": 3478464,
+        "drc_errs": 0,
+        "lvs_clean": true
+      },
+      "wsl_deliverables": {
+        "gds": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK.lef",
+        "spef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK.spef",
+        "behav_v": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_behav.v",
+        "drc_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_drc.rpt",
+        "lvs_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_lvs.rpt",
+        "libs_rvt": {
+          "TT_0700_25C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_TT_0700_25C.lib",
+          "SS_0630_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_SS_0630_85C.lib",
+          "FF_0770_0C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_FF_0770_0C.lib",
+          "TT_0450_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_TT_0450_55C.lib",
+          "SS_0450_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_SS_0450_85C.lib",
+          "TT_0400_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_TT_0400_55C.lib",
+          "TT_0340_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_TT_0340_55C.lib",
+          "TT_0400_55C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_TT_0400_55C_WLB50.lib",
+          "SS_0400_85C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_CM_BANK/SRAM8T_CM_BANK_SS_0400_85C_WLB50.lib"
+        }
+      },
+      "local_behav_v": "/home/matt/compression/fc_signoff/sram/behav/SRAM8T_CM_BANK_behav.v",
+      "local_drc_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_CM_BANK_drc.rpt",
+      "local_lvs_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_CM_BANK_lvs.rpt",
+      "corners": {
+        "TT_0700_25C": {
+          "vdd": 0.7,
+          "vdd_wl": 0.7,
+          "t_acc_ps": 539.04,
+          "t_setup_ps": 64.68,
+          "t_hold_ps": 21.56,
+          "e_read_pj": 0.6285,
+          "e_write_pj": 0.3778,
+          "leakage_uw": 16.0889,
+          "wl_drv_leakage_uw": 0.0442
+        },
+        "SS_0630_85C": {
+          "vdd": 0.63,
+          "vdd_wl": 0.63,
+          "t_acc_ps": 1408.3,
+          "t_setup_ps": 169.0,
+          "t_hold_ps": 56.33,
+          "e_read_pj": 0.511,
+          "e_write_pj": 0.3068,
+          "leakage_uw": 2.1393,
+          "wl_drv_leakage_uw": 0.006
+        },
+        "FF_0770_0C": {
+          "vdd": 0.77,
+          "vdd_wl": 0.77,
+          "t_acc_ps": 295.86,
+          "t_setup_ps": 35.5,
+          "t_hold_ps": 11.83,
+          "e_read_pj": 0.7752,
+          "e_write_pj": 0.4585,
+          "leakage_uw": 122.0231,
+          "wl_drv_leakage_uw": 0.3345
+        },
+        "TT_0450_55C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 11980.44,
+          "t_setup_ps": 1437.65,
+          "t_hold_ps": 479.22,
+          "e_read_pj": 0.261,
+          "e_write_pj": 0.1605,
+          "leakage_uw": 3.7264,
+          "wl_drv_leakage_uw": 0.0103
+        },
+        "SS_0450_85C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 45428.97,
+          "t_setup_ps": 5451.48,
+          "t_hold_ps": 1817.16,
+          "e_read_pj": 0.2588,
+          "e_write_pj": 0.1605,
+          "leakage_uw": 0.7279,
+          "wl_drv_leakage_uw": 0.0021
+        },
+        "TT_0400_55C": {
+          "vdd": 0.4,
+          "vdd_wl": 0.4,
+          "t_acc_ps": 47184.18,
+          "t_setup_ps": 5662.1,
+          "t_hold_ps": 1887.37,
+          "e_read_pj": 0.2051,
+          "e_write_pj": 0.1285,
+          "leakage_uw": 2.5933,
+          "wl_drv_leakage_uw": 0.0072
+        },
+        "TT_0340_55C": {
+          "vdd": 0.34,
+          "vdd_wl": 0.34,
+          "t_acc_ps": 309505.0,
+          "t_setup_ps": 37140.6,
+          "t_hold_ps": 12380.2,
+          "e_read_pj": 0.1482,
+          "e_write_pj": 0.095,
+          "leakage_uw": 1.5969,
+          "wl_drv_leakage_uw": 0.0045
+        },
+        "TT_0400_55C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 27845.84,
+          "t_setup_ps": 3341.5,
+          "t_hold_ps": 1113.83,
+          "e_read_pj": 0.2097,
+          "e_write_pj": 0.129,
+          "leakage_uw": 2.5965,
+          "wl_drv_leakage_uw": 0.0103
+        },
+        "SS_0400_85C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 121100.79,
+          "t_setup_ps": 14532.09,
+          "t_hold_ps": 4844.03,
+          "e_read_pj": 0.2093,
+          "e_write_pj": 0.129,
+          "leakage_uw": 0.511,
+          "wl_drv_leakage_uw": 0.0021
+        }
+      }
+    },
+    "SRAM8T_COPY4H_BANK": {
+      "type": "8T_SRAM",
+      "recommended_for_fc_top": false,
+      "qty_on_chip": 1,
+      "role": "4-Head 2-Way LRU Tag+Byte Table (B=8 streams)",
+      "organization": {
+        "n_independent_heads": 1,
+        "depth": 4096,
+        "addr_w": 12,
+        "data_w": 144,
+        "logical_kbit": 576.0,
+        "logical_kb": 72.0,
+        "n_subarrays": 36,
+        "subarray_grid": "2x18",
+        "head_subarray_partition": "shared_address",
+        "subarray_rows": 64,
+        "spare_rows_per_subarray": 2,
+        "subarray_cols": 256
+      },
+      "physical": {
+        "w_um": 317.952,
+        "h_um": 393.12,
+        "area_um2": 124993.29,
+        "density_um2_per_kbit": 217.0,
+        "density_um2_per_kb": 1736.02,
+        "grid_snapped_0p432x1p080": true,
+        "pin_layer_signal": "M4 (y = 0.060 + 0.048*k, make_tracks_safe.tcl)",
+        "pin_layer_power": "M5 VDD/VSS/VDD_WL (x = 0.060 + 0.048*k, SHAPE ABUTMENT)",
+        "obs_layers": [
+          "M1",
+          "M2",
+          "M3",
+          "M4 (0.240um edge inset)"
+        ],
+        "n_in_pins": 179,
+        "n_out_pins": 145,
+        "vdd_wl_hook": {
+          "enabled": true,
+          "n_m5_stripes": 2,
+          "xs_um": [
+            1.02,
+            162.156
+          ],
+          "single_rail_tie": "VDD_WL==VDD",
+          "mep_040v_boost": "VDD_WL=VDD+50mV"
+        },
+        "n_fets_total": 5217696,
+        "drc_errs": 0,
+        "lvs_clean": true
+      },
+      "wsl_deliverables": {
+        "gds": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK.lef",
+        "spef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK.spef",
+        "behav_v": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_behav.v",
+        "drc_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_drc.rpt",
+        "lvs_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_lvs.rpt",
+        "libs_rvt": {
+          "TT_0700_25C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_TT_0700_25C.lib",
+          "SS_0630_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_SS_0630_85C.lib",
+          "FF_0770_0C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_FF_0770_0C.lib",
+          "TT_0450_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_TT_0450_55C.lib",
+          "SS_0450_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_SS_0450_85C.lib",
+          "TT_0400_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_TT_0400_55C.lib",
+          "TT_0340_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_TT_0340_55C.lib",
+          "TT_0400_55C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_TT_0400_55C_WLB50.lib",
+          "SS_0400_85C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK/SRAM8T_COPY4H_BANK_SS_0400_85C_WLB50.lib"
+        }
+      },
+      "local_behav_v": "/home/matt/compression/fc_signoff/sram/behav/SRAM8T_COPY4H_BANK_behav.v",
+      "local_drc_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_COPY4H_BANK_drc.rpt",
+      "local_lvs_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_COPY4H_BANK_lvs.rpt",
+      "corners": {
+        "TT_0700_25C": {
+          "vdd": 0.7,
+          "vdd_wl": 0.7,
+          "t_acc_ps": 547.43,
+          "t_setup_ps": 65.69,
+          "t_hold_ps": 21.9,
+          "e_read_pj": 1.3566,
+          "e_write_pj": 0.7735,
+          "leakage_uw": 24.1334,
+          "wl_drv_leakage_uw": 0.0664
+        },
+        "SS_0630_85C": {
+          "vdd": 0.63,
+          "vdd_wl": 0.63,
+          "t_acc_ps": 1417.99,
+          "t_setup_ps": 170.16,
+          "t_hold_ps": 56.72,
+          "e_read_pj": 1.1088,
+          "e_write_pj": 0.6284,
+          "leakage_uw": 3.2089,
+          "wl_drv_leakage_uw": 0.009
+        },
+        "FF_0770_0C": {
+          "vdd": 0.77,
+          "vdd_wl": 0.77,
+          "t_acc_ps": 306.28,
+          "t_setup_ps": 36.75,
+          "t_hold_ps": 12.25,
+          "e_read_pj": 1.6752,
+          "e_write_pj": 0.9391,
+          "leakage_uw": 183.0346,
+          "wl_drv_leakage_uw": 0.5017
+        },
+        "TT_0450_55C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 12095.32,
+          "t_setup_ps": 1451.44,
+          "t_hold_ps": 483.81,
+          "e_read_pj": 0.5656,
+          "e_write_pj": 0.3294,
+          "leakage_uw": 5.5896,
+          "wl_drv_leakage_uw": 0.0155
+        },
+        "SS_0450_85C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 45817.39,
+          "t_setup_ps": 5498.09,
+          "t_hold_ps": 1832.7,
+          "e_read_pj": 0.5604,
+          "e_write_pj": 0.3294,
+          "leakage_uw": 1.0919,
+          "wl_drv_leakage_uw": 0.0031
+        },
+        "TT_0400_55C": {
+          "vdd": 0.4,
+          "vdd_wl": 0.4,
+          "t_acc_ps": 47625.8,
+          "t_setup_ps": 5715.1,
+          "t_hold_ps": 1905.03,
+          "e_read_pj": 0.4456,
+          "e_write_pj": 0.2641,
+          "leakage_uw": 3.89,
+          "wl_drv_leakage_uw": 0.0108
+        },
+        "TT_0340_55C": {
+          "vdd": 0.34,
+          "vdd_wl": 0.34,
+          "t_acc_ps": 312304.38,
+          "t_setup_ps": 37476.53,
+          "t_hold_ps": 12492.18,
+          "e_read_pj": 0.3212,
+          "e_write_pj": 0.1958,
+          "leakage_uw": 2.3953,
+          "wl_drv_leakage_uw": 0.0067
+        },
+        "TT_0400_55C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 28184.16,
+          "t_setup_ps": 3382.1,
+          "t_hold_ps": 1127.37,
+          "e_read_pj": 0.456,
+          "e_write_pj": 0.2646,
+          "leakage_uw": 3.8947,
+          "wl_drv_leakage_uw": 0.0155
+        },
+        "SS_0400_85C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 122666.25,
+          "t_setup_ps": 14719.95,
+          "t_hold_ps": 4906.65,
+          "e_read_pj": 0.4528,
+          "e_write_pj": 0.2646,
+          "leakage_uw": 0.7665,
+          "wl_drv_leakage_uw": 0.0031
+        }
+      }
+    },
+    "ROM_EMB_288": {
+      "type": "Via_ROM_V1",
+      "recommended_for_fc_top": true,
+      "qty_on_chip": 1,
+      "role": "Token + Bigram Embeddings + Scales + BOS (exact zybo_v3_export/mem)",
+      "organization": {
+        "n_independent_heads": 1,
+        "depth": 10441,
+        "addr_w": 14,
+        "data_w": 72,
+        "logical_kbit": 732.52,
+        "logical_kb": 91.56,
+        "n_subarrays": 48,
+        "subarray_grid": "6x8",
+        "head_subarray_partition": "shared_address",
+        "subarray_rows": 64,
+        "spare_rows_per_subarray": 0,
+        "subarray_cols": 256
+      },
+      "physical": {
+        "w_um": 144.288,
+        "h_um": 99.36,
+        "area_um2": 14336.46,
+        "density_um2_per_kbit": 19.57,
+        "density_um2_per_kb": 156.57,
+        "grid_snapped_0p432x1p080": true,
+        "pin_layer_signal": "M4 (y = 0.060 + 0.048*k, make_tracks_safe.tcl)",
+        "pin_layer_power": "M5 VDD/VSS/VDD_WL (x = 0.060 + 0.048*k, SHAPE ABUTMENT)",
+        "obs_layers": [
+          "M1",
+          "M2",
+          "M3",
+          "M4 (0.240um edge inset)"
+        ],
+        "n_in_pins": 17,
+        "n_out_pins": 73,
+        "vdd_wl_hook": {
+          "enabled": true,
+          "n_m5_stripes": 6,
+          "xs_um": [
+            1.02,
+            24.78,
+            48.54,
+            76.62,
+            100.38,
+            124.14
+          ],
+          "single_rail_tie": "VDD_WL==VDD",
+          "mep_040v_boost": "VDD_WL=VDD+50mV"
+        },
+        "n_fets_total": 812544,
+        "drc_errs": 0,
+        "lvs_clean": true,
+        "gds_v1_bits_verified": 751752,
+        "gds_v1_mismatches": 0
+      },
+      "wsl_deliverables": {
+        "gds": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288.lef",
+        "spef": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288.spef",
+        "behav_v": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_behav.v",
+        "drc_rpt": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_drc.rpt",
+        "lvs_rpt": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_lvs.rpt",
+        "libs_rvt": {
+          "TT_0700_25C": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_TT_0700_25C.lib",
+          "SS_0630_85C": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_SS_0630_85C.lib",
+          "FF_0770_0C": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_FF_0770_0C.lib",
+          "TT_0450_55C": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_TT_0450_55C.lib",
+          "SS_0450_85C": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_SS_0450_85C.lib",
+          "TT_0400_55C": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_TT_0400_55C.lib",
+          "TT_0340_55C": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_TT_0340_55C.lib",
+          "TT_0400_55C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_TT_0400_55C_WLB50.lib",
+          "SS_0400_85C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/ROM_EMB_288/ROM_EMB_288_SS_0400_85C_WLB50.lib"
+        }
+      },
+      "local_behav_v": "/home/matt/compression/fc_signoff/sram/behav/ROM_EMB_288_behav.v",
+      "local_drc_rpt": "/home/matt/compression/fc_signoff/sram/reports/ROM_EMB_288_drc.rpt",
+      "local_lvs_rpt": "/home/matt/compression/fc_signoff/sram/reports/ROM_EMB_288_lvs.rpt",
+      "corners": {
+        "TT_0700_25C": {
+          "vdd": 0.7,
+          "vdd_wl": 0.7,
+          "t_acc_ps": 335.68,
+          "t_setup_ps": 40.28,
+          "t_hold_ps": 13.43,
+          "e_read_pj": 0.4005,
+          "e_write_pj": 0.0,
+          "leakage_uw": 2.7633,
+          "wl_drv_leakage_uw": 0.0214
+        },
+        "SS_0630_85C": {
+          "vdd": 0.63,
+          "vdd_wl": 0.63,
+          "t_acc_ps": 847.53,
+          "t_setup_ps": 101.7,
+          "t_hold_ps": 33.9,
+          "e_read_pj": 0.3309,
+          "e_write_pj": 0.0,
+          "leakage_uw": 0.3693,
+          "wl_drv_leakage_uw": 0.0029
+        },
+        "FF_0770_0C": {
+          "vdd": 0.77,
+          "vdd_wl": 0.77,
+          "t_acc_ps": 193.78,
+          "t_setup_ps": 23.25,
+          "t_hold_ps": 8.0,
+          "e_read_pj": 0.5106,
+          "e_write_pj": 0.0,
+          "leakage_uw": 20.9371,
+          "wl_drv_leakage_uw": 0.1622
+        },
+        "TT_0450_55C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 6397.36,
+          "t_setup_ps": 767.68,
+          "t_hold_ps": 255.89,
+          "e_read_pj": 0.1702,
+          "e_write_pj": 0.0,
+          "leakage_uw": 0.6405,
+          "wl_drv_leakage_uw": 0.005
+        },
+        "SS_0450_85C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 23961.52,
+          "t_setup_ps": 2875.38,
+          "t_hold_ps": 958.46,
+          "e_read_pj": 0.1674,
+          "e_write_pj": 0.0,
+          "leakage_uw": 0.126,
+          "wl_drv_leakage_uw": 0.001
+        },
+        "TT_0400_55C": {
+          "vdd": 0.4,
+          "vdd_wl": 0.4,
+          "t_acc_ps": 25099.09,
+          "t_setup_ps": 3011.89,
+          "t_hold_ps": 1003.96,
+          "e_read_pj": 0.1345,
+          "e_write_pj": 0.0,
+          "leakage_uw": 0.4458,
+          "wl_drv_leakage_uw": 0.0035
+        },
+        "TT_0340_55C": {
+          "vdd": 0.34,
+          "vdd_wl": 0.34,
+          "t_acc_ps": 168180.62,
+          "t_setup_ps": 20181.67,
+          "t_hold_ps": 6727.22,
+          "e_read_pj": 0.0969,
+          "e_write_pj": 0.0,
+          "leakage_uw": 0.2746,
+          "wl_drv_leakage_uw": 0.0022
+        },
+        "TT_0400_55C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 10635.54,
+          "t_setup_ps": 1276.26,
+          "t_hold_ps": 425.42,
+          "e_read_pj": 0.1374,
+          "e_write_pj": 0.0,
+          "leakage_uw": 0.4473,
+          "wl_drv_leakage_uw": 0.005
+        },
+        "SS_0400_85C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 43204.31,
+          "t_setup_ps": 5184.52,
+          "t_hold_ps": 1728.17,
+          "e_read_pj": 0.1366,
+          "e_write_pj": 0.0,
+          "leakage_uw": 0.0888,
+          "wl_drv_leakage_uw": 0.001
+        }
+      }
+    },
+    "SRAM8T_HASH_BANK_8H": {
+      "type": "8T_SRAM_PER_HEAD",
+      "recommended_for_fc_top": true,
+      "qty_on_chip": 2,
+      "role": "L0/L1 8-Head Independent-Address Hash SRAM (8 x 4096 x 16b 1R1W, B=8 streams, 1-cycle parallel!)",
+      "organization": {
+        "n_independent_heads": 8,
+        "depth": 4096,
+        "addr_w": 12,
+        "data_w": 128,
+        "logical_kbit": 512.0,
+        "logical_kb": 64.0,
+        "n_subarrays": 32,
+        "subarray_grid": "2x16",
+        "head_subarray_partition": "8 x (2x2 = 4 subarrays/head)",
+        "subarray_rows": 64,
+        "spare_rows_per_subarray": 2,
+        "subarray_cols": 256
+      },
+      "physical": {
+        "w_um": 318.816,
+        "h_um": 349.92,
+        "area_um2": 111560.09,
+        "density_um2_per_kbit": 217.89,
+        "density_um2_per_kb": 1743.13,
+        "grid_snapped_0p432x1p080": true,
+        "pin_layer_signal": "M4 (y = 0.060 + 0.048*k, make_tracks_safe.tcl)",
+        "pin_layer_power": "M5 VDD/VSS/VDD_WL (x = 0.060 + 0.048*k, SHAPE ABUTMENT)",
+        "obs_layers": [
+          "M1",
+          "M2",
+          "M3",
+          "M4 (0.240um edge inset)"
+        ],
+        "n_in_pins": 345,
+        "n_out_pins": 129,
+        "vdd_wl_hook": {
+          "enabled": true,
+          "n_m5_stripes": 2,
+          "xs_um": [
+            1.02,
+            163.02
+          ],
+          "single_rail_tie": "VDD_WL==VDD",
+          "mep_040v_boost": "VDD_WL=VDD+50mV"
+        },
+        "n_fets_total": 4640512,
+        "drc_errs": 0,
+        "lvs_clean": true
+      },
+      "wsl_deliverables": {
+        "gds": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H.lef",
+        "spef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H.spef",
+        "behav_v": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_behav.v",
+        "drc_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_drc.rpt",
+        "lvs_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_lvs.rpt",
+        "libs_rvt": {
+          "TT_0700_25C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_TT_0700_25C.lib",
+          "SS_0630_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_SS_0630_85C.lib",
+          "FF_0770_0C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_FF_0770_0C.lib",
+          "TT_0450_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_TT_0450_55C.lib",
+          "SS_0450_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_SS_0450_85C.lib",
+          "TT_0400_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_TT_0400_55C.lib",
+          "TT_0340_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_TT_0340_55C.lib",
+          "TT_0400_55C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_TT_0400_55C_WLB50.lib",
+          "SS_0400_85C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_HASH_BANK_8H/SRAM8T_HASH_BANK_8H_SS_0400_85C_WLB50.lib"
+        }
+      },
+      "local_behav_v": "/home/matt/compression/fc_signoff/sram/behav/SRAM8T_HASH_BANK_8H_behav.v",
+      "local_drc_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_HASH_BANK_8H_drc.rpt",
+      "local_lvs_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_HASH_BANK_8H_lvs.rpt",
+      "corners": {
+        "TT_0700_25C": {
+          "vdd": 0.7,
+          "vdd_wl": 0.7,
+          "t_acc_ps": 529.03,
+          "t_setup_ps": 63.48,
+          "t_hold_ps": 21.16,
+          "e_read_pj": 1.4642,
+          "e_write_pj": 0.9967,
+          "leakage_uw": 21.4519,
+          "wl_drv_leakage_uw": 0.059
+        },
+        "SS_0630_85C": {
+          "vdd": 0.63,
+          "vdd_wl": 0.63,
+          "t_acc_ps": 1381.23,
+          "t_setup_ps": 165.75,
+          "t_hold_ps": 55.25,
+          "e_read_pj": 1.1759,
+          "e_write_pj": 0.809,
+          "leakage_uw": 2.8524,
+          "wl_drv_leakage_uw": 0.008
+        },
+        "FF_0770_0C": {
+          "vdd": 0.77,
+          "vdd_wl": 0.77,
+          "t_acc_ps": 290.59,
+          "t_setup_ps": 34.87,
+          "t_hold_ps": 11.62,
+          "e_read_pj": 1.8107,
+          "e_write_pj": 1.2088,
+          "leakage_uw": 162.6975,
+          "wl_drv_leakage_uw": 0.4459
+        },
+        "TT_0450_55C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 11849.67,
+          "t_setup_ps": 1421.96,
+          "t_hold_ps": 473.99,
+          "e_read_pj": 0.609,
+          "e_write_pj": 0.4206,
+          "leakage_uw": 4.9685,
+          "wl_drv_leakage_uw": 0.0138
+        },
+        "SS_0450_85C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 44979.14,
+          "t_setup_ps": 5397.5,
+          "t_hold_ps": 1799.17,
+          "e_read_pj": 0.6043,
+          "e_write_pj": 0.4206,
+          "leakage_uw": 0.9706,
+          "wl_drv_leakage_uw": 0.0028
+        },
+        "TT_0400_55C": {
+          "vdd": 0.4,
+          "vdd_wl": 0.4,
+          "t_acc_ps": 46705.28,
+          "t_setup_ps": 5604.63,
+          "t_hold_ps": 1868.21,
+          "e_read_pj": 0.4792,
+          "e_write_pj": 0.3357,
+          "leakage_uw": 3.4578,
+          "wl_drv_leakage_uw": 0.0096
+        },
+        "TT_0340_55C": {
+          "vdd": 0.34,
+          "vdd_wl": 0.34,
+          "t_acc_ps": 306534.38,
+          "t_setup_ps": 36784.13,
+          "t_hold_ps": 12261.38,
+          "e_read_pj": 0.3459,
+          "e_write_pj": 0.247,
+          "leakage_uw": 2.1292,
+          "wl_drv_leakage_uw": 0.006
+        },
+        "TT_0400_55C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 27411.16,
+          "t_setup_ps": 3289.34,
+          "t_hold_ps": 1096.45,
+          "e_read_pj": 0.4924,
+          "e_write_pj": 0.3397,
+          "leakage_uw": 3.4619,
+          "wl_drv_leakage_uw": 0.0138
+        },
+        "SS_0400_85C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 119258.33,
+          "t_setup_ps": 14311.0,
+          "t_hold_ps": 4770.33,
+          "e_read_pj": 0.4911,
+          "e_write_pj": 0.3397,
+          "leakage_uw": 0.6813,
+          "wl_drv_leakage_uw": 0.0028
+        }
+      }
+    },
+    "SRAM8T_COPY4H_BANK_4H": {
+      "type": "8T_SRAM_PER_HEAD",
+      "recommended_for_fc_top": true,
+      "qty_on_chip": 1,
+      "role": "4-Head Independent-Address 2-Way LRU Copy4H SRAM (4 x 4096 x 36b 1R1W, B=8 streams, 1-cycle parallel!)",
+      "organization": {
+        "n_independent_heads": 4,
+        "depth": 4096,
+        "addr_w": 12,
+        "data_w": 144,
+        "logical_kbit": 576.0,
+        "logical_kb": 72.0,
+        "n_subarrays": 36,
+        "subarray_grid": "3x12",
+        "head_subarray_partition": "4 x (3x3 = 9 subarrays/head)",
+        "subarray_rows": 64,
+        "spare_rows_per_subarray": 2,
+        "subarray_cols": 256
+      },
+      "physical": {
+        "w_um": 479.088,
+        "h_um": 263.52,
+        "area_um2": 126249.27,
+        "density_um2_per_kbit": 219.18,
+        "density_um2_per_kb": 1753.46,
+        "grid_snapped_0p432x1p080": true,
+        "pin_layer_signal": "M4 (y = 0.060 + 0.048*k, make_tracks_safe.tcl)",
+        "pin_layer_power": "M5 VDD/VSS/VDD_WL (x = 0.060 + 0.048*k, SHAPE ABUTMENT)",
+        "obs_layers": [
+          "M1",
+          "M2",
+          "M3",
+          "M4 (0.240um edge inset)"
+        ],
+        "n_in_pins": 257,
+        "n_out_pins": 145,
+        "vdd_wl_hook": {
+          "enabled": true,
+          "n_m5_stripes": 3,
+          "xs_um": [
+            1.02,
+            162.156,
+            323.292
+          ],
+          "single_rail_tie": "VDD_WL==VDD",
+          "mep_040v_boost": "VDD_WL=VDD+50mV"
+        },
+        "n_fets_total": 5218976,
+        "drc_errs": 0,
+        "lvs_clean": true
+      },
+      "wsl_deliverables": {
+        "gds": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H.gds",
+        "lef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H.lef",
+        "spef": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H.spef",
+        "behav_v": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_behav.v",
+        "drc_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_drc.rpt",
+        "lvs_rpt": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_lvs.rpt",
+        "libs_rvt": {
+          "TT_0700_25C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_TT_0700_25C.lib",
+          "SS_0630_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_SS_0630_85C.lib",
+          "FF_0770_0C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_FF_0770_0C.lib",
+          "TT_0450_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_TT_0450_55C.lib",
+          "SS_0450_85C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_SS_0450_85C.lib",
+          "TT_0400_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_TT_0400_55C.lib",
+          "TT_0340_55C": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_TT_0340_55C.lib",
+          "TT_0400_55C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_TT_0400_55C_WLB50.lib",
+          "SS_0400_85C_WLB50": "/home/matt/eda/fc_signoff/sram/macros/SRAM8T_COPY4H_BANK_4H/SRAM8T_COPY4H_BANK_4H_SS_0400_85C_WLB50.lib"
+        }
+      },
+      "local_behav_v": "/home/matt/compression/fc_signoff/sram/behav/SRAM8T_COPY4H_BANK_4H_behav.v",
+      "local_drc_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_COPY4H_BANK_4H_drc.rpt",
+      "local_lvs_rpt": "/home/matt/compression/fc_signoff/sram/reports/SRAM8T_COPY4H_BANK_4H_lvs.rpt",
+      "corners": {
+        "TT_0700_25C": {
+          "vdd": 0.7,
+          "vdd_wl": 0.7,
+          "t_acc_ps": 559.63,
+          "t_setup_ps": 67.16,
+          "t_hold_ps": 22.39,
+          "e_read_pj": 1.8112,
+          "e_write_pj": 1.215,
+          "leakage_uw": 24.1334,
+          "wl_drv_leakage_uw": 0.0664
+        },
+        "SS_0630_85C": {
+          "vdd": 0.63,
+          "vdd_wl": 0.63,
+          "t_acc_ps": 1449.34,
+          "t_setup_ps": 173.92,
+          "t_hold_ps": 57.97,
+          "e_read_pj": 1.4675,
+          "e_write_pj": 0.986,
+          "leakage_uw": 3.2089,
+          "wl_drv_leakage_uw": 0.009
+        },
+        "FF_0770_0C": {
+          "vdd": 0.77,
+          "vdd_wl": 0.77,
+          "t_acc_ps": 311.15,
+          "t_setup_ps": 37.34,
+          "t_hold_ps": 12.45,
+          "e_read_pj": 2.2305,
+          "e_write_pj": 1.4733,
+          "leakage_uw": 183.0346,
+          "wl_drv_leakage_uw": 0.5017
+        },
+        "TT_0450_55C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 12371.01,
+          "t_setup_ps": 1484.52,
+          "t_hold_ps": 494.84,
+          "e_read_pj": 0.757,
+          "e_write_pj": 0.5119,
+          "leakage_uw": 5.5896,
+          "wl_drv_leakage_uw": 0.0155
+        },
+        "SS_0450_85C": {
+          "vdd": 0.45,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 46848.26,
+          "t_setup_ps": 5621.79,
+          "t_hold_ps": 1873.93,
+          "e_read_pj": 0.751,
+          "e_write_pj": 0.5119,
+          "leakage_uw": 1.0919,
+          "wl_drv_leakage_uw": 0.0031
+        },
+        "TT_0400_55C": {
+          "vdd": 0.4,
+          "vdd_wl": 0.4,
+          "t_acc_ps": 48741.25,
+          "t_setup_ps": 5848.95,
+          "t_hold_ps": 1949.65,
+          "e_read_pj": 0.597,
+          "e_write_pj": 0.4082,
+          "leakage_uw": 3.89,
+          "wl_drv_leakage_uw": 0.0108
+        },
+        "TT_0340_55C": {
+          "vdd": 0.34,
+          "vdd_wl": 0.34,
+          "t_acc_ps": 320048.75,
+          "t_setup_ps": 38405.85,
+          "t_hold_ps": 12801.95,
+          "e_read_pj": 0.4306,
+          "e_write_pj": 0.2999,
+          "leakage_uw": 2.3953,
+          "wl_drv_leakage_uw": 0.0067
+        },
+        "TT_0400_55C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 29047.24,
+          "t_setup_ps": 3485.67,
+          "t_hold_ps": 1161.89,
+          "e_read_pj": 0.609,
+          "e_write_pj": 0.4102,
+          "leakage_uw": 3.8947,
+          "wl_drv_leakage_uw": 0.0155
+        },
+        "SS_0400_85C_WLB50": {
+          "vdd": 0.4,
+          "vdd_wl": 0.45,
+          "t_acc_ps": 126464.62,
+          "t_setup_ps": 15175.75,
+          "t_hold_ps": 5058.58,
+          "e_read_pj": 0.6058,
+          "e_write_pj": 0.4102,
+          "leakage_uw": 0.7665,
+          "wl_drv_leakage_uw": 0.0031
+        }
+      }
+    }
+  },
+  "fullchip_memory_summary": {
+    "recommended_perhead_config": {
+      "total_sram_logical_kbit": 2368.0,
+      "total_sram_area_mm2": 0.5169,
+      "total_rom_area_mm2": 0.01434,
+      "total_memory_area_mm2": 0.5313,
+      "total_memory_fets": 22269472,
+      "total_memory_leakage_uw": {
+        "TT_0700_25C": 101.98,
+        "TT_0400_55C": 16.44,
+        "TT_0400_55C_WLB50": 16.46,
+        "TT_0340_55C": 10.12
+      }
+    },
+    "legacy_shared_addr_config": {
+      "total_sram_logical_kbit": 2368.0,
+      "total_sram_area_mm2": 0.5151,
+      "total_rom_area_mm2": 0.01434,
+      "total_memory_area_mm2": 0.5294,
+      "total_memory_fets": 22263072,
+      "total_memory_leakage_uw": {
+        "TT_0700_25C": 101.98,
+        "TT_0400_55C": 16.44,
+        "TT_0400_55C_WLB50": 16.46,
+        "TT_0340_55C": 10.12
+      }
+    },
+    "prev_stub_total_memory_area_mm2": 0.1558,
+    "foundry_pushrule_7nm_projected_total_mm2": 0.1268
+  },
+  "perhead_independent_addr_vs_tdm": {
+    "recommendation": "USE_PER_HEAD_8H_AND_4H_INDEPENDENT_ADDRESSING",
+    "rationale": "Exposing independent per-head address buses (8x12b on HASH_8H, 4x12b on COPY4H_4H) costs only +0.27% (+302 um2) on HASH and +1.00% (+1256 um2) on COPY4H (+0.36% total chip memory area), routes with 0 OpenROAD M4-M7 overflow, delivers 8x/4x lower per-token latency (1 cycle vs 8/4 cycles), cuts per-token SRAM dynamic energy by 3x-6.5x vs multi-cycle TDM, and eliminates TDM mux/holding registers in HC_L* and COPY_gate!",
+    "hash_bank_8h_vs_8cyc_tdm": {
+      "area_shared_um2": 111257.76,
+      "area_8h_um2": 111560.09,
+      "area_delta_pct": 0.27,
+      "pins_shared": "163in/129out",
+      "pins_8h": "345in/129out",
+      "t_acc_070v_shared_ps": 544.61,
+      "t_acc_070v_8h_ps": 529.03,
+      "t_acc_delta_pct": -2.86,
+      "latency_cycles_tdm": 8,
+      "latency_cycles_8h": 1,
+      "t_per_token_070v_tdm_ps": 4356.9,
+      "t_per_token_070v_8h_ps": 529.03,
+      "e_1r1w_per_token_070v_tdm_full_pj": 15.03,
+      "e_1r1w_per_token_070v_8h_pj": 2.461
+    },
+    "copy4h_bank_4h_vs_4cyc_tdm": {
+      "area_shared_um2": 124993.29,
+      "area_4h_um2": 126249.27,
+      "area_delta_pct": 1.0,
+      "pins_shared": "179in/145out",
+      "pins_4h": "257in/145out",
+      "t_acc_070v_shared_ps": 547.43,
+      "t_acc_070v_4h_ps": 559.63,
+      "t_acc_delta_pct": 2.23,
+      "latency_cycles_tdm": 4,
+      "latency_cycles_4h": 1,
+      "t_per_token_070v_tdm_ps": 2189.7,
+      "t_per_token_070v_4h_ps": 559.63,
+      "e_1r1w_per_token_070v_tdm_full_pj": 8.52,
+      "e_1r1w_per_token_070v_4h_pj": 3.026
+    },
+    "openroad_m4_m7_ab_routing": {
+      "shared_addr_4banks": {
+        "pass": true,
+        "total_wirelength_um": 219090,
+        "final_routing_usage_pct": 0.4,
+        "total_overflow": 0
+      },
+      "perhead_8h_4h_4banks": {
+        "pass": true,
+        "total_wirelength_um": 210491,
+        "final_routing_usage_pct": 0.39,
+        "total_overflow": 0
+      }
+    }
+  },
+  "wl_boost_50mv_rail_hook_signoff": {
+    "hook_implementation": "Dedicated M5 VDD_WL vertical stripes aligned to left SRAM_WL_DRV_4F columns (0.0% area overhead, 0/48 DRC, pg_pin(VDD_WL) in all 54 .lib files). Tie VDD_WL==VDD for single-rail >=0.45V, or drive VDD_WL=VDD+50mV (0.45V) for 0.40V MEP!",
+    "joint_vmin_verdict": {
+      "single_rail_joint_vmin_v": 0.45,
+      "wl_boost_50mv_joint_vmin_v": 0.4,
+      "wl_boost_50mv_040v_55c": {
+        "hsnm_sigma": 11.36,
+        "sram8t_read_yield_pct": 100.0,
+        "sram8t_read_sigma": 35.91,
+        "sram8t_write_yield_pct": 100.0,
+        "viarom_read_yield_pct": 100.0,
+        "viarom_read_sigma": 81.52,
+        "sram_t_acc_speedup_x": 1.7,
+        "rom_t_acc_speedup_x": 2.36,
+        "wl_drv_leakage_overhead_pct": 0.38
+      },
+      "wl_boost_50mv_040v_85c": {
+        "hsnm_sigma": 12.57,
+        "sram8t_read_yield_pct": 99.5,
+        "sram8t_read_sigma": 24.91,
+        "sram8t_write_yield_pct": 100.0,
+        "viarom_read_yield_pct": 100.0,
+        "viarom_read_sigma": 38.64
+      }
+    },
+    "full_wl_boost_mc": {
+      "boost_mv": 50,
+      "sram8t_66row": {
+        "25": {
+          "0.34": {
+            "vdd_wl": 0.39,
+            "read_yield_pct": 99.0,
+            "read_dv_mean_mv": 323.9,
+            "read_dv_min_mv": 218.4,
+            "read_sigma": 18.24,
+            "read_t_sae_mean_ns": 279.658,
+            "write_yield_pct": 100.0,
+            "write_td_mean_ns": 7.564
+          },
+          "0.40": {
+            "vdd_wl": 0.45,
+            "read_yield_pct": 99.0,
+            "read_dv_mean_mv": 391.1,
+            "read_dv_min_mv": 314.0,
+            "read_sigma": 31.89,
+            "read_t_sae_mean_ns": 46.436,
+            "write_yield_pct": 100.0,
+            "write_td_mean_ns": 1.343
+          },
+          "0.45": {
+            "vdd_wl": 0.5,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 443.4,
+            "read_dv_min_mv": 399.8,
+            "read_sigma": 74.88,
+            "read_t_sae_mean_ns": 12.832,
+            "write_yield_pct": 100.0,
+            "write_td_mean_ns": 0.336
+          }
+        },
+        "55": {
+          "0.34": {
+            "vdd_wl": 0.39,
+            "read_yield_pct": 99.0,
+            "read_dv_mean_mv": 325.0,
+            "read_dv_min_mv": 239.0,
+            "read_sigma": 20.22,
+            "read_t_sae_mean_ns": 284.105,
+            "write_yield_pct": 100.0,
+            "write_td_mean_ns": 8.84
+          },
+          "0.40": {
+            "vdd_wl": 0.45,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 391.6,
+            "read_dv_min_mv": 327.2,
+            "read_sigma": 35.91,
+            "read_t_sae_mean_ns": 47.068,
+            "write_yield_pct": 100.0,
+            "write_td_mean_ns": 1.345
+          },
+          "0.45": {
+            "vdd_wl": 0.5,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 443.7,
+            "read_dv_min_mv": 415.9,
+            "read_sigma": 87.86,
+            "read_t_sae_mean_ns": 12.986,
+            "write_yield_pct": 100.0,
+            "write_td_mean_ns": 0.335
+          }
+        },
+        "85": {
+          "0.34": {
+            "vdd_wl": 0.39,
+            "read_yield_pct": 98.0,
+            "read_dv_mean_mv": 323.8,
+            "read_dv_min_mv": 205.4,
+            "read_sigma": 14.7,
+            "read_t_sae_mean_ns": 294.352,
+            "write_yield_pct": 100.0,
+            "write_td_mean_ns": 8.852
+          },
+          "0.40": {
+            "vdd_wl": 0.45,
+            "read_yield_pct": 99.5,
+            "read_dv_mean_mv": 390.8,
+            "read_dv_min_mv": 292.1,
+            "read_sigma": 24.91,
+            "read_t_sae_mean_ns": 48.553,
+            "write_yield_pct": 100.0,
+            "write_td_mean_ns": 1.305
+          },
+          "0.45": {
+            "vdd_wl": 0.5,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 443.6,
+            "read_dv_min_mv": 389.9,
+            "read_sigma": 58.86,
+            "read_t_sae_mean_ns": 13.299,
+            "write_yield_pct": 100.0,
+            "write_td_mean_ns": 0.326
+          }
+        }
+      },
+      "viarom_64row": {
+        "25": {
+          "0.34": {
+            "vdd_wl": 0.39,
+            "read_yield_pct": 97.0,
+            "read_dv_mean_mv": 337.4,
+            "read_dv_min_mv": 270.3,
+            "read_sigma": 26.61,
+            "read_t_sae_mean_ns": 52.945
+          },
+          "0.40": {
+            "vdd_wl": 0.45,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 400.8,
+            "read_dv_min_mv": 358.7,
+            "read_sigma": 54.34,
+            "read_t_sae_mean_ns": 10.76
+          },
+          "0.45": {
+            "vdd_wl": 0.5,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 451.7,
+            "read_dv_min_mv": 434.4,
+            "read_sigma": 164.04,
+            "read_t_sae_mean_ns": 4.069
+          }
+        },
+        "55": {
+          "0.34": {
+            "vdd_wl": 0.39,
+            "read_yield_pct": 99.0,
+            "read_dv_mean_mv": 337.3,
+            "read_dv_min_mv": 271.1,
+            "read_sigma": 28.17,
+            "read_t_sae_mean_ns": 53.325
+          },
+          "0.40": {
+            "vdd_wl": 0.45,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 400.7,
+            "read_dv_min_mv": 371.8,
+            "read_sigma": 81.52,
+            "read_t_sae_mean_ns": 10.802
+          },
+          "0.45": {
+            "vdd_wl": 0.5,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 451.9,
+            "read_dv_min_mv": 443.3,
+            "read_sigma": 329.71,
+            "read_t_sae_mean_ns": 4.055
+          }
+        },
+        "85": {
+          "0.34": {
+            "vdd_wl": 0.39,
+            "read_yield_pct": 96.5,
+            "read_dv_mean_mv": 336.3,
+            "read_dv_min_mv": 214.5,
+            "read_sigma": 18.32,
+            "read_t_sae_mean_ns": 51.72
+          },
+          "0.40": {
+            "vdd_wl": 0.45,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 400.2,
+            "read_dv_min_mv": 317.5,
+            "read_sigma": 38.64,
+            "read_t_sae_mean_ns": 10.546
+          },
+          "0.45": {
+            "vdd_wl": 0.5,
+            "read_yield_pct": 100.0,
+            "read_dv_mean_mv": 451.9,
+            "read_dv_min_mv": 415.1,
+            "read_sigma": 110.81,
+            "read_t_sae_mean_ns": 3.991
+          }
+        }
+      },
+      "wall_s": 28.6
+    }
+  },
+  "array_level_subvt_mc_signoff": {
+    "config": {
+      "vt": "RVT_always_on",
+      "vth_n": 0.22,
+      "vth_p": -0.23,
+      "kt1": -0.1067,
+      "sigma_global_mv": 15.0,
+      "sigma_local_1f_mv": 28.0,
+      "r_sram_bl_series_ohm_per_row": 8.45,
+      "r_sram_wl_strapped_ohm_per_col": 4.41,
+      "r_via_tap_ohm": 59.4,
+      "selected_subarray_rows": 64,
+      "spare_rows_per_subarray": 2,
+      "physical_rows_per_subarray": 66,
+      "subarray_cols": 256,
+      "subarray_bits": 16384,
+      "sense_scheme": "replica_bitline_self_timed_nokeeper"
+    },
+    "column_length_study_85c": {
+      "rows32_rep_nokeep": {
+        "0.30": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 272.7,
+          "dv_min_mv": 194.5,
+          "vrbl1_mean_mv": 275.4,
+          "vrbl0_mean_mv": 2.7,
+          "t_sae_mean_ns": 1031.472
+        },
+        "0.34": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 323.7,
+          "dv_min_mv": 242.1,
+          "vrbl1_mean_mv": 326.0,
+          "vrbl0_mean_mv": 2.3,
+          "t_sae_mean_ns": 284.31
+        },
+        "0.40": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 388.9,
+          "dv_min_mv": 319.9,
+          "vrbl1_mean_mv": 390.5,
+          "vrbl0_mean_mv": 1.6,
+          "t_sae_mean_ns": 44.711
+        },
+        "0.45": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 440.2,
+          "dv_min_mv": 398.0,
+          "vrbl1_mean_mv": 441.0,
+          "vrbl0_mean_mv": 0.9,
+          "t_sae_mean_ns": 11.412
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 685.1,
+          "dv_min_mv": 683.0,
+          "vrbl1_mean_mv": 685.2,
+          "vrbl0_mean_mv": 0.1,
+          "t_sae_mean_ns": 0.462
+        }
+      },
+      "rows32_keeper4": {
+        "0.30": {
+          "yield_pct": 95.0,
+          "dv_mean_mv": 279.2,
+          "dv_min_mv": 22.5,
+          "vrbl1_mean_mv": 290.3,
+          "vrbl0_mean_mv": 11.1,
+          "t_sae_mean_ns": 1127.307
+        },
+        "0.34": {
+          "yield_pct": 96.0,
+          "dv_mean_mv": 324.4,
+          "dv_min_mv": 23.2,
+          "vrbl1_mean_mv": 335.6,
+          "vrbl0_mean_mv": 11.2,
+          "t_sae_mean_ns": 310.597
+        },
+        "0.40": {
+          "yield_pct": 97.0,
+          "dv_mean_mv": 387.9,
+          "dv_min_mv": 38.9,
+          "vrbl1_mean_mv": 397.8,
+          "vrbl0_mean_mv": 9.9,
+          "t_sae_mean_ns": 48.564
+        },
+        "0.45": {
+          "yield_pct": 98.0,
+          "dv_mean_mv": 440.9,
+          "dv_min_mv": 89.9,
+          "vrbl1_mean_mv": 448.4,
+          "vrbl0_mean_mv": 7.5,
+          "t_sae_mean_ns": 12.257
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 697.7,
+          "dv_min_mv": 695.8,
+          "vrbl1_mean_mv": 698.0,
+          "vrbl0_mean_mv": 0.3,
+          "t_sae_mean_ns": 0.469
+        }
+      },
+      "rows64_rep_nokeep": {
+        "0.30": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 261.5,
+          "dv_min_mv": 168.5,
+          "vrbl1_mean_mv": 266.2,
+          "vrbl0_mean_mv": 4.6,
+          "t_sae_mean_ns": 1624.967
+        },
+        "0.34": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 320.4,
+          "dv_min_mv": 224.2,
+          "vrbl1_mean_mv": 324.3,
+          "vrbl0_mean_mv": 3.9,
+          "t_sae_mean_ns": 451.475
+        },
+        "0.40": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 390.5,
+          "dv_min_mv": 305.4,
+          "vrbl1_mean_mv": 392.8,
+          "vrbl0_mean_mv": 2.3,
+          "t_sae_mean_ns": 71.997
+        },
+        "0.45": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 443.2,
+          "dv_min_mv": 381.9,
+          "vrbl1_mean_mv": 444.4,
+          "vrbl0_mean_mv": 1.2,
+          "t_sae_mean_ns": 18.61
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 691.4,
+          "dv_min_mv": 689.8,
+          "vrbl1_mean_mv": 691.8,
+          "vrbl0_mean_mv": 0.4,
+          "t_sae_mean_ns": 0.779
+        }
+      },
+      "rows64_keeper4": {
+        "0.30": {
+          "yield_pct": 99.0,
+          "dv_mean_mv": 275.8,
+          "dv_min_mv": 164.1,
+          "vrbl1_mean_mv": 283.2,
+          "vrbl0_mean_mv": 7.4,
+          "t_sae_mean_ns": 1675.854
+        },
+        "0.34": {
+          "yield_pct": 99.0,
+          "dv_mean_mv": 326.9,
+          "dv_min_mv": 203.9,
+          "vrbl1_mean_mv": 333.5,
+          "vrbl0_mean_mv": 6.7,
+          "t_sae_mean_ns": 466.286
+        },
+        "0.40": {
+          "yield_pct": 99.0,
+          "dv_mean_mv": 393.1,
+          "dv_min_mv": 280.7,
+          "vrbl1_mean_mv": 397.8,
+          "vrbl0_mean_mv": 4.7,
+          "t_sae_mean_ns": 74.344
+        },
+        "0.45": {
+          "yield_pct": 99.0,
+          "dv_mean_mv": 446.2,
+          "dv_min_mv": 373.3,
+          "vrbl1_mean_mv": 448.7,
+          "vrbl0_mean_mv": 2.6,
+          "t_sae_mean_ns": 19.145
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 698.0,
+          "dv_min_mv": 696.1,
+          "vrbl1_mean_mv": 698.7,
+          "vrbl0_mean_mv": 0.7,
+          "t_sae_mean_ns": 0.782
+        }
+      },
+      "rows128_rep_nokeep": {
+        "0.30": {
+          "yield_pct": 97.0,
+          "dv_mean_mv": 234.5,
+          "dv_min_mv": 150.6,
+          "vrbl1_mean_mv": 244.2,
+          "vrbl0_mean_mv": 9.7,
+          "t_sae_mean_ns": 2813.693
+        },
+        "0.34": {
+          "yield_pct": 98.0,
+          "dv_mean_mv": 306.2,
+          "dv_min_mv": 204.3,
+          "vrbl1_mean_mv": 315.7,
+          "vrbl0_mean_mv": 9.5,
+          "t_sae_mean_ns": 785.386
+        },
+        "0.40": {
+          "yield_pct": 99.0,
+          "dv_mean_mv": 384.9,
+          "dv_min_mv": 283.8,
+          "vrbl1_mean_mv": 392.1,
+          "vrbl0_mean_mv": 7.2,
+          "t_sae_mean_ns": 126.694
+        },
+        "0.45": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 441.1,
+          "dv_min_mv": 363.1,
+          "vrbl1_mean_mv": 445.6,
+          "vrbl0_mean_mv": 4.5,
+          "t_sae_mean_ns": 32.994
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 694.3,
+          "dv_min_mv": 689.5,
+          "vrbl1_mean_mv": 695.4,
+          "vrbl0_mean_mv": 1.1,
+          "t_sae_mean_ns": 1.392
+        }
+      },
+      "rows128_keeper4": {
+        "0.30": {
+          "yield_pct": 97.0,
+          "dv_mean_mv": 256.4,
+          "dv_min_mv": 152.5,
+          "vrbl1_mean_mv": 266.3,
+          "vrbl0_mean_mv": 9.9,
+          "t_sae_mean_ns": 2652.633
+        },
+        "0.34": {
+          "yield_pct": 97.0,
+          "dv_mean_mv": 317.5,
+          "dv_min_mv": 197.4,
+          "vrbl1_mean_mv": 327.7,
+          "vrbl0_mean_mv": 10.1,
+          "t_sae_mean_ns": 741.237
+        },
+        "0.40": {
+          "yield_pct": 99.0,
+          "dv_mean_mv": 388.9,
+          "dv_min_mv": 264.8,
+          "vrbl1_mean_mv": 396.8,
+          "vrbl0_mean_mv": 8.0,
+          "t_sae_mean_ns": 120.16
+        },
+        "0.45": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 443.7,
+          "dv_min_mv": 346.6,
+          "vrbl1_mean_mv": 448.6,
+          "vrbl0_mean_mv": 4.9,
+          "t_sae_mean_ns": 31.565
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 697.6,
+          "dv_min_mv": 692.2,
+          "vrbl1_mean_mv": 699.1,
+          "vrbl0_mean_mv": 1.5,
+          "t_sae_mean_ns": 1.381
+        }
+      },
+      "rows256_rep_nokeep": {
+        "0.30": {
+          "yield_pct": 98.0,
+          "dv_mean_mv": 205.4,
+          "dv_min_mv": 135.9,
+          "vrbl1_mean_mv": 212.4,
+          "vrbl0_mean_mv": 7.0,
+          "t_sae_mean_ns": 5265.842
+        },
+        "0.34": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 293.0,
+          "dv_min_mv": 218.8,
+          "vrbl1_mean_mv": 300.3,
+          "vrbl0_mean_mv": 7.3,
+          "t_sae_mean_ns": 1460.925
+        },
+        "0.40": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 383.4,
+          "dv_min_mv": 312.0,
+          "vrbl1_mean_mv": 388.7,
+          "vrbl0_mean_mv": 5.2,
+          "t_sae_mean_ns": 235.564
+        },
+        "0.45": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 442.2,
+          "dv_min_mv": 385.9,
+          "vrbl1_mean_mv": 445.2,
+          "vrbl0_mean_mv": 2.9,
+          "t_sae_mean_ns": 61.254
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 694.8,
+          "dv_min_mv": 690.0,
+          "vrbl1_mean_mv": 697.2,
+          "vrbl0_mean_mv": 2.4,
+          "t_sae_mean_ns": 2.579
+        }
+      },
+      "rows256_keeper4": {
+        "0.30": {
+          "yield_pct": 98.0,
+          "dv_mean_mv": 233.6,
+          "dv_min_mv": 98.3,
+          "vrbl1_mean_mv": 243.7,
+          "vrbl0_mean_mv": 10.0,
+          "t_sae_mean_ns": 5133.189
+        },
+        "0.34": {
+          "yield_pct": 98.0,
+          "dv_mean_mv": 307.7,
+          "dv_min_mv": 109.2,
+          "vrbl1_mean_mv": 319.0,
+          "vrbl0_mean_mv": 11.3,
+          "t_sae_mean_ns": 1426.388
+        },
+        "0.40": {
+          "yield_pct": 98.0,
+          "dv_mean_mv": 385.7,
+          "dv_min_mv": 166.7,
+          "vrbl1_mean_mv": 395.2,
+          "vrbl0_mean_mv": 9.5,
+          "t_sae_mean_ns": 230.914
+        },
+        "0.45": {
+          "yield_pct": 99.0,
+          "dv_mean_mv": 442.0,
+          "dv_min_mv": 272.9,
+          "vrbl1_mean_mv": 448.3,
+          "vrbl0_mean_mv": 6.3,
+          "t_sae_mean_ns": 60.365
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 696.3,
+          "dv_min_mv": 684.9,
+          "vrbl1_mean_mv": 699.4,
+          "vrbl0_mean_mv": 3.0,
+          "t_sae_mean_ns": 2.571
+        }
+      }
+    },
+    "full_mc_by_temp_vdd": {
+      "25": {
+        "0.30": {
+          "hsnm_mean_mv": 69.6,
+          "hsnm_std_mv": 9.2,
+          "hsnm_min_mv": 39.4,
+          "hsnm_sigma": 7.61,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 99.0,
+          "read_dv_mean_mv": 256.6,
+          "read_dv_std_mv": 16.8,
+          "read_dv_min_mv": 147.5,
+          "read_sigma": 10.81,
+          "read_t_sae_mean_ns": 1631.128,
+          "read_t_sae_3sig_ns": 4039.667,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 58.726,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.34": {
+          "hsnm_mean_mv": 86.1,
+          "hsnm_std_mv": 9.2,
+          "hsnm_min_mv": 55.9,
+          "hsnm_sigma": 9.38,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 99.0,
+          "read_dv_mean_mv": 318.1,
+          "read_dv_std_mv": 13.5,
+          "read_dv_min_mv": 196.6,
+          "read_sigma": 17.2,
+          "read_t_sae_mean_ns": 453.545,
+          "read_t_sae_3sig_ns": 1112.043,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 15.41,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.40": {
+          "hsnm_mean_mv": 111.2,
+          "hsnm_std_mv": 9.2,
+          "hsnm_min_mv": 81.0,
+          "hsnm_sigma": 12.08,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 99.5,
+          "read_dv_mean_mv": 389.7,
+          "read_dv_std_mv": 9.6,
+          "read_dv_min_mv": 286.2,
+          "read_sigma": 30.17,
+          "read_t_sae_mean_ns": 72.663,
+          "read_t_sae_3sig_ns": 169.155,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 2.269,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.45": {
+          "hsnm_mean_mv": 132.4,
+          "hsnm_std_mv": 9.2,
+          "hsnm_min_mv": 102.1,
+          "hsnm_sigma": 14.36,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 100.0,
+          "read_dv_mean_mv": 443.1,
+          "read_dv_std_mv": 4.8,
+          "read_dv_min_mv": 386.3,
+          "read_sigma": 69.61,
+          "read_t_sae_mean_ns": 18.864,
+          "read_t_sae_3sig_ns": 39.951,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 0.54,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.70": {
+          "hsnm_mean_mv": 235.5,
+          "hsnm_std_mv": 9.6,
+          "hsnm_min_mv": 203.2,
+          "hsnm_sigma": 24.66,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 100.0,
+          "read_dv_mean_mv": 691.8,
+          "read_dv_std_mv": 0.8,
+          "read_dv_min_mv": 690.2,
+          "read_sigma": 615.24,
+          "read_t_sae_mean_ns": 0.803,
+          "read_t_sae_3sig_ns": 1.02,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 0.023,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        }
+      },
+      "55": {
+        "0.30": {
+          "hsnm_mean_mv": 70.3,
+          "hsnm_std_mv": 9.8,
+          "hsnm_min_mv": 29.5,
+          "hsnm_sigma": 7.17,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 99.5,
+          "read_dv_mean_mv": 258.1,
+          "read_dv_std_mv": 14.8,
+          "read_dv_min_mv": 172.4,
+          "read_sigma": 12.36,
+          "read_t_sae_mean_ns": 1710.664,
+          "read_t_sae_3sig_ns": 4837.738,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 64.569,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.34": {
+          "hsnm_mean_mv": 86.8,
+          "hsnm_std_mv": 9.8,
+          "hsnm_min_mv": 45.9,
+          "hsnm_sigma": 8.83,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 99.5,
+          "read_dv_mean_mv": 319.2,
+          "read_dv_std_mv": 11.3,
+          "read_dv_min_mv": 224.1,
+          "read_sigma": 20.75,
+          "read_t_sae_mean_ns": 475.337,
+          "read_t_sae_3sig_ns": 1333.918,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 16.495,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.40": {
+          "hsnm_mean_mv": 111.9,
+          "hsnm_std_mv": 9.8,
+          "hsnm_min_mv": 70.9,
+          "hsnm_sigma": 11.36,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 100.0,
+          "read_dv_mean_mv": 390.3,
+          "read_dv_std_mv": 8.3,
+          "read_dv_min_mv": 304.5,
+          "read_sigma": 35.13,
+          "read_t_sae_mean_ns": 75.751,
+          "read_t_sae_3sig_ns": 201.089,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 2.35,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.45": {
+          "hsnm_mean_mv": 133.1,
+          "hsnm_std_mv": 9.9,
+          "hsnm_min_mv": 92.1,
+          "hsnm_sigma": 13.5,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 100.0,
+          "read_dv_mean_mv": 443.3,
+          "read_dv_std_mv": 5.0,
+          "read_dv_min_mv": 385.7,
+          "read_sigma": 65.62,
+          "read_t_sae_mean_ns": 19.504,
+          "read_t_sae_3sig_ns": 46.389,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 0.559,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.70": {
+          "hsnm_mean_mv": 236.1,
+          "hsnm_std_mv": 10.1,
+          "hsnm_min_mv": 197.1,
+          "hsnm_sigma": 23.38,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 100.0,
+          "read_dv_mean_mv": 691.7,
+          "read_dv_std_mv": 0.7,
+          "read_dv_min_mv": 689.9,
+          "read_sigma": 732.69,
+          "read_t_sae_mean_ns": 0.807,
+          "read_t_sae_3sig_ns": 1.039,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 0.023,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        }
+      },
+      "85": {
+        "0.30": {
+          "hsnm_mean_mv": 69.5,
+          "hsnm_std_mv": 8.8,
+          "hsnm_min_mv": 44.8,
+          "hsnm_sigma": 7.92,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 98.0,
+          "read_dv_mean_mv": 258.1,
+          "read_dv_std_mv": 18.5,
+          "read_dv_min_mv": 155.8,
+          "read_sigma": 9.91,
+          "read_t_sae_mean_ns": 1737.666,
+          "read_t_sae_3sig_ns": 4780.465,
+          "write_single_rail_yield_pct": 98.0,
+          "write_td_mean_ns": 76.063,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.34": {
+          "hsnm_mean_mv": 86.0,
+          "hsnm_std_mv": 8.8,
+          "hsnm_min_mv": 61.1,
+          "hsnm_sigma": 9.76,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 98.5,
+          "read_dv_mean_mv": 318.0,
+          "read_dv_std_mv": 16.5,
+          "read_dv_min_mv": 204.7,
+          "read_sigma": 14.11,
+          "read_t_sae_mean_ns": 482.653,
+          "read_t_sae_3sig_ns": 1318.477,
+          "write_single_rail_yield_pct": 99.5,
+          "write_td_mean_ns": 19.066,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.40": {
+          "hsnm_mean_mv": 111.1,
+          "hsnm_std_mv": 8.8,
+          "hsnm_min_mv": 86.0,
+          "hsnm_sigma": 12.57,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 99.0,
+          "read_dv_mean_mv": 388.9,
+          "read_dv_std_mv": 12.9,
+          "read_dv_min_mv": 280.6,
+          "read_sigma": 22.36,
+          "read_t_sae_mean_ns": 76.848,
+          "read_t_sae_3sig_ns": 199.34,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 2.418,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.45": {
+          "hsnm_mean_mv": 132.3,
+          "hsnm_std_mv": 8.9,
+          "hsnm_min_mv": 107.1,
+          "hsnm_sigma": 14.95,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 100.0,
+          "read_dv_mean_mv": 442.4,
+          "read_dv_std_mv": 8.2,
+          "read_dv_min_mv": 357.9,
+          "read_sigma": 40.05,
+          "read_t_sae_mean_ns": 19.774,
+          "read_t_sae_3sig_ns": 46.29,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 0.56,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        },
+        "0.70": {
+          "hsnm_mean_mv": 235.3,
+          "hsnm_std_mv": 9.0,
+          "hsnm_min_mv": 211.1,
+          "hsnm_sigma": 26.25,
+          "hsnm_yield_pct": 100.0,
+          "read_yield_pct": 100.0,
+          "read_dv_mean_mv": 691.6,
+          "read_dv_std_mv": 0.6,
+          "read_dv_min_mv": 689.9,
+          "read_sigma": 819.86,
+          "read_t_sae_mean_ns": 0.809,
+          "read_t_sae_3sig_ns": 1.041,
+          "write_single_rail_yield_pct": 100.0,
+          "write_td_mean_ns": 0.023,
+          "write_assist_50mv_yield_pct": 100.0,
+          "chip_yield_2p37Mb_0spare_pct": 100.0,
+          "chip_yield_2p37Mb_2spare_pct": 100.0,
+          "chip_yield_2p37Mb_4spare_pct": 100.0
+        }
+      }
+    },
+    "viarom_mc_by_temp_vdd": {
+      "25": {
+        "0.30": {
+          "yield_pct": 90.5,
+          "dv_mean_mv": 270.7,
+          "dv_min_mv": 154.5,
+          "t_sae_mean_ns": 485.168
+        },
+        "0.34": {
+          "yield_pct": 92.0,
+          "dv_mean_mv": 324.0,
+          "dv_min_mv": 199.0,
+          "t_sae_mean_ns": 127.904
+        },
+        "0.40": {
+          "yield_pct": 95.5,
+          "dv_mean_mv": 394.2,
+          "dv_min_mv": 276.5,
+          "t_sae_mean_ns": 20.25
+        },
+        "0.45": {
+          "yield_pct": 99.0,
+          "dv_mean_mv": 448.3,
+          "dv_min_mv": 362.3,
+          "t_sae_mean_ns": 5.71
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 705.2,
+          "dv_min_mv": 703.7,
+          "t_sae_mean_ns": 0.462
+        }
+      },
+      "55": {
+        "0.30": {
+          "yield_pct": 87.0,
+          "dv_mean_mv": 268.7,
+          "dv_min_mv": 129.1,
+          "t_sae_mean_ns": 465.551
+        },
+        "0.34": {
+          "yield_pct": 89.5,
+          "dv_mean_mv": 320.7,
+          "dv_min_mv": 172.3,
+          "t_sae_mean_ns": 122.864
+        },
+        "0.40": {
+          "yield_pct": 94.0,
+          "dv_mean_mv": 390.8,
+          "dv_min_mv": 266.9,
+          "t_sae_mean_ns": 19.518
+        },
+        "0.45": {
+          "yield_pct": 98.5,
+          "dv_mean_mv": 445.9,
+          "dv_min_mv": 362.3,
+          "t_sae_mean_ns": 5.574
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 704.3,
+          "dv_min_mv": 702.3,
+          "t_sae_mean_ns": 0.461
+        }
+      },
+      "85": {
+        "0.30": {
+          "yield_pct": 90.0,
+          "dv_mean_mv": 271.5,
+          "dv_min_mv": 115.6,
+          "t_sae_mean_ns": 479.262
+        },
+        "0.34": {
+          "yield_pct": 90.5,
+          "dv_mean_mv": 322.5,
+          "dv_min_mv": 151.5,
+          "t_sae_mean_ns": 126.535
+        },
+        "0.40": {
+          "yield_pct": 94.0,
+          "dv_mean_mv": 391.0,
+          "dv_min_mv": 226.9,
+          "t_sae_mean_ns": 20.042
+        },
+        "0.45": {
+          "yield_pct": 98.0,
+          "dv_mean_mv": 446.0,
+          "dv_min_mv": 320.2,
+          "t_sae_mean_ns": 5.681
+        },
+        "0.70": {
+          "yield_pct": 100.0,
+          "dv_mean_mv": 704.2,
+          "dv_min_mv": 703.5,
+          "t_sae_mean_ns": 0.459
+        }
+      }
+    }
+  },
+  "signoff_verification": {
+    "drc_all_6_banks": "0/48 ASAP7 rules + M5 VDD_WL stripes clean (PASS)",
+    "lvs_all_6_banks": "CLEAN FinFET LVS + 751,752/751,752 V1 GDS bit-exact ROM readback (PASS)",
+    "opensta_all_54_libs_6_lefs": "PASS (0 errors, 0 warnings across all 9 corners: 7 standard RVT + 2 WLB50)",
+    "openroad_ab_routing_m4_m7": {
+      "shared": {
+        "pass": true,
+        "total_wirelength_um": 219090,
+        "final_routing_usage_pct": 0.4,
+        "total_overflow": 0
+      },
+      "perhead_8h_4h": {
+        "pass": true,
+        "total_wirelength_um": 210491,
+        "final_routing_usage_pct": 0.39,
+        "total_overflow": 0
+      }
+    },
+    "iverilog_behavioral_signoff": "PASS (0 errors on 8H/4H independent per-head + 0 errors on compression-test verify_sram_rom_banks.py)"
+  }
+}

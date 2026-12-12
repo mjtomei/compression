@@ -1,0 +1,22 @@
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/cells/v5_custom_cells_behav.v
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/test/lec/work/bist_misr32_lec/bist_misr32_lec_gold.v
+hierarchy -check -top bist_misr32_lec
+proc; opt; memory; opt; flatten; opt
+async2sync
+rename bist_misr32_lec gold
+design -stash gold
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/cells/v5_custom_cells_behav.v
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/test/lec/work/bist_misr32_lec/bist_misr32_lec_gate.v
+hierarchy -check -top bist_misr32_lec
+proc; opt; memory; opt; flatten; opt
+async2sync
+rename bist_misr32_lec gate
+design -stash gate
+design -copy-from gold -as gold gold
+design -copy-from gate -as gate gate
+equiv_make gold gate equiv
+prep -top equiv
+opt_clean
+equiv_simple -undef -seq 4
+equiv_induct -undef -seq 8
+equiv_status -assert

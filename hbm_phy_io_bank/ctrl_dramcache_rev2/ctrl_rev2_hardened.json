@@ -1,0 +1,271 @@
+{
+  "name": "pc_hbm3e_ctrl_rev2",
+  "rtl_sha256": "e8afff8986a0ed276fd45a94b4348090e1c566efd8ba31a52ec1a52b196da431",
+  "routed_v_sha256": "f2b9811430e7a8b97e8221ebbda8246117be4a1e9cab177751dc0a78326bc4ca",
+  "spec": "/home/matt/compression/UNIFIED_REV2_CONTROLLER_SPEC.md",
+  "pre_pdn_eco_backup": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2_pre_pdn_eco",
+  "n_mshr": 32,
+  "n_vbq": 4,
+  "dbc_banking": "2x sram_dbc_16kb_8t (32KB/PC, 512b-wide: dbc0=even, dbc1=odd, 1c 64B hit / 8c 512B fill)",
+  "zero_comb_feedthroughs": true,
+  "icg_cells_count": 3,
+  "ant_diode_2f_cust_count": 18540,
+  "yosys_cells": 161871,
+  "syn_area_um2": 15548.4,
+  "active_area_um2": 24405.0,
+  "die_w_um": 259.2,
+  "die_h_um": 237.6,
+  "die_area_um2": 61585.92,
+  "x32_pc_ctrl_raw_mm2": 1.9707,
+  "x32_pc_ctrl_halo_mm2": 2.3649,
+  "pin_count": 5600,
+  "pg_pins": [
+    "VDD",
+    "VSS"
+  ],
+  "pin_edges": {
+    "SOUTH_M3_M5": "mtc_* dbc0_* dbc1_* buf_* mbpf_* avfs_* hbm_* clk rst_n",
+    "NORTH_M3_M5": "host_* bk_* codec_* cfg_* csr_* compact_* stat_*"
+  },
+  "total_wirelength_um": 1987218.0,
+  "drc_violations": 0,
+  "beol_drc_violations": 0,
+  "grt_overflow": 0,
+  "m8_m9_pad_segs": 0,
+  "banned_stack4_cells": 0,
+  "hb_hold_buffers": 0,
+  "dff_async_reset_count": 0,
+  "dff_sync_reset_count": 15365,
+  "clocked_ffs_verified": 15365,
+  "bug01_status": "IMMUNE (0 DFFASRHQN, 100% sync-reset DFFHQNx1/x2/x3)",
+  "r2_b06b_ff_hold_eco": "CLOSED (0.77V FF hold = -1.77 ps, 0 HB*)",
+  "internal_pdn": {
+    "layers": "M1 followpins (0.018um @ 0.54um) + M5 (0.120/0.072um @ 11.52um) + M6 (0.288/0.096um @ 8.64um) + M7 (0.640/0.416um @ 11.52um) + 100,280 FIRM TAPCELLs under M5",
+    "m8_m9_clear": true,
+    "pdnsim_routed_def": {
+      "070v_fmax": {
+        "vdd_v": 0.7,
+        "period_ps": 1750.0,
+        "n_bumps_55um": 25,
+        "p_total_mw": 68.17,
+        "vdd": {
+          "pdn_nodes": 63706,
+          "worst_voltage_v": 0.668,
+          "avg_ir_drop_mv": 10.9,
+          "worst_ir_drop_mv": 31.6,
+          "worst_ir_drop_pct_vdd": 4.514,
+          "pass_5pct": true
+        },
+        "vss": {
+          "pdn_nodes": 63904,
+          "worst_voltage_v": 0.0295,
+          "avg_ir_drop_mv": 10.7,
+          "worst_ir_drop_mv": 29.5,
+          "worst_ir_drop_pct_vdd": 4.214,
+          "pass_5pct": true
+        }
+      },
+      "050v_fmax": {
+        "vdd_v": 0.5,
+        "period_ps": 3600.0,
+        "n_bumps_55um": 25,
+        "p_total_mw": 18.451,
+        "vdd": {
+          "pdn_nodes": 63706,
+          "worst_voltage_v": 0.493,
+          "avg_ir_drop_mv": 2.95,
+          "worst_ir_drop_mv": 7.24,
+          "worst_ir_drop_pct_vdd": 1.448,
+          "pass_5pct": true
+        },
+        "vss": {
+          "pdn_nodes": 63904,
+          "worst_voltage_v": 0.00674,
+          "avg_ir_drop_mv": 2.89,
+          "worst_ir_drop_mv": 6.74,
+          "worst_ir_drop_pct_vdd": 1.348,
+          "pass_5pct": true
+        }
+      }
+    }
+  },
+  "antenna_signoff": {
+    "antenna_kit": "/home/matt/eda/fc_signoff/hbm_pareto_fc/antenna_kit",
+    "ant_diode_cell": "ANT_DIODE_2F_CUST (2-fin N+ tie-down, ANTENNADIFFAREA=0.050 um2, HPWL>=24um proactive)",
+    "ant_diodes_inserted": 18540,
+    "openroad_7nm_check_antennas_pins": 193,
+    "openroad_7nm_check_antennas_nets": 191
+  },
+  "gate_sim_pre_and_post": "PASS (21/21: T0, Z3, T9..T11, C1..C8, BUG-10..13, R2-1..R2-6, R2-2b[32/32], R2-3b, R2-B01[36/36], R2-B04_08, R2-DATA-RFO, R2-B09, R2-B06a/b/c: 0 errs, 0 X-prop, 0 clk_gate_viols)",
+  "sta_3d_spef": {
+    "070v_slvt_tt": {
+      "clocked_ffs": 15365,
+      "t_clk_min_reg2reg_ps": 1807.2,
+      "fmax_reg2reg_ghz": 0.553,
+      "hold_slack_reg2reg_ps": 23.14,
+      "e_cyc_dyn_pj": 114.07,
+      "leakage_uW": 2930.0
+    },
+    "070v_lvt_tt": {
+      "clocked_ffs": 15365,
+      "t_clk_min_reg2reg_ps": 2086.8,
+      "fmax_reg2reg_ghz": 0.479,
+      "hold_slack_reg2reg_ps": 37.28,
+      "e_cyc_dyn_pj": 97.41,
+      "leakage_uW": 290.0
+    },
+    "070v_rvt_tt": {
+      "clocked_ffs": 15365,
+      "t_clk_min_reg2reg_ps": 2623.0,
+      "fmax_reg2reg_ghz": 0.381,
+      "hold_slack_reg2reg_ps": 58.49,
+      "e_cyc_dyn_pj": 90.8696,
+      "leakage_uW": 30.4
+    },
+    "050v_slvt_tt": {
+      "clocked_ffs": 15365,
+      "t_clk_min_reg2reg_ps": 3615.7,
+      "fmax_reg2reg_ghz": 0.277,
+      "hold_slack_reg2reg_ps": 80.46,
+      "e_cyc_dyn_pj": 57.5,
+      "leakage_uW": 2450.0
+    },
+    "050v_lvt_tt": {
+      "clocked_ffs": 15365,
+      "t_clk_min_reg2reg_ps": 4709.4,
+      "fmax_reg2reg_ghz": 0.212,
+      "hold_slack_reg2reg_ps": 88.71,
+      "e_cyc_dyn_pj": 56.718,
+      "leakage_uW": 741.0
+    },
+    "077v_slvt_ff": {
+      "clocked_ffs": 15365,
+      "t_clk_min_reg2reg_ps": 1490.8,
+      "fmax_reg2reg_ghz": 0.671,
+      "hold_slack_reg2reg_ps": -1.77,
+      "e_cyc_dyn_pj": 155.11,
+      "leakage_uW": 1890.0
+    }
+  },
+  "artifacts": {
+    "rtl_v": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/rtl/pc_hbm3e_ctrl_rev2.v",
+    "def": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2.def",
+    "lef": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2.lef",
+    "clean_obs_lef": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_clean_obs.lef",
+    "gds": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2.gds",
+    "gds_size_kb": 244639.0,
+    "spef": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2.spef",
+    "routed_v": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_routed.v",
+    "routed_v_050v_R": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_050v_R.v",
+    "ant_diode_v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/antenna_kit/ant_diode_2f_cust.v",
+    "ant_diode_lib_070v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/antenna_kit/ant_diode_2f_cust_070v.lib",
+    "ant_diode_lib_050v": "/home/matt/eda/fc_signoff/hbm_pareto_fc/antenna_kit/ant_diode_2f_cust_050v.lib",
+    "lib_070v_tt": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_070v_tt.lib",
+    "lib_050v_tt": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_050v_tt.lib",
+    "lib_050v_lvt_tt": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_050v_lvt_tt.lib",
+    "lib_077v_ff": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_077v_ff.lib"
+  },
+  "wall_s": 512.2,
+  "timing_models_opensta": {
+    "070v_tt": {
+      "lib_path": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_070v_tt.lib",
+      "size_kb": 117.9,
+      "vdd_v": 0.7,
+      "temp_c": 25.0,
+      "clk_lat": {
+        "reg_clk_count": 15365,
+        "min_ps": 196.62,
+        "avg_ps": 341.02,
+        "max_ps": 442.68,
+        "skew_ps": 246.06
+      },
+      "leakage_pw": 2930000000.0,
+      "seq_in_buses": 74,
+      "seq_out_buses": 113,
+      "comb_bus_arcs": 37,
+      "validation": {
+        "sta_warnings": 0,
+        "sta_errors": 0,
+        "codec_cmd_ready_hold_ps": 332.56,
+        "codec_cmd_ready_setup_ps": -306.83,
+        "codec_cmd_valid_ckq_ps": 476.15
+      },
+      "wall_s": 391.2
+    },
+    "050v_tt": {
+      "lib_path": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_050v_tt.lib",
+      "size_kb": 118.2,
+      "vdd_v": 0.5,
+      "temp_c": 55.0,
+      "clk_lat": {
+        "reg_clk_count": 15365,
+        "min_ps": 258.3,
+        "avg_ps": 438.77,
+        "max_ps": 563.84,
+        "skew_ps": 305.54
+      },
+      "leakage_pw": 2450000000.0,
+      "seq_in_buses": 74,
+      "seq_out_buses": 113,
+      "comb_bus_arcs": 37,
+      "validation": {
+        "sta_warnings": 0,
+        "sta_errors": 0,
+        "codec_cmd_ready_hold_ps": 431.49,
+        "codec_cmd_ready_setup_ps": -367.54,
+        "codec_cmd_valid_ckq_ps": 678.6
+      },
+      "wall_s": 312.4
+    },
+    "050v_lvt_tt": {
+      "lib_path": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_050v_lvt_tt.lib",
+      "size_kb": 118.5,
+      "vdd_v": 0.5,
+      "temp_c": 55.0,
+      "clk_lat": {
+        "reg_clk_count": 15365,
+        "min_ps": 330.02,
+        "avg_ps": 588.75,
+        "max_ps": 765.4,
+        "skew_ps": 435.38
+      },
+      "leakage_pw": 741000000.0,
+      "seq_in_buses": 74,
+      "seq_out_buses": 113,
+      "comb_bus_arcs": 37,
+      "validation": {
+        "sta_warnings": 0,
+        "sta_errors": 0,
+        "codec_cmd_ready_hold_ps": 573.19,
+        "codec_cmd_ready_setup_ps": -498.99,
+        "codec_cmd_valid_ckq_ps": 868.36
+      },
+      "wall_s": 313.2
+    },
+    "077v_ff": {
+      "lib_path": "/home/matt/eda/hetero_pr/hbm_phy_7nm_io_bank/ctrl_dramcache_rev2/pc_hbm3e_ctrl_rev2/pc_hbm3e_ctrl_rev2_077v_ff.lib",
+      "size_kb": 117.5,
+      "vdd_v": 0.77,
+      "temp_c": 0.0,
+      "clk_lat": {
+        "reg_clk_count": 15365,
+        "min_ps": 174.78,
+        "avg_ps": 307.77,
+        "max_ps": 399.28,
+        "skew_ps": 224.5
+      },
+      "leakage_pw": 1890000000.0,
+      "seq_in_buses": 74,
+      "seq_out_buses": 113,
+      "comb_bus_arcs": 37,
+      "validation": {
+        "sta_warnings": 0,
+        "sta_errors": 0,
+        "codec_cmd_ready_hold_ps": 298.0,
+        "codec_cmd_ready_setup_ps": -277.99,
+        "codec_cmd_valid_ckq_ps": 406.19
+      },
+      "wall_s": 388.7
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "rtl_zero_blackbox": {
+    "suite_dca_c1_c8_t0_t11_z1_z3": {
+      "pass": true,
+      "errs": 0,
+      "x_viols": 0,
+      "clk_gate_viols": 0,
+      "wall_s": 0.57,
+      "log_tail": "[PASS C7a] 3-Wall Roofline hbm_wall spike flipped Q4->1w_64B (PSEL=200, tgt=00)\n[PASS C8] Staggered 64MB-chunk dirty-drain (draining bypass + WAY_COMP decode WB + flip Q4->1w_64B)!\n[PASS C7b] 3-Wall Roofline bk_wall win flipped 1w_64B->Q4 (PSEL=296, tgt=01)\n====================================================================\nDRAMCACHE VERIFICATION SUMMARY: errs=0 x_viols=0 clk_gate_viols=0\n  MTC hits=64 misses=46 | DBC hits=3 misses=2 | TagProbes=43\n  LazyComps=2 IncompByp=1 | Compactions=1 | ChunkDrains=2 | PSEL=296/582\n====================================================================\nALL_TESTS_PASSED_BIT_EXACT\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/gls_work/tb_dc_zero_blackbox_dca.v:1127: $finish called at 4497500 (1ps)"
+    },
+    "suite_dcb_adversarial_bp_mtc_avfs": {
+      "pass": true,
+      "errs": 0,
+      "x_viols": 0,
+      "clk_gate_viols": 0,
+      "wall_s": 0.73,
+      "log_tail": "ADV_DCB_SUMMARY errs=0 x_viols=0 clken_viols=0 beats=296 mtc_hits=3 mtc_misses=19\nADV_DCB_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/gls_work/tb_dc_adversarial_dcb.v:471: $finish called at 1511500 (1ps)"
+    }
+  },
+  "post_route_gls_zero_blackbox": {
+    "static_audit": {
+      "file": "/home/matt/compression/fc_signoff/hbm_pareto_test/netlists/pc_hbm3e_ctrl_dramcache_routed.v",
+      "bytes": 5572593,
+      "md5": "74fd22d21c4413a2a70c2cac80777952",
+      "slvt_cells_total": 51315,
+      "slvt_unique_types": 93,
+      "dff_hqn": 6516,
+      "dff_asrhqn": 0,
+      "hb_cells": 0,
+      "banned_stack4": 0,
+      "missing_in_asap7_behav": [],
+      "clean_pass": true
+    },
+    "suite_dca_c1_c8_t0_t11_z1_z3": {
+      "pass": true,
+      "errs": 0,
+      "x_viols": 0,
+      "clk_gate_viols": 0,
+      "wall_s": 47.67,
+      "log_tail": "[PASS C7a] 3-Wall Roofline hbm_wall spike flipped Q4->1w_64B (PSEL=200, tgt=00)\n[PASS C8] Staggered 64MB-chunk dirty-drain (draining bypass + WAY_COMP decode WB + flip Q4->1w_64B)!\n[PASS C7b] 3-Wall Roofline bk_wall win flipped 1w_64B->Q4 (PSEL=296, tgt=01)\n====================================================================\nDRAMCACHE VERIFICATION SUMMARY: errs=0 x_viols=0 clk_gate_viols=0\n  MTC hits=64 misses=46 | DBC hits=3 misses=2 | TagProbes=43\n  LazyComps=2 IncompByp=1 | Compactions=1 | ChunkDrains=2 | PSEL=296/582\n====================================================================\nALL_TESTS_PASSED_BIT_EXACT\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/gls_work/tb_dc_zero_blackbox_dca.v:1127: $finish called at 4497500 (1ps)"
+    },
+    "suite_dcb_adversarial_bp_mtc_avfs": {
+      "pass": true,
+      "errs": 0,
+      "x_viols": 0,
+      "clk_gate_viols": 0,
+      "wall_s": 19.79,
+      "log_tail": "ADV_DCB_SUMMARY errs=0 x_viols=0 clken_viols=0 beats=296 mtc_hits=3 mtc_misses=19\nADV_DCB_PASS\n/home/matt/compression/fc_signoff/hbm_pareto_test/dramcache_signoff/gls_work/tb_dc_adversarial_dcb.v:471: $finish called at 1511500 (1ps)"
+    },
+    "stage2_4window_post_route_replay": {
+      "total_cycles": 7196,
+      "all_pass": true,
+      "windows": {
+        "win1_ddr5_2x_gapbs_pr_q4_active": {
+          "cycles": 1996,
+          "ctrl_mism": 0,
+          "data_mism": 0,
+          "x_mism": 0,
+          "wall_s": 11.14,
+          "pass": true
+        },
+        "win2_cxl3_2x_gapbs_bfs_sparse_mbpf": {
+          "cycles": 1600,
+          "ctrl_mism": 0,
+          "data_mism": 0,
+          "x_mism": 0,
+          "wall_s": 12.62,
+          "pass": true
+        },
+        "win3_ddr5_3x_crypto_aes_mode00_1w64": {
+          "cycles": 1600,
+          "ctrl_mism": 0,
+          "data_mism": 0,
+          "x_mism": 0,
+          "wall_s": 9.5,
+          "pass": true
+        },
+        "win4_dynamic_switch_q4_to_1w64_drain": {
+          "cycles": 2000,
+          "ctrl_mism": 0,
+          "data_mism": 0,
+          "x_mism": 0,
+          "wall_s": 10.95,
+          "pass": true
+        }
+      }
+    },
+    "all_pass": true
+  }
+}

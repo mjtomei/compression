@@ -1,0 +1,6 @@
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/cells/v5_custom_cells_behav.v
+read_verilog -sv -DSYNTHESIS /home/matt/compression/fc_signoff/test/lec/work/w2_slice_4x16_lec/w2_slice_4x16_lec_gold.v
+synth -top w2_slice_4x16_lec -flatten
+abc -g AND,NAND,OR,NOR,XOR,XNOR,MUX
+opt_clean -purge
+write_verilog -noattr /home/matt/compression/fc_signoff/test/lec/work/w2_slice_4x16_lec/w2_slice_4x16_lec_gate.v

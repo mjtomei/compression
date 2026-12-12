@@ -1,0 +1,4 @@
+module w2_slice_2x8_lec (input wire [1:0] chunk_nz, input wire [8*3-1:0] x_flat, output wire [2*7-1:0] y_flat);
+  assign y_flat[6:0] = 7'sd0 - (chunk_nz[0] ? {4'd0, x_flat[2:0]} : 7'd0) + (chunk_nz[0] ? {4'd0, x_flat[5:3]} : 7'd0) + (chunk_nz[0] ? {4'd0, x_flat[8:6]} : 7'd0) - (chunk_nz[0] ? {4'd0, x_flat[11:9]} : 7'd0) + (chunk_nz[1] ? {4'd0, x_flat[14:12]} : 7'd0) + (chunk_nz[1] ? {4'd0, x_flat[17:15]} : 7'd0) - (chunk_nz[1] ? {4'd0, x_flat[20:18]} : 7'd0) + (chunk_nz[1] ? {4'd0, x_flat[23:21]} : 7'd0);
+  assign y_flat[13:7] = 7'sd0 - (chunk_nz[0] ? {4'd0, x_flat[2:0]} : 7'd0) + (chunk_nz[0] ? {4'd0, x_flat[5:3]} : 7'd0) + (chunk_nz[0] ? {4'd0, x_flat[8:6]} : 7'd0) + (chunk_nz[0] ? {4'd0, x_flat[11:9]} : 7'd0) + (chunk_nz[1] ? {4'd0, x_flat[17:15]} : 7'd0) + (chunk_nz[1] ? {4'd0, x_flat[20:18]} : 7'd0) - (chunk_nz[1] ? {4'd0, x_flat[23:21]} : 7'd0);
+endmodule

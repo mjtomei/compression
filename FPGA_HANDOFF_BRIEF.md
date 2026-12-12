@@ -1,124 +1,95 @@
-# Handoff Brief: Zybo Z7-20 (`XC7Z020`) 100%-On-Chip-BRAM FPGA Implementation of `HashFormerV2` (`2.1M_Zybo`)
+# Handoff Brief: Zybo Z7-20 (`XC7Z020`) 100%-On-Chip-BRAM FPGA Implementation of `HashFormerV3` (`2.1M_Zybo_V3_A4`)
 
-## 1. Mission & Target Hardware
-Build, simulate (Verilator bit-exact), synthesize (Vivado `xc7z020clg400-1`), and deploy a **100%-on-chip-BRAM, zero-DDR3, zero-multiplier `HashFormerV2` lossless 4 KB block compressor/decompressor** on Matt's **Digilent Zybo Z7-20 (`XC7Z020-1CLG400C`)**!
+> **Status (VERIFIED BIT-EXACT RTL + XC7Z020 SYNTHESIS — Dec 1, 2026):** Complete end-to-end SystemVerilog RTL for **`2.1M_Zybo_V3_A4`** ([HashFormerV3_2.1M_Zybo_A4_Universal_1GB.pt](file:///home/matt/compression/results/HashFormerV3_2.1M_Zybo_A4_Universal_1GB.pt)) has passed **100% bit-exact Verilator 5.055 cosim** on a full **4,096 B `silesia/dickens` block** (`0 / 16,384` logit mismatches, `0 / 1,313` compressed bitstream byte diffs = `2.5723 bpb`, `0 / 4,096` lossless autoregressive hardware decode diffs!) AND **Yosys 0.71 (`yosys -m slang` + `synth_xilinx -family xc7`) synthesis** confirming 100%-on-chip fit on Digilent Zybo Z7-20 (`XC7Z020`).
 
-### Target FPGA Budget (`xc7z020clg400-1`)
-- **LUT6s:** `53,200`
-- **Flip-Flops:** `106,400`
-- **Block RAM (`RAMB36E1`):** **`140` tiles (`630 KB` = `5,160,960` bits)** — each `RAMB36E1` splits cleanly into two independent `RAMB18E1` (`18 Kb`) banks!
-- **DSP48E1:** `220` (available for tiny scalar scales / RMSNorm / MinGRU / AC — **0 DSPs needed for ternary matmuls!**)
-- **Target Clock:** `100–150 MHz`
+## 1. Target Hardware (`xc7z020clg400-1`, Digilent Zybo Z7-20)
+- **LUT6s:** `53,200` | **FFs:** `106,400` | **DSP48E1:** `220` (`0` DSPs for ternary matmuls & `0` DSPs for FFN!)
+- **Block RAM (`RAMB36E1`):** **`140` tiles (`630 KB`)** — `512 × 72b` (`9 B/word`), `1024 × 36b`, or `2 × RAMB18E1` (`1024 × 18b`).
+- **Target Clock:** `100–150 MHz`, **100% On-Chip BRAM, Zero DDR3**.
 
 ---
 
-## 2. Canonical Zybo Model Spec: `PRESETS["2.1M_Zybo"]`
-Already registered in `/home/matt/compression/train_v2_canonical.py`:
-```python
-"2.1M_Zybo": dict(
-    d_model=288,      # Divisible by 3 (3-scale conv), 8, 16, 32!
-    n_layers=2,       # Shallow 2-layer wide parallel (only 2 serial backbone stages!)
-    n_heads=8,        # 8 heads/layer -> 16 heads total -> 16 KB Hash SRAM!
-    d_ff=720,         # SwiGLU hidden dim (2.5x d_model)
-    key_bits=9,       # 512 buckets per head
-    val_bits=16,      # 16-bit binary {-1,+1} value vector per bucket
-    act_bits=5,       # A5 (INT5, symmetric [-15, +15])
-    parallel_sub=True # MinGRU || HashSRAM || SwiGLU FFN in parallel from 1 RMSNorm!
-)
-```
+## 2. Locked Canonical Zybo Spec: `2.1M_Zybo_V3_A4`
+- **Model Config (`train_v3_canonical.py`):**
+  - `d_model=288` (`12×24`, `3×96`), `n_layers=2` (`RecThenPar`), `n_heads=8` (`100%` Tied Keys — **NO `k_untied_proj`!**), `d_ff=1104` (`46×24` exact!) **`ReLU^2`**, `SubLN` (`n_rec_mid`, `n_ff_mid`), `act_bits=4` (**`A4` INT4 `[-7, +7]`**).
+  - **Input Lookup:** `emb` (`257 × 288`) + multiplier-free **`BigramEmb`** (`256 × 288`, `idx = (131*x[t] + 17*x[t-1]) & 255`, `p1[0] = 0`).
+  - **Inline SRAM (`24.5 KB` total/stream):**
+    - `16.0 KB` Tied Hash SRAM (`2L × 8H × 512 × 16b`, shared `L0+L1` in `8 × RAMB18E1 (1024×18b)` = **`4` `RAMB36E1`/stream**, 1-cycle `8H` parallel!).
+    - `8.5 KB` **`2-Way LRU Copy4H`** (`4H × 512 × 2W × 17b`, `n={2,3,4,6}`, `mix32` shift/add/XOR hash) in **`4 × RAMB36E1 (1024 × 36b)`** — **both ways read/written in 1 cycle AND `1024` depth holds `B <= 2` streams in the SAME `4` tiles!**
+  - **Trit Count:** `2,032,128` trits (`0.38 MB` packed ROM, `2,938` matvec cycles on `720`-lane `16×72b`, `96` `RAMB36E1`).
 
-### Exact Parameter & On-Chip BRAM36 Budget (100% On-Chip, ZERO DDR3!)
-| Component | Shape / Count | Packing | Size | `RAMB36E1` Tiles |
-|---|---|---|---:|---:|
-| **Layer 0 & 1 Ternary Weights (`BitLinearA`)** | `2 × 975,744 = 1,951,488` trits | 5 trits/byte (base-3 ROM/LUT unpack) | `381.1 KB` | `85` |
-| **Output `head` (`256 × 288`)** | `73,728` trits | 5 trits/byte | `14.4 KB` | `3` |
-| **Inline Hash SRAM (`2L × 8H × 512 × 17b`)** | `16` independent `512 × 17b` `1R1W` banks | `1` `RAMB18E1` per head! | `17.0 KB` | `8` |
-| **Byte Embedding (`257 × 288`)** | `74,016` values | `INT8` | `72.3 KB` | `16` |
-| **Conv Shift Buffers + MinGRU State + Scales/Norms** | `2 × (4+8+16)` taps + `γ`/RMSNorm `INT16` | `INT8/INT16` | `~18 KB` | `4` |
-| **TOTAL USED** | **`2.10M` total (`2.03M` ternary)** | **100% On-Chip** | **`~503 KB`** | **`116 / 140` (`82.9%`)** |
-| **Spare BRAM36 Headroom** | AXI-Stream FIFOs, 4 KB block buffer, AC tables | — | `127 KB` | **`24` tiles free!** |
+### Verified On-Chip `RAMB36E1` Budget (`720`-Lane `16 × 72b`, Zero DDR3)
+> [!IMPORTANT]
+> **Critical BRAM36 Catch on `emb` + `BigramEmb`:** Storing BOTH `emb` (`256×288`) and `bi_emb` (`256×288`) at `INT8` takes `32` `RAMB36E1` (`143/140` — overflows Zybo by `3` tiles!). Quantizing `emb` to `INT6_row` (`12` tiles) and `bi_emb` to `INT4_row` (`8` tiles — matching `A4`!) fits **both `B=1` (`131/140`) AND `B=2` (`2×2048 B` parallel, `138/140`)** 100% on-chip!
 
-*(Alternative zero-unpack option: if you want raw `2`-bit/trit with zero base-3 LUT decoding, trim to `d=264, d_ff=640` → `1.66M` trits = `91` BRAM36 tiles → `117 / 140` BRAM36 total. Keeping `2.1M_Zybo` with a tiny `256 × 10b` LUT unpacker gives `+22%` more parameters for ~100 LUT6s!)*
+| Component (`720`-Lane `16×72b`, `24×30` `INT4` lanes) | `B=1` (`emb6_bi4`) | `B=2` (`2×2048B`, `emb6_bi4`) | `B=2` (`emb4_bi4`) |
+|---|---:|---:|---:|
+| **Ternary Weights (`2.032M` trits, `16×6` `512×72b`)** | `96` (`18.8 KB` tail) | `96` | `96` |
+| **Extra Scalar BRAM (compact scalars overflow)** | `3` | `3` | `3` |
+| **`emb` (`256×288`) + `BigramEmb` (`256×288`)** | `12 + 8 = 20` | `12 + 8 = 20` | `8 + 8 = 16` |
+| **Tied Hash SRAM (`16 KB`/stream, `1`-cyc `8H`)** | `4` | `8` | `8` |
+| **`2-Way LRU Copy4H` (`4 × RAMB36E1 1024×36b`)** | `4` | **`4`** (same 4 tiles!) | **`4`** |
+| **Conv Shift (`INT8`) + MinGRU (`24b`) + LUTs + FIFOs** | `4` | `7` | `7` |
+| **TOTAL `RAMB36E1` USED (`<= 140`)** | **`131 / 140`** (`9` free) | **`138 / 140`** (`2` free) | **`134 / 140`** (`6` free) |
+| **Est. `LUT6` (`53,200` budget, `A4` 20% narrower!)** | **`~14.3K` (`26.9%`)** | **`~14.8K` (`27.8%`)** | **`~14.8K` (`27.8%`)** |
+| **Throughput @ `150 MHz` (Zero DDR3)** | **`43.4 KB/s`** | **`76.7 KB/s`** | **`76.7 KB/s`** |
 
----
-
-## 3. Exact Mathematical & RTL Pipeline Spec (Reference: `train_v2_canonical.py`)
-Every single operation is defined in `/home/matt/compression/train_v2_canonical.py` (and bit-exact binary AC in `/home/matt/compression/arith_coder.c`):
-
-### A. Input & Byte-Exact `4 KB` Block Protocol
-- Independent `4,096`-byte blocks (`t = 0..4095`).
-- Input at step `t`: `x_in[0] = 256` (BOS token), `x_in[t] = raw_byte[t - 1]` for `t >= 1`.
-- Reset all `16` Hash SRAM valid bits (`512`-bit register per head = 1-cycle reset!) and MinGRU/Conv state to `0` at `t = 0`.
-- On-disk block format: `[4-byte header (uncompressed len / raw-bailout bit)] + [32-bit Binary AC payload]`.
-
-### B. `BitLinearA` (`W1.58 × A5` Zero-Multiplier Matrix-Vector Multiply)
-1. **Per-token symmetric `A5` (`INT5`, `[-15, +15]`) activation quantization:**
-   - `amax = max_j |x_j|`, `scale = amax / 15`
-   - `xq_j = clamp(round(x_j / scale), -15, +15)` (`5`-bit signed integer!)
-2. **Ternary dot product (ZERO multipliers!):**
-   - `acc_i = sum_j (w_q[i, j] * xq_j)` where `w_q ∈ {-1, 0, +1}` → pure add/sub/skip!
-3. **Row rescaling (1 scalar multiply per output row, NOT per weight!):**
-   - `y_i = acc_i * (gamma_i * scale) + bias_i` (using `Q1.15` fixed-point `gamma_i` + `1` DSP48 per lane!).
-
-### C. Parallel `HashFormerV2Block` (`parallel_sub=True`, 2 Layers)
-From ONE shared `RMSNorm(x)` (`xn`), all three branches execute **in parallel** and sum back into the residual `x = x + rec_o + ao + ff_o`:
-1. **Branch 1 — `MultiScaleCausalConv` + `MinGRU`:**
-   - Split `xn` (288 channels) into three `96`-channel groups: depthwise causal Conv1D with kernel sizes `k = 4, 8, 16`, followed by `SiLU` (tiny `INT8` LUT).
-   - `k_raw = rec_k(hc)` (with learned per-channel horizon bias), `v_raw = rec_v(hc)`.
-   - **Exact 1-cycle scalar recurrence (per channel `c = 0..287`):**
-     - `z = sigmoid(k_raw)` (`1 - a`), `v_pos = softplus(v_raw) + 1e-4` (both tiny piecewise-linear / LUTs!)
-     - `h[t] = (1 - z) * h[t-1] + z * v_pos`
-   - `rec_o = rec_out(h[t])`.
-2. **Branch 2 — Dense `1-Slot 1R1W` Inline Binary-Key Hash SRAM (`8` heads, `1` cycle!):**
-   - `q_raw = q_proj(xn)` (`8 × 9 = 72` bits); `k_untied = k_untied_proj(xn)` (`4 × 9 = 36` bits).
-   - First `4` heads tie `k = q`; last `4` heads use `k_untied`.
-   - `q_addr[h]` = 9-bit integer from `(q_raw[h] > 0)`; `k_addr[h]` = 9-bit integer from `(k_raw[h] > 0)`.
-   - `v_bits[h]` = 16-bit binary vector from `(v_proj(xn)[h] > 0)` (maps `0 → -1, 1 → +1`).
-   - **Exact SRAM timing (`t >= 1`; at `t == 0` read returns `0`):**
-     1. **Write** `SRAM[h][k_addr_prev[h]] ← {valid=1, v_bits[h]}` (key from `t - 1`, value `v_bits` from current `t` — matches `train_v2_canonical.py` `table[ka[t-1]] = t`!)
-     2. **Read** `{vld, val} ← SRAM[h][q_addr[h]]` (with write-before-read forwarding if `q_addr[h] == k_addr_prev[h]`!)
-     3. Multiply `val` by learned per-head scalar `v_scale[h]` (or `0` if `!vld`) → `out_proj` (`128 → 288`).
-3. **Branch 3 — SwiGLU FFN (`288 → 2×720 → 288`):**
-   - `[u, g] = w12(xn)`; `act = SiLU(u) * g`; `ff_o = w3(SubLN(act))`.
-
-### E. Architectural Upgrade (New Base Target — Keep RTL Parameterized!)
-- **`SubLN` (`RMSNorm` right before `w3` and `rec_out`, `< 3 KB` scalars, `0` extra pipeline stages):** Mandatory for `W1.58 × A5` stability; gave **`-0.061 bpb`** on `2.1M_Zybo` at `4 KB` (`2.713` vs `2.773`) and **`-0.077 bpb`** at `256 B`!
-- **`1L_RecThenPar_SubLN` (New Base Architecture):** `Stage 1: Single Conv+MinGRU → Stage 2: HashAttn || FFN in parallel`. Identical `2`-stage / `5`-hop critical path to `2L_wide_parallel`, ~`30%` less Conv+MinGRU state BRAM, half the recurrent modules, `+60%` active hash buckets, and **`-0.045 bpb` better** on `6.7M` (`2.449` vs `2.494`). Maps cleanly to **`2.1M_Zybo_1L_RecPar_SubLN`** (`d=408, 1L, 16H, d_ff=912`, `~0.39 MB` ROM, `16 KB` SRAM)!
-- **Intra-4 KB Parallelism:** Splitting a 4 KB block into **`2 × 2048 B`** parallel sub-blocks costs only **`+0.022 bpb`** across 29 files and already saturates a 2-stage pipeline on a single 4 KB block!
-- **Retraining Gate:** Full-corpus retraining of the final `2.1M_Zybo_1L_RecPar_SubLN` weights is gated on finalizing attention + `L`/`S`/block-size targeting — keep RTL modular/parameterized for `1L_RecThenPar + SubLN`.
-
-### D. Output Head + Bit-Tree Binary Arithmetic Coder
-- `logits = head(RMSNorm(x))` (`256` logits).
-- Softmax (`256`-way, fixed-point `exp` LUT) → exact 8-level binary prefix tree (`byte_probs_to_bit_probs` in `dwn_byte_lut6.py`) → 32-bit state / 28-bit frequency Witten–Neal–Cleary Binary Arithmetic Coder (`arith_coder.c`, `TOTAL_FREQ = 1 << 28`).
-- *Hardware optimization note:* A `16`-bit or `14`-bit frequency AC (`TOTAL_FREQ = 1 << 14`) uses tiny integer dividers/multipliers (1 DSP48!) with `< 0.002 bpb` overhead vs `28`-bit — verify exact round-trip encode→decode bit-identity in simulation!
+*(Also fits `emb6_bi6` @ `B=1`: `135/140` `RAMB36E1`. We will measure exact bpb drift of `emb6_bi6` vs `emb6_bi4` vs `emb4_bi4` the moment `2.1M_Zybo_V3_A4.pt` finishes training!)*
 
 ---
 
-## 4. Recommended Rolled FPGA Architecture on Zybo Z7-20
-- **Rolled Ternary Dot-Product Engine:**
-  - Read `80–120` ternary weights/cycle across `~16–24` parallel BRAM36 banks (`5` trits/byte → `~320–480` ternary weights/cycle = **`~320–480` `INT5` add/sub lanes**, taking only **`~8K–14K` LUT6s = `15–26%` of Zybo!**).
-  - At `150 MHz` with `384` ternary add/sub lanes:
-    - `2.03M` weights ÷ `384` lanes ≈ **`~5,300` cycles/byte** (`~28 KB/s` single-stream).
-    - **Batching `16–32` independent 4 KB blocks in spare BRAM** (reusing each BRAM weight read across `16` blocks with `16` parallel `INT5` accumulators per lane!): hits **`~0.4–0.9 MB/s`** on a `$200` Zybo Z7-20 with **ZERO DDR3!**
-  - *(And if you want to explore a **LUT-6 `B=4` precompute / CSE** folded array, `288/4 = 72` slices per row cuts active adds another `~2.5×`!)*
+## 3. Verified `HashFormerV3` Fixed-Point Datapath Spec (Locked!)
+All verified bit-exact in [zybo_fpga_golden.py](file:///home/matt/compression/zybo_fpga_golden.py):
+1. **`W1.58 × A4` (`INT4 [-7, +7]`) `BitLinearA`:** Per-token `xq = clamp(round(x * 7 / amax), -7, +7)`, zero-multiplier `INT4` ternary add/sub tree (`~9.5` LUT6/lane), scalar `gamma * (amax/7)` DSP48 rescale per output row.
+2. **`ReLU^2` + `SubLN` FFN (`1104` hidden):** `u = w1(xp)` → `r = max(u, 0)` → `r^2` kept in **`INT24` (`Q16.8`, `±32,768`)** straight into `SubLN (n_ff_mid)` → `w2` (`97.5%` exact `A4==0` sparsity!). **ZERO `SiLU` LUTs & ZERO FFN gate multiplies!** *(Conv Stage 1 still uses the single shared `256`-entry `SiLU` LUT.)*
+3. **SubLN-Safe Q-Formats:** `INT24` (`Q16.8`) residual `h`, `INT24` (`Q16.8`) pre-SubLN `ReLU^2`, `Q8.8` (`INT16`, `±128`) post-RMSNorm/SubLN, `Q5.11` (`INT16`, `±16`) RMSNorm/SubLN weights, `24`-bit `UQ8.16` MinGRU state `h` + `UQ0.16` `sigmoid` LUT on `[-16, +16]`.
+4. **100% Tied Hash SRAM (`k == q`, NO `k_untied_proj`):** At `t >= 1`, write `SRAM[h][q_addr[t-1]] ← {1, v_bits[t]}` (current step `v_bits[t]` at previous step `q_addr[t-1]`), then read `q_addr[t]` with write-before-read forwarding. Sign threshold `>= 0` (`~msb`).
+5. **`2-Way LRU Copy4H` (`n={2,3,4,6}`):**
+   - `6`-byte token shift reg, `mix32(h, x) = h ^ (x + 32'h9e3779b9 + (h << 6) + (h >> 2))` (`0` multipliers).
+   - Latch `{way1_prev, way0_prev}` (`34b`/head) from step `t-1`'s read so step `t` updates LRU in 1 cycle with **1R1W** (zero read-modify-write stall!).
+   - `copy_gate` (`8 × 288` linear on last block's `n_par`, runs in parallel with Stage 2) → shared `Softplus` LUT → scatter-add `alpha[h, w]` into `logits[pred_b[h, w]]` on hit.
+   - **Verified 100% bit-exact** vs. C `exact_byte_copy_nway` (`43.1%` any-way hit on `dickens`, `58.1%` on `samba`).
+6. **`BigramEmb` (`256 × 288`):** `idx = ((x[t] << 7) + (x[t] << 1) + x[t] + (p1 << 4) + p1) & 255` (`p1[0] = 0`, `p1[t] = x[t-1]`; 0 multipliers!).
+7. **Zero-Divider FPGA Binary AC (`23b` state / `14b` freq):** Fits in **1 `DSP48E1`** (`24u × 14u`), `>> 14` shift, `0` dividers in encoder or decoder (`value <= split` compare), `8` tiny serial divisions/byte (`~60` LUT6s) from `UQ0.18` `exp` LUT.
 
 ---
 
-## 5. Immediate Milestones for This FPGA Session
-1. **Fixed-Point Golden Simulator (Python/C++):** Quantize activations (`A5`), RMSNorm, MinGRU (`sigmoid`/`softplus` LUTs), `SiLU` LUT, Softmax LUT, and `16`-bit Binary AC — verify `< 0.01 bpb` drift vs PyTorch FP32/BF16 and **100% lossless byte-exact encode→decode round-trip**!
-2. **Export Real Weights & Golden Vectors:** Once a `2.1M_Zybo` checkpoint is trained (pane `0.0` can train one on the 3080 Ti in ~1 hr after the current run, OR you can test immediately with random/dummy weights or a quick 5-min Colab specialist `2.1M_Zybo`!).
-3. **Synthesizable SystemVerilog / Verilog RTL + Verilator Cosim:**
-   - `bitlinear_rolled_a5.sv` (5-trit unpacker + `INT5` add/sub tree + row rescaler)
-   - `hash_sram_1r1w.sv` (`8 × RAMB18E1` parallel banks + 1-cycle reset valid bitmask + bypass)
-   - `mingru_conv_unit.sv` & `binary_ac_codec.sv`
-   - Top-level `hashformer_zybo_top.sv` with AXI-Stream / AXI-Lite PS interface.
-4. **Vivado Synthesis & Implementation (`xc7z020clg400-1`):** Verify exact LUT6 %, FF %, BRAM36 % (`<= 140`), DSP %, and `Fmax` (`>= 100–150 MHz`) — plus check if Vivado is installed locally or on `windows-wsl`!
+## 4. Verified Real-Checkpoint Quantization, Bit-Exact RTL Cosim & XC7Z020 Synthesis
+
+### 4.1 Real Checkpoint Quantization Drift (`12 × 4 KB` blocks, [zybo_v3_a4_real_quant_eval.json](file:///home/matt/compression/results/zybo_v3_a4_real_quant_eval.json))
+- **FP32 Baseline:** `CE = 2.2428`, `C_AC28 = 2.2516`, `FPGA_AC14(fp32) = 2.2518 bpb`
+- **Exported Config (`V3_emb6_bi4`, `INT6` emb + `INT4` BigramEmb, `12b` gamma, `INT8` conv/copy_gate, `AC14`):** `CE = 2.2425 (-0.0002)`, **`AC = 2.2516 (+0.0000 bpb vs C_AC28!)`**
+- **Exported ROM & Golden Vectors:** [export_zybo_v3_mem.py](file:///home/matt/compression/export_zybo_v3_mem.py) → `zybo_v3_export/mem/*.mem` (`16 × 3072 × 72b` weights, `emb_int6.mem`, `bi_emb_int4.mem`, all scalar & PWL LUT ROMs), [zybo_v3_schedule.svh](file:///home/matt/compression/zybo_v3_export/zybo_v3_schedule.svh), [golden_vectors_dickens_64b.json](file:///home/matt/compression/zybo_v3_export/golden_vectors_dickens_64b.json).
+
+### 4.2 End-to-End Bit-Exact Verilator 5.055 RTL Cosim ([tb_zybo_v3.cpp](file:///home/matt/compression/rtl_zybo_v3/tb_zybo_v3.cpp))
+All 9 SystemVerilog modules in `rtl_zybo_v3/` compiled cleanly with **0 errors / 0 latches** and verified on real `silesia/dickens` (`4096 B`):
+- **64-Byte Logit Trace:** **`0 / 16,384` mismatches (`max_abs_err = 0`)** vs. golden fixed-point sim!
+- **4,096-Byte Hardware Encode:** Emitted `10,497` bits = `1,313` payload bytes (`1,317 B` framed, **`2.5723 bpb`**) — **`0 / 1,313` byte diffs** vs. `dickens_4kb_ac_golden.hex`!
+- **4,096-Byte Autoregressive Hardware Decode:** **`0 / 4,096` byte diffs (`100%` lossless bit-exact!)**
+- **Cycle Count (current 1-lane scalar microcode):** `28,071` cycles/byte (`5.2 KB/s` @ `150 MHz`). Parallelizing the 3 serial scalar loops (4-wide `conv`, 4-wide `rmsnorm`/`quant`, 2-wide `bitlinear` rescale, overlapped `copy_gate`) cuts this ~5× to `~5,500` cycles/byte (`~27 KB/s` `B=1` / `~50+ KB/s` `B=2`).
+
+### 4.3 Actual Yosys `synth_xilinx -family xc7` Synthesis (`XC7Z020-1CLG400C`)
+Budget: **`53,200` LUT6 | `106,400` FF | `140` `RAMB36E1` | `220` `DSP48E1`**
+
+| Synthesized Module (`rtl_zybo_v3/`) | LUTs (LCs/`$lut`) | FFs (`FD*`) | `RAMB36E1` equiv | `DSP48E1` |
+|---|---:|---:|---:|---:|
+| [bitlinear_rolled_a4.sv](file:///home/matt/compression/rtl_zybo_v3/bitlinear_rolled_a4.sv) + [trit5_unpack_lut.sv](file:///home/matt/compression/rtl_zybo_v3/trit5_unpack_lut.sv) (720 `INT4` lanes + balanced tree + 16×3072×72b ROM) | **21,177** | 1,132 | **96.0** (`96 R36`) | **3** |
+| [bigram_emb_unit.sv](file:///home/matt/compression/rtl_zybo_v3/bigram_emb_unit.sv) (`INT6` emb + `INT4` BigramEmb) | **888** | 128 | **20.0** (`20 R36`) | **4** |
+| [conv_mingru_stage1.sv](file:///home/matt/compression/rtl_zybo_v3/conv_mingru_stage1.sv) (Conv `k={4,8,16}` + MinGRU + 3 PWL LUTs) | **1,697** | 189 | **5.0** (`1 R36 + 8 R18`) | **7** |
+| [rmsnorm_pwl_unit.sv](file:///home/matt/compression/rtl_zybo_v3/rmsnorm_pwl_unit.sv) (Shared RMSNorm/SubLN + `rsqrt` LUT) | **1,749** | 178 | **0.0** | **12** |
+| [hash_sram_1r1w.sv](file:///home/matt/compression/rtl_zybo_v3/hash_sram_1r1w.sv) (`B=1`, 2L×8H×512×16b Tied Hash) | **13,009** *(~250*)* | 8,481 *(~280*)* | **4.0** (`8 R18`) | **0** |
+| [copy4h_lru2_sram.sv](file:///home/matt/compression/rtl_zybo_v3/copy4h_lru2_sram.sv) (`B=1`, 4H×512×2W LRU Copy4H) | **6,770** *(~1,800*)* | 4,548 *(~450*)* | **4.0** (`4 R36`) | **0** |
+| [binary_ac_codec.sv](file:///home/matt/compression/rtl_zybo_v3/binary_ac_codec.sv) (Zero-Divider 23b/14b Binary AC) | **154** | 104 | **0.0** | **1** |
+| [hashformer_v3_zybo_top.sv](file:///home/matt/compression/rtl_zybo_v3/hashformer_v3_zybo_top.sv) Top FSM + Scalar ROMs (`gamma`/`rmsnorm`/`exp`) | ~1,800 *(est.)* | ~1,200 *(est.)* | **3.5** | ~2 |
+| **TOTAL (`B=1`, 1-cycle FF valid masks as-coded)** | **~47,244 (88.8%)** | **~15,960 (15.0%)** | **132.5 / 140 (94.6%)** | **~29 / 220 (13.2%)** |
+| **TOTAL (`B=1`, *512-cyc BRAM-parity valid clear)** | **~29,515 (55.5%)** | **~3,660 (3.4%)** | **132.5 / 140 (94.6%)** | **~29 / 220 (13.2%)** |
+
+*\*Note:* Moving `hash_sram_1r1w` and `copy4h_lru2_sram` valid flags into the unused parity bits of their existing `RAMB18E1`/`RAMB36E1` tiles (cleared in 512 cycles at `blk_reset` = `0.125` cyc/byte) saves **~17.7K LUTs (`33%` of Zybo!)** and **~12.3K FFs** at `0` extra BRAMs.
 
 ---
 
-## 6. Resource Isolation Rules (IMPORTANT!)
-- **DO NOT touch `windows-wsl` RTX 3080 Ti:** Pane `compression:0.0` is running Universal `23M` Ep2 + `6.7M_2L` parallel training on it.
+## 5. Resource Isolation Rules
+- **DO NOT touch `windows-wsl` RTX 3080 Ti** (currently training `2.1M_Zybo_V3_A4`!).
 - **DO NOT touch local GB10 GPU** without checking `nvidia-smi` / asking Matt.
-- **Window 1 (`compression:1.0`):** Running CPU-only ASIC OpenROAD/ngspice macros (stay polite with thread counts if running heavy Vivado/Verilator builds on local CPU).
-- **Pane `compression:0.1` (`hashformer-qwen`):** Using Colab CLI (`hf_attn_*`) for attention scaling research.
-- **Communication style:** Matt reads on smart glasses — keep updates concise, scannable, and well-formatted with clickable `file://` links.
+- Stay polite on CPU threads (`OMP_NUM_THREADS=4`).
+- Keep updates concise & scannable with clickable `file://` links.

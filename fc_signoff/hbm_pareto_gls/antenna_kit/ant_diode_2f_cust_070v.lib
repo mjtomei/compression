@@ -1,0 +1,37 @@
+library (ant_diode_2f_cust_070v) {
+  delay_model : table_lookup ;
+  time_unit : "1ps" ;
+  voltage_unit : "1V" ;
+  current_unit : "1mA" ;
+  leakage_power_unit : "1pW" ;
+  pulling_resistance_unit : "1kohm" ;
+  capacitive_load_unit (1, ff) ;
+  voltage_map (VDD, 0.70) ;
+  voltage_map (VSS, 0.0) ;
+  nom_process : 1.0 ;
+  nom_voltage : 0.70 ;
+  nom_temperature : 25.0 ;
+  slew_derate_from_library : 1.0 ;
+  input_threshold_pct_rise : 50.0 ;
+  input_threshold_pct_fall : 50.0 ;
+  output_threshold_pct_rise : 50.0 ;
+  output_threshold_pct_fall : 50.0 ;
+  slew_lower_threshold_pct_rise : 10.0 ;
+  slew_upper_threshold_pct_rise : 90.0 ;
+  slew_lower_threshold_pct_fall : 10.0 ;
+  slew_upper_threshold_pct_fall : 90.0 ;
+  cell (ANT_DIODE_2F_CUST) {
+    area : 0.04374 ;
+    cell_leakage_power : 25.0 ;
+    dont_use : true ;
+    pg_pin (VDD) { pg_type : primary_power ; voltage_name : VDD ; }
+    pg_pin (VSS) { pg_type : primary_ground ; voltage_name : VSS ; }
+    pin (A) {
+      direction : input ;
+      capacitance : 0.08 ;
+      antenna_diode_type : power ;
+      related_power_pin : VDD ;
+      related_ground_pin : VSS ;
+    }
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "suite": "Suite 3: Single-Rail N-Way Bank-Interleaved Sub-Controller RTL + Verilator Verification",
+  "rtl_wrapper": "/home/matt/compression/fc_signoff/hbm_pareto_test/suite3_nway/pc_hbm3e_ctrl_nway_bank_interleaved.v",
+  "sub_controller_macro": "pc_hbm3e_ctrl_cap_bw (BUG-01 re-hardened, 1.415 GHz @ 0.70V SLVT)",
+  "level_shifters": 0,
+  "corners": {
+    "0p70v_n1": {
+      "vdd_v": 0.7,
+      "n_way": 1,
+      "f_ctrl_ghz": 1.2,
+      "peak_32pc_raw_tbs": 1.2288,
+      "total_beats_checked": 7059,
+      "total_bytes_checked": 225888,
+      "total_errors": 0,
+      "pt_clk_en_violations": 0,
+      "t3_1_bank_demux": {
+        "errs": 0,
+        "banks_per_sub": [
+          16,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "t3_2_ordering_hazards": {
+        "beats_checked": 4608,
+        "ordering_hazard_errs": 0,
+        "raw_waw_war_pass": true
+      },
+      "t3_3_passthrough": {
+        "sustained_32pc_wr_tbs": 1.1916,
+        "sustained_32pc_rd_tbs": 1.1916,
+        "meets_1tbs": true,
+        "mtc_ops": 0,
+        "buf_ops": 0,
+        "codec_calls": 0,
+        "pt_cycles": 2390,
+        "codec_clk_en_violations": 0,
+        "mixed_32b_64b_512b_4kb_beats": 147
+      },
+      "t3_4_4kb_cap_bw": {
+        "hbm_pin_bw_reduction_x": 2.032,
+        "unmodified_fsm_32pc_wr_tbs": 0.5869,
+        "unmodified_fsm_32pc_rd_tbs": 0.7786,
+        "pingpong_8kb_32pc_sustained_tbs": 1.2099,
+        "meets_1tbs_pingpong": true,
+        "avg_wr_lat_ns": 223.33,
+        "avg_rd_lat_ns": 168.33,
+        "beats_checked": 1024
+      },
+      "t3_5_512b_cap_bw": {
+        "hbm_pin_bw_reduction_x": 2.0,
+        "unmodified_fsm_32pc_wr_tbs": 0.4274,
+        "unmodified_fsm_32pc_rd_tbs": 0.5617,
+        "pingpong_8kb_32pc_sustained_tbs": 1.1916,
+        "meets_1tbs_pingpong": true,
+        "avg_wr_lat_ns": 38.33,
+        "avg_rd_lat_ns": 29.17,
+        "beats_checked": 256
+      },
+      "desc": "0.70V Single-Rail N=1 @ 1.200 GHz (16 banks/sub-ctrl)",
+      "build_s": 9.11,
+      "sim_s": 0.13,
+      "yosys_wrapper_glue": {
+        "n_way": 1,
+        "yosys_generic_cells": 1,
+        "sync_dffs_zero_async_reset": 1,
+        "est_slvt_area_um2": 0.29,
+        "level_shifters": 0
+      }
+    },
+    "0p55v_n2": {
+      "vdd_v": 0.55,
+      "n_way": 2,
+      "f_ctrl_ghz": 0.54,
+      "peak_32pc_raw_tbs": 1.1059,
+      "total_beats_checked": 9510,
+      "total_bytes_checked": 304320,
+      "total_errors": 0,
+      "pt_clk_en_violations": 0,
+      "t3_1_bank_demux": {
+        "errs": 0,
+        "banks_per_sub": [
+          8,
+          8,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "t3_2_ordering_hazards": {
+        "beats_checked": 4608,
+        "ordering_hazard_errs": 0,
+        "raw_waw_war_pass": true
+      },
+      "t3_3_passthrough": {
+        "sustained_32pc_wr_tbs": 1.0724,
+        "sustained_32pc_rd_tbs": 1.0724,
+        "meets_1tbs": true,
+        "mtc_ops": 0,
+        "buf_ops": 0,
+        "codec_calls": 0,
+        "pt_cycles": 4780,
+        "codec_clk_en_violations": 0,
+        "mixed_32b_64b_512b_4kb_beats": 294
+      },
+      "t3_4_4kb_cap_bw": {
+        "hbm_pin_bw_reduction_x": 2.032,
+        "unmodified_fsm_32pc_wr_tbs": 0.5282,
+        "unmodified_fsm_32pc_rd_tbs": 0.7008,
+        "pingpong_8kb_32pc_sustained_tbs": 1.0889,
+        "meets_1tbs_pingpong": true,
+        "avg_wr_lat_ns": 496.3,
+        "avg_rd_lat_ns": 374.07,
+        "beats_checked": 2048
+      },
+      "t3_5_512b_cap_bw": {
+        "hbm_pin_bw_reduction_x": 2.0,
+        "unmodified_fsm_32pc_wr_tbs": 0.3847,
+        "unmodified_fsm_32pc_rd_tbs": 0.5056,
+        "pingpong_8kb_32pc_sustained_tbs": 1.0724,
+        "meets_1tbs_pingpong": true,
+        "avg_wr_lat_ns": 85.19,
+        "avg_rd_lat_ns": 64.81,
+        "beats_checked": 512
+      },
+      "desc": "0.55V Single-Rail N=2 @ 0.540 GHz (8 banks/sub-ctrl)",
+      "build_s": 9.73,
+      "sim_s": 0.03,
+      "yosys_wrapper_glue": {
+        "n_way": 2,
+        "yosys_generic_cells": 18,
+        "sync_dffs_zero_async_reset": 3,
+        "est_slvt_area_um2": 2.67,
+        "level_shifters": 0
+      }
+    },
+    "0p50v_n3": {
+      "vdd_v": 0.5,
+      "n_way": 3,
+      "f_ctrl_ghz": 0.342,
+      "peak_32pc_raw_tbs": 1.0506,
+      "total_beats_checked": 11961,
+      "total_bytes_checked": 382752,
+      "total_errors": 0,
+      "pt_clk_en_violations": 0,
+      "t3_1_bank_demux": {
+        "errs": 0,
+        "banks_per_sub": [
+          6,
+          5,
+          5,
+          0,
+          0,
+          0
+        ]
+      },
+      "t3_2_ordering_hazards": {
+        "beats_checked": 4608,
+        "ordering_hazard_errs": 0,
+        "raw_waw_war_pass": true
+      },
+      "t3_3_passthrough": {
+        "sustained_32pc_wr_tbs": 1.0188,
+        "sustained_32pc_rd_tbs": 1.0188,
+        "meets_1tbs": true,
+        "mtc_ops": 0,
+        "buf_ops": 0,
+        "codec_calls": 0,
+        "pt_cycles": 7170,
+        "codec_clk_en_violations": 0,
+        "mixed_32b_64b_512b_4kb_beats": 441
+      },
+      "t3_4_4kb_cap_bw": {
+        "hbm_pin_bw_reduction_x": 2.032,
+        "unmodified_fsm_32pc_wr_tbs": 0.5018,
+        "unmodified_fsm_32pc_rd_tbs": 0.6657,
+        "pingpong_8kb_32pc_sustained_tbs": 1.0345,
+        "meets_1tbs_pingpong": true,
+        "avg_wr_lat_ns": 783.63,
+        "avg_rd_lat_ns": 590.64,
+        "beats_checked": 3072
+      },
+      "t3_5_512b_cap_bw": {
+        "hbm_pin_bw_reduction_x": 2.0,
+        "unmodified_fsm_32pc_wr_tbs": 0.3654,
+        "unmodified_fsm_32pc_rd_tbs": 0.4803,
+        "pingpong_8kb_32pc_sustained_tbs": 1.0188,
+        "meets_1tbs_pingpong": true,
+        "avg_wr_lat_ns": 134.5,
+        "avg_rd_lat_ns": 102.34,
+        "beats_checked": 768
+      },
+      "desc": "0.50V Single-Rail N=3 @ 0.342 GHz (5-6 banks/sub-ctrl)",
+      "build_s": 10.09,
+      "sim_s": 0.17,
+      "yosys_wrapper_glue": {
+        "n_way": 3,
+        "yosys_generic_cells": 165,
+        "sync_dffs_zero_async_reset": 6,
+        "est_slvt_area_um2": 20.83,
+        "level_shifters": 0
+      }
+    },
+    "0p45v_n6": {
+      "vdd_v": 0.45,
+      "n_way": 6,
+      "f_ctrl_ghz": 0.179,
+      "peak_32pc_raw_tbs": 1.0998,
+      "total_beats_checked": 19314,
+      "total_bytes_checked": 618048,
+      "total_errors": 0,
+      "pt_clk_en_violations": 0,
+      "t3_1_bank_demux": {
+        "errs": 0,
+        "banks_per_sub": [
+          3,
+          3,
+          3,
+          3,
+          2,
+          2
+        ]
+      },
+      "t3_2_ordering_hazards": {
+        "beats_checked": 4608,
+        "ordering_hazard_errs": 0,
+        "raw_waw_war_pass": true
+      },
+      "t3_3_passthrough": {
+        "sustained_32pc_wr_tbs": 1.0664,
+        "sustained_32pc_rd_tbs": 1.0664,
+        "meets_1tbs": true,
+        "mtc_ops": 0,
+        "buf_ops": 0,
+        "codec_calls": 0,
+        "pt_cycles": 14340,
+        "codec_clk_en_violations": 0,
+        "mixed_32b_64b_512b_4kb_beats": 882
+      },
+      "t3_4_4kb_cap_bw": {
+        "hbm_pin_bw_reduction_x": 2.032,
+        "unmodified_fsm_32pc_wr_tbs": 0.5253,
+        "unmodified_fsm_32pc_rd_tbs": 0.6969,
+        "pingpong_8kb_32pc_sustained_tbs": 1.0829,
+        "meets_1tbs_pingpong": true,
+        "avg_wr_lat_ns": 1497.21,
+        "avg_rd_lat_ns": 1128.49,
+        "beats_checked": 6144
+      },
+      "t3_5_512b_cap_bw": {
+        "hbm_pin_bw_reduction_x": 2.0,
+        "unmodified_fsm_32pc_wr_tbs": 0.3825,
+        "unmodified_fsm_32pc_rd_tbs": 0.5028,
+        "pingpong_8kb_32pc_sustained_tbs": 1.0664,
+        "meets_1tbs_pingpong": true,
+        "avg_wr_lat_ns": 256.98,
+        "avg_rd_lat_ns": 195.53,
+        "beats_checked": 1536
+      },
+      "desc": "0.45V Single-Rail N=6 @ 0.179 GHz (2-3 banks/sub-ctrl)",
+      "build_s": 12.01,
+      "sim_s": 0.22,
+      "yosys_wrapper_glue": {
+        "n_way": 6,
+        "yosys_generic_cells": 197,
+        "sync_dffs_zero_async_reset": 7,
+        "est_slvt_area_um2": 24.84,
+        "level_shifters": 0
+      }
+    }
+  }
+}

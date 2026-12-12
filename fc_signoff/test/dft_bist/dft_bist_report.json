@@ -1,0 +1,32 @@
+{
+  "suite": "dft_bist_spare_row_repair",
+  "spec_doc": "/home/matt/compression/fc_signoff/test/dft_bist/DFT_BIST_SPEC.md",
+  "elapsed_sec": 8.69,
+  "all_passed": true,
+  "tile_bist_repair": {
+    "patterns": 256,
+    "sig_gold": "0x38216e1e",
+    "sig_fault_row7": "0xbf523a69",
+    "sig_fault_row23": "0x242005e9",
+    "sig_fault_both": "0xa353519e",
+    "sig_after_spare_repair": "0x38216e1e",
+    "detected_fault_row7": true,
+    "detected_fault_row23": true,
+    "detected_fault_both": true,
+    "repaired_matches_golden_exact": true,
+    "pass": true
+  },
+  "sram_mbist_bisr": {
+    "algorithm": "March_C_minus_10N",
+    "array_geometry": "512x16b + 2 spare rows",
+    "pre_repair_faults_detected": 2,
+    "bisr_allocated_rows": [
+      42,
+      317
+    ],
+    "post_repair_march_c_errs": 0,
+    "unrepairable_flag_2faults": false,
+    "unrepairable_flag_3faults": true,
+    "pass": true
+  }
+}
