@@ -389,7 +389,7 @@ def line(spec):
             s.text(ml + 4, y - 4, ref["label"], "t-2", "start", FS - 1.5)
     for sr in series:
         d = " ".join(f'{"M" if i == 0 else "L"}{sx(x):.1f},{sy(y):.1f}' for i, (x, y) in enumerate(sr["_p"]))
-        dash = ' stroke-dasharray="5 4"' if sr.get("dash") else ""
+        dash = (' stroke-dasharray="%s"' % (sr["dash"] if isinstance(sr["dash"], str) else "5 4")) if sr.get("dash") else ""
         s.add(f'<path class="ln k-{sr["color"]}" d="{d}"{dash}/>')
     for sr in series:
         for x, y in sr["_p"]:

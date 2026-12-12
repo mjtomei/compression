@@ -1,12 +1,12 @@
 <!--meta {"key":"appx","kind":"appendix","num":"A","level":"meth","title":"Complete results, notation and primers","kicker":"Appendix A","summary":"Every per-workload compression number for both memory corpora, the cell and macro tables, the roll-ups at each supply voltage with the standing of each number, the notation, and a one-paragraph primer on each technique."} -->
 
-<p class="lead">This appendix holds the tables that the chapters summarise. {ref:appx-cpu} and {ref:appx-gpu} give the result of every codec on every workload, one corpus per section, with workloads seen in training and workloads held out of training in separate tables. {ref:appx-macros} lists the cells, macros and memory outlines. {ref:appx-rollup} gives area, energy and latency for each design point at each supply voltage, with modelled values, simulated power and placed-and-routed geometry in separate tables. {ref:appx-notation} defines symbols and terms, and {ref:appx-primers} explains each technique in one paragraph for a reader who arrives from another field.</p>
+<p class="lead">This appendix holds the tables that the chapters summarise. {ref:appx-cpu} and {ref:appx-gpu} give the result of every codec on every workload, one corpus per section, with workloads seen in training and workloads held out of training in separate tables. {ref:appx-macros} lists the cells, macros and memory outlines. {ref:appx-rollup} gives clock, lane count, area and energy for each design point at each supply voltage, with modelled values, simulated power and placed-and-routed geometry in separate tables. {ref:appx-notation} defines symbols and terms, and {ref:appx-primers} explains each technique in one paragraph for a reader who arrives from another field.</p>
 
 <h3 id="appx-cpu">CPU corpus, per workload</h3>
 
 <p>The CPU corpus has 21 workloads. Each is a set of 4&nbsp;KB pages rebuilt from a trace of last-level-cache misses and cleaned as {ref:meth-corpora} describes. One workload, <code>crypto_aes_sha256</code>, is an adversarial control made of ciphertext and hashes. No codec gets it below 7.94&nbsp;bpb at 4&nbsp;KB, and the means in this section leave it out unless a column says otherwise. {ref:tab-appx-cpu-manifest} gives the pages behind each workload.</p>
 
-<p>All values are bits per byte (bpb): compressed bits, including the block header and raw storage of any block that does not compress, divided by input bytes. A compression ratio is 8 ÷ bpb. Means are unweighted over workloads, and a ratio quoted for the corpus is 8 divided by the mean bpb. For the five design points every value is a size produced by the arithmetic coder of {ref:ml-coding} from the model's probabilities. The hardware coder macro produced none of them.</p>
+<p>All values are bits per byte (bpb): compressed bits, including the block header and raw storage of any block that does not compress, divided by input bytes. A compression ratio is 8 ÷ bpb. Means are unweighted over workloads, and a ratio quoted for the corpus is 8 divided by the mean bpb. For the five design points every value is a size produced by the arithmetic coder of {ref:ml-coding} from the model's probabilities. The hardware coder produced none of them. Sizes from a software model that reproduces the hardware softmax and coder bit for bit are in {ref:tab-appx-clamp-1024}.</p>
 
 <!--src: ml_b2 §3.1-3.2 (data/hbm_real_mem_pages/manifest.json)-->
 <div class="tbl wide" id="tab-appx-cpu-manifest"><p class="cap">CPU corpus: pages per workload after cleaning, and the pages each score is computed on.</p>
@@ -29,10 +29,10 @@
 {{table:cpu_sum_held}}
 </div>
 
-<p>With seen workloads at 4&nbsp;KB, NC-2 to NC-5 are ahead of zstd&nbsp;−19 and NC-1 is 0.015&nbsp;bpb behind it. Held out at 4&nbsp;KB, no design point is ahead of zstd&nbsp;−19 on the mean; the closest is NC-4, 0.104&nbsp;bpb behind. At 512&nbsp;B every design point is ahead under both protocols, by 0.004&nbsp;bpb for NC-1 held out and by 0.52&nbsp;bpb for NC-4 held out; under the five-fold check NC-1 is 0.028&nbsp;bpb behind. Held out, NC-5 is behind NC-4 at both block sizes under the same five-fold protocol, so the largest model transfers worst to a workload it has not seen. {ref:tab-appx-cpu-wins} counts the workloads behind these means.</p>
+<p>With seen workloads at 4&nbsp;KB, NC-2 to NC-5 are ahead of zstd&nbsp;−19 and NC-1 is 0.015&nbsp;bpb behind it. Held out at 4&nbsp;KB, no design point is ahead of zstd&nbsp;−19 on the mean; the closest is NC-4, 0.104&nbsp;bpb behind. At 512&nbsp;B every design point is ahead when seen. Held out, NC-3, NC-4 and NC-5 are ahead by 0.46 to 0.52&nbsp;bpb. NC-1 and NC-2 are ahead by 0.004 and 0.033&nbsp;bpb as measured, which is less than the 0.05 to 0.11&nbsp;bpb that zstd's own frame adds to its 512&nbsp;B figure: with the same header for all codecs NC-1 is behind zstd&nbsp;−19 and NC-2 is behind it or level with it. Under the five-fold check NC-1 is 0.028&nbsp;bpb behind as measured. Held out, NC-5 is behind NC-4 at both block sizes under the same five-fold protocol, so the largest model loses the most between seen and held-out workloads (1.37&nbsp;bpb at 4&nbsp;KB against 1.15 for NC-4), although held out it stays ahead of NC-1 and NC-2. {ref:tab-appx-cpu-wins} counts the workloads behind these means.</p>
 
 <!--src: ml_b2 §9.8, recounted from §4.4 and §4.5-->
-<div class="tbl" id="tab-appx-cpu-wins"><p class="cap">CPU corpus: workloads on which each design point is smaller than zstd&nbsp;−19.</p>
+<div class="tbl" id="tab-appx-cpu-wins"><p class="cap">CPU corpus: workloads on which each design point is smaller than zstd&nbsp;−19, and than the best baseline of this section.</p>
 {{table:cpu_wins}}
 </div>
 
@@ -99,7 +99,7 @@
 
 <h4 id="appx-cpu-zeroshot">Tensors that no codec was trained on</h4>
 
-<p>{ref:tab-appx-cpu-zeroshot} scores the CPU-trained seen models on pages of two BF16 tensors that are in neither training set. On the weights all five design points are ahead of zstd&nbsp;−19 at both block sizes. On the key-value cache at 4&nbsp;KB, NC-1 and NC-2 are behind zstd&nbsp;−19 (6.69 against 6.43&nbsp;bpb) and NC-3 to NC-5 are ahead; at 512&nbsp;B all five are ahead.</p>
+<p>{ref:tab-appx-cpu-zeroshot} scores the CPU-trained seen models on pages of two BF16 tensors that are in neither training set. On the weights all five design points are ahead of zstd&nbsp;−19 at both block sizes. On the key-value cache at 4&nbsp;KB, NC-1 and NC-2 are behind zstd&nbsp;−19 (6.69 against 6.43&nbsp;bpb) and NC-3 to NC-5 are ahead; at 512&nbsp;B all five are ahead. A Huffman coder for the BF16 exponent byte, a far smaller circuit, reaches 1.460× on these weights and 1.384× on this cache at 4&nbsp;KB with its table fitted to the same pages ({ref:tab-appx-cpu-pub}): ahead of NC-1 to NC-3 on the weights, level with NC-4 and NC-5, and ahead of all five on the cache.</p>
 
 <!--src: ml_b2 §4.6 (results/hbm_phy_7nm_memtrace_pareto_results.json, gpu_vram_llama3)-->
 <div class="tbl wide" id="tab-appx-cpu-zeroshot"><p class="cap">Models trained on the CPU corpus, scored on BF16 weights and a BF16 key-value cache of a language model that were not used in training.</p>
@@ -108,7 +108,7 @@
 
 <h4 id="appx-cpu-clamp">Clamped rows and sparsity</h4>
 
-<p>{ref:ml-ft} describes training for rows that a boot-time test would clamp to zero, and {via:cir-variation|the variation model} gives the fraction of rows expected to fail: 1.2% at a 3.0σ timing margin and 4.0% at 2.5σ. {ref:tab-appx-clamp-rows} lists what can be clamped in each design point and {ref:tab-appx-cpu-fault} the cost on this corpus. At 1.2% the mean loss is at most 0.012&nbsp;bpb and the worst of ten maps costs 0.026&nbsp;bpb. At 4.0% the mean loss is at most 0.040&nbsp;bpb and the worst map costs 0.065&nbsp;bpb. The models are the seen models, which were trained with random clamping; the held-out models were not evaluated with clamped rows.</p>
+<p>{ref:ml-ft} describes training for rows that a boot-time self-test would clamp to zero. Two evaluations exist. The first, in {ref:tab-appx-cpu-fault}, clamps rows at random at 1.2% and 4.0%, at 4&nbsp;KB and 512&nbsp;B, with the arithmetic coder. Those two fractions were read from a 50,000-die Monte Carlo study of the earlier chip, before the timing margin of the design was fixed. The current yield model ({ref:cir-variation-yield}) clamps no row on the median die and 1.0% to 3.9% of rows on the die at the 99.95th percentile, averaged over the chip, with 7.8% to 11.5% in the worst single lane. The two levels of the first evaluation therefore bracket the chip average of that die and fall short of its worst lane. {ref:tab-appx-clamp-rows} lists what can be clamped in each design point. At 1.2% the mean loss on this corpus is at most 0.012&nbsp;bpb and the worst of ten maps costs 0.026&nbsp;bpb. At 4.0% the mean loss is at most 0.040&nbsp;bpb and the worst map costs 0.065&nbsp;bpb. The models are the seen models, which were trained with random clamping; the held-out models were not evaluated with clamped rows in that evaluation.</p>
 
 <!--src: ml_b2 §5.1 (fault model in the model code; realised clamp percentages from the result JSON)-->
 <div class="tbl wide" id="tab-appx-clamp-rows"><p class="cap">Rows that the clamped-row evaluation can remove, per design point. The same maps are used on both corpora.</p>
@@ -120,7 +120,14 @@
 {{table:cpu_fault}}
 </div>
 
-<p>{ref:tab-appx-cpu-sparsity} lists the sparsity the hardware relies on. Zero weights are fixed near 65% by the quantiser. Zero activations cut switching in the matrices that read them ({via:signoff-power}), and groups of 32 channels that are all zero let NC-3 to NC-5 skip columns of the following matrix ({ref:ml-coding}).</p>
+<p>The second evaluation is at 512&nbsp;B with the softmax and coder in 1024ths ({ref:tab-appx-clamp-1024}). It compares the nominal die, with no row clamped, with the die at the 99.95th percentile, using models fine-tuned for clamping. The sizes come from a software model that reproduces the hardware arithmetic bit for bit, and every block was decoded again, 2,023,984 blocks with no mismatch. The table carries both memory corpora in separate groups. Four limits apply. The clamp and the 1024ths coder are standalone macros and are in no routed lane ({ref:cir-macros-repipe}). The clamped rows are those the yield model marks slow at 0.55&nbsp;V, reused for every supply. The held-out rows are estimates: the floating-point result of the held-out protocol plus the coder penalty measured on one fold, which holds out five CPU and four GPU workloads. The ratios are net of a 4.0% reserve for metadata, so they are lower than 8 ÷ bpb. On held-out CPU workloads NC-5, at 3.999&nbsp;bpb, is behind NC-4 and NC-3.</p>
+
+<!--src: SWEEP_FACTS §7.1 (STAGE4_E1_M1024_BIST_HOLISTIC_REPORT.md §1; E1_M1024_BIST_CLAMPED_REPORT.md)-->
+<div class="tbl wide" id="tab-appx-clamp-1024"><p class="cap">Both memory corpora, 512&nbsp;B blocks, hardware softmax and coder in 1024ths (software model): bpb on the nominal die and on the die at the 99.95th percentile with its slow rows clamped.</p>
+{{table:clamp_1024}}
+</div>
+
+<p>{ref:tab-appx-cpu-sparsity} lists the sparsity that the energy model assumes. Zero weights are fixed near 65% by the quantiser. Zero activations cut switching in the matrices that read them ({via:signoff-power}). Groups of 32 channels that are all zero would let NC-3 to NC-5 skip columns of the following matrix ({ref:ml-coding}); no lane tile contains that gating, which exists only in two bit-serial proof macros.</p>
 
 <!--src: ml_b2 §5.5 (results/hbm_phy_7nm_memtrace_pareto_results.json, seen models)-->
 <div class="tbl" id="tab-appx-cpu-sparsity"><p class="cap">CPU corpus: zero weights, zero activations, skippable groups and copy-cache hits of the seen models.</p>
@@ -138,7 +145,7 @@
 
 <h4 id="appx-gpu-means">Means</h4>
 
-<p>This corpus is harder for every codec. zstd&nbsp;−19 reaches 1.33× at 4&nbsp;KB here against 2.26× on the CPU corpus, and the codecs built for cache lines reach 1.03× to 1.16×. Seen, the five design points reach 1.38× to 1.60× at 4&nbsp;KB and are ahead of zstd&nbsp;−19 at both block sizes. Held out at 4&nbsp;KB, NC-3, NC-4 and NC-5 stay ahead of zstd&nbsp;−19 by 0.10 to 0.21&nbsp;bpb, and NC-1 and NC-2 fall behind it by 0.27 and 0.23&nbsp;bpb. Held out at 512&nbsp;B all five are ahead, by 0.41 to 0.88&nbsp;bpb.</p>
+<p>This corpus is harder for every codec. zstd&nbsp;−19 reaches 1.33× at 4&nbsp;KB here against 2.26× on the CPU corpus, and the codecs built for cache lines reach 1.03× to 1.16×. Seen, the five design points reach 1.38× to 1.60× at 4&nbsp;KB and are ahead of zstd&nbsp;−19 at both block sizes. Held out at 4&nbsp;KB, NC-3, NC-4 and NC-5 stay ahead of zstd&nbsp;−19 by 0.10 to 0.21&nbsp;bpb, and NC-1 and NC-2 fall behind it by 0.27 and 0.23&nbsp;bpb. Held out at 512&nbsp;B all five are ahead, by 0.41 to 0.88&nbsp;bpb. Held out at 512&nbsp;B, NC-1 is smaller than zstd&nbsp;−19 on 15 of 18 workloads but smaller than the best of the simpler baselines on 10, because BPC is ahead on five floating-point and integer workloads ({ref:tab-appx-gpu-wins}).</p>
 
 <!--src: ml_b2 §4.7 (results/hbm_phy_7nm_gpu_pareto_results.json)-->
 <div class="tbl wide" id="tab-appx-gpu-sum-seen"><p class="cap">GPU corpus, workloads seen in training: mean bpb and ratio of every codec at 4&nbsp;KB and 512&nbsp;B.</p>
@@ -151,7 +158,7 @@
 </div>
 
 <!--src: ml_b2 §9.8, recounted from §4.10 and §4.11-->
-<div class="tbl" id="tab-appx-gpu-wins"><p class="cap">GPU corpus: workloads on which each design point is smaller than zstd&nbsp;−19.</p>
+<div class="tbl" id="tab-appx-gpu-wins"><p class="cap">GPU corpus: workloads on which each design point is smaller than zstd&nbsp;−19, and than the best baseline of this section.</p>
 {{table:gpu_wins}}
 </div>
 
@@ -162,7 +169,7 @@
 
 <h4 id="appx-gpu-4k">Per workload at 4&nbsp;KB</h4>
 
-<p>Two rows show what happens when a trained predictor meets a number format it was not trained on. On <code>gpu_llm_fp8_weights_kv</code>, held out, all five design points produce about 7.8&nbsp;bpb where zstd&nbsp;−19 produces 6.83. Seen, NC-3 to NC-5 are ahead of zstd&nbsp;−19 on that workload (6.63 to 6.72&nbsp;bpb) and NC-1 and NC-2 remain behind it (7.15 and 7.02). On <code>gpu_gfx_gbuffer_rgba_z</code> NC-5 goes from 1.29&nbsp;bpb seen to 4.95&nbsp;bpb held out, where zstd&nbsp;−19 has 2.70. The workload <code>gpu_llm_int4_awq_gptq</code> holds packed four-bit weights in two formats with their scales, and the best result on it is 7.00&nbsp;bpb, from NC-5 when seen.</p>
+<p>Two rows show what happens when a trained predictor meets a number format it was not trained on. On <code>gpu_llm_fp8_weights_kv</code>, held out, all five design points produce about 7.8&nbsp;bpb where zstd&nbsp;−19 produces 6.83. Seen, NC-3 to NC-5 are ahead of zstd&nbsp;−19 on that workload (6.63 to 6.72&nbsp;bpb) and NC-1 and NC-2 remain behind it (7.15 and 7.02). On <code>gpu_gfx_gbuffer_rgba_z</code> NC-5 goes from 1.29&nbsp;bpb seen to 4.95&nbsp;bpb held out, where zstd&nbsp;−19 has 2.70. The workload <code>gpu_llm_int4_awq_gptq</code> holds packed four-bit weights in two formats with their scales, and the best result on it at 4&nbsp;KB is 7.00&nbsp;bpb, from NC-5 when seen.</p>
 
 <!--src: ml_b2 §4.10 (results/hbm_phy_7nm_gpu_pareto_results.json, per_workload_bpb)-->
 <div class="tbl wide" id="tab-appx-gpu-4k-seen"><p class="cap">GPU corpus, 4&nbsp;KB pages, workloads seen in training: bpb per workload.</p>
@@ -233,11 +240,11 @@
 
 <h3 id="appx-macros">Macro and cell tables</h3>
 
-<p>This section lists what exists at the circuit level ({ref:cir}). Three kinds of object appear, with different standing. Cells have complete layouts that passed rule and connectivity checks. Leaf macros are placed-and-routed blocks built from those cells and from the process kit's standard cells, timed on extracted parasitics. Memories are outlines with assumed area and energy; none was laid out for the codec. Everything is in a predictive 7&nbsp;nm process kit, and nothing was fabricated.</p>
+<p>This section lists what exists at the circuit level ({ref:cir}). Three kinds of object appear, with different standing. Cells have complete layouts that passed rule and connectivity checks. Leaf macros are placed-and-routed blocks built from those cells and from the process kit's standard cells, timed on extracted parasitics. Memories were outlines with assumed area and energy in the first signoff pass, were then laid out with a 6T cell that failed read stability, and are now built on an 8T cell ({ref:tab-appx-mem-models}). Everything is in a predictive 7&nbsp;nm process kit, and nothing was fabricated.</p>
 
 <h4 id="appx-macros-cells">Cells</h4>
 
-<p>{ref:tab-appx-cells} is the catalogue of custom cells. Four of them appear in the routed codec macros: the four-bit flip-flop, the 7:3 counter, the two-fin mirror full adder and the two-fin inverter. The others were made for an earlier design in this project, or were made and not used; {ref:cir-cells} gives the reasons. {ref:tab-appx-cells-lib} gives delays from the library with which every macro was timed. <span class="nw">{x:cell-full-adder|The full adder at transistor level}</span></p>
+<p>{ref:tab-appx-cells} is the catalogue of custom cells. Four of them appear in the routed codec macros: the four-bit flip-flop, the 7:3 counter, the two-fin mirror full adder and the two-fin inverter. The others were made for an earlier design, or were made and not used; {ref:cir-cells} gives the reasons. {ref:tab-appx-cells-lib} gives delays from the library with which every macro was timed. <span class="nw">{x:cell-full-adder|The full adder at transistor level}</span></p>
 
 <!--src: cir_1 §1.10 (v5/v6 cell GDS result JSONs), §1.11 and §2A.1 for where each cell is used-->
 <div class="tbl wide" id="tab-appx-cells"><p class="cap">Custom cells: outline, transistor count, and delay and energy at 0.70&nbsp;V from simulation of the extracted layout.</p>
@@ -251,7 +258,7 @@
 
 <h4 id="appx-macros-leaf">Leaf macros</h4>
 
-<p>The five leaf macros of NC-1 are the only codec logic that was hardened for the final designs ({ref:tab-appx-macros-phys}), and every lane tile of every design point is built from them. {ref:tab-appx-macros-timing} gives clock rate and energy at the five supply voltages for which a library exists. Two voltages that the roll-ups use, 0.55&nbsp;V and 0.62&nbsp;V, have no native timing; the clock rates used there come from {ref:tab-appx-macros-mc}. <span class="nw">{x:ternary-matvec|The matrix macro at gate level}</span></p>
+<p>The five leaf macros of NC-1 in {ref:tab-appx-macros-phys} were the first codec logic hardened for these designs. Two sets followed. Matrix macros of the same structure that carry the trained weights of each design point, 587 in all, are in the routed lane tiles. A re-pipelined normaliser, softmax and coder, a softmax and coder with probabilities in 1024ths, and a pilot matrix macro with the boot-time row clamp are standalone blocks that are in no routed lane ({ref:tab-cir-macros2}). {ref:tab-appx-macros-timing} gives clock rate and energy of the first five at the four supply voltages for which a library exists (0.70, 0.50, 0.40 and 0.34&nbsp;V) and at 0.45&nbsp;V by interpolation. {ref:tab-appx-macros-mc} scales the 0.70&nbsp;V timing by circuit-simulation delay ratios and gives lower clocks than the library at 0.50&nbsp;V and 0.45&nbsp;V (0.676 and 0.413&nbsp;GHz nominal for the slowest macro, against 0.954 and 0.742&nbsp;GHz). The first roll-ups took their lane clocks from that scaled basis. The current roll-up ({ref:tab-appx-rollup-model}) prints only lane clocks with its yield margin applied and does not say which nominal basis lies under them. <span class="nw">{x:ternary-matvec|The matrix macro at gate level}</span></p>
 
 <!--src: cir_1 §2A.2 (results/hbm_phy_7nm_macros_v2_hardened.json; cell counts from the routed netlists)-->
 <div class="tbl wide" id="tab-appx-macros-phys"><p class="cap">The five leaf macros of NC-1: contents, pipeline stages, outline and cell counts.</p>
@@ -268,8 +275,8 @@
 {{table:macros_margins}}
 </div>
 
-<!--src: cir_1 §2A.6 (Monte Carlo signoff report §3, nominal); phy_1 §3.1 (replica 3.0σ)-->
-<div class="tbl wide" id="tab-appx-macros-mc"><p class="cap">Leaf macros: clock rate at the supply voltages of the roll-ups, nominal and with the 3.0σ margin of the replica policy. Derived by scaling, not timed at each voltage.</p>
+<!--src: cir_1 §2A.6 (Monte Carlo signoff report §3, nominal); SWEEP_FACTS via B2_A8_BOOTCLAMP_EXACTNORM_REPORT.md §1 (4.8σ with one fixed clock, before re-pipelining)-->
+<div class="tbl wide" id="tab-appx-macros-mc"><p class="cap">Leaf macros: nominal clock rate at five supply voltages, derived by scaling and not timed at each voltage, and the clock at a 4.8σ margin with one fixed clock for all dies.</p>
 {{table:macros_mc}}
 </div>
 
@@ -282,83 +289,83 @@
 {{table:macros_bitserial}}
 </div>
 
-<h4 id="appx-macros-lanes">Lane tiles and memory outlines</h4>
+<h4 id="appx-macros-lanes">Lane tiles and memories</h4>
 
-<p>{ref:tab-appx-lane-comp} lists the macros instantiated in each lane tile and {ref:tab-appx-mem-models} the memory outlines placed beside them. The tiles are vehicles for area, wiring and timing. None of them computes its trained model, and the footnote of the first table says why for each case.</p>
+<p>{ref:tab-appx-lane-comp} lists the macros instantiated in each lane tile as first routed, and {ref:tab-appx-mem-models} the memories now placed beside them. The first tiles were vehicles for area, wiring and timing. The current tiles, with the weight-carrying macros and the 8T memories, are in {ref:tab-appx-rollup-geometry}.</p>
 
 <!--src: phy_1 §3.2 and cir_1 §2A.7 (lane-tile builders and routed netlists); phy_2 §3 for status-->
-<div class="tbl wide" id="tab-appx-lane-comp"><p class="cap">Lane tiles: outline, macro instances and memory outlines per design point.</p>
+<div class="tbl wide" id="tab-appx-lane-comp"><p class="cap">Lane tiles as first routed: outline, macro instances and memory outlines per design point.</p>
 {{table:lane_comp}}
 </div>
 
-<!--src: cir_1 §2B.3 and phy_2 §2.1 (abstract macro definitions in the lane and bank builders)-->
-<div class="tbl wide" id="tab-appx-mem-models"><p class="cap">Memory outlines used in lanes and controllers. All values are assumptions.</p>
+<!--src: SWEEP_FACTS §5 (fc_signoff/HBM_PARETO_COMPILED_SRAMS_8T_REPORT.md §2-3); ROM rows and earlier assumptions from cir_1 §2B.3 and phy_2 §2.1-->
+<div class="tbl wide" id="tab-appx-mem-models"><p class="cap">Memories in lanes and controllers as built on the 8T cell, with the ROMs, beside the figures the area models had assumed. Timing and energy are circuit simulation.</p>
 {{table:mem_models}}
 </div>
 
 <h4 id="appx-macros-nc1">Inside the NC-1 lane</h4>
 
-<p>{ref:tab-appx-lane-area} splits the area of the NC-1 lane tile and bank by block, and {ref:tab-appx-lane-power} the energy of the lane. Forty-two per cent of the lane tile is not macro or memory outline: it is channels, power grid, clock tree and repeaters. The clock networks of the twelve macros draw 39% of the lane's energy on CPU-corpus pages.</p>
+<p>{ref:tab-appx-lane-area} splits the area of the first NC-1 lane tile and bank by block, and {ref:tab-appx-lane-power} the energy of that lane. Forty-two per cent of the lane tile is not macro or memory area by the macros' own layout outlines, and 44.5% by the footprints placed in the tile: it is channels, power grid, clock tree and repeaters. The clock networks of the twelve macros draw 39% of the lane's energy under the CPU trace stimulus. The current tile is 0.0672&nbsp;mm<sup>2</sup> and the current bank 0.8389&nbsp;mm<sup>2</sup>, with a larger controller and its five memories; the reports give no breakdown of them by block.</p>
 
 <!--src: phy_1 §5.1 and §5.5 (lane and bank builders; macro manifest)-->
-<div class="tbl wide" id="tab-appx-lane-area"><p class="cap">NC-1 lane tile and bank: area by block.</p>
+<div class="tbl wide" id="tab-appx-lane-area"><p class="cap">NC-1 lane tile and bank as first routed: area by block.</p>
 {{table:lane_area}}
 </div>
 
 <!--src: phy_1 §5.2; ver_signoff §4.3 (results/hbm_pareto_sdf_vcd_power.json, step2 and lane roll-up)-->
-<div class="tbl wide" id="tab-appx-lane-power"><p class="cap">NC-1 lane: energy per cycle by block at 0.70&nbsp;V and 0.50&nbsp;V under three stimuli.</p>
+<div class="tbl wide" id="tab-appx-lane-power"><p class="cap">NC-1 lane: energy per cycle by block at 0.70&nbsp;V and 0.50&nbsp;V under three stimuli, first signoff pass. The clocks are those of the first roll-up, 2.00 and 0.595&nbsp;GHz. The current roll-up is in {ref:tab-appx-rollup-model}.</p>
 {{table:lane_power}}
 </div>
 
 <h3 id="appx-rollup">Design-point roll-ups by voltage</h3>
 
-<p>Three families of numbers describe a design point at a supply voltage, and they are in separate tables because they have different standing. {ref:tab-appx-rollup-model} is the modelled roll-up that every system simulation in {ref:arch} uses. {ref:tab-appx-rollup-measured} is the stimulus-based power of NC-1, the only design point that has one. {ref:tab-appx-rollup-geometry} is what was placed and routed. Every supply voltage is a static operating point; no circuit in this work changes voltage or frequency while running.</p>
+<p>Three families of numbers describe a design point at a supply voltage, and they are in separate tables because they have different standing. {ref:tab-appx-rollup-model} is the current modelled roll-up, from which the system simulations of {ref:arch} take their controller clock and controller count. {ref:tab-appx-rollup-measured} is power simulated on the blocks that are routed. {ref:tab-appx-rollup-geometry} is what was placed and routed. Every supply voltage is a static operating point. Every chip of a design point uses the same supply and the same clock, and no circuit in this work changes voltage or frequency while running or measures a die to set its clock.</p>
 
 <h4 id="appx-rollup-model">Modelled roll-up</h4>
 
-<p>The lane clocks are constants of the system simulator. They are about 1% above the clock of the slowest macro under the 3.0σ margin in {ref:tab-appx-macros-mc} (2.002, 0.871, 0.595 and 0.345&nbsp;GHz), from which the lane counts were derived. Each controller serves 8 or 9 two-byte lanes, or twice as many one-byte lanes, which gives a channel 31 to 33&nbsp;GB/s, and area grows with the lane count as the voltage falls. No row meets the area budget of 8&nbsp;mm<sup>2</sup> per TB/s that {ref:intro-task} adopts as a working assumption. <span class="nw">{x:nc1-v050-bank|Open a bank at another voltage}</span></p>
+<p>The lane clocks come from a yield model: one fixed clock per design point and supply, at which 99.95% of 32-channel chips meet timing, with matrix rows covered by the boot-time clamp and the other logic timed at 4.8σ ({ref:cir-variation}). The lane count is the number of lanes that carry 31.25&nbsp;GB/s at that clock, and the area is lanes plus controllers and their memories over 32 channels. None of it is a layout. Four things should be read with the table. The clocks assume the re-pipelined normaliser, softmax and coder, which are not in the routed lanes, and no lane was simulated at these clocks. The lane area that the roll-up implies is close to the routed tile for NC-1 and NC-2 and smaller than the routed tile for NC-3 to NC-5 (footnote). NC-1 at 0.70&nbsp;V has 9 lanes per channel here and 8 in the only bank and top level that are built. The areas at 3&nbsp;nm are projected with fixed scale factors. For scale, this monograph takes 16&nbsp;mm<sup>2</sup> for an HBM3E PHY, an assumption with no cited source, and 65&nbsp;mm<sup>2</sup> for the usable bay of an HBM base die. NC-1 at 0.70&nbsp;V is 28.2&nbsp;mm<sup>2</sup> at 7&nbsp;nm, 1.76 times that PHY area, and a projected 8.8&nbsp;mm<sup>2</sup> at 3&nbsp;nm. <span class="nw">{x:nc1-v050-bank|Open a bank at another voltage}</span></p>
 
-<!--src: phy_1 §0.2 and §4.2 (hbm_sys_sim/sim_compressed_hbm3e.py MODEL_SILICON_7NM); explorer_rollup_data.json operating_points, basis locked_tiled_bitpar_model-->
-<div class="tbl wide" id="tab-appx-rollup-model"><p class="cap">Modelled roll-up to 1&nbsp;TB/s at 7&nbsp;nm: one operating point per row.</p>
+<!--src: SWEEP_FACTS §2.1, §2.2, §2.4, §2.5 (NO_AVFS_SYNC_B2_A8_B10_SIGNOFF_TABLE.md and its JSON; STAGE4_E1_M1024_BIST_HOLISTIC_REPORT.md §4, §6; fc_signoff/HBM_PARETO_FULLCHIP_LAYOUT_REPORT.md Tables 4.1, 4.2)-->
+<div class="tbl wide" id="tab-appx-rollup-model"><p class="cap">Modelled roll-up to 1&nbsp;TB/s over 32 channels: one operating point per row. Lane clocks and counts are from a yield model, power from scaled activity replays, and the 3&nbsp;nm columns are projected.</p>
 {{table:rollup_model}}
 </div>
 
-<p>For NC-1 the scaled energy in this table, 3.70&nbsp;pJ/bit at 0.70&nbsp;V and 1.63&nbsp;pJ/bit at 0.50&nbsp;V, is below what stimulus-based simulation gave afterwards (4.01 to 4.94 and 1.91 to 2.33&nbsp;pJ/bit, {ref:tab-appx-rollup-measured}). The system simulations were not rerun with the higher values.</p>
+<p>Power in this table is with all lanes active. It exceeds what the codec saves in memory transfer energy in every row except NC-1 on CPU data at 0.55 and 0.50&nbsp;V, where the difference against 4.0&nbsp;pJ/bit × (1 − 1/ratio) is −0.34 and −0.58&nbsp;pJ/bit. The first roll-up of this monograph gave NC-1 a lane clock of 2.021&nbsp;GHz, 8 lanes per channel, 18.3&nbsp;mm<sup>2</sup> and 4.63&nbsp;pJ/bit at 7&nbsp;nm and 0.70&nbsp;V. Its clock assumed a timing scheme that was dropped, and the present table supersedes it. That roll-up also gave a decode time per block, (block bytes ÷ bytes per cycle + pipeline cycles) ÷ lane clock. For NC-1 a 512&nbsp;B block is 292 cycles by that formula, 167&nbsp;ns at 1.745&nbsp;GHz by our arithmetic. The formula assumes that one block advances on every clock. A lane hides its decode loop by rotating over 16 streams, and if each stream is a whole block a single block takes up to 16 times as long ({ref:uarch-lane-loop}).</p>
 
-<!--src: phy_1 §0.2, §3.5 (controller hardening JSON, Monte Carlo report, system simulator constants); explorer_rollup_data.json-->
-<div class="tbl wide" id="tab-appx-rollup-ctrl"><p class="cap">Controllers at each supply voltage: count, clock, energy, area and pass-through delay as used by the modelled roll-up.</p>
+<!--src: SWEEP_FACTS §4, §4.1, §4.2 (HBM3E_1TBPS_IO_BANKING_REPORT.md §G; fc_signoff/A7_OPENSOURCE_SIGNOFF_REPORT.md; NO_AVFS_SYNC_B2_A8_B10_SIGNOFF_TABLE.md §1)-->
+<div class="tbl wide" id="tab-appx-rollup-ctrl"><p class="cap">The second controller at each supply voltage: clock, count per channel and area as used by the modelled roll-up.</p>
 {{table:rollup_ctrl}}
 </div>
 
-<h4 id="appx-rollup-measured">Stimulus-based power of NC-1</h4>
+<h4 id="appx-rollup-analytic">Roll-up with and without the row clamp</h4>
 
-<p>{ref:signoff-power} describes the method. The lane figures are sums over macros that were each simulated at gate level with extracted delays, and the footnote lists the parts that are computed or assumed.</p>
+<p>{ref:tab-appx-rollup-analytic} sets the roll-up beside the same roll-up without the boot-time clamp. Both meet a yield of 99.95% with one fixed clock. Without the clamp every row of every lane has to pass, which the yield model expresses as an effective margin of 5.19σ to 5.82σ on a row. The saving is a ratio of two lane counts in a model, and no layout exists at either count ({ref:cir-variation-saving}). An earlier analytic roll-up of NC-1 that stood in this place compared margin policies built on a per-die delay replica. That scheme was dropped and the table was removed with it.</p>
 
-<!--src: phy_1 §4.4; ver_signoff §4.3-4.5 (results/hbm_pareto_sdf_vcd_power.json, rollup_32pc_1tbps)-->
-<div class="tbl wide" id="tab-appx-rollup-measured"><p class="cap">NC-1 at 1&nbsp;TB/s from stimulus-based power: 0.70&nbsp;V and 0.50&nbsp;V, three stimuli.</p>
+<!--src: SWEEP_FACTS §2.1 and §6 (NO_AVFS_SYNC_B2_A8_B10_SIGNOFF_TABLE.md §2)-->
+<div class="tbl wide" id="tab-appx-rollup-analytic"><p class="cap">Modelled roll-up with and without the boot-time row clamp at equal yield: lane clock, lanes per channel, projected 3&nbsp;nm area and the fraction of rows clamped.</p>
+{{table:rollup_analytic}}
+</div>
+
+<h4 id="appx-rollup-measured">Power simulated on routed blocks</h4>
+
+<p>{ref:signoff-power} describes the method. {ref:tab-appx-rollup-measured} gives power from activity replays on the routed lane tiles, banks and the NC-1 top level, with a lane's clock gate open and closed. The bank and top-level figures are at 0.18&nbsp;GHz and not at the lane clocks of {ref:tab-appx-rollup-model}. The power columns of the modelled roll-up are built from replays of two to four sampled matrix macros per design point, scaled by macro counts, with bank and top-level wiring taken from earlier layouts. Only NC-1 has a routed top level to compare with, and that comparison was made at 0.18&nbsp;GHz.</p>
+
+<!--src: SWEEP_FACTS §9 (fc_signoff/HBM_PARETO_PER_LANE_ICGX4_SILICON_POWER_REPORT.md; fc_signoff/HBM_PARETO_ALL5_REV2_8T_FULLCHIP_POWER_REPORT.md)-->
+<div class="tbl wide" id="tab-appx-rollup-measured"><p class="cap">Power of routed blocks at 0.50&nbsp;V from activity replay on their netlists, with lanes active and with their clocks gated.</p>
 {{table:rollup_measured}}
 </div>
 
 <!--src: phy_1 §5.4; ver_signoff §4.4 (results/hbm_pareto_sdf_vcd_power.json, step3 controller)-->
-<div class="tbl wide" id="tab-appx-ctrl-modes"><p class="cap">One controller: power and energy by mode from stimulus-based simulation of the routed netlist.</p>
+<div class="tbl wide" id="tab-appx-ctrl-modes"><p class="cap">One controller of the first generation: power and energy by mode from stimulus-based simulation of the routed netlist. The second controller is in the footnote of {ref:tab-appx-rollup-ctrl}.</p>
 {{table:ctrl_modes}}
-</div>
-
-<h4 id="appx-rollup-analytic">Analytic roll-up by margin policy</h4>
-
-<p>{ref:tab-appx-rollup-analytic} is an earlier analytic roll-up of NC-1. It is kept because it is the only table that compares the four margin policies of {ref:cir-variation} at each voltage, and because it contains the figure of 9.49&nbsp;mm<sup>2</sup> per TB/s, 59.3% of an assumed 16&nbsp;mm<sup>2</sup> interface, which predates the routed lane. Its lane is about half the area of the tile that was later routed, so its absolute areas are superseded. The savings across its columns are ratios of clock rates from the variation model. The replica and the boot-time test behind them were modelled and were not built.</p>
-
-<!--src: phy_1 §0.1 and §4.1 (HBM I/O banking JSON, one_tbps_rollup_models; feature table for the replica 4.8σ column)-->
-<div class="tbl wide" id="tab-appx-rollup-analytic"><p class="cap">NC-1, analytic roll-up: area per TB/s under four margin policies, and the 59.3% figure.</p>
-{{table:rollup_analytic}}
 </div>
 
 <h4 id="appx-rollup-geometry">Placed-and-routed geometry</h4>
 
-<p>{ref:tab-appx-rollup-geometry} lists every block above the leaf macros with its outline and status. No design point has a routed 32-channel top level. NC-1 is the only design point whose bank closed after the clock-tree and hold fixes of {ref:signoff-bugs}, and that bank passes timing-annotated simulation at 0.50&nbsp;V and at 0.70&nbsp;V with a 0.40&nbsp;GHz controller clock but fails at 0.70&nbsp;V with the 1.20&nbsp;GHz clock the roll-up assumes.<!--VERIFY: NC-3 bank outline: phy_2 logs 361.15 x 9,443.52 um for the last attempted run and derives 361.152 x 9,573.120 um from the current build script; the table prints the logged value and marks it planned--> <span class="nw">{x:nc1-bank-layout|The NC-1 bank layout}</span></p>
+<p>{ref:tab-appx-rollup-geometry} lists every block above the leaf macros that is placed and routed, with the clock at which it passes timing-annotated gate-level simulation. All five design points have a routed lane tile with the weight-carrying macros and the 8T memories. NC-1, NC-2 and NC-3 have a routed bank, and NC-1 alone has a routed 32-channel top level, 27.98&nbsp;mm<sup>2</sup> with 8 lanes per channel. No bank exists for NC-4 or NC-5, and no block was built with the lane or controller counts of {ref:tab-appx-rollup-model}. The routed lanes contain the 64ths coder and the six-stage normaliser, and none contains the row clamp. The simulations do not reach the modelled lane clocks. The banks pass only at 0.025 to 0.25&nbsp;GHz, because the path from the host interface through the controller is not pipelined, and the top-level run uses behavioural models for its 32 banks ({ref:signoff-pass2}); {ref:tab-uarch-status} gives the status of every level. <span class="nw">{x:nc1-bank-layout|The NC-1 bank layout}</span></p>
 
-<!--src: phy_2 §1, §2.3-2.7 and §3 (layout build scripts and run logs); phy_1 §4.5-->
-<div class="tbl wide" id="tab-appx-rollup-geometry"><p class="cap">Blocks above the leaf macros: outline, area and status.</p>
+<!--src: SWEEP_FACTS §2.2, §2.3, §3, §3.1 (fc_signoff/HBM_PARETO_FULLCHIP_LAYOUT_REPORT.md §4; fc_signoff/HBM_PARETO_FULLCHIP_SDF_GLS_REPORT.md)-->
+<div class="tbl wide" id="tab-appx-rollup-geometry"><p class="cap">Blocks above the leaf macros: outline, area, layout status and the clock at which timing simulation passes.</p>
 {{table:rollup_geometry}}
 </div>
 
@@ -402,11 +409,11 @@
 
 <h4 id="appx-primer-nibble">Nibble softmax</h4>
 
-<p>A softmax turns a vector of scores into probabilities. Over a whole byte it needs 256 exponentials and a sum of 256 terms. NC-1 and NC-2 split the byte into two four-bit halves, called nibbles. One 16-way softmax predicts the high nibble, and a second predicts the low nibble given the high one. The probability of a byte is the product of the two. The hardware macro replaces the exponential by a table in steps of a quarter octave and scales the 16 results to integer frequencies that sum to exactly 64, each at least 1, so the coder never meets a zero probability. NC-3 to NC-5 were trained with a 256-way softmax. Their hardware plans assume the nibble form, which was not evaluated for them ({ref:outlook-limits}). <span class="nw">{x:nibble-softmax|Follow sixteen scores through the macro}</span></p>
+<p>A softmax turns a vector of scores into probabilities. Over a whole byte it needs 256 exponentials and a sum of 256 terms. NC-1 and NC-2 split the byte into two four-bit halves, called nibbles. One 16-way softmax predicts the high nibble, and a second predicts the low nibble given the high one. The probability of a byte is the product of the two. The hardware macro replaces the exponential by a table in steps of a quarter octave and scales the 16 results to integer frequencies that sum to a fixed total, each at least 1, so the coder never meets a zero probability. The total is 64 in the macro of the routed lanes and 1,024 in a later standalone macro. NC-3 to NC-5 were trained with a 256-way softmax. Their hardware plans assume the nibble form, which was not evaluated for them ({ref:outlook-limits}). <span class="nw">{x:nibble-softmax|Follow sixteen scores through the macro}</span></p>
 
 <h4 id="appx-primer-coder">Arithmetic and ANS coding</h4>
 
-<p>An entropy coder turns a predicted distribution and the symbol that occurred into bits, spending close to \(-\log_2 p\) bits on a symbol of probability \(p\). An arithmetic coder keeps an interval and narrows it by the probability of each symbol, and the final interval identifies the whole message. Every compression result in this monograph comes from a binary arithmetic coder with a 32-bit state and 28-bit probabilities that codes a byte as eight binary decisions. Asymmetric numeral systems (ANS) reach the same rate with one integer state that grows with each symbol and sheds low bits when it overflows; the tabled variant, tANS, replaces the arithmetic by lookups. The coder macro that was laid out is not the tabled form. It computes the range variant of an ANS step, dividing by the symbol's frequency through a reciprocal table and a multiplication, with a 12-bit state and probabilities in 64ths, and it interleaves 16 states so that the seven-stage update of one state does not stall the pipeline. It produced no reported number, and the loss from its coarser probabilities was not measured ({ref:ml-coding}). <span class="nw">{x:entropy-coder|See the coder step}</span></p>
+<p>An entropy coder turns a predicted distribution and the symbol that occurred into bits, spending close to \(-\log_2 p\) bits on a symbol of probability \(p\). An arithmetic coder keeps an interval and narrows it by the probability of each symbol, and the final interval identifies the whole message. Every compression result in this monograph comes from a binary arithmetic coder with a 32-bit state and 28-bit probabilities that codes a byte as eight binary decisions. Asymmetric numeral systems (ANS) reach the same rate with one integer state that grows with each symbol and sheds low bits when it overflows; the tabled variant, tANS, replaces the arithmetic by lookups. The coder macro that was laid out is not the tabled form. It computes the range variant of an ANS step, dividing by the symbol's frequency through a reciprocal table and a multiplication, and it interleaves 16 states so that the update of one state does not stall the pipeline. The version in the routed lanes has a 12-bit state and probabilities in 64ths. Its coarse probabilities cost 0.33 to 0.56&nbsp;bpb against an arithmetic coder on the same integer tables, on seen workloads of the CPU corpus at 512&nbsp;B, in a software model of its arithmetic. A later standalone version with a 16-bit state and probabilities in 1024ths brings that to 0.04 to 0.06&nbsp;bpb ({ref:ml-coding}; {ref:cir-macros-repipe}). <span class="nw">{x:entropy-coder|See the coder step}</span></p>
 
 <h4 id="appx-primer-copy">Direct copy</h4>
 
@@ -418,16 +425,16 @@
 
 <h4 id="appx-primer-ntv">Near-threshold operation</h4>
 
-<p>The energy to switch a gate falls with the square of the supply voltage, so lowering the supply from 0.70&nbsp;V to 0.50&nbsp;V should roughly halve it. The price is speed. As the supply approaches the transistor threshold, gates slow down faster than the voltage falls, leakage has longer cycles in which to draw current, and the spread of delay between nominally equal transistors widens. For a fixed throughput the lost speed is bought back with more lanes, which costs area. Stimulus-based simulation of the NC-1 lane gave 1.90&nbsp;pJ/bit at 0.50&nbsp;V and 0.595&nbsp;GHz against 3.96&nbsp;pJ/bit at 0.70&nbsp;V and 2.00&nbsp;GHz, with 27 lanes per channel in place of 8. Each voltage studied is a static operating point chosen at design time ({ref:cir-ntv}). <span class="nw">{x:nc1-v050-bank|Open the NC-1 bank at 0.50&nbsp;V}</span></p>
+<p>The energy to switch a gate falls with the square of the supply voltage, so lowering the supply from 0.70&nbsp;V to 0.50&nbsp;V should roughly halve it. The price is speed. As the supply approaches the transistor threshold, gates slow down faster than the voltage falls, leakage has longer cycles in which to draw current, and the spread of delay between nominally equal transistors widens. For a fixed throughput the lost speed is bought back with more lanes, which costs area. In the modelled roll-up NC-1 at 7&nbsp;nm takes 5.13&nbsp;pJ/bit at 0.70&nbsp;V with 9 lanes per channel and 2.64&nbsp;pJ/bit at 0.50&nbsp;V with 37 ({ref:tab-appx-rollup-model}). Each voltage studied is a static operating point chosen at design time, with one clock for every chip ({ref:cir-ntv}). <span class="nw">{x:nc1-v050-bank|Open the NC-1 bank at 0.50&nbsp;V}</span></p>
 
-<h4 id="appx-primer-replica">Replica margining</h4>
+<h4 id="appx-primer-replica">Timing margin and the row clamp</h4>
 
-<p>Transistors differ from die to die and from one to the next on the same die, so the slowest path of a given die is not known at design time. One clock rate for all dies must cover the slowest path of the slowest die, here 4.8 standard deviations above the mean. A replica is a copy of the slowest path built next to the logic. A clock generator that follows the replica gives each die a clock matched to that die's overall speed, and only the variation inside the die is left to margin. A boot-time test can then find the few matrix rows that are still too slow on that die and clamp their outputs to zero, which lets the margin drop to 3.0σ with about 1.2% of rows clamped. A lossless codec tolerates clamped rows because the encoder and the decoder are on the same die and apply the same map. In this work the replica, the test and the clamp latches are modelled and were not built ({ref:cir-variation}). <span class="nw">{x:variation|See the margin policies}</span></p>
+<p>Transistors differ from die to die and from one to the next on the same die, so the slowest path of a given die is not known at design time. This design gives every chip the same supply and the same clock, and sets the clock period once so that 99.95% of chips meet it. Nothing measures a die and nothing adjusts voltage or frequency. Logic whose failure would break decoding, the normaliser, the softmax, the coder and the controller, is timed so that a path misses the clock with the probability of a 4.8σ event. The matrix rows are given less margin. A self-test at boot times every row against the clock shortened by a guardband, and a row that fails is clamped to zero for good. A lossless codec tolerates clamped rows because the encoder and the decoder are on the same die and lose the same rows, so only the compression ratio moves. In the yield model the die at the yield limit has 1.0% to 3.9% of its rows clamped, and the clamp saves 5.6% to 24.6% of codec area against the same fixed clock without it. The self-test and the clamp exist in one pilot macro, and no routed lane contains them ({ref:cir-variation}). <span class="nw">{x:variation|See the margin scheme}</span></p>
 
 <h4 id="appx-primer-trimode">Tri-Mode</h4>
 
-<p>An autoregressive decoder produces each byte from the bytes before it, so decoding a block takes at least as many steps as the block has bytes divided by the bytes per step. For NC-1 at 0.70&nbsp;V the model gives about 145&nbsp;ns for a 512&nbsp;B block and about 1&nbsp;µs for a 4&nbsp;KB page in one lane. Some data cannot wait that long and some does not compress. The controller therefore keeps a mode per region of memory. Pass-through stores data as it is and adds one controller cycle. The 512&nbsp;B mode cuts a page into eight blocks that decode independently, for short latency at a lower ratio. The 4&nbsp;KB mode gives the best ratio and needs one-eighth of the translation entries. A global register, a per-request override from the host or an eight-entry region table selects the mode. Choosing it automatically from observed behaviour is future work ({ref:uarch-trimode}). <span class="nw">{x:tri-mode|See the three paths}</span></p>
+<p>An autoregressive decoder produces each byte from the bytes before it, so decoding a block takes at least as many steps as the block has bytes divided by the bytes per step. For NC-1 at 0.70&nbsp;V a 512&nbsp;B block is 292 clock cycles, about 167&nbsp;ns at the 1.745&nbsp;GHz of the modelled roll-up, and a 4&nbsp;KB page in one lane about 1.2&nbsp;µs, if a block advances on every clock, which the lane as built does not establish ({ref:uarch-lane-loop}). Some data cannot wait that long and some does not compress. The controller therefore keeps a mode per region of memory. Pass-through stores data as it is and adds one controller cycle. The 512&nbsp;B mode cuts a page into eight blocks that decode independently, for short latency at a lower ratio. The 4&nbsp;KB mode gives the best ratio and needs one-eighth of the translation entries. A global register, a per-request override from the host or an eight-entry region table selects the mode. Choosing it automatically from observed behaviour is future work ({ref:uarch-trimode}). <span class="nw">{x:tri-mode|See the three paths}</span></p>
 
 <h4 id="appx-primer-interleave">Bank interleaving</h4>
 
-<p>At 0.70&nbsp;V one controller per pseudo-channel keeps up with the channel. At a lower supply the controller slows down with the rest of the logic, and at 0.50&nbsp;V its clock is 0.342&nbsp;GHz against 1.20&nbsp;GHz at 0.70&nbsp;V. A separate supply rail for the controller would need level shifters on every signal that crosses. The design keeps one rail and places several copies of the controller in each channel, 2 at 0.55&nbsp;V, 3 at 0.50&nbsp;V and 6 at 0.45&nbsp;V. Each copy owns a share of the stack's 16 memory banks, chosen by a hash of the block address, with its own allocation pool and its own part of the translation table, so the copies never touch the same state. A round-robin arbiter merges their responses. This exists as RTL and in cycle-level simulation, and no interleaved bank was laid out ({ref:uarch-interleave}). <span class="nw">{x:interleave|See the interleaved controllers}</span></p>
+<p>A controller moves 32&nbsp;B per clock cycle, so a pseudo-channel of 31.25&nbsp;GB/s needs 0.977&nbsp;GHz of controller cycles. The controller slows down with the rest of the logic as the supply falls, and it cannot be given less timing margin than 4.8σ. For the second controller the fixed clock is 0.4535&nbsp;GHz at 0.70&nbsp;V, 0.1961&nbsp;GHz at 0.55&nbsp;V and 0.1419&nbsp;GHz at 0.50&nbsp;V. A separate supply rail for the controller would need level shifters on every signal that crosses. The design keeps one rail and places several copies of the controller in each channel, 3, 6 and 8 at the three supplies in the modelled roll-up. Each copy owns a share of the stack's 16 memory banks, chosen by a hash of the block address, with its own allocation pool and its own part of the translation table, so the copies never touch the same state. A round-robin arbiter merges their responses. The system simulations run three copies per channel in RTL. Every routed bank contains one controller, and no interleaved bank was laid out ({ref:uarch-interleave}). <span class="nw">{x:interleave|See the interleaved controllers}</span></p>

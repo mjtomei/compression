@@ -9,186 +9,280 @@
     "label": "Function"
    },
    {
-    "label": "Footprint in the parent",
-    "sub": "µm",
-    "num": true
-   },
-   {
-    "label": "Standard cells",
-    "num": true
+    "label": "Size",
+    "sub": "µm or µm²"
    },
    {
     "label": "Layout"
    },
    {
-    "label": "In gate simulation"
+    "label": "Where it is used"
    }
   ],
   "rows": [
    {
-    "group": "Placed and routed (real geometry and extraction)"
+    "group": "In every routed lane, bank and top"
    },
    [
     "Matrix-vector macro",
-    "48 × 96 ternary matrix, 4,608 weights, 4 pipeline stages",
-    "66.624 × 70.848",
-    "13,352",
-    "<span class=\"pill ok\">0 DRC</span>",
-    "routed netlist"
+    "48 × 96 ternary matrix with trained weights, 4 pipeline stages",
+    "70.688 square as hardened",
+    "<span class=\"pill ok\">routed</span>",
+    "584 across the five design points, with the output heads"
    ],
    [
     "Output head",
-    "96 × 52 ternary matrix, 4,992 weights, 4 stages",
-    "62.784 × 62.784",
-    "7,892",
-    "<span class=\"pill ok\">0 DRC</span>",
-    "routed netlist"
+    "96 × 52 ternary matrix with trained weights, 4 stages",
+    "62.652 square as hardened",
+    "<span class=\"pill ok\">routed</span>",
+    "two per NC-1 lane"
    ],
    [
-    "Normaliser",
-    "exact 96-channel normalisation and rescale, 6 stages",
+    "Normaliser, 6 stages",
+    "exact 96-channel normalisation and rescale",
     "65.280 × 65.280",
-    "24,711",
-    "<span class=\"pill ok\">0 DRC</span>",
-    "routed netlist"
+    "<span class=\"pill ok\">routed</span>",
+    "every routed lane"
    ],
    [
-    "Nibble softmax",
+    "Nibble softmax, 64ths",
     "16-way probability for one 4-bit symbol, 10 stages",
     "40.704 × 39.744",
-    "8,655",
-    "<span class=\"pill ok\">0 DRC</span>",
-    "routed netlist"
+    "<span class=\"pill ok\">routed</span>",
+    "every routed lane"
    ],
    [
-    "Entropy coder",
-    "4-bit table-based entropy coder, 7 stages",
+    "Entropy coder, 64ths",
+    "4-bit entropy coder with a 12-bit state, 7 stages",
     "27.648 × 24.960",
-    "3,185",
-    "<span class=\"pill ok\">0 DRC</span>",
-    "routed netlist"
+    "<span class=\"pill ok\">routed</span>",
+    "every routed lane"
    ],
    [
     "Controller",
-    "capacity and bandwidth controller, one per pseudo-channel",
-    "155.520 × 69.120",
-    "33,735",
-    "<span class=\"pill ok\">0 DRC</span>",
-    "routed netlist"
+    "the second controller, one per pseudo-channel",
+    "259.2 × 237.6",
+    "<span class=\"pill ok\">routed</span>",
+    "every routed bank and the NC-1 top"
+   ],
+   [
+    "Twelve 8T memories and the lane ROMs",
+    "twelve designs of 512 B to 112 KB: six for the controller side and six for the lanes",
+    "180,851 µm² in total, 1.26 times the 6T versions",
+    "<span class=\"pill ok\">laid out</span>",
+    "every routed lane and bank"
    ],
    {
-    "group": "Abstract area models (outline and pins; no internal layout exists)"
+    "group": "Specified, built alone, in no lane"
    },
    [
-    "Metadata cache memory",
-    "9 KB array of block-translation entries beside the controller",
-    "75.600 × 45.360",
-    "–",
-    "<span class=\"pill na\">model</span>",
-    "behavioural, fixed delay"
+    "Normaliser, 7 stages",
+    "the same function with the multiply split over two stages",
+    "71.82 × 71.82",
+    "<span class=\"pill part\">standalone</span>",
+    "none"
    ],
    [
-    "Beat buffer memory",
-    "8 KB (256 words of 256 bits); holds the raw copy of a block and the codec output",
-    "69.120 × 43.200",
-    "–",
-    "<span class=\"pill na\">model</span>",
-    "behavioural, fixed delay"
+    "Nibble softmax, 1024ths",
+    "frequencies that sum to 1024, 11 stages",
+    "4,129 µm²",
+    "<span class=\"pill part\">standalone</span>",
+    "none"
    ],
    [
-    "Replica canary",
-    "timing monitor for replica margining",
-    "21.600 × 23.760",
-    "–",
-    "<span class=\"pill na\">model</span>",
-    "behavioural"
+    "Entropy coder, 1024ths",
+    "16-bit state and 10-bit probabilities, 8 stages",
+    "1,429 µm²",
+    "<span class=\"pill part\">standalone</span>",
+    "none"
    ],
    [
-    "Lane memories and ROM",
-    "copy and state arrays and a ROM, sized per design point. NC-1: 24 KB copy array 164.16 × 54.00 and 4.75 KB ROM 19.44 × 41.04",
-    "by design point",
-    "–",
-    "<span class=\"pill na\">model</span>",
-    "behavioural"
+    "Matrix macro with self-test and clamp",
+    "one NC-1 matrix macro with clamp latches and a boot-time self-test",
+    "71.82 × 71.82; 15,756 cells",
+    "<span class=\"pill part\">one pilot</span>",
+    "none"
+   ],
+   [
+    "Merge logic for several controllers",
+    "four blocks for 2, 3, 4 and 6 controllers per channel, sized for the first controller",
+    "140 to 273 µm² per channel",
+    "<span class=\"pill part\">standalone</span>",
+    "none"
    ]
   ],
-  "ours": [],
-  "foot": "Footprints are the sanitised abstracts placed in lanes and banks; the dies on which the macros were hardened differ by up to 4 µm per side (the matrix-vector macro was hardened on a 70.688 µm square). Cell counts are after the clock-tree repair of {ref:signoff-bugs}; the controller has 33,735 cells as routed and 14,975 after synthesis. The memory outlines assume a 6T array at 0.037 to 0.051 µm<sup>2</sup> per bit with periphery; no such array was laid out. Internal placement of every routed block exists only in the routed databases, which were not available when this chapter was written."
+  "foot": "All routed blocks have no violations in the router's check. The memories use an 8T cell drawn for this kit, 0.108 × 0.351 µm, checked against 48 layout rules; it is not a foundry cell ({via:cir-sram})."
  },
  "physical": {
   "type": "table",
   "columns": [
    {
-    "label": "Design point"
+    "label": "Level and block"
    },
    {
-    "label": "Leaf macros"
+    "label": "Size",
+    "sub": "µm; mm²"
    },
    {
-    "label": "Matvec super-tile"
+    "label": "Contents"
    },
    {
-    "label": "Lane tile"
+    "label": "Router and merged-layout checks"
    },
    {
-    "label": "Multi-lane tile"
+    "label": "Clock skew",
+    "sub": "ps"
    },
    {
-    "label": "Pseudo-channel bank"
-   },
-   {
-    "label": "32-channel top"
+    "label": "Further checks on this block"
    }
   ],
   "rows": [
+   {
+    "group": "Leaf"
+   },
+   [
+    "Matrix macros with trained weights",
+    "two outlines, 70.688 and 62.652 square",
+    "584 macros and 3 state-update blocks",
+    "<span class=\"pill ok\">0 violations</span>",
+    "–",
+    "sampled macros: weight check, equivalence, slow corners, LVS, IR drop ({ref:tab-signoff-steps})"
+   ],
+   [
+    "Controller",
+    "259.2 × 237.6; 0.0616",
+    "161,871 cells after synthesis, 15,365 flip-flops",
+    "<span class=\"pill ok\">0 violations</span>",
+    "224 to 435",
+    "equivalence, eight corners, LVS, IR drop, antenna"
+   ],
+   {
+    "group": "Lane tile"
+   },
    [
     "NC-1",
-    "<span class=\"pill ok\">0 DRC</span><br>own trained weights",
-    "<span class=\"pill na\">not used</span>",
-    "<span class=\"pill ok\">0 DRC</span><br>324.0 × 198.72 µm, 14 instances, 346.1 mm of wire. {x:nc1-lane-layout|Layout}",
-    "<span class=\"pill na\">not used</span>",
-    "<span class=\"pill ok\">0 DRC</span><br>343.872 × 1,848.96 µm (0.6358 mm<sup>2</sup>), 8 lanes, 11,792 cells, 2,295.6 mm of wire. {x:nc1-bank-layout|Layout}",
-    "<span class=\"pill no\">not closed</span><br>11,013.888 × 1,900.8 µm (20.94 mm<sup>2</sup>) placed; first detailed-route pass at 40 % with 4,632 violations. {x:nc1-chip-layout|Floorplan}"
+    "324.0 × 207.4; 0.0672",
+    "12 macros, 24 KB memory, ROM, clock gate",
+    "<span class=\"pill ok\">0 violations</span>",
+    "67.6",
+    "equivalence, three corners, LVS, IR drop, antenna"
    ],
    [
     "NC-2",
-    "<span class=\"pill part\" style=\"margin:0\">stand-in</span><br>NC-1 macros reused",
-    "<span class=\"pill na\">not used</span>",
-    "<span class=\"pill ok\">0 DRC</span><br>324.0 × 501.12 µm, 29 instances, 952.9 mm of wire. {x:nc2-lane-layout|Layout}",
-    "<span class=\"pill na\">not used</span>",
-    "<span class=\"pill part\" style=\"margin:0\">unverified</span><br>First closure, 343.1 × 4,199.0 µm (1.4407 mm<sup>2</sup>) at 0 DRC, had no clock tree. The re-routed bank (14,403 cells) exists as a netlist; its outline and violation count are in no log. {x:nc2-bank-layout|Floorplan}",
-    "<span class=\"pill no\">not started</span>"
+    "324.0 × 570.2; 0.1848",
+    "18 matrix macros; no clock gate",
+    "<span class=\"pill ok\">0 violations</span>",
+    "not given",
+    "none"
    ],
    [
     "NC-3",
-    "<span class=\"pill part\" style=\"margin:0\">stand-in</span><br>NC-1 macros reused",
-    "<span class=\"pill na\">not used</span>",
-    "<span class=\"pill ok\">0 DRC</span><br>324.0 × 561.6 µm, 26 instances, 1,013.1 mm of wire. {x:nc3-lane-layout|Layout}",
-    "<span class=\"pill ok\">0 DRC</span><br>four lanes, 336.96 × 2,298.24 µm. {x:nc3-tile-layout|Layout}",
-    "<span class=\"pill no\">not closed</span><br>361.152 × 9,573.12 µm by the current script, four tiles; in its first detailed-route pass. {x:nc3-bank-layout|Floorplan}",
-    "<span class=\"pill no\">not started</span>"
+    "324.0 × 898.6; 0.2911",
+    "33 matrix macros, clock gate",
+    "<span class=\"pill ok\">0 violations</span>",
+    "184.2",
+    "equivalence, three corners, LVS, IR drop, antenna"
    ],
    [
     "NC-4",
-    "<span class=\"pill part\" style=\"margin:0\">stand-in</span><br>NC-1 macros reused",
-    "<span class=\"pill ok\">0 DRC</span><br>12 macros, 324.0 × 241.92 µm, 409.5 mm of wire. {x:nc4-matvec-tile-layout|Layout}",
-    "<span class=\"pill ok\">0 DRC</span><br>340.416 × 2,229.12 µm (0.7588 mm<sup>2</sup>), 21 instances holding 95 leaf macros, 1,299.9 mm of wire. {x:nc4-lane-layout|Layout}",
-    "<span class=\"pill ok\">0 DRC</span><br>two lanes, 708.48 × 2,246.40 µm; known from a run log only",
-    "<span class=\"pill no\">not started</span><br>732.672 µm wide by the current script",
-    "<span class=\"pill no\">not started</span>"
+    "340.4 × 2,963.5; 1.0088",
+    "118 matrix macros, clock gate",
+    "<span class=\"pill ok\">0 violations</span>",
+    "641.4",
+    "none"
    ],
    [
     "NC-5",
-    "<span class=\"pill part\" style=\"margin:0\">stand-in</span><br>NC-1 macros reused",
-    "<span class=\"pill ok\">0 DRC</span><br>48 macros, 333.504 × 1,019.52 µm. {x:nc5-matvec-stack-layout|Layout}",
-    "<span class=\"pill no\">not closed</span><br>701.568 × 3,456.0 µm, 24 instances holding 303 leaf macros; first detailed-route pass at 30 % with 2,636 violations. {x:nc5-lane-layout|Floorplan}",
+    "708.1 × 3,628.8; 2.5695",
+    "412 matrix macros, clock gate",
+    "<span class=\"pill ok\">0 violations</span>",
+    "1,848.9",
+    "none"
+   ],
+   {
+    "group": "Multi-lane tile"
+   },
+   [
+    "NC-3, four lanes",
+    "337.0 × 3,637.4; 1.2257",
+    "four lane tiles",
+    "<span class=\"pill ok\">0 violations</span>",
+    "–",
+    "none"
+   ],
+   [
+    "NC-4, two lanes",
+    "708.1 × 2,989.4; 2.1168",
+    "two lane tiles",
+    "<span class=\"pill ok\">0 violations</span>",
+    "–",
+    "none"
+   ],
+   {
+    "group": "Bank"
+   },
+   [
+    "NC-1, clock-gated",
+    "343.1 × 2,445.1; 0.8389",
+    "8 lanes, 1 controller, 5 memories",
+    "<span class=\"pill ok\">0 violations</span>",
+    "123.8",
+    "none"
+   ],
+   [
+    "NC-2",
+    "343.1 × 5,348.2; 1.8350",
+    "8 lanes, 1 controller; no clock gates",
+    "<span class=\"pill ok\">0 violations</span>",
+    "–",
+    "none"
+   ],
+   [
+    "NC-3, clock-gated",
+    "897.8 × 7,888.3; 7.0821",
+    "16 lanes, 1 controller",
+    "<span class=\"pill ok\">0 violations</span> 2.6 pitches wide",
+    "–",
+    "none"
+   ],
+   [
+    "NC-4, NC-5",
+    "–",
+    "–",
     "<span class=\"pill no\">not built</span>",
+    "–",
+    "–"
+   ],
+   {
+    "group": "32-channel top"
+   },
+   [
+    "NC-1, clock-gated",
+    "11,014 × 2,540; 27.98",
+    "32 banks, 256 lanes, 32 controllers",
+    "<span class=\"pill ok\">0 and 0</span>",
+    "302.8",
+    "none"
+   ],
+   [
+    "NC-1, no clock gates",
+    "11,014 × 2,514; 27.69",
+    "32 banks",
+    "<span class=\"pill part\">0 and 1</span>",
+    "–",
+    "none"
+   ],
+   [
+    "NC-2 to NC-5",
+    "–",
+    "–",
     "<span class=\"pill no\">not built</span>",
-    "<span class=\"pill no\">not built</span><br>planned as a 2-channel, 64 GB/s die"
+    "–",
+    "–"
    ]
   ],
-  "ours": [],
-  "foot": "0 DRC means zero violations reported by the detailed router; no foundry rule deck exists for a predictive PDK. Instance counts include the abstract memory models. Bank and top outlines marked as by the current script are what the placement script computes and have not been confirmed by a closed run."
+  "foot": "Skew is the layout flow's figure for the block's own clock network. Timing simulation measures 273 to 421 ps across the 32 banks of the top. No block holds the lane count of the 1 TB/s roll-up or more than one controller, and none holds the 1024ths coder or clamp logic ({ref:tab-uarch-status})."
  },
  "rejected": {
   "type": "table",
@@ -322,508 +416,225 @@
     "label": "Level"
    },
    {
-    "label": "What is actually simulated"
+    "label": "What is simulated"
    },
    {
-    "label": "Simulator and logic states"
+    "label": "Compared against"
    },
    {
-    "label": "Timing"
+    "label": "Result"
    },
    {
-    "label": "Codec in the loop"
-   },
-   {
-    "label": "Recorded result"
+    "label": "Lanes in the loop"
    }
   ],
   "rows": [
-   {
-    "group": "Functional"
-   },
    [
-    "Single-channel end to end",
-    "controller RTL, one pseudo-channel",
-    "Icarus Verilog, 4-state",
-    "none",
-    "reversible mock",
-    "7 workloads, 29 transactions, 889 beats, 0 errors"
+    "Controller RTL, directed tests",
+    "the controller alone, with unknown values carried",
+    "expected responses per test",
+    "<span class=\"pill ok\">21 of 21</span>",
+    "no"
    ],
    [
-    "Controller gate audit",
-    "routed controller netlist",
-    "Icarus Verilog, 4-state, zero delay, X at reset",
-    "none",
-    "mock codec port",
-    "8 adversarial subtests: 0 of 8 as delivered, 8 of 8 after the fix (1,387 beats, 12,792 cycles)"
+    "Controller RTL, scoreboard",
+    "nine data paths through the controller",
+    "a reference copy of memory, every 256-bit beat returned to the host",
+    "<span class=\"pill ok\">1,644 of 1,644 beats</span>",
+    "no"
    ],
    [
-    "32-channel stress suite",
-    "32 copies of the controller RTL, a top emitted by script, a functional bank model",
-    "Verilator 5.055, 2-state, cycle-accurate",
-    "none",
-    "XOR-mask stand-in with a fixed compressed size per design point",
-    "5 tests on each design point; 520,966 beats, 0 errors"
+    "Controller, routed netlist",
+    "the same 21 tests with extracted delays at 0.70 V, 0.50 V and a fast corner",
+    "the same expected responses",
+    "<span class=\"pill part\">21 of 21 at two corners, then 8 of 8</span> fast corner failed before the last layout change",
+    "no"
    ],
    [
-    "Routed-bank audit",
-    "routed NC-1 bank netlist with the lanes replaced by a stub",
-    "Icarus Verilog, 4-state, zero delay",
-    "none",
-    "lane stub (XOR with a constant)",
-    "16 pass-through beats pass; compressed write deadlocks (bug 2)"
+    "Controller, traffic windows",
+    "seven windows, 13,617 cycles per corner, and 74 windows of 1,500 cycles from the 21 CPU workloads and 16 GPU kernels",
+    "no unknown values and no timing violation; used for power",
+    "<span class=\"pill ok\">74 of 74</span>",
+    "no"
    ],
    [
-    "Interleaved sub-controllers",
-    "N copies of the controller RTL with synthesised selection logic, N = 1, 2, 3, 6",
-    "Verilator, 2-state",
-    "none; frequency is a label",
-    "same stand-in",
-    "47,844 beats, 0 errors, 0 ordering hazards"
-   ],
-   {
-    "group": "Timing-annotated, on extracted parasitics"
-   },
-   [
-    "Controller",
-    "routed controller, 33,735 cells",
-    "Icarus Verilog 14.0, 4-state",
-    "annotated",
-    "mock",
-    "8 subtests at 7 corner and frequency points ({ref:tab-signoff-gls-blocks})"
+    "Controller RTL in the system simulators",
+    "the RTL run cycle by cycle inside the CPU and GPU simulators",
+    "the simulators' own reproduction check",
+    "<span class=\"pill ok\">1,848 of 1,848</span>",
+    "no; a latency model"
    ],
    [
-    "Leaf macros",
-    "five routed leaf macros",
-    "same",
-    "annotated",
-    "the macro itself against its golden RTL",
-    "80 vectors each (100 for the entropy coder), bit-exact after repair ({ref:tab-signoff-gls-macros})"
+    "Matrix macros, routed",
+    "27 macros from NC-1, NC-2 and NC-3 and 42 from the six worst tiles of NC-5, with extracted delays",
+    "outputs computed from the trained weight files",
+    "<span class=\"pill ok\">27 of 27, 42 of 42</span>",
+    "–"
    ],
    [
-    "Lanes and tiles",
-    "routed lane tiles and matvec super-tiles",
-    "same",
-    "annotated",
-    "NC-1: macro netlists as delivered, with their clock-buffer delays zeroed. Other lanes and tiles: macro stubs. Outputs not compared with a reference",
-    "X flush, output toggling and timing checks over 25 to 30 cycles; no run with the repaired macros ({ref:tab-signoff-gls-tiles})"
+    "NC-1 codec round trip",
+    "the 12 routed macros of a lane, 98,607 cells, with the copy memory and ROM, joined by a test harness",
+    "the input data after encode and decode",
+    "<span class=\"pill ok\">6 blocks of 512 B, no bit in error</span>",
+    "the macros of one lane"
    ],
    [
-    "Bank with controller",
-    "routed NC-1 bank and controller, 43,511 cells; lanes are stubs",
-    "same",
-    "annotated",
-    "lane stub",
-    "5 subtests, 184 beats; passes at reduced clocks only, and only with the test bench clocked from inside the bank"
+    "Lane tiles, banks",
+    "routed netlists with extracted delays",
+    "no unknown values; one checksum of the output at every corner",
+    "<span class=\"pill part\">see the timing tables</span>",
+    "yes, not compared with the software model"
    ],
    [
     "32-channel top",
-    "–",
-    "–",
-    "–",
-    "–",
-    "<span class=\"pill no\">not run</span>"
+    "about 4,140 cells of top-level wiring and clock tree with 32 behavioural banks",
+    "beats returned on every channel",
+    "<span class=\"pill part\">passes with models for the banks</span>",
+    "no"
    ]
   ],
-  "ours": []
- },
- "throughput": {
-  "type": "hbar",
-  "w": 608,
-  "series": [
-   {
-    "name": "4 KB write",
-    "color": "s1"
-   },
-   {
-    "name": "4 KB read",
-    "color": "s2"
-   }
-  ],
-  "rows": [
-   {
-    "head": "Measured in RTL simulation"
-   },
-   {
-    "label": "NC-1",
-    "values": [
-     569.88,
-     763.53
-    ]
-   },
-   {
-    "label": "NC-2",
-    "values": [
-     586.89,
-     778.65
-    ]
-   },
-   {
-    "label": "NC-3",
-    "values": [
-     614.4,
-     802.48
-    ]
-   },
-   {
-    "label": "NC-4",
-    "values": [
-     649.94,
-     832.2
-    ]
-   },
-   {
-    "label": "NC-5",
-    "values": [
-     666.47,
-     845.63
-    ]
-   }
-  ],
-  "fmt": "{:.1f}",
-  "label_w": 56,
-  "x": {
-   "label": "Throughput over 32 channels at a 1.20 GHz controller clock (GB/s)",
-   "max": 1600,
-   "ticks": [
-    0,
-    400,
-    800,
-    1200,
-    1600
-   ]
-  },
-  "ref": [
-   {
-    "value": 1024,
-    "label": "1,024 computed",
-    "anchor": "end"
-   },
-   {
-    "value": 1191.56,
-    "label": "1,192 pass-through"
-   }
-  ],
-  "row_name": "Design point",
-  "aria": "Measured 4 KB write and read throughput of the single-state-machine controller for each design point, against the computed 1,024 GB/s figure and the measured pass-through rate"
+  "foot": "A beat is one 256-bit (32 B) transfer on a pseudo-channel. Two reports give the total length of the application windows as 109,000 and 111,000 cycles."
  },
  "gls-macros": {
   "type": "table",
   "columns": [
    {
-    "label": "Leaf macro"
+    "label": "Blocks"
    },
    {
-    "label": "Cells",
-    "sub": "timing-active",
-    "num": true
+    "label": "Cells with delays"
    },
    {
-    "label": "Hold / setup",
-    "sub": "violations as delivered",
-    "num": true
+    "label": "Passes at",
+    "sub": "0.70 V / 0.50 V"
    },
    {
-    "label": "Wrong outputs",
-    "sub": "as delivered",
-    "num": true
+    "label": "Runs"
    },
    {
-    "label": "Hold slack",
-    "sub": "static, ps",
-    "num": true
+    "label": "Fails above"
    },
    {
-    "label": "Clock skew",
-    "sub": "ps, before → after",
-    "num": true
-   },
-   {
-    "label": "After repair",
-    "sub": "three corners"
-   },
-   {
-    "label": "First failure",
-    "sub": "probe, GHz",
-    "num": true
+    "label": "In a routed lane"
    }
   ],
   "rows": [
    [
-    "Matrix-vector 48 × 96",
-    "11,876",
-    "11,425 / 821",
-    "80 of 80",
-    "−103.484",
-    "82.0 → 14.09",
-    "<span class=\"pill ok\">pass</span><br>0 of 80 wrong",
-    "3.80"
+    "7-stage normaliser, 8-stage coder, 11-stage softmax (64ths), and the matrix macro with clamp",
+    "not given",
+    "2.40 GHz / 1.00 GHz",
+    "<span class=\"pill ok\">28 of 28</span>",
+    "3.80 GHz",
+    "<span class=\"pill no\">no</span>"
    ],
    [
-    "Output head 96 × 52",
-    "7,438",
-    "417 / 0",
-    "72 of 80",
-    "−37.74",
-    "41.0 → 18.58",
-    "<span class=\"pill ok\">pass</span><br>0 of 80 wrong",
-    "3.40"
+    "1024ths softmax and 1024ths coder",
+    "19,563 and 5,280",
+    "0.50 V at 1.15 to 1.20 GHz",
+    "<span class=\"pill ok\">14 of 14</span>",
+    "not given",
+    "<span class=\"pill no\">no</span>"
    ],
    [
-    "Normaliser",
-    "23,181",
-    "444 / 0",
-    "79 of 80",
-    "−27.766",
-    "59.3 → 13.42",
-    "<span class=\"pill ok\">pass</span><br>0 of 80 wrong",
-    "2.85"
+    "Matrix macros with trained weights, sampled from NC-1, NC-2, NC-3",
+    "per macro",
+    "three corners, against the weight files",
+    "<span class=\"pill ok\">27 of 27</span>",
+    "–",
+    "<span class=\"pill ok\">yes</span>"
    ],
    [
-    "Nibble softmax",
-    "8,641",
-    "0 / 0",
-    "0 of 80",
-    "−0.218",
-    "not repaired",
-    "<span class=\"pill ok\">pass</span><br>as delivered",
-    "3.605"
+    "Matrix macros of the six worst NC-5 tiles",
+    "per macro",
+    "worst corners, against the weight files",
+    "<span class=\"pill ok\">42 of 42</span>",
+    "–",
+    "<span class=\"pill ok\">yes</span>"
    ],
    [
-    "Entropy coder",
-    "3,177",
-    "0 / 0",
-    "0 of 100",
-    "+18.26",
-    "not repaired",
-    "<span class=\"pill ok\">pass</span><br>as delivered",
-    "3.12"
+    "The 12 macros of an NC-1 lane as a codec",
+    "98,607",
+    "1.00 GHz / 0.342 GHz",
+    "<span class=\"pill ok\">10 of 10</span>",
+    "2.80 GHz",
+    "<span class=\"pill ok\">yes</span>"
    ]
   ],
-  "ours": [],
-  "foot": "Cell counts and as-delivered results are for the macros before repair, at 0.70 V typical and 2.00 GHz; the repair added buffers. The three corners are 0.70 V typical at 2.00 GHz, 0.50 V typical at 0.595 GHz and a fast corner (0.77 V) for hold. As delivered, the matrix-vector macro also failed at 0.50 V (1,330 hold and 56 setup violations) and at the fast corner (6,511 hold violations), and the output head also failed at the fast corner (534 hold violations, 64 of 80 outputs wrong). After repair the three macros record no wrong output, no setup or hold violation and no unknown value at any of the three corners. The entropy coder fails the fast corner when 30 ps of clock skew is injected (88 hold violations, 48 of 100 outputs wrong); it was not repaired. The entropy coder&rsquo;s failure at 3.12 GHz is recorded in the session log only; the result file records its probe at 3.5 GHz (347 setup and 164 hold violations, 96 of 100 outputs wrong). Each failing probe is a single run above the passing frequency; the boundary between the two was not searched."
+  "foot": "All runs use extracted delays with setup and hold checks active. The 64ths softmax, coder and 6-stage normaliser that the lanes hold were simulated alone in the first pass at 2.00 GHz, after the hold repair of {ref:signoff-bugs-3}."
  },
  "gls-blocks": {
   "type": "table",
   "columns": [
    {
-    "label": "Corner"
+    "label": "Block"
    },
    {
-    "label": "Clock",
-    "sub": "GHz",
+    "label": "Cells with delays",
     "num": true
    },
    {
-    "label": "Verdict"
+    "label": "Passes at",
+    "sub": "GHz: 0.70 V / 0.50 V / fast corner"
    },
    {
-    "label": "Subtests",
-    "num": true
+    "label": "Runs"
    },
    {
-    "label": "Setup / hold violations",
-    "num": true
-   },
-   {
-    "label": "What was observed"
+    "label": "What limits it"
    }
   ],
   "rows": [
-   {
-    "group": "Controller alone: 33,735 cells, 8 subtests, 1,363 cycles"
-   },
    [
-    "0.70 V typical",
-    "1.20",
-    "<span class=\"pill ok\">pass</span>",
-    "8 of 8",
-    "0 / 0",
-    "target clock for the channel"
+    "Controller, before the last layout change",
+    "164,934",
+    "0.580 / 0.275 / fails at 0.620",
+    "<span class=\"pill part\">21 of 21 at two corners</span>",
+    "fast corner: 7 setup and 2 hold violations. Fails by design above 2.50 and 1.20 GHz"
    ],
    [
-    "0.70 V typical",
-    "1.415",
-    "<span class=\"pill ok\">pass</span>",
-    "8 of 8",
-    "0 / 0",
-    "static-timing Fmax"
+    "Controller, current netlist",
+    "177,449",
+    "0.54 / 0.27 / 0.62",
+    "<span class=\"pill ok\">8 of 8</span>",
+    "reported in one of the two reports that cover it; clocks lowered from the row above"
    ],
    [
-    "0.70 V typical",
-    "1.85",
-    "<span class=\"pill na\">fails as required</span>",
-    "–",
-    "54 / 103",
-    "liveness probe above Fmax; killed at a 300 s wall-clock limit before its summary"
+    "NC-1 bank, no clock gates",
+    "975,226",
+    "0.25 / 0.20 / 0.26",
+    "<span class=\"pill ok\">7 of 7</span>",
+    "the host handshake crosses 2.4 mm of bank and returns in one cycle, 3.88 ns at 0.70 V; fails at 1.00 GHz"
    ],
    [
-    "0.50 V typical",
-    "0.342",
-    "<span class=\"pill ok\">pass</span>",
-    "8 of 8",
-    "0 / 0",
-    ""
+    "NC-1 bank, clock-gated",
+    "977,062",
+    "0.22 / 0.18 / 0.20",
+    "<span class=\"pill ok\">7 of 7</span>",
+    "the same path"
    ],
    [
-    "0.50 V typical",
-    "1.20",
-    "<span class=\"pill na\">fails as required</span>",
-    "–",
-    "11 / 5",
-    "liveness probe; killed at a 300 s wall-clock limit before its summary"
+    "NC-2 bank",
+    "1,179,104",
+    "0.050 / 0.045 / not given",
+    "<span class=\"pill part\">passes</span>",
+    "18.1 ns round trip; its 144 matrix macros are models without delay"
    ],
    [
-    "Fast corner, hold",
-    "1.20",
-    "<span class=\"pill ok\">pass</span>",
-    "8 of 8",
-    "0 / 0",
-    ""
+    "NC-3 bank, clock-gated",
+    "1,486,193",
+    "0.030 / fails at 0.025 / not given",
+    "<span class=\"pill no\">5 of 7</span>",
+    "at 0.50 V, 5 hold violations of 4 to 6 ps on two bits leave the write checksum unknown; the repair is not applied. Its 544 matrix macros are models"
    ],
    [
-    "Fast corner, hold, 30 ps skew injected",
-    "1.20",
-    "<span class=\"pill no\">fail</span>",
-    "8 of 8",
-    "0 / 1",
-    "data correct, one hold violation and 88 unknown values; one hold buffer proposed, not applied"
-   ],
-   {
-    "group": "NC-1 bank with controller, test bench clocked from inside the bank: 43,511 cells, 5 subtests, 184 beats"
-   },
-   [
-    "0.50 V typical",
-    "0.342",
-    "<span class=\"pill ok\">pass</span>",
-    "5 of 5",
-    "0 / 0",
-    "184 of 184 beats in 759 cycles"
-   ],
-   [
-    "0.70 V typical",
-    "0.40",
-    "<span class=\"pill ok\">pass</span>",
-    "5 of 5",
-    "0 / 0",
-    "184 beats; clock limited by pass-through flight time"
-   ],
-   [
-    "0.70 V typical",
-    "1.20",
-    "<span class=\"pill no\">fail</span>",
-    "1 of 5",
-    "0 / 15",
-    "target clock; 7 errors, 16 beats checked; pass-through and 512&nbsp;B fail before the 15 hold violations, which are 4 to 15 ps on beat-buffer read data"
-   ],
-   [
-    "Fast corner, hold",
-    "1.20",
-    "<span class=\"pill no\">fail</span>",
-    "1 of 5",
-    "2 / 2",
-    "5 errors, 2,364 unknown values; two hold paths short by 3 and 7 ps"
-   ],
-   [
-    "0.50 V typical",
-    "1.05",
-    "<span class=\"pill na\">fails as required</span>",
-    "1 of 5",
-    "19 / 48",
-    "liveness probe"
-   ],
-   [
-    "0.70 V typical",
-    "1.45",
-    "<span class=\"pill na\">fails as required</span>",
-    "1 of 5",
-    "3 / 1",
-    "liveness probe"
-   ],
-   {
-    "group": "NC-1 bank, same netlist and delay files, stimulus referenced to the bank&rsquo;s clock pin"
-   },
-   [
-    "0.50 V typical",
-    "0.25",
-    "<span class=\"pill no\">fail</span>",
-    "0 of 3 reached",
-    "0 / 0",
-    "pass-through, 512 B and 4 KB writes deadlock; no summary printed"
-   ],
-   [
-    "0.50 V typical",
-    "0.342",
-    "<span class=\"pill no\">fail</span>",
-    "1 of 5",
-    "0 / 0",
-    "9 errors, write deadlock, no beats checked"
-   ],
-   [
-    "0.70 V typical",
-    "0.35",
-    "<span class=\"pill no\">fail</span>",
-    "0 of 3 reached",
-    "0 / 0",
-    "pass-through returns no data; 512 B and 4 KB writes deadlock; no summary printed"
-   ],
-   [
-    "0.70 V typical",
-    "0.45",
-    "<span class=\"pill no\">fail</span>",
-    "1 of 5",
-    "0 / 0",
-    "9 errors, write deadlock, no beats checked; 183 removal violations at reset release"
-   ],
-   {
-    "group": "NC-2 bank with controller, first run after the clock-tree rebuild: 46,123 cells, NC-1 test bench"
-   },
-   [
-    "0.50 V typical",
-    "0.342",
-    "<span class=\"pill no\">fail</span>",
-    "1 of 5",
-    "1 / 1",
-    "ran to completion; 5 errors, 4,051 unknown values, no beats checked; 121 removal violations at reset release are not in the count"
-   ],
-   [
-    "0.70 V typical",
-    "0.40",
-    "<span class=\"pill no\">fail</span>",
-    "0 of 3 reached",
-    "8 / 1",
-    "three subtests failed, two in a write deadlock, then killed at the 240 s wall-clock limit"
-   ],
-   [
-    "0.70 V typical",
-    "1.20",
-    "<span class=\"pill na\">no result</span>",
-    "–",
-    "–",
-    "no output before the 240 s wall-clock limit"
-   ],
-   [
-    "Fast corner, hold",
-    "0.50",
-    "<span class=\"pill na\">no result</span>",
-    "–",
-    "–",
-    "no output before the 240 s wall-clock limit"
-   ],
-   {
-    "group": "NC-3, NC-4 and NC-5 banks; all 32-channel tops"
-   },
-   [
-    "–",
-    "–",
-    "<span class=\"pill no\">not run</span>",
-    "–",
-    "–",
-    "no routed netlist exists"
+    "NC-1 top, clock-gated and without gates",
+    "4,138 and 4,140",
+    "0.580 / 0.275 / 0.620",
+    "<span class=\"pill part\">passes</span>",
+    "the 32 banks are behavioural models; only the top-level wiring and clock tree carry delays. Skew 273 to 421 ps. Fails at 1.20 GHz"
    ]
   ],
-  "ours": [],
-  "foot": "Every run in this table annotates 100 % of the cells and starts every sequential element at X. The exceptions elsewhere are eight clock-to-output arcs in the matrix-vector macro and the output head, which ran without delay, and the zeroed macro clock buffers of the 0.50&nbsp;V lane and super-tile runs on as-delivered macros ({ref:tab-signoff-gls-tiles}). A liveness probe is a run above the passing frequency that must fail, to show the annotation is in effect. The NC-1 bank runs follow the repairs of bugs 2, 4 and 5 and replace the lanes with stubs. In the passing runs the host and HBM models are clocked from the clock as it arrives at the controller inside the bank, after about 1.27 ns of insertion delay, with launch offsets set by hand for each corner. A dash in the subtest column marks a run killed at a wall-clock limit before it printed a summary, and &ldquo;0 of 3 reached&rdquo; a run that ended after three failed subtests. The NC-2 bank run reused the test bench and the offsets of the NC-1 bank. Its result comes from the newest result file and its logs; its 1.05 GHz probe printed nothing, its 1.45 GHz probe failed 0 of 5 with no timing violation, and the cause has not been diagnosed."
+  "foot": "No bank was simulated at the controller clock of the roll-up, 0.4535 GHz at 0.70 V, and no top was simulated with real banks. One report sums these and the lane runs as 68 of 70 passing."
  },
  "gls-tiles": {
   "type": "table",
@@ -832,534 +643,246 @@
     "label": "Block"
    },
    {
-    "label": "Cells",
-    "sub": "annotated",
+    "label": "Cells with delays",
     "num": true
    },
    {
-    "label": "Real in the run"
+    "label": "Passes at",
+    "sub": "0.70 V unless noted"
    },
    {
-    "label": "Corners"
+    "label": "With clock and input noise"
    },
    {
-    "label": "Clock skew",
-    "sub": "ps, three corners",
+    "label": "Same checksum at every corner"
+   },
+   {
+    "label": "Lane clock of the roll-up",
+    "sub": "GHz, 0.70 V",
     "num": true
-   },
-   {
-    "label": "Note"
    }
   ],
   "rows": [
-   {
-    "group": "NC-1 lane with its macro netlists as delivered, before the macro repair; macro clock-buffer delays zeroed unless noted"
-   },
    [
-    "As delivered",
-    "–",
-    "12 as-delivered macros and lane cells",
-    "<span class=\"pill no\">fail</span>",
-    "–",
-    "X in 16 of 30 cycles at 0.50 V, 0.595 GHz (bug 4); with the macro clock-buffer delays left in, 47 setup and 1,120 hold violations at 0.70 V, 2.00 GHz (bug 3)"
+    "NC-1 lane",
+    "98,984",
+    "1.00 GHz; 0.342 GHz at 0.50 V",
+    "<span class=\"pill ok\">passes</span>",
+    "<span class=\"pill ok\">yes, 6 corners</span>",
+    "1.745"
    ],
-   [
-    "After the lane fix of bug 4",
-    "1,507",
-    "12 as-delivered macros and lane cells",
-    "<span class=\"pill part\" style=\"margin:0\">diagnostic</span>",
-    "–",
-    "0.50 V, 0.595 GHz: X in 0 of 30 cycles, 0 violations, outputs toggle. Not a timing pass: with the clock-buffer delays left in, the as-delivered matrix-vector macro fails at this corner. No run with the repaired macros is recorded at any corner. At 0.70 V, 2.00 GHz static timing gives +64.46 ps of setup slack and −98.47 ps of hold slack"
-   ],
-   {
-    "group": "Lanes and tiles after the clock repair of bug 5: only the block's own cells are annotated, sub-macros are stubs"
-   },
    [
     "NC-2 lane",
-    "3,717",
-    "lane cells",
-    "<span class=\"pill ok\">3 of 3</span>",
-    "157 / 180 / 89",
-    "with real macros before the repairs: 389 setup and 4,472 hold violations at 0.70 V, 2.00 GHz; not re-run with real macros"
+    "121,894",
+    "7 of 7 runs",
+    "<span class=\"pill ok\">passes</span>",
+    "<span class=\"pill ok\">yes</span>",
+    "1.438"
    ],
    [
     "NC-3 lane",
-    "3,764",
-    "lane cells",
-    "<span class=\"pill ok\">3 of 3</span>",
-    "172 / 196 / 128",
-    "with real macros before the repairs: 359 setup and 4,382 hold violations; not re-run with real macros"
-   ],
-   [
-    "NC-3 four-lane tile",
-    "62",
-    "tile cells",
-    "<span class=\"pill ok\">3 of 3</span>",
-    "82 / 88 / 80",
-    "lane-to-lane skew"
-   ],
-   [
-    "12× matvec super-tile",
-    "1,141",
-    "tile cells",
-    "<span class=\"pill ok\">3 of 3</span>",
-    "3.0 / 4.0 / 6.0",
-    "an earlier run, on as-delivered macros with their clock-buffer delays zeroed, passed with zero output toggles"
-   ],
-   [
-    "48× matvec super-tile",
-    "10",
-    "tile cells",
-    "<span class=\"pill ok\">3 of 3</span>",
-    "63 / 66 / 64",
-    ""
+    "80,645",
+    "1.00 GHz; 0.342 GHz at 0.50 V",
+    "<span class=\"pill ok\">passes</span>",
+    "<span class=\"pill ok\">yes, 6 corners</span>",
+    "1.511"
    ],
    [
     "NC-4 lane",
-    "8,108",
-    "lane cells",
-    "<span class=\"pill part\" style=\"margin:0\">3 of 3 at 1.20 GHz</span>",
-    "650 / 730 / 539",
-    "skew exceeds the 500 ps period of the 2.00 GHz codec clock; the first run failed"
+    "107,095",
+    "1.00 GHz",
+    "<span class=\"pill no\">fails at 1.00 GHz</span> passes at 0.5, 0.3 and 0.4 GHz",
+    "<span class=\"pill no\">no</span>",
+    "1.427"
    ],
    [
     "NC-5 lane",
+    "not given",
+    "0.50 GHz",
+    "<span class=\"pill no\">fails at 0.50 GHz</span> passes at 0.275, 0.25 and 0.35 GHz",
+    "<span class=\"pill no\">no</span>",
+    "1.432"
+   ],
+   [
+    "NC-3 four-lane tile",
+    "not given",
+    "passes",
+    "passes at 0.65 GHz",
     "–",
+    "1.511"
+   ],
+   [
+    "NC-4 two-lane tile",
+    "not given",
+    "passes",
+    "passes at 0.275 to 0.35 GHz",
     "–",
-    "<span class=\"pill no\">not run</span>",
-    "–",
-    "lane not routed"
+    "1.427"
    ]
   ],
-  "ours": [],
-  "foot": "The three corners are 0.70 V typical at 2.00 GHz, 0.50 V typical at 0.595 GHz and the fast corner for hold, except for the NC-4 lane, which was run at 1.20, 0.595 and 1.20 GHz. These runs check that unknown values flush after reset, that outputs toggle and that no timing check fires; they do not compare outputs with a reference model. Setting the delays of a macro&rsquo;s internal clock buffers to zero is a diagnostic setting that idealises its clock. No lane or tile was simulated with the repaired macros."
+  "foot": "Noise is jitter on the clock and skew on the inputs, 1.7 ns of input skew for the NC-4 lane. The NC-4 lane count is 25 of 28 runs. In the lanes of NC-2 to NC-5 the matrix macros appear to be models, since the annotated cell counts match the lane's own cells with its normaliser, softmax and coder macros; the report does not say so in words."
  },
  "cliffs": {
-  "type": "hbar",
+  "type": "dumbbell",
   "w": 608,
-  "series": [
-   {
-    "name": "Target clock",
-    "color": "mute"
-   },
-   {
-    "name": "Highest passing run",
-    "color": "s1"
-   },
-   {
-    "name": "Lowest failing run",
-    "color": "s2"
-   }
-  ],
+  "a_name": "Highest clock passed in timing simulation",
+  "b_name": "Clock the 0.70 V roll-up assumes",
+  "a_color": "s1",
+  "b_color": "mute",
+  "unit": " GHz",
+  "fmt": "{:.3f}",
+  "pitch": 30,
   "rows": [
    {
-    "head": "At 0.70 V"
+    "label": "NC-1 lane",
+    "a": 1.0,
+    "b": 1.745
    },
    {
-    "label": "Controller",
-    "values": [
-     1.2,
-     1.415,
-     1.85
-    ]
+    "label": "NC-2 lane",
+    "a": 1.0,
+    "b": 1.438
    },
    {
-    "label": "NC-1 bank with controller",
-    "values": [
-     1.2,
-     0.4,
-     0.7
-    ]
+    "label": "NC-3 lane",
+    "a": 1.0,
+    "b": 1.511
    },
    {
-    "label": "Matrix-vector macro",
-    "values": [
-     2.0,
-     2.0,
-     3.8
-    ]
+    "label": "NC-4 lane",
+    "a": 1.0,
+    "b": 1.427
    },
    {
-    "label": "Output head",
-    "values": [
-     2.0,
-     2.0,
-     3.4
-    ]
+    "label": "NC-5 lane",
+    "a": 0.5,
+    "b": 1.432
    },
    {
-    "label": "Normaliser",
-    "values": [
-     2.0,
-     2.0,
-     2.85
-    ]
+    "label": "NC-1 bank",
+    "a": 0.25,
+    "b": 0.4535
    },
    {
-    "label": "Nibble softmax",
-    "values": [
-     2.0,
-     2.0,
-     3.605
-    ]
+    "label": "NC-2 bank",
+    "a": 0.05,
+    "b": 0.4535
    },
    {
-    "label": "Entropy coder",
-    "values": [
-     2.0,
-     2.0,
-     3.12
-    ]
+    "label": "NC-3 bank",
+    "a": 0.03,
+    "b": 0.4535
    },
    {
-    "head": "At 0.50 V"
+    "label": "Controller alone",
+    "a": 0.58,
+    "b": 0.4535
    },
    {
-    "label": "Controller",
-    "values": [
-     0.342,
-     0.342,
-     1.2
-    ]
-   },
-   {
-    "label": "NC-1 bank with controller",
-    "values": [
-     0.342,
-     0.342,
-     1.05
-    ]
+    "label": "NC-1 top, model banks",
+    "a": 0.58,
+    "b": 0.4535
    }
   ],
-  "note": "NC-1 bank rows: test bench clocked from inside the bank. Its failure at 0.70 GHz is from a sweep whose logs were not kept. The entropy coder&rsquo;s failure at 3.12 GHz is recorded in the session log only.",
-  "fmt": "{:.3f}",
   "x": {
-   "label": "Clock frequency in timing-annotated simulation (GHz)",
-   "max": 4,
+   "label": "Clock (GHz, log scale), 0.70 V, typical corner",
+   "scale": "log",
+   "min": 0.008,
+   "max": 3,
    "ticks": [
-    0,
+    0.01,
+    0.03,
+    0.1,
+    0.3,
     1,
-    2,
-    3,
-    4
-   ]
+    3
+   ],
+   "fmt": "{:g}"
   },
   "row_name": "Block",
-  "aria": "Target clock, highest passing clock and lowest failing clock in timing-annotated simulation for the controller, the NC-1 bank and the five leaf macros, at 0.70 V and 0.50 V"
- },
- "macro-energy": {
-  "type": "hbar",
-  "w": 608,
-  "series": [
-   {
-    "name": "Static estimate, activity 0.25",
-    "color": "mute"
-   },
-   {
-    "name": "Replay, CPU traces",
-    "color": "s1"
-   },
-   {
-    "name": "Replay, GPU traces",
-    "color": "s2"
-   },
-   {
-    "name": "Replay, synthetic 0.25",
-    "color": "s3"
-   }
-  ],
-  "rows": [
-   {
-    "label": "Matrix-vector 48 × 96",
-    "values": [
-     12.47,
-     13.266,
-     14.502,
-     13.474
-    ]
-   },
-   {
-    "label": "Normaliser",
-    "values": [
-     10.503,
-     10.153,
-     11.507,
-     11.032
-    ]
-   },
-   {
-    "label": "Output head 96 × 52",
-    "values": [
-     8.514,
-     6.161,
-     6.288,
-     10.119
-    ]
-   },
-   {
-    "label": "Nibble softmax",
-    "values": [
-     4.289,
-     3.6,
-     4.377,
-     4.377
-    ]
-   },
-   {
-    "label": "Entropy coder",
-    "values": [
-     1.627,
-     1.277,
-     1.553,
-     1.577
-    ]
-   }
-  ],
-  "fmt": "{:.2f}",
-  "x": {
-   "label": "Energy per cycle at 0.70 V, 2.00 GHz (pJ)",
-   "max": 16
-  },
-  "row_name": "Leaf macro",
-  "aria": "Energy per cycle of the five leaf macros at 0.70 V and 2.00 GHz: static estimate against replay of timing-annotated simulation under CPU, GPU and synthetic stimulus"
- },
- "lane-energy": {
-  "type": "stack",
-  "w": 608,
-  "series": [
-   {
-    "name": "Macros, zero delay",
-    "color": "s1"
-   },
-   {
-    "name": "Glitch in macros",
-    "color": "s2"
-   },
-   {
-    "name": "SRAM and ROM (model term)",
-    "color": "mute"
-   },
-   {
-    "name": "Wires between macros",
-    "color": "s3"
-   }
-  ],
-  "rows": [
-   {
-    "label": "0.70 V, CPU traces",
-    "values": [
-     49.42,
-     5.83,
-     5.05,
-     3.04
-    ]
-   },
-   {
-    "label": "0.70 V, GPU traces",
-    "values": [
-     54.62,
-     7.68,
-     5.05,
-     4.0
-    ]
-   },
-   {
-    "label": "0.70 V, synthetic",
-    "values": [
-     61.14,
-     7.42,
-     5.05,
-     4.55
-    ]
-   },
-   {
-    "label": "0.50 V, CPU traces",
-    "values": [
-     24.37,
-     2.08,
-     2.48,
-     1.49
-    ]
-   },
-   {
-    "label": "0.50 V, GPU traces",
-    "values": [
-     26.58,
-     2.84,
-     2.48,
-     1.95
-    ]
-   },
-   {
-    "label": "0.50 V, synthetic",
-    "values": [
-     29.56,
-     2.78,
-     2.48,
-     2.23
-    ]
-   }
-  ],
-  "fmt": "{:.2f}",
-  "total_fmt": "{:.2f}",
-  "unit": " pJ",
-  "totals": true,
-  "x": {
-   "label": "Energy per lane cycle (pJ); one cycle codes 16 bits",
-   "max": 90
-  },
-  "row_name": "Supply and stimulus",
-  "aria": "Composition of NC-1 lane energy per cycle at 0.70 V and 0.50 V for CPU, GPU and synthetic stimulus"
+  "note": "Lanes are set against the lane clock of the roll-up, banks and the controller against its controller clock. The NC-2 lane is taken at 1.00 GHz with the others. The controller figure is for the netlist before the last layout change; the current netlist passes at 0.54 GHz.",
+  "aria": "For ten blocks, the highest clock passed in timing-annotated simulation at 0.70 volts against the clock that the 1 terabyte per second roll-up assumes. Every lane and every bank was simulated below the clock assumed for it; only the controller alone and the top level with behavioural banks pass above the controller clock."
  },
  "ctrl-power": {
   "type": "table",
   "columns": [
    {
-    "label": "Mode"
+    "label": "Case"
    },
    {
-    "label": "Energy per cycle",
-    "sub": "pJ, 0.70 V",
+    "label": "0.70 V",
+    "sub": "W for 32 channels",
     "num": true
    },
    {
-    "label": "Average / peak power",
-    "sub": "mW, 0.70 V",
+    "label": "0.50 V",
+    "sub": "W for 32 channels",
     "num": true
    },
    {
-    "label": "Energy per host bit",
-    "sub": "pJ/b, 0.70 V at 1.20 GHz",
-    "num": true
-   },
-   {
-    "label": "Energy per host bit",
-    "sub": "pJ/b, 0.50 V at 0.342 GHz",
-    "num": true
+    "label": "Basis"
    }
   ],
   "rows": [
    {
-    "group": "Controller alone, 31,721 timing-active cells"
+    "group": "One controller per channel, replayed"
    },
    [
-    "Idle",
-    "3.306",
-    "3.968 / –",
-    "–",
-    "–"
+    "LVT cells, 90 °C, before the last layout change",
+    "0.442 to 0.491 at 0.580 GHz",
+    "0.122 to 0.133 at 0.275 GHz",
+    "<span class=\"pill ok\">replay</span>"
    ],
    [
-    "Pass-through, sustained",
-    "3.628",
-    "4.354 / 6.170",
-    "0.01417",
-    "0.01567"
+    "Lowest-threshold cells, 90 °C",
+    "0.91 to 0.97",
+    "0.265 to 0.278",
+    "<span class=\"pill ok\">replay</span>"
    ],
    [
-    "Pass-through, per transaction",
-    "",
-    "",
-    "0.01910",
-    "0.02112"
-   ],
-   [
-    "4 KB, blended",
-    "3.680",
-    "4.416 / 12.482",
-    "0.02773",
-    "0.03034"
-   ],
-   [
-    "4 KB read, cache hit",
-    "",
-    "",
-    "0.02118",
-    "0.02360"
-   ],
-   [
-    "4 KB read, cache miss",
-    "",
-    "",
-    "0.02295",
-    "0.02558"
-   ],
-   [
-    "4 KB write, in place",
-    "",
-    "",
-    "0.02872",
-    "0.03124"
-   ],
-   [
-    "4 KB write, append",
-    "",
-    "",
-    "0.03221",
-    "0.03518"
-   ],
-   [
-    "512 B",
-    "4.216",
-    "5.059 / 12.793",
-    "0.04488",
-    "0.04527"
-   ],
-   [
-    "Vectorless static estimate, activity 0.25",
-    "17.423",
-    "20.908 / –",
-    "–",
-    "–"
+    "LVT cells, 90 °C, current netlist",
+    "0.432 to 0.478 at 0.54 GHz",
+    "0.127 to 0.138 at 0.27 GHz",
+    "<span class=\"pill ok\">replay</span>"
    ],
    {
-    "group": "NC-1 bank with controller, 43,511 timing-active cells; 0.70 V columns rescaled from a 0.40 GHz run"
+    "group": "Scaled to the roll-up: 3 controllers per channel at 0.70 V, 8 at 0.50 V"
    },
    [
-    "Pass-through, sustained",
-    "9.170",
-    "11.00 / 29.46",
-    "0.0358",
-    "0.0335"
+    "LVT cells, 90 °C",
+    "1.21 (0.151 pJ/bit)",
+    "0.69 (0.086 pJ/bit)",
+    "<span class=\"pill part\">scaled</span>"
    ],
    [
-    "Pass-through, per transaction",
-    "",
-    "",
-    "0.0470",
-    "0.0439"
+    "Lowest-threshold cells, 55 °C",
+    "1.68 (0.211 pJ/bit)",
+    "0.98 (0.123 pJ/bit)",
+    "<span class=\"pill part\">scaled</span>"
+   ],
+   {
+    "group": "Inside one controller"
+   },
+   [
+    "Clock tree",
+    "about 10 to 11.4 mW of 14 to 15 mW per channel",
+    "–",
+    "<span class=\"pill ok\">replay</span>"
    ],
    [
-    "4 KB, sustained",
-    "7.788",
-    "9.35 / 45.46",
-    "0.0304",
-    "0.0315"
+    "Saved by clock gating, share of clock-tree power",
+    "0.6 to 12.5% over five traffic windows",
+    "–",
+    "<span class=\"pill ok\">replay</span>"
    ],
    [
-    "4 KB, per transaction",
-    "",
-    "",
-    "0.0570",
-    "0.0590"
-   ],
-   [
-    "512 B, sustained",
-    "10.082",
-    "12.10 / 45.60",
-    "0.0394",
-    "0.0353"
-   ],
-   [
-    "512 B, per transaction",
-    "",
-    "",
-    "0.0994",
-    "0.0893"
+    "Memory leakage, five memories, 90 °C",
+    "0.349 mW per channel",
+    "0.120 mW per channel",
+    "circuit simulation"
    ]
   ],
-  "ours": [],
-  "foot": "Sustained is energy per bit while beats flow; per transaction also charges the cycles of command handling around them. An empty cell repeats the row above. The bank rows cover the controller, bank repeaters and clock tree with the lanes idle; the bank fails timing-annotated simulation at 1.20 GHz and 0.70 V, so its 0.70 V figures hold energy per cycle and leakage power from the 0.40 GHz run and rescale them to 1.20 GHz. The 0.50 V figures are direct. Both bank runs are passes obtained with the test bench clocked from inside the bank ({ref:tab-signoff-gls-blocks})."
+  "foot": "The range in each replayed row is across traffic windows. The gated domains hold 22% of the flip-flops and 23.8 to 23.9% of the clock tree. No simulation runs more than one controller on a channel."
  },
  "bugs": {
   "type": "table",
@@ -1421,7 +944,7 @@
     "2-state simulation, 0 DRC",
     "4-state simulation with X forced at time zero",
     "one reset gate on the fed-back state; lane clock tree",
-    "lane re-routed, 0 DRC; re-checked only with unrepaired macros and zeroed macro clock-buffer delays"
+    "lane re-routed with no violations"
    ],
    [
     "5",
@@ -1429,7 +952,7 @@
     "clock delay of 4.7 ns (NC-1) and 23.5 ns (NC-2) across a bank; repeater hops of 843 and 1,468 ps lose one-cycle pulses",
     "banks and tiles routed with 0 DRC",
     "timing-annotated bank simulation and an audit of extracted clock delay",
-    "clock trees, repeater spacing, hold repair; six pin-locked tile repairs",
+    "clock trees, repeater spacing, hold repair; six pin-identical tile repairs",
     "NC-1 bank 3.9 % taller; NC-3 bank 5.0 % wider; unrouted tops restarted"
    ]
   ],
@@ -1497,111 +1020,341 @@
   "row_name": "Block",
   "aria": "Largest single clock-net delay in seven blocks as first routed and after the clock repair, on a log scale"
  },
+ "pass2": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Item"
+   },
+   {
+    "label": "First pass"
+   },
+   {
+    "label": "Second pass"
+   },
+   {
+    "label": "Now"
+   }
+  ],
+  "rows": [
+   [
+    "Weights in the matrix macros",
+    "NC-1 macros with weights from the general file corpus; NC-2 to NC-5 lanes tiled from them",
+    "584 macros with the weights of the models trained on the GPU corpus",
+    "unchanged; equivalence, slow corners and schematic check on a sample"
+   ],
+   [
+    "Memories",
+    "outline-and-pin models",
+    "nine laid-out 6T memories; the cell was not read-stable in Monte Carlo analysis",
+    "twelve 8T memories with a word-line boost, 1.26 times the area"
+   ],
+   [
+    "Controller",
+    "the first controller, 155.52 × 69.12 µm; reset and set pins swapped by synthesis, then repaired",
+    "the first controller with the size-class allocator, 1.451 GHz",
+    "the second controller, 259.2 × 237.6 µm, 0.553 GHz"
+   ],
+   [
+    "Lane clock basis",
+    "2.00 GHz target with a timing monitor on each chip",
+    "the same",
+    "one fixed clock from a yield model, 1.745 GHz for NC-1 at 0.70 V"
+   ],
+   [
+    "NC-1 bank",
+    "routed; passed timing simulation at 0.40 GHz only with the test bench clocked from inside the bank",
+    "whole netlist of 836,893 cells passes at 0.26 to 0.30 GHz at 0.70 V; fails at 0.50 V",
+    "rebuilt with the second controller, 0.8389 mm²; passes at 0.18 to 0.25 GHz at every corner"
+   ],
+   [
+    "NC-1 top",
+    "not routed",
+    "routed, 20.93 mm², four router violations; passes at 30 MHz; clock stops at speed",
+    "rebuilt, 27.98 mm², no violations; wiring and clock tree pass at 0.580 GHz with model banks"
+   ],
+   [
+    "Banks of NC-2 and NC-3",
+    "routed without a clock tree, then repaired",
+    "pass at 0.06 GHz",
+    "rebuilt; NC-2 passes at 0.045 to 0.050 GHz, NC-3 at 0.030 GHz and fails hold at 0.50 V"
+   ],
+   [
+    "Lanes in timing simulation",
+    "lane cells with macros as stubs",
+    "NC-1 lanes inside the whole-netlist bank",
+    "NC-1 to NC-4 at 1.00 GHz, NC-5 at 0.50 GHz"
+   ],
+   [
+    "Codec function in gates",
+    "none",
+    "checksums across corners",
+    "NC-1 round trip of six 512 B blocks"
+   ],
+   [
+    "NC-1 energy at 0.70 V",
+    "3.96 pJ/bit on CPU data, 4.46 on GPU data, at 2.00 GHz",
+    "4.27 and 4.75 pJ/bit at 2.00 GHz",
+    "5.13 pJ/bit on GPU data at 1.745 GHz with 9 lanes and 3 controllers per channel"
+   ],
+   [
+    "Equivalence, schematic check, voltage drop, slow corners",
+    "none",
+    "none",
+    "run on the controller and a sample of blocks ({ref:tab-signoff-steps})"
+   ]
+  ],
+  "foot": "The first two columns are history. Their numbers describe blocks that have been replaced and are not current."
+ },
  "ledger": {
   "type": "table",
   "columns": [
    {
-    "label": "Design point"
+    "label": "Design<br>point"
    },
    {
-    "label": "Own<br>weights in<br>leaf macros"
+    "label": "Trained<br>weights in<br>matrix macros"
    },
    {
-    "label": "Lane<br>routed,<br>0 DRC"
+    "label": "Lane<br>routed"
    },
    {
-    "label": "Bank<br>routed,<br>0 DRC"
+    "label": "Bank<br>routed"
    },
    {
-    "label": "32-channel<br>top<br>routed"
+    "label": "32-channel<br>top routed"
    },
    {
-    "label": "Annotated<br>simulation,<br>lane"
+    "label": "Timing<br>simulation,<br>lane, GHz"
    },
    {
-    "label": "Annotated<br>simulation,<br>bank"
+    "label": "Timing<br>simulation,<br>bank, GHz"
    },
    {
-    "label": "Annotated<br>simulation,<br>top"
+    "label": "Round trip<br>in gates"
    },
    {
-    "label": "Codec<br>bit-exact<br>in gates"
+    "label": "Equivalence,<br>schematic,<br>voltage drop<br>at lane level"
    },
    {
-    "label": "Stimulus-<br>based<br>power"
+    "label": "Power from<br>replay"
    },
    {
-    "label": "32-channel<br>functional<br>simulation"
+    "label": "Built with<br>roll-up lane<br>count, 1024ths<br>coder, clamp"
    }
   ],
   "rows": [
    [
     "NC-1",
-    "<span class=\"pill ok\">done</span>",
-    "<span class=\"pill ok\">done</span>",
-    "<span class=\"pill ok\">done</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>"
+    "<span class=\"pill ok\">3 of 3</span>",
+    "<span class=\"pill ok\">yes</span>",
+    "<span class=\"pill ok\">8 lanes</span>",
+    "<span class=\"pill ok\">yes</span>",
+    "<span class=\"pill part\">1.00</span> of 1.745",
+    "<span class=\"pill part\">0.25</span>",
+    "<span class=\"pill ok\">6 blocks</span>",
+    "<span class=\"pill ok\">yes</span>",
+    "<span class=\"pill part\">sample; top</span>",
+    "<span class=\"pill no\">no</span>"
    ],
    [
     "NC-2",
+    "<span class=\"pill ok\">18 of 18</span>",
+    "<span class=\"pill part\">no gate</span>",
+    "<span class=\"pill ok\">8 lanes</span>",
     "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
-    "<span class=\"pill no\">fails</span>",
+    "<span class=\"pill part\">passes</span> of 1.438",
+    "<span class=\"pill part\">0.050</span>",
     "<span class=\"pill no\">no</span>",
     "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>"
+    "<span class=\"pill part\">sample</span>",
+    "<span class=\"pill no\">no</span>"
    ],
    [
     "NC-3",
+    "<span class=\"pill ok\">33 of 33</span>",
+    "<span class=\"pill ok\">yes</span>",
+    "<span class=\"pill part\">too wide</span>",
     "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
+    "<span class=\"pill part\">1.00</span> of 1.511",
+    "<span class=\"pill no\">fails hold</span>",
     "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>"
+    "<span class=\"pill ok\">yes</span>",
+    "<span class=\"pill part\">sample</span>",
+    "<span class=\"pill no\">no</span>"
    ],
    [
     "NC-4",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>",
+    "<span class=\"pill ok\">118 of 118</span>",
+    "<span class=\"pill ok\">yes</span>",
     "<span class=\"pill no\">no</span>",
     "<span class=\"pill no\">no</span>",
+    "<span class=\"pill part\">1.00, no noise</span> of 1.427",
+    "<span class=\"pill no\">no bank</span>",
     "<span class=\"pill no\">no</span>",
     "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>"
+    "<span class=\"pill part\">sample</span>",
+    "<span class=\"pill no\">no</span>"
    ],
    [
     "NC-5",
+    "<span class=\"pill ok\">412 of 412</span>",
+    "<span class=\"pill part\">too wide</span>",
     "<span class=\"pill no\">no</span>",
     "<span class=\"pill no\">no</span>",
+    "<span class=\"pill part\">0.50, no noise</span> of 1.432",
+    "<span class=\"pill no\">no bank</span>",
     "<span class=\"pill no\">no</span>",
     "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill no\">no</span>",
-    "<span class=\"pill part\" style=\"margin:0\">part</span>"
+    "<span class=\"pill part\">sample</span>",
+    "<span class=\"pill no\">no</span>"
    ]
   ],
-  "ours": [],
-  "foot": "<strong>Partial entries.</strong> Lane routed: the lanes of NC-2 to NC-4 are routed from NC-1&rsquo;s macros. Bank routed: the NC-2 bank closed once before the clock-tree repair, and the rebuilt bank has no logged outline or violation count. Lane simulation: no lane has a run with the repaired macros. NC-1 has one diagnostic run at 0.50 V on unrepaired macros with an idealised macro clock; NC-2 to NC-4 annotate lane cells only, with the macros as stubs, and NC-4 passes at 1.20 GHz instead of 2.00 GHz. Bank simulation: NC-1 passes at 0.50 V, 0.342 GHz and at 0.70 V, 0.40 GHz only with the test bench clocked from inside the bank, deadlocks when the stimulus is referenced to its clock pin, and fails at the 1.20 GHz target and at the fast hold corner; NC-2 failed at the one corner that ran to completion; no bank of any design point has an interface-level timing result. Bit-exact codec: leaf macros against golden RTL only; no lane, bank or top simulation compresses and restores data. Power: the NC-1 macros, the shared controller and the NC-1 bank are measured; lane and chip totals are sums, at a 2.00 GHz lane clock that the repaired normaliser does not meet under the flow&rsquo;s own uncertainty allowance; no macro carries the weights of NC-2 to NC-5. Functional simulation: RTL controllers with a stand-in codec and a top emitted by script. NC-5&rsquo;s planned top has two channels. <strong>Shared evidence.</strong> Five leaf macros and the controller are routed with 0 DRC and pass timing-annotated simulation as single blocks; static timing covers nine typical corners for the leaf macros (eight native, one interpolated) and 0.70 V for the controller, with no slow corner and no top-level run; after its repair the normaliser reaches 1.93 GHz with the flow&rsquo;s own uncertainty allowance, below the 2.00 GHz codec clock; Monte Carlo covers four of the five leaf macros and the controller, not the matrix-vector macro, and predates the repairs of {ref:signoff-bugs}. <strong>Never run for any design point.</strong> Layout-versus-schematic comparison of any placed block, antenna checks, electromigration, IR-drop analysis, scan insertion and memory self-test, ESD and pad-ring design, any check against a foundry rule deck, and a merged layout with a full-chip rule check."
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "Timing simulation is gate-level simulation with extracted delays at 0.70 V; the lane column gives the highest clock passed, then the lane clock that the roll-up assumes. The lanes of NC-4 and NC-5 pass only without clock and input noise. The NC-3 bank and the NC-4 and NC-5 lanes are wider than one channel pitch; the NC-2 lane has no clock gate. Power is replayed on a sample of macros for every design point and on the routed top for NC-1. The controller is shared by all five and has the equivalence, corner, schematic, voltage-drop and antenna checks of {ref:tab-signoff-steps}; antenna is not clean. Weights are those of the models trained on the GPU corpus."
+ },
+ "gating": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Block"
+   },
+   {
+    "label": "All lanes active",
+    "num": true
+   },
+   {
+    "label": "Lanes gated",
+    "num": true
+   },
+   {
+    "label": "Note"
+   }
+  ],
+  "rows": [
+   {
+    "group": "One lane at 0.50 V"
+   },
+   [
+    "NC-1 lane",
+    "32.0 pJ per cycle; 11.51 mW",
+    "0.551 mW",
+    "95.2% less"
+   ],
+   [
+    "NC-3 lane",
+    "205.4 pJ per cycle; 72.59 mW",
+    "2.336 mW",
+    ""
+   ],
+   [
+    "NC-4 lane",
+    "724.9 pJ per cycle; 256.37 mW",
+    "8.449 mW",
+    ""
+   ],
+   [
+    "NC-5 lane",
+    "2,720.6 pJ per cycle; 964.45 mW",
+    "34.002 mW",
+    ""
+   ],
+   {
+    "group": "Banks and top at 0.50 V and 0.18 GHz"
+   },
+   [
+    "NC-1 bank, 8 lanes",
+    "54.51 mW",
+    "8.07 mW with none on; 13.66 mW with one",
+    ""
+   ],
+   [
+    "NC-3 bank, 16 lanes",
+    "1,168.78 mW",
+    "43.94 mW with none on; 113.55 mW with one",
+    ""
+   ],
+   [
+    "NC-1 32-channel top, 256 lanes",
+    "1.756 W",
+    "0.270 W with none on; 0.449 W with 32",
+    "the only routed top"
+   ]
+  ],
+  "foot": "Replay of timing-annotated simulation on routed netlists. The bank and top figures are at 0.18 GHz, the clock at which those netlists pass, and not at the lane clock of the roll-up. The NC-2 lane has no clock gate."
+ },
+ "steps": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Step"
+   },
+   {
+    "label": "Blocks covered"
+   },
+   {
+    "label": "Result"
+   },
+   {
+    "label": "Not covered or not clean"
+   }
+  ],
+  "rows": [
+   [
+    "Formal equivalence, RTL against routed netlist",
+    "18 blocks: the controller (33,660 compare points); one NC-1 matrix macro (8,429); six leaf macros of NC-3, NC-4 and NC-5 (24,466); the clock-gated lane tiles of NC-1 and NC-3 (2,505 and 8,824); seven blocks of the earlier NC-1 build (50,019)",
+    "<span class=\"pill ok\">18 of 18 proven</span>",
+    "the other matrix macros; the lanes of NC-2, NC-4 and NC-5; every bank and the top. The tool is the synthesis tool's own equivalence engine"
+   ],
+   [
+    "Timing at slow and fast corners",
+    "the controller at eight corners; one NC-1 matrix macro at five (2.495 GHz typical, 1.786 GHz slow at 0.63 V, 0.854 GHz slow at 0.50 V); the NC-1 lane tile (3.958, 3.455, 3.083 GHz) and the NC-3 lane tile (1.056, 0.967, 0.753 GHz) at typical, slow 0.63 V and slow 0.50 V",
+    "<span class=\"pill part\">sampled blocks</span>",
+    "controller at the fast corner: hold slack −1.8 ps on two flip-flops. The NC-3 lane tile's 1.056 GHz is below the 1.511 GHz lane clock of the roll-up; the report does not reconcile the two. No slow corner for banks or the top"
+   ],
+   [
+    "Voltage drop on the power grid",
+    "the controller; one NC-1 matrix macro (4.60% and 3.89% at 0.70 V); the lane tiles of NC-1 (3.60% at 0.70 V, 2.17% at 0.50 V) and NC-3 (3.83%, 2.26%)",
+    "<span class=\"pill part\">two figures</span>",
+    "the controller at 0.70 V is 3.60% (25.2 mV) in one report and 4.51% (31.6 mV) in the other. No figure for the other lanes, any bank or the top"
+   ],
+   [
+    "Layout against schematic",
+    "the controller (196,193 instances, 1.89 million transistors); 13 memory blocks (3.70 million bit cells); one NC-1 matrix macro; six leaf macros of NC-3 to NC-5; the lane tiles of NC-1 and NC-3 at their own level (481 and 2,649 instances)",
+    "<span class=\"pill ok\">clean where run</span>",
+    "the lanes of NC-2, NC-4 and NC-5; every bank and the top"
+   ],
+   [
+    "Antenna",
+    "the controller; one NC-1 matrix macro; the lane tiles of NC-1 and NC-3",
+    "<span class=\"pill no\">not clean</span>",
+    "controller: 21,921 nets over the limit reduced to 505 by one check, and 191 of 180,332 nets by another. Matrix macro: 1,919 to 948. NC-1 lane: 2,252 to 2,171. NC-3 lane: 8,793 to 7,997"
+   ],
+   [
+    "Audit after the power-grid change",
+    "9 clock-gated blocks were rebuilt with the internal power grid",
+    "<span class=\"pill part\">2 of 9 audited</span>",
+    "only the lane tiles of NC-1 and NC-3 have the equivalence, corner, voltage-drop, schematic and antenna checks above; the other seven do not"
+   ],
+   [
+    "Merged-layout rule check",
+    "the NC-1 top",
+    "<span class=\"pill ok\">0 violations</span>",
+    "one violation on the top without clock gates. Open rules only; no foundry deck exists for this kit"
+   ],
+   [
+    "Scan and test insertion",
+    "none of the current blocks",
+    "<span class=\"pill no\">not done</span>",
+    "left out by decision. A pilot on the 64ths coder macro (808 flip-flops) cost 14.3% in cell area and 12.2% in power"
+   ]
+  ],
+  "foot": "All steps use open-source tools: the synthesis tool's equivalence engine, the static timer, the place-and-route tool's power-grid solver, and a layout tool for the schematic and antenna checks. Antenna limits are ratios of metal area to gate area above 2,000."
  }
 }

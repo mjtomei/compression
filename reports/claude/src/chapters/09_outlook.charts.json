@@ -19,48 +19,54 @@
   "rows": [
    [
     "Compression",
-    "Exact coded sizes from a binary arithmetic coder in software, on test pages of 21 CPU and 19 GPU workloads, with headers and a raw fallback",
-    "A decode pass. The hardware entropy coder and its probability resolution, which by our arithmetic bounds NC-1 at about 0.77&nbsp;bpb on any byte. The nibble output stage that the roll-ups of NC-3 to NC-5 assume, in place of the 256-way stage they were scored with. Integer embedding tables. Repeated training runs",
-    "A bit-exact model of the hardware encoder and decoder in the scoring loop, with a round trip on every test page"
+    "Software-coder sizes on test pages of 21 CPU and 19 GPU workloads. A bit-exact software model of the hardware coder in 64ths, 256ths and 1024ths with integer tables, over both full test corpora at 512&nbsp;B and 4&nbsp;KB, with every block decoded: 27,658,998 blocks, and 2,023,984 with rows clamped, with no mismatch",
+    "The 1024ths coder or the clamp in a lane. A direct held-out measurement with the hardware coder; the figures are estimates from one fold. A lane netlist compared with the model beyond six blocks. Clamp maps from each supply and from a layout: the 0.55&nbsp;V maps are reused, and the larger sweep clamps random rows. Repeated training runs",
+    "The specified coder and clamp in routed lanes; a gate-level round trip on a sample of the corpus; held-out scoring with the hardware coder"
    ],
    [
     "Generalisation",
     "Two protocols: workloads seen in training, and workloads withheld from it entirely",
-    "Workloads from other machines and applications. The weights are wired in at design time, so a workload that was not in training gets the held-out ratio",
+    "Workloads from other machines and applications. The weights are wired in at design time, so a workload that was not in training gets the held-out ratio: 1.71× to 1.94× net on CPU memory at 512&nbsp;B, with NC-5 no better than NC-3",
     "Corpora from many systems; a study of which parts of the predictor would have to be changeable after fabrication"
    ],
    [
     "Circuits",
-    "Five routed macros timed on extracted parasitics; Monte Carlo timing with 200 samples per macro and voltage, run before the macros' clock trees were rebuilt; replayed activity for NC-1 at 0.70 and 0.50&nbsp;V",
-    "Any slow corner. Native timing at 0.55 and 0.45&nbsp;V. Monte Carlo of the final matrix macro, which fills every lane, or of any repaired macro. Laid-out memories: the lanes assume outlines 4.2 to 6.0 times denser than the eight-transistor banks we did lay out. The replica, boot test and clamp latches, which every lane clock rate assumes. A margin that the macros setting the lane clock can use: the 3.0σ margin relies on clamping rows, and the entropy coder and the normaliser have none",
-    "Slow-corner and native-voltage libraries; memories from a compiler or hardened at the assumed density; the variation scheme built and simulated in a bank"
+    "587 weight-carrying matrix macros timed on extracted parasitics. Twelve 8T memories with margins from importance-sampled circuit simulation. A yield model that sets one fixed clock per design point and supply. The self-test and clamp in one pilot macro, with a gate-level boot test and 27,910 circuit simulations of one row",
+    "The clamp in any other macro. The 80&nbsp;ps guardband used at 0.50&nbsp;V; 65&nbsp;ps was simulated and let one sample of 2,000 escape. More than one path per block, and any process corner but the typical one, in the Monte Carlo. Two nominal timing bases below 0.70&nbsp;V that differ by 1.2 to 1.9 times at 0.50&nbsp;V. A foundry bit cell: every memory margin is simulation of a custom cell",
+    "The clamp in every matrix macro and the guardbands simulated as used; slow-corner timing for every block; silicon statistics"
    ],
    [
     "Physical design",
-    "NC-1: its own macros, a routed lane and a routed pseudo-channel bank. NC-2 to NC-4: routed lanes assembled from NC-1's matrix macro",
-    "A bank that passes timing simulation at its target clock, or at any clock with the stimulus timed from its own clock pin (NC-1 passes at one third of the target at 0.70&nbsp;V with a test bench clocked from inside the bank). A timing simulation of any lane with the repaired macros. A routed 32-channel top level. Macros with the weights of NC-2 to NC-5 or of NC-1's second output head. A lane or bank simulation that compresses and restores data. Layout-versus-schematic, antenna, electromigration, voltage-drop, scan and electrostatic-discharge checks",
-    "The remaining steps of the flow for one design point, carried to the top level, before any roll-up is quoted for the others"
+    "Routed lane tiles for all five design points with trained weights (GPU-corpus models) and 8T memories. Banks for NC-1, NC-2 and NC-3. A 32-channel top for NC-1, 27.98&nbsp;mm<sup>2</sup>. Equivalence to RTL on 18 blocks; layout versus schematic and voltage drop on the controller and two lane tiles",
+    "A lane simulated at the clock of its roll-up: 1.00&nbsp;GHz at most against 1.43 to 1.75&nbsp;GHz. A bank above 0.25&nbsp;GHz. The NC-3 bank at 0.50&nbsp;V, which fails hold. Banks for NC-4 and NC-5 and tops for NC-2 to NC-5. Any layout with the lane counts of the roll-up. Lane areas in the roll-up that match the routed tiles of NC-3 to NC-5. A clean antenna check on any block, scan chains, and voltage drop and schematic checks above the lane. Macros with the weights of the CPU-corpus models",
+    "A pipelined path between host and controller; lanes re-routed with the specified blocks and simulated at their clock; the remaining checks on banks and top"
    ],
    [
     "Controller",
-    "Synthesised and routed for one controller per channel; register-transfer simulation of 32 channels with a stand-in codec",
-    "A relocation engine behind the allocator's compaction request. A placed bank with more than one controller. Automatic choice of mode: the gain reported for mode selection uses the best mode per workload, chosen after the fact",
-    "Relocation in the RTL and in the capacity results; an interleaved bank in layout; a mode policy evaluated without hindsight"
+    "The second controller, routed for one controller per channel, proven equivalent to its RTL, matched against its schematic, timed at eight corners, and simulated with timing under 21 tests and 74 application windows",
+    "Margined clocks for the repaired netlist, which is 7% to 9% slower than the one every downstream result assumes. Hold at the fast corner. More than one controller on a channel, in layout, simulation or measured power. One TB/s of compressed traffic in a routed design",
+    "Margins recomputed on the repaired netlist; a bank with three controllers; system results re-run at the resulting clock"
    ],
    [
-    "Budgets",
-    "An area budget of half a PHY and an energy budget at break-even, both set against working values for HBM",
-    "A cited source for the 16&nbsp;mm<sup>2</sup> PHY, the 4.0&nbsp;pJ/bit interface energy or the placement envelopes. A term for the higher toggle rate of compressed data on the wires. Against them no design point meets the area budget at 7&nbsp;nm, and NC-1 is above break-even at 0.70 and 0.55&nbsp;V",
+    "Power",
+    "Switching activity replayed from timing simulation: the controller, two to four matrix macros per design point, and the built clock-gated lanes, banks and NC-1 top",
+    "A replay at the lane counts and clocks of the roll-up. Wiring power from the current layouts. Whether the totals include the 1024ths coder, about 10&nbsp;W at 0.70&nbsp;V against 41&nbsp;W for NC-1. A package for NC-3 to NC-5, which draw 247 to 6,402&nbsp;W at 7&nbsp;nm with every lane active; their lower figures are averages for a codec sized for 128 to 256&nbsp;GB/s, and their peaks exceed the limits set",
+    "Replay of whole lanes and of a bank with its controllers at the modelled clocks; a bound on the lanes active at once"
+   ],
+   [
+    "Reference quantities",
+    "Three reference areas (HBM3E PHY, HBM4 base-die logic, I/O chiplet) and an energy break-even, all set against working values for HBM",
+    "A cited source for the 16&nbsp;mm<sup>2</sup> PHY, the 4.0&nbsp;pJ/bit interface energy or the placement envelopes. A term for the higher toggle rate of compressed data on the wires. Against them the NC-1 roll-up is 1.76 times a PHY at 7&nbsp;nm, and no 7&nbsp;nm operating point saves energy",
     "Reference values from a memory vendor's design data; the budgets re-evaluated with them"
    ],
    [
     "System",
-    "A trace-driven model of one HBM3E stack, a closed-loop CPU model with a CXL tier, cycle-level GPU kernels and an analytical cluster model",
-    "The codec itself, which enters each model as constants. Any 3&nbsp;nm implementation: two scaling constants stand in for one. The factor of 0.80 applied to timing-tool energy, where the two measured points give 0.87 and 0.94. A full-system simulator checked on the compressed path",
-    "Replayed-activity power for every operating point used; a second simulator on the compressed path; cluster results reproduced in cycle-level simulation"
+    "First generation: a trace-driven model of one HBM3E stack, a closed-loop CPU model with a CXL tier, cycle-level GPU kernels and an analytical cluster model. Second generation: the second controller's RTL compiled into a compressed-cache study for CPUs and a 16-kernel study for GPUs",
+    "The first-generation results on the current design; they use the first controller, 4&nbsp;KB blocks and the software coder's ratios. A gain from the codec in the cache study: it is 0.87× to 0.92× of the same cache with the codec off, and the cause is not isolated. That study at realistic scale: one working-set size, two channels, traces of about 4&nbsp;MB. Decode latencies derived from the lane clock. Any 3&nbsp;nm implementation",
+    "An attribution of the codec's cost in the cache; a working-set sweep on RTL at the re-timed controller clock; cluster results reproduced with the hardware coder's ratios"
    ]
   ],
-  "foot": "Each row is developed where it applies: {ref:ml-results}, {ref:cir-variation}, {ref:signoff-ledger}, {ref:uarch-controller}, {ref:meth-budgets}, {ref:meth-audits} and {ref:arch-nogain}."
+  "foot": "Each row is developed where it applies: {ref:ml-hwcoder}, {ref:ml-results}, {ref:cir-variation}, {ref:signoff-ledger}, {ref:uarch-controller}, {ref:signoff-power}, {ref:meth-budgets}, {ref:arch-cache} and {ref:arch-nogain}."
  },
  "links": {
   "type": "table",
@@ -98,9 +104,9 @@
     "The model family. A mixture had been ahead on energy at equal compression in the cost model. {via:ml-pruned}"
    ],
    [
-    "Clamp the slowest rows and margin for 3.0σ, not 4.8σ",
-    "ML: a lossless codec tolerates rows forced to zero if encoder and decoder share the map, at a mean cost of at most 0.010&nbsp;bpb on the memory corpora with 1.2% of rows clamped",
-    "Circuit margin, and through it lane count. With a replica path the lanes needed for NC-1 fall by 19.7% at 0.70&nbsp;V and 42.1% at 0.45&nbsp;V, in Monte Carlo on the first macro generation. The replica alone gives 13.9% and 33.3%; the tighter margin that the clamp permits gives the rest. {via:cir-variation}"
+    "Clamp matrix rows that fail a self-test at boot, and time rows for 2.0σ of local variation",
+    "ML: a lossless codec tolerates rows forced to zero if encoder and decoder share the map, at a cost of at most 0.032&nbsp;bpb at 512&nbsp;B on a die at the yield limit",
+    "Circuit margin, and through it lane count. With one fixed supply and clock for every chip, the codec is 5.6% to 7.4% smaller at 0.70&nbsp;V and 14.9% to 24.6% smaller at 0.50&nbsp;V than one that must pass every row, in a yield model. Built in one pilot macro. {via:cir-variation}"
    ],
    [
     "Bit-parallel matrix products",
@@ -108,15 +114,105 @@
     "The lane pipeline, and a reversal of the choice made on an earlier chip, where bit-serial matrices had cut energy 7.5 times. {via:uarch-bitpar}"
    ],
    [
-    "Three access modes per region of memory",
-    "System: a decoder that produces bytes in sequence adds latency that some data cannot absorb, and no fixed mode gains on the CPU model when the working set fits in HBM",
-    "The controller, which carries a pass-through path and two block sizes. {via:uarch-trimode}"
+    "A pass-through path and a cache of decoded blocks beside the codec",
+    "System: a decoder that produces bytes in sequence adds latency that some data cannot absorb. With every block compressed, 16 GPU kernels run at 0.75× of the uncompressed stack",
+    "The controller. The first carried pass-through and two block sizes. The second keeps pass-through and 512&nbsp;B blocks, serves repeated reads from 64 decoded blocks per channel, and leaves a region in pass-through when compression does not pay. {via:uarch-trimode}"
    ],
    [
-    "Several controllers per channel at low supply",
-    "Circuits: on one rail the controller slows with the lanes and falls behind the interface",
-    "The bank: two, three or six controllers at 0.55, 0.50 and 0.45&nbsp;V, in RTL and area arithmetic. {via:uarch-interleave}"
+    "Several controllers per channel",
+    "Circuits: on one rail with a fixed clock, the controller is timed at 4.8σ and reaches 0.4535&nbsp;GHz at 0.70&nbsp;V, under half of what a channel needs",
+    "The bank: three, six and eight controllers at 0.70, 0.55 and 0.50&nbsp;V, which take 24% of the NC-1 roll-up area at 0.70&nbsp;V. Modelled; every bank that is built has one. {via:uarch-interleave}"
+   ],
+   [
+    "A controller that tracks 32 requests at once",
+    "System: in co-simulation with a GPU model, the first controller's request at the head of the queue stalled its channel for 88% of cycles",
+    "The second controller, 5.7 times the area of the first and 0.553&nbsp;GHz where the first reached 1.45&nbsp;GHz. {via:uarch-rev2}"
+   ],
+   [
+    "Probabilities in 1024ths",
+    "ML: scored with a bit-exact model of the lane's coder, probabilities in 64ths cost 0.33 to 0.56&nbsp;bpb on seen CPU data",
+    "The softmax and the coder, hardened again in 1024ths as standalone blocks: about 3.5% of an NC-1 lane tile, and not yet in a lane. {via:cir-macros-repipe}"
+   ],
+   [
+    "An 8T memory cell with a boosted word line",
+    "Circuits: the 6T cell drawn for the first memories had read and write margins of 1.38σ and 2.04σ at 0.50&nbsp;V",
+    "Every memory in the lanes and the controller, at 1.26 times the area of the 6T versions. {via:cir-sram-8t}"
    ]
   ]
+ },
+ "future": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Item"
+   },
+   {
+    "label": "State now"
+   },
+   {
+    "label": "What is needed"
+   },
+   {
+    "label": "What it would change"
+   }
+  ],
+  "rows": [
+   [
+    "Specified coder and clamp in routed lanes",
+    "<span class=\"pill part\">standalone blocks</span><br>1024ths softmax and coder, re-pipelined normaliser, one pilot matrix macro with the clamp; the routed lanes hold the 64ths coder and no clamp",
+    "The blocks placed in the lane tiles of all five design points; tiles, banks and the NC-1 top routed again; a round trip of a routed lane against the software model",
+    "Lane area and power with the coder and clamp included; the compression and system results would then describe a routed design"
+   ],
+   [
+    "Controller timing",
+    "<span class=\"pill part\">stale</span><br>downstream results use 0.4535, 0.1961 and 0.1419&nbsp;GHz from the netlist before its repair; the repaired netlist gives about 0.42&nbsp;GHz at 0.70&nbsp;V by our arithmetic",
+    "Margins recomputed on the repaired netlist, including 0.55&nbsp;V; the fast-corner hold miss repaired; one threshold flavour for timing and power",
+    "Controllers per channel, areas, and every CPU and GPU run"
+   ],
+   [
+    "Lanes and banks at the modelled clocks",
+    "<span class=\"pill no\">not done</span><br>lanes simulated at 1.00&nbsp;GHz at most (NC-5 at 0.50&nbsp;GHz); banks at 0.03 to 0.25&nbsp;GHz; the NC-3 bank fails hold at 0.50&nbsp;V",
+    "A pipelined path between host and controller; lower clock skew in the NC-4 and NC-5 lanes; the hold repair; banks with the lane and controller counts of the roll-up; banks for NC-4 and NC-5",
+    "Whether the lane clocks, lane counts and areas of the roll-up hold"
+   ],
+   [
+    "The codec's cost in the compressed cache",
+    "<span class=\"pill no\">not found</span><br>0.87× to 0.92× of the same cache with the codec off, on RTL, at one working-set size",
+    "An attribution by component; a working-set sweep and per-workload tables at the current clock; longer traces; decode latency derived from the lane",
+    "Whether compression gains anything for a CPU beyond the cache organisation"
+   ],
+   [
+    "Power",
+    "<span class=\"pill part\">roll-up</span><br>sums over two to four replayed matrix macros per design point; wiring from earlier layouts; one controller multiplied",
+    "Replay at the lane counts and clocks of the roll-up; wiring from the current layouts; a design for NC-3 to NC-5 that bounds active lanes",
+    "The power and energy columns of every roll-up; the placements open to NC-2 to NC-5"
+   ],
+   [
+    "Remaining signoff steps",
+    "<span class=\"pill part\">partial</span><br>antenna clean on no block; voltage drop and schematic checks stop at two lane tiles; no scan",
+    "Antenna repair in the lanes; the checks on banks and top; scan insertion; macros with the CPU-corpus weights",
+    "The ledger of {ref:signoff-ledger}"
+   ],
+   [
+    "Mode policy",
+    "<span class=\"pill part\">counter-based policy in the controller</span><br>not evaluated against the best choice made with hindsight",
+    "A policy driven by observed block sizes, read frequency and bus load, tested against that bound",
+    "The share of traffic that is compressed, and with it the capacity gained"
+   ],
+   [
+    "Held-out compression with the hardware coder",
+    "<span class=\"pill part\">estimated</span>",
+    "Direct scoring of the leave-one-out and five-fold models with the bit-exact coder",
+    "The held-out columns of {ref:tab-intro-hwcoder}"
+   ],
+   [
+    "A 3&nbsp;nm implementation",
+    "<span class=\"pill no\">none</span><br>three scaling constants",
+    "A design at the node",
+    "Every projected area and energy"
+   ]
+  ],
+  "foot": "The first five rows are the gaps listed in the status paragraphs of {ref:intro-contrib}."
  }
 }

@@ -1104,6 +1104,9 @@
    }
   ],
   "rows": [
+   {
+    "group": "First generation: the codec and the controller as constants"
+   },
    [
     "Memory system<small>one HBM3E stack</small>",
     "Trace-driven engine in C++. Each event is processed once, in trace order.",
@@ -1135,6 +1138,25 @@
     "One ratio per tensor type",
     "Nothing measured",
     "2&nbsp;→&nbsp;1 and 16&nbsp;→&nbsp;8 GPUs, the 405B fit, 2× batch, 1.28× throughput ({ref:arch-gpu})"
+   ],
+   {
+    "group": "Second generation: the controller's RTL in the loop"
+   },
+   [
+    "Compressed cache for a CPU<small>64 cores, DDR5 or CXL behind the stack</small>",
+    "The second controller's RTL compiled with Verilator into a trace-driven processor simulation; two channels, six controller instances",
+    "Instructions per cycle against two reference caches: direct-mapped (A) and the same organisation with the codec off (B)",
+    "Compressed sizes from the bit-exact hardware-coder model; decode time as a constant per design point",
+    "Reference B in the same harness. No external simulator. An earlier cycle model of the controller differed from the RTL by up to 1.8 times",
+    "1.24&ndash;1.25× and 1.93&ndash;1.96× over A; 0.87× and 0.91&ndash;0.92× of B ({ref:arch-cache})"
+   ],
+   [
+    "GPU kernels with the controller<small>8 channels, flat mode</small>",
+    "The same RTL under 16 recorded kernels",
+    "Run time against the uncompressed stack",
+    "As above",
+    "Nothing external. Uncapped runs reproduce bit for bit in the bandwidth-cap study (160 of 160)",
+    "1.005&ndash;1.015× over 16 kernels ({ref:arch-cache})"
    ]
   ]
  },
@@ -1224,12 +1246,12 @@
    [
     "Pass-through",
     "Adds 0.833&nbsp;ns, one cycle at 1.20&nbsp;GHz",
-    "an RTL figure. The routed controller alone passes timing-annotated simulation at 1.20 and 1.415&nbsp;GHz at 0.70&nbsp;V. In the routed NC-1 bank the pass-through path takes about 1.25&nbsp;ns over 2.0&nbsp;mm, more than one cycle at 1.20&nbsp;GHz. In timing-annotated simulation of that bank at 0.70&nbsp;V pass-through already fails at 0.70&nbsp;GHz, in a sweep whose logs were not kept, and 0.40&nbsp;GHz is the only clock with a recorded pass, with the test bench clocked from inside the bank ({ref:signoff-gls})"
+    "an RTL figure. The first routed controller alone passes timing-annotated simulation at 1.20 and 1.415&nbsp;GHz at 0.70&nbsp;V. In the first routed NC-1 bank the pass-through path takes about 1.25&nbsp;ns over 2.0&nbsp;mm, more than one cycle at 1.20&nbsp;GHz. In timing-annotated simulation of that bank at 0.70&nbsp;V pass-through already fails at 0.70&nbsp;GHz, in a sweep whose logs were not kept, and 0.40&nbsp;GHz is the only clock with a recorded pass, with the test bench clocked from inside the bank ({ref:signoff-gls})"
    ],
    [
     "Sub-controllers",
     "1 / 2 / 3 / 6 per channel at 0.70 / 0.55 / 0.50 / 0.45&nbsp;V",
-    "RTL only ({ref:uarch-interleave})"
+    "the first controller, RTL only ({ref:uarch-interleave})"
    ],
    {
     "group": "Codec: constants, the lane is not simulated"
@@ -1242,7 +1264,7 @@
    [
     "Clock rate f",
     "2.021 / 0.879 / 0.600 / 0.348&nbsp;GHz at 0.70 / 0.55 / 0.50 / 0.45&nbsp;V",
-    "hard-coded from Monte Carlo timing with the modelled replica margin of {ref:cir-variation}; about 1% above the lane clocks of the roll-up (2.002 / 0.871 / 0.595 / 0.345&nbsp;GHz). Both sets pre-date the repair of the macro clock trees, after which the normalisation macro times at 1.930&nbsp;GHz at 0.70&nbsp;V under the flow&rsquo;s own clock-uncertainty allowance"
+    "hard-coded from Monte Carlo timing with the margin of an earlier scheme that assumed a delay replica on each die ({ref:cir-variation-policies}); about 1% above the lane clocks of the first roll-up (2.002 / 0.871 / 0.595 / 0.345&nbsp;GHz). Both sets pre-date the repair of the macro clock trees, after which the normalisation macro times at 1.930&nbsp;GHz at 0.70&nbsp;V under the flow&rsquo;s own clock-uncertainty allowance"
    ],
    [
     "Pipeline depth",
@@ -1302,7 +1324,8 @@
     "Energy × 1.03 for leakage at temperature",
     "assumed; no thermal simulation"
    ]
-  ]
+  ],
+  "foot": "The controller and codec rows are the constants of the first controller and the first roll-up, as the simulator was run. The current design has one fixed clock per supply (1.745, 0.786 and 0.431&nbsp;GHz for NC-1), three, six and eight controllers per channel, no 0.45&nbsp;V point and no 4&nbsp;KB mode ({ref:uarch-rollup}). The simulator was not run again with them."
  },
  "cpu": {
   "type": "table",
@@ -1683,17 +1706,27 @@
    [
     "Static timing",
     "OpenSTA 2.3.1 {cite:opensta}",
-    "nine typical-process corners for the leaf macros, eight of them native runs; the 0.45&nbsp;V figures of the super-low-threshold library are interpolated between its native 0.50 and 0.40&nbsp;V runs. The controller is timed natively at 0.70&nbsp;V only, and its clocks at lower voltages are projections from that run. No slow-process corner."
+    "nine typical-process corners for the leaf macros, eight of them native runs; the 0.45&nbsp;V figures of the super-low-threshold library are interpolated between its native 0.50 and 0.40&nbsp;V runs. The second controller is timed at eight corners, typical, slow and fast, with three cell thresholds; one NC-1 matrix macro at five corners and the lane tiles of NC-1 and NC-3 at three. Other blocks have no slow-process corner."
    ],
    [
     "Gate-level simulation",
     "Icarus Verilog 14.0, 4-state, with annotated delays; Verilator 5.055, 2-state",
-    "release 12.0 of the former dropped the clock-to-output paths of the custom flop without a message"
+    "release 12.0 of the former dropped the clock-to-output paths of the custom flop without a message. Verilator also compiles the controller RTL into the system simulations ({ref:meth-sims-rtl})"
    ],
    [
     "Layout checks",
-    "KLayout 0.28.16",
-    "a 48-rule check and layout-versus-schematic on the custom cells only"
+    "KLayout 0.28.16 and 0.29.0",
+    "a 48-rule check on the custom cells and the 8T bit cell; layout-versus-schematic on the controller, 13 memory blocks, a sample of leaf macros and two lane tiles; an antenna-ratio check, clean on no block"
+   ],
+   [
+    "Formal equivalence",
+    "Yosys with ABC",
+    "18 routed netlists proven equivalent to their RTL; the engine belongs to the synthesis tool"
+   ],
+   [
+    "Static voltage drop",
+    "OpenROAD PDNSim",
+    "the controller, one NC-1 matrix macro and the lane tiles of NC-1 and NC-3, with bumps at 55&nbsp;µm; no bank and no top"
    ],
    {
     "group": "Transistor level"
@@ -1705,13 +1738,13 @@
    ],
    [
     "Monte Carlo",
-    "Global threshold-voltage σ of 15&nbsp;mV and local σ of 28&nbsp;mV / √fins; 200 direct and 60 importance samples per macro and corner; lognormal extrapolation to 4.8σ",
-    "the σ values are inputs, not foundry statistics. The study covers four of the five leaf macros and the controller as they stood before the clock-tree repairs; the matrix-vector macro was not in it ({ref:cir-variation})."
+    "Global threshold-voltage σ of 15&nbsp;mV and local σ of 28&nbsp;mV / √fins. First campaigns: 200 direct and 60 tail samples per macro and corner, with a lognormal extrapolation to 4.8σ. Later campaigns: 2,000 direct and 2,000 importance samples per case on the final blocks, the memory cell and one matrix row with the self-test",
+    "the σ values are inputs, not foundry statistics; one path per block; typical corner. The lognormal extrapolation proved optimistic in the tail and the importance-sampled figures replace it ({ref:meth-eda-variation})"
    ],
    [
     "Stimulus-based power",
     "An event-driven replay engine written for this work",
-    "within 1.034× (zero delay) and 1.080× (annotated delays) of SPICE on one macro at 0.70&nbsp;V ({ref:signoff-power})"
+    "within 1.034× (zero delay) and 1.080× (annotated delays) of SPICE on one macro at 0.70&nbsp;V ({ref:meth-eda-power}, {ref:signoff-power})"
    ],
    {
     "group": "Data, training and system models"
@@ -1771,25 +1804,25 @@
     "PHY area",
     "16&nbsp;mm<sup>2</sup> per TB/s along an 11.0&nbsp;mm shoreline",
     "assumed, no citation; earlier working values ranged from 12 to 20&nbsp;mm<sup>2</sup>",
-    "the reference for every area percentage"
+    "the first area reference. The NC-1 roll-up at 0.70&nbsp;V is 28.2&nbsp;mm<sup>2</sup> at 7&nbsp;nm (1.76×) and a projected 8.8&nbsp;mm<sup>2</sup> at 3&nbsp;nm (0.55×). The routed top, with 8 lanes and one controller per channel, is 27.98&nbsp;mm<sup>2</sup>"
    ],
    [
-    "Energy budget",
-    "Break-even: at most 4.0 × (1 &minus; bpb / 8)&nbsp;pJ per uncompressed bit. For NC-1 that is 2.22 on seen CPU workloads, 1.86 on unseen ones and 1.10 on seen GPU workloads.",
+    "Energy break-even",
+    "Break-even: at most 4.0 × (1 &minus; bpb / 8)&nbsp;pJ per uncompressed bit. For NC-1 with the software coder at 4&nbsp;KB that is 2.22 on seen CPU workloads, 1.86 on unseen ones and 1.10 on seen GPU workloads; with the hardware coder at 512&nbsp;B, net of metadata, 2.05 and 0.92 on seen CPU and GPU workloads.",
     "design constraint; scales with the assumed HBM energy",
-    "NC-1 with measured activity: 4.01&nbsp;pJ/bit at 0.70&nbsp;V and 1.91 at 0.50&nbsp;V on CPU-trace data, 4.51 and 2.13 on GPU-trace data. Met only at 0.50&nbsp;V on seen CPU workloads. These are sums of replayed macro energies. The lane has no timing-annotated simulation with the repaired macros, and the 0.70&nbsp;V sums assume a 2.00&nbsp;GHz lane clock that the repaired normalisation macro does not meet under the flow&rsquo;s own clock-uncertainty allowance."
+    "NC-1 in the current roll-up, with replayed activity on GPU data: 5.13, 3.09 and 2.64&nbsp;pJ/bit at 0.70, 0.55 and 0.50&nbsp;V at 7&nbsp;nm, not met. Projected to 3&nbsp;nm: 2.83, 1.71 and 1.46&nbsp;pJ/bit, met at 0.55 and 0.50&nbsp;V on seen CPU workloads only. The roll-up assumes lane clocks at which no lane was simulated."
    ],
    [
-    "Area budget",
-    "At most 8.0&nbsp;mm<sup>2</sup> per TB/s, half of the PHY; relaxed to 10 during exploration",
-    "design constraint",
-    "not met by any design point on routed layout. NC-1 is 18.3&nbsp;mm<sup>2</sup> in the roll-up and 20.3&nbsp;mm<sup>2</sup> as 32 copies of the one routed bank. The 32-bank top is placed and not routed."
+    "I/O chiplet area",
+    "About 100&nbsp;mm<sup>2</sup> per stack; two chiplets of 297&nbsp;mm<sup>2</sup> for six stacks in the package floorplan",
+    "estimated from public package figures, no citation",
+    "NC-3 at 0.70&nbsp;V is 178&nbsp;mm<sup>2</sup> at 7&nbsp;nm and a projected 55.6&nbsp;mm<sup>2</sup> at 3&nbsp;nm in the roll-up; with every lane active at 1&nbsp;TB/s it draws a projected 283&nbsp;W"
    ],
    [
     "Process",
-    "7&nbsp;nm figures with no scaling",
-    "design constraint",
-    "held for all circuit results. The &ldquo;3&nbsp;nm&rdquo; system points are scaled and labelled."
+    "7&nbsp;nm for every circuit and layout figure; 3&nbsp;nm by constant factors: 0.312 in area, 0.55 in dynamic power and 0.60 in leakage in the current roll-up, and 0.50 in energy in the first system models",
+    "design constraint; the factors are assumed, no citation",
+    "held for all circuit results. The 3&nbsp;nm system points are projections and labelled as such."
    ],
    [
     "Ordering",
@@ -1801,13 +1834,13 @@
     "Fault budget",
     "The codec may raise the failure rate of HBM plus package by at most 1.01×",
     "design constraint; the 5% package failure rate it is applied to is assumed, no citation",
-    "gives a yield target of 99.95%: at most 1.2% of rows clamped at a 3.0σ margin, or 4.0% at 2.5σ ({ref:cir-variation})"
+    "gives a yield target of 99.95% of 32-channel chips. With one fixed clock and the boot-time clamp the yield model clamps 1.0% to 3.9% of matrix rows on a die at that percentile ({ref:cir-variation})"
    ],
    [
-    "Base-die envelope",
-    "50 to 70&nbsp;mm<sup>2</sup> of logic, 10 to 25&nbsp;W, under 0.35&nbsp;W/mm<sup>2</sup>",
+    "Base-die logic",
+    "50 to 70&nbsp;mm<sup>2</sup> of logic, 10 to 25&nbsp;W, under 0.35&nbsp;W/mm<sup>2</sup>; the current power study sets 15&nbsp;W",
     "assumed, no citation",
-    "used as a fit test for the base-die placement; no thermal simulation"
+    "used as a fit test for the base-die placement; no thermal simulation. Only NC-1 stays under 15&nbsp;W, at 0.50&nbsp;V and a projected 3&nbsp;nm, with a peak of 13.0&nbsp;W"
    ]
   ]
  },
@@ -1836,6 +1869,12 @@
     "The corpus was rebuilt after the first results looked too high: an empty workload dropped, trivial and duplicate pages removed, and zero hash overlap between training and test pages asserted. Sizes are coded bytes with headers. The means were recomputed in the separate harness of the baseline study.",
     "The first extraction had given 3.37× to 5.45× as means over 21 traces, the all-zero one included. Every codec, baselines included, lost 31 to 37% of its ratio between those means and the 20-workload means of the clean corpus, and about 3 points of that is the zero trace leaving the mean. The second harness returned 2.2465× to 3.4464×. The figures leave out the 29% of pages that are trivial, the allocator and the hardware entropy coder.",
     "<span class=\"pill ok\">holds after cleaning</span>"
+   ],
+   [
+    "2.13&ndash;3.26×<small>CPU corpus, seen workloads,<br>512&nbsp;B, hardware coder in 1024ths</small>",
+    "A software model that reproduces the lane's arithmetic bit for bit, with integer tables, run over every test page, with each block encoded and then decoded. Repeated with rows clamped as on a die at the 99.95th percentile.",
+    "27,658,998 blocks decode without a mismatch. The software coder gives 2.17× to 3.33× on the same pages. With the 64ths coder that the routed lanes hold the range is 1.97× to 2.70×. With the clamp and a 4% metadata reserve it is 2.05× to 3.15×, and the held-out estimate is 1.71× to 1.94×. The 1024ths blocks are in no routed lane.",
+    "<span class=\"pill part\">software model; not in a lane</span>"
    ],
    [
     "2.16&ndash;2.19×<small>CPU corpus, unseen workloads,<br>4&nbsp;KB, NC-3 to NC-5</small>",
@@ -1873,7 +1912,7 @@
    [
     "2.13&ndash;3.21×<small>net capacity with a<br>size-class allocator</small>",
     "A capacity-only model of an allocator with 32 size classes. Exact replay over 32 channels for NC-1, NC-3 and NC-5. The same allocator given to seven of the baselines.",
-    "The allocator is not in the RTL, and its write amplification (1.000) and latency (0) are constants. The exact replay gives 2.04×, 2.54× and 3.01×. On the short first traces it gave 0.88× for NC-1. zstd &minus;3 reaches 2.00× with it. These are the capacities the CPU and GPU models use.",
+    "The allocator was a model when these capacities were computed, and its write amplification (1.000) and latency (0) are constants. The exact replay gives 2.04×, 2.54× and 3.01×. On the short first traces it gave 0.88× for NC-1. zstd &minus;3 reaches 2.00× with it. These are the capacities the first CPU and GPU models use.",
     "<span class=\"pill part\">model only</span>"
    ],
    [
@@ -1885,6 +1924,12 @@
    {
     "group": "Speedup"
    },
+   [
+    "1.93&ndash;1.96×<small>compressed cache on CXL over a<br>direct-mapped cache, RTL in the loop</small>",
+    "The same four-way organisation run with its codec switched off, in the same harness, as a second reference. Seen and held-out ratios. Nominal and clamped dies.",
+    "The organisation with the codec off is faster: the compressed cache is 0.91× to 0.92× of it on CXL and 0.87× on DDR5, and 0.81× to 0.85× and 0.76× to 0.80× with held-out ratios. Three of 21 workloads gain from the codec for NC-3 on CXL. All five design points give the same result. One working-set size, two channels, traces of about 4&nbsp;MB.",
+    "<span class=\"pill no\">not a gain from compression</span>"
+   ],
    [
     "2.46×<small>64-core CPU, working set twice<br>the HBM, NC-4, uniform access</small>",
     "Rerun on the larger traces. Hot and cold access (Zipf). Baselines in the same runs. An HBM large enough to hold the working set. Inspection of the uncompressed baseline.",
@@ -1942,8 +1987,8 @@
    [
     "1.73&ndash;2.13×<small>fewer lanes at 0.45&nbsp;V from<br>variation-aware margining</small>",
     "Recomputed like for like, separately for each macro generation, with the same macros and the same Monte Carlo run under both timing policies.",
-    "An earlier figure above 2.4× compared two different macros from two Monte Carlo generations and was withdrawn. Like for like the factor is 1.73× in the feature table built on the first macro generation (77.86 to 45.11&nbsp;mm<sup>2</sup> per TB/s for the lanes of NC-1) and 2.12× to 2.13× on the second-generation entropy-coder and normalisation macros (0.166 to 0.352&nbsp;GHz and 0.162 to 0.345&nbsp;GHz). Those two macros cannot be row-clamped; with the replica alone, at a 4.8σ margin, they reach 0.308 and 0.315&nbsp;GHz, 1.86× and 1.94×. The saving is a ratio of clock rates from Monte Carlo analysis. That analysis pre-dates the repair of the macro clock trees and did not include the matrix-vector macro. No layout was built under both policies, and the replica and clamp hardware is not built. At 0.70&nbsp;V the saving is 19.7% of lanes with the first macro generation and 26.5% with the second.",
-    "<span class=\"pill part\">reduced; modelled</span>"
+    "An earlier figure above 2.4× compared two different macros from two Monte Carlo generations and was withdrawn. Like for like the factor is 1.73× in the feature table built on the first macro generation (77.86 to 45.11&nbsp;mm<sup>2</sup> per TB/s for the lanes of NC-1) and 2.12× to 2.13× on the second-generation entropy-coder and normalisation macros (0.166 to 0.352&nbsp;GHz and 0.162 to 0.345&nbsp;GHz). Those two macros cannot be row-clamped; with the replica alone, at a 4.8σ margin, they reach 0.308 and 0.315&nbsp;GHz, 1.86× and 1.94×. The saving is a ratio of clock rates from Monte Carlo analysis. That analysis pre-dates the repair of the macro clock trees and did not include the matrix-vector macro. No layout was built under both policies. The scheme with a replica on each die is no longer part of the design. With one fixed clock and a boot-time row clamp the yield model gives 5.6% to 24.6% of area ({ref:cir-variation-saving}).",
+    "<span class=\"pill no\">superseded</span>"
    ],
    [
     "4.1&ndash;4.8×<small>controller power, vectorless<br>estimate over stimulus-based</small>",
@@ -1978,7 +2023,7 @@
   "zero": false,
   "pitch": 32,
   "x": {
-   "label": "Factor over the uncompressed or unoptimised reference (×)",
+   "label": "Factor over the uncompressed reference (×)",
    "min": 0.5,
    "max": 6,
    "ticks": [
@@ -1997,7 +2042,7 @@
    }
   ],
   "row_name": "Result",
-  "aria": "Seven results before and after their audit; every one moved down",
+  "aria": "Six results before and after their audit; every one moved down",
   "rows": [
    {
     "label": "Compression ratio, NC-5, CPU corpus",
@@ -2034,12 +2079,6 @@
     "a": 1.37,
     "b": 1.17,
     "tip": "GPU kernel simulator, 0.70 V, Regime 2\nRatios borrowed from CPU data: 1.37×\nRatios from the GPU corpus: 1.17×"
-   },
-   {
-    "label": "Lanes saved at 0.45 V by variation-aware margining, upper end",
-    "a": 2.4,
-    "b": 2.13,
-    "tip": "Ratio of clock rates under the two timing policies\nMixed macros (reported as above 2.4×)\nLike for like: 1.73× to 2.13×; 1.86× to 1.94× where the row clamp cannot be used"
    }
   ]
  }

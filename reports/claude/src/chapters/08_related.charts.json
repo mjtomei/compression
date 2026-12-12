@@ -1,75 +1,92 @@
 {
-  "position": {
-    "type": "table",
-    "cls": "rh-wrap",
-    "columns": [
-      {"label": "Line of work"},
-      {"label": "Predictor"},
-      {"label": "Ratio its authors report", "sub": "on their own data"},
-      {"label": "Where it runs, and how fast"},
-      {"label": "Hardware evidence"}
-    ],
-    "rows": [
-      {"group": "Prior work, in the cited authors' own figures"},
-      [
-        "Cache and main-memory codecs<br>FPC, BDI, C-Pack, BPC, SC<sup>2</sup>, HyComp, LCP, Compresso",
-        "Fixed word patterns, base and deltas, bit planes, or a Huffman table from sampled values",
-        "Compresso: 1.85× mean on main memory. BPC: 4.1:1 on integer, 1.9:1 on floating-point benchmarks",
-        "Access path of a cache or memory controller, one 64&nbsp;B line at a time",
-        "Designed as hardware. BDI needs vector addition, subtraction and comparison only"
-      ],
-      [
-        "Lempel-Ziv in or beside memory<br>MXT, zswap and zram, on-chip Deflate",
-        "Dictionary matching, with Huffman coding in Deflate",
-        "Not a ratio: TMO reports 20 to 32% of fleet memory saved",
-        "Memory controller (MXT), kernel software per page, or an accelerator at 388 times one software core",
-        "Deflate accelerators ship in server processors, under 0.5% of chip area"
-      ],
-      [
-        "Compressed CXL memory<br>line-level and block-level expanders",
-        "Lossless line and block codecs, one specialised for language-model tensors",
-        "2 to 3× stated for a cache-line codec",
-        "Inside the CXL device, nanoseconds per line as stated",
-        "One 7&nbsp;nm controller design: +7.2% area, +4.7% power over generic inline compression"
-      ],
-      [
-        "Entropy coders for tensors, beside accelerator memory<br>APack, Atalanta, Huff-LLM",
-        "Arithmetic or Huffman coding of quantised or floating-point values",
-        "APack: footprint about 60% on 8-bit models. Huff-LLM: up to 32% smaller",
-        "Between an accelerator and its memory",
-        "Verilog at 65&nbsp;nm (APack), FPGA prototype (Huff-LLM)"
-      ],
-      [
-        "Lossless weight codecs in software<br>DFloat11, ZipNN, ZipServ",
-        "Huffman or fixed-length codes on floating-point fields",
-        "About 30% (DFloat11) and 33% (ZipNN) smaller",
-        "GPU or CPU software. ZipNN decompresses at up to 80&nbsp;GB/s",
-        "Software only"
-      ],
-      [
-        "Neural and context-mixing compressors<br>cmix, DZip, NNCP, TRACE",
-        "Mixed context models, an LSTM or a transformer, in several cases trained on the input",
-        "Not reported on memory pages",
-        "CPU or GPU software. NNCP: about 14 hours for 95&nbsp;MB, about 2&nbsp;kB/s",
-        "None found"
-      ],
-      [
-        "Language models as compressors",
-        "A pretrained model of up to 70 billion parameters",
-        "Image patches to 43.4%, speech to 16.4% of raw size",
-        "GPU software",
-        "None found"
-      ],
-      {"group": "This work, from chapter 1"},
-      [
-        "NC-1 to NC-5",
-        "Ternary networks of 14,592 to 1.86&nbsp;million parameters, with a hash-addressed memory in NC-3 to NC-5",
-        "CPU memory corpus at 4&nbsp;KB. Held-out workloads: 1.87× to 2.19×, with zstd&nbsp;−19 at 2.26×. Seen workloads: 2.25× to 3.44×",
-        "In the memory path. NC-1 lane designed for 4&nbsp;GB/s at 2.0&nbsp;GHz. Modelled area at 0.70&nbsp;V: 18.3 to 1,137&nbsp;mm<sup>2</sup> per TB/s",
-        "Pre-silicon, 7&nbsp;nm predictive kit. One routed bank (NC-1) passes simulation with timing, at reduced clock rates and with a test bench clocked from inside it. Ratios from a software coder. System results modelled"
-      ]
-    ],
-    "ours": [7],
-    "foot": "Ratios in the upper rows come from different workloads and block sizes and cannot be compared with each other or with the last row. Several of the same codecs, measured on our corpora, are in {ref:intro-ml}."
-  }
+ "position": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Line of work"
+   },
+   {
+    "label": "Predictor"
+   },
+   {
+    "label": "Ratio its authors report",
+    "sub": "on their own data"
+   },
+   {
+    "label": "Where it runs, and how fast"
+   },
+   {
+    "label": "Hardware evidence"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Prior work, in the cited authors' own figures"
+   },
+   [
+    "Cache and main-memory codecs<br>FPC, BDI, C-Pack, BPC, SC<sup>2</sup>, HyComp, LCP, Compresso",
+    "Fixed word patterns, base and deltas, bit planes, or a Huffman table from sampled values",
+    "Compresso: 1.85× mean on main memory. BPC: 4.1:1 on integer, 1.9:1 on floating-point benchmarks",
+    "Access path of a cache or memory controller, one 64&nbsp;B line at a time",
+    "Designed as hardware. BDI needs vector addition, subtraction and comparison only"
+   ],
+   [
+    "Lempel-Ziv in or beside memory<br>MXT, zswap and zram, on-chip Deflate",
+    "Dictionary matching, with Huffman coding in Deflate",
+    "Not a ratio: TMO reports 20 to 32% of fleet memory saved",
+    "Memory controller (MXT), kernel software per page, or an accelerator at 388 times one software core",
+    "Deflate accelerators ship in server processors, under 0.5% of chip area"
+   ],
+   [
+    "Compressed CXL memory<br>line-level and block-level expanders",
+    "Lossless line and block codecs, one specialised for language-model tensors",
+    "2 to 3× stated for a cache-line codec",
+    "Inside the CXL device, nanoseconds per line as stated",
+    "One 7&nbsp;nm controller design: +7.2% area, +4.7% power over generic inline compression"
+   ],
+   [
+    "Entropy coders for tensors, beside accelerator memory<br>APack, Atalanta, Huff-LLM",
+    "Arithmetic or Huffman coding of quantised or floating-point values",
+    "APack: footprint about 60% on 8-bit models. Huff-LLM: up to 32% smaller",
+    "Between an accelerator and its memory",
+    "Verilog at 65&nbsp;nm (APack), FPGA prototype (Huff-LLM)"
+   ],
+   [
+    "Lossless weight codecs in software<br>DFloat11, ZipNN, ZipServ",
+    "Huffman or fixed-length codes on floating-point fields",
+    "About 30% (DFloat11) and 33% (ZipNN) smaller",
+    "GPU or CPU software. ZipNN decompresses at up to 80&nbsp;GB/s",
+    "Software only"
+   ],
+   [
+    "Neural and context-mixing compressors<br>cmix, DZip, NNCP, TRACE",
+    "Mixed context models, an LSTM or a transformer, in several cases trained on the input",
+    "Not reported on memory pages",
+    "CPU or GPU software. NNCP: about 14 hours for 95&nbsp;MB, about 2&nbsp;kB/s",
+    "None found"
+   ],
+   [
+    "Language models as compressors",
+    "A pretrained model of up to 70 billion parameters",
+    "Image patches to 43.4%, speech to 16.4% of raw size",
+    "GPU software",
+    "None found"
+   ],
+   {
+    "group": "This work, from chapter 1"
+   },
+   [
+    "NC-1 to NC-5",
+    "Ternary networks of 14,592 to 1.86&nbsp;million parameters, with a hash-addressed memory in NC-3 to NC-5",
+    "CPU memory corpus at 4&nbsp;KB, software coder. Held-out workloads: 1.87× to 2.19×, with zstd&nbsp;−19 at 2.26×. Seen workloads: 2.25× to 3.44×. With a bit-exact model of the lane's coder at 512&nbsp;B: 1.97× to 2.70× seen (64ths, as routed), 2.13× to 3.26× (1024ths)",
+    "In the memory path. NC-1 lane modelled at 3.5&nbsp;GB/s at 1.745&nbsp;GHz. Roll-up area at 7&nbsp;nm and 0.70&nbsp;V for 1&nbsp;TB/s: 28.2 to 1,630&nbsp;mm<sup>2</sup>",
+    "Pre-silicon, 7&nbsp;nm predictive kit. Lanes routed for all five points and a 32-channel top for NC-1; none simulated with timing at its roll-up clock. System results simulated with the controller RTL in the loop, or modelled"
+   ]
+  ],
+  "ours": [
+   7
+  ],
+  "foot": "Ratios in the upper rows come from different workloads and block sizes and cannot be compared with each other or with the last row. Several of the same codecs, measured on our corpora, are in {ref:intro-ml}."
+ }
 }

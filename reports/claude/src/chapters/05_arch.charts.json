@@ -28,14 +28,14 @@
    ],
    [
     "Pin amplification<small>logical bytes per pin byte</small>",
-    "2.23× (NC-1) to 3.39× (NC-5)",
+    "2.23× (NC-1) to 3.39× (NC-5) with the software coder on 4 KB blocks; 2.05× to 3.15× net with the hardware coder on 512 B blocks",
     "1.00× by construction",
-    "as on the compute die (2.84× for NC-3)"
+    "as on the compute die (2.84× for NC-3 with the software coder, 2.63× net with the hardware coder)"
    ],
    [
     "Added to a read<small>besides the decode</small>",
-    "nothing",
-    "the raw external bus in series with the read: 72 ns of bus time and about 1,000 ns more queueing (mean read 5,380 ns against 4,348 ns on the compute die, NC-1 at 0.50 V, quarter load)",
+    "nothing beyond the translation lookup",
+    "the raw external bus in series with the read: 72 ns of bus time and about 1,000 ns more queueing in the memory-system model (mean read 5,380 ns against 4,348 ns on the compute die, NC-1 at 0.50 V, quarter load)",
     "4.0 ns per round trip on the die-to-die link"
    ],
    [
@@ -45,25 +45,196 @@
     "as on the compute die, plus 0.50 pJ for the link"
    ],
    [
-    "Envelope assumed<small>no cited source</small>",
-    "20 to 40 mm<sup>2</sup> per stack",
-    "50 to 70 mm<sup>2</sup> of a 121 mm<sup>2</sup> die and 10 to 25 W; tested here as at most 70 mm<sup>2</sup> and 20 W of rated power, where the study that set the window tested about 60 mm<sup>2</sup>",
-    "150 to 400 mm<sup>2</sup> or more"
+    "Reference area and limit<small>no cited source</small>",
+    "the PHY, 16 mm<sup>2</sup> per stack; the system models allowed 20 to 40 mm<sup>2</sup>",
+    "50 to 70 mm<sup>2</sup> of a 121 mm<sup>2</sup> die and 10 to 25 W; tested here as at most 65 mm<sup>2</sup> and 15 W",
+    "about 100 mm<sup>2</sup> per stack in the floorplans; the system models allowed 150 to 400 mm<sup>2</sup> or more"
    ],
    [
-    "Selected at 7 nm<small>area and logic power for 1 TB/s</small>",
-    "NC-1 at 0.70 V: 18.3 mm<sup>2</sup>, 29.6 W",
-    "NC-1 at 0.50 V: 61.6 mm<sup>2</sup>, 13.0 W<br>NC-1 at 0.55 V: 42.1 mm<sup>2</sup>, 16.5 W",
-    "NC-3 at 0.50 V: 417 mm<sup>2</sup>, 80 W<br>NC-2 at 0.50 V: 146 mm<sup>2</sup>, 31.4 W"
+    "At 7 nm<small>area and power for 1 TB/s, every lane active</small>",
+    "NC-1 at 0.70 V: 28.2 mm<sup>2</sup>, 41.3 W<br>NC-1 at 0.55 V: 60.4 mm<sup>2</sup>, 24.9 W",
+    "NC-1 at 0.55 V: 60.4 mm<sup>2</sup>, 24.9 W; inside the area, over the power<br>NC-1 at 0.50 V: 104.8 mm<sup>2</sup>, 21.6 W; over both",
+    "NC-2 at 0.50 V: 248.3 mm<sup>2</sup>, 79.2 W<br>NC-3 at 0.50 V: 653.3 mm<sup>2</sup>, 246.7 W"
    ],
    [
-    "Selected at scaled 3 nm<small>area and logic power for 1 TB/s</small>",
-    "NC-1 at 0.55 V: 13.1 mm<sup>2</sup>, 8.25 W<br>NC-2 at 0.55 V: 31.1 mm<sup>2</sup>, 19.9 W",
-    "NC-2 at 0.50 V: 45.6 mm<sup>2</sup>, 15.7 W<br>NC-1 at 0.45 V: 33.1 mm<sup>2</sup>, 5.3 W",
-    "NC-3 at 0.50 V: 130 mm<sup>2</sup>, 40 W<br>NC-4 at 0.50 V: 402 mm<sup>2</sup>, 146 W, for the most capacity"
+    "Regimes supported",
+    "Capacity regime (1.0× at the pins) and bandwidth regime (1.70× in the memory-system model)",
+    "Capacity regime only: the stack's external pins carry 1.0×",
+    "Capacity regime and bandwidth regime (1.94× in the memory-system model, for a design that draws a projected 340 W)"
+   ],
+   [
+    "Compute-die area<small>GPU with six stacks, H200-style, 814 mm<sup>2</sup> die</small>",
+    "NC-1, capacity regime: 28.2 mm<sup>2</sup> per stack at 7 nm by the roll-up (27.98 mm<sup>2</sup> routed, with 8 lanes and one controller per channel), 8.8 mm<sup>2</sup> projected to 3 nm. Bandwidth regime, projected: 106 mm<sup>2</sup> in all at 0.70 V and 226 mm<sup>2</sup> at 0.55 V, 13.0% and 27.7% of the die",
+    "None; the host RTL and memory controller are unchanged",
+    "About 80 mm<sup>2</sup> less: 96 mm<sup>2</sup> of HBM PHY moves off the die and about 15 mm<sup>2</sup> of chiplet-link PHY is added"
+   ],
+   [
+    "Overheads outside the codec",
+    "decoded-block cache (two 16 KB memories per channel in the second controller; the CPU study assumed 4 MB in all on the host, 5 ns); translation table in DRAM, 0.10% to 0.78% of capacity; 512-bit bus to the PHY on two metal layers",
+    "decoded-block cache on the base die or in the host; translation table in DRAM; 85 °C at the DRAM, above which refresh doubles",
+    "decoded-block cache on the chiplet; translation table in DRAM; two 297 mm<sup>2</sup> chiplets for six stacks in the floorplan; chiplet link adds 4 ns and 0.50 pJ/b"
+   ],
+   [
+    "Projected to 3 nm<small>area and power for 1 TB/s, every lane active</small>",
+    "NC-1 at 0.70 V: 8.8 mm<sup>2</sup>, 22.7 W<br>NC-1 at 0.55 V: 18.8 mm<sup>2</sup>, 13.7 W",
+    "NC-1 at 0.55 V: 18.8 mm<sup>2</sup>, 13.7 W; passes<br>NC-1 at 0.50 V: 32.7 mm<sup>2</sup>, 11.9 W; passes<br>NC-2 at 0.50 V: 77.5 mm<sup>2</sup>, 43.7 W; over both",
+    "NC-2 at 0.50 V: 77.5 mm<sup>2</sup>, 43.7 W<br>NC-3 at 0.50 V: 203.8 mm<sup>2</sup>, 136.1 W<br>NC-4 at 0.50 V: 645.8 mm<sup>2</sup>, 487.9 W"
+   ],
+   [
+    "With lanes gated to the traffic<small>projected 3 nm, GPU kernels, modelled</small>",
+    "not evaluated",
+    "1 TB/s per stack, limit 15 W. NC-1 at 0.50 V: 8.4 W on the worst kernel, 13.0 W in the peak cycle. NC-1 at 0.55 V: 9.5 W and 15.09 W. Nothing larger is within the limit",
+    "1.5 TB/s per stack, limit 40 W. NC-1: 9.0 to 17.3 W on the worst kernel. NC-2: 29.4 W at 0.50 V and 34.5 W at 0.55 V. NC-3 to NC-5: 104 to 1,385 W"
    ]
   ],
-  "foot": "Areas and logic power are for a codec in the capacity regime; logic power is rated power and includes the assumed factor of 0.80. Pin amplification is for 4 KB blocks coded whole on workloads seen in training. The PHY, array and link energies are assumed constants."
+  "foot": "Area and power are the modelled roll-up of {ref:tab-uarch-rollup} for a codec in the capacity regime: one fixed supply and clock, GPU data, the next cell threshold up at 90 °C. No block is built with its lane or controller counts. Projected 3 nm multiplies 7 nm by 0.312 in area, 0.55 in dynamic power and 0.60 in leakage. The system models of this chapter used an earlier roll-up with smaller figures (NC-1 at 0.70 V: 18.3 mm<sup>2</sup> and 29.6 W at 7 nm). Pin amplification is for workloads seen in training. The PHY, array and link energies are assumed constants. The last row sizes lanes to each application's traffic and gates the rest; the worst-kernel figure is an average over a duty cycle."
+ },
+ "shoreline-bom": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Item"
+   },
+   {
+    "label": "What it is"
+   },
+   {
+    "label": "Density, or needed?"
+   },
+   {
+    "label": "Six stacks, or cost per stack"
+   },
+   {
+    "label": "Effect on the bandwidth regime"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Bandwidth per millimetre of die edge"
+   },
+   [
+    "HBM3E interface",
+    "1,024 data pins on an 11.0&nbsp;mm stack at 9.6&nbsp;Gb/s",
+    "about 0.11&nbsp;TB/s per mm",
+    "7.4&nbsp;TB/s peak",
+    "The limit: 66&nbsp;mm of edge is full"
+   ],
+   [
+    "Die-to-die link, advanced package",
+    "25 to 55&nbsp;µm bumps at 32&nbsp;Gb/s",
+    "1.3 to 1.8&nbsp;TB/s per mm",
+    "86 to 119&nbsp;TB/s",
+    "5 to 7 times the need at 2.5&nbsp;TB/s per stack"
+   ],
+   [
+    "On-die upper metal",
+    "512 wires across a 344&nbsp;µm channel, 0.67&nbsp;µm pitch",
+    "over 10&nbsp;TB/s per mm",
+    "over 600&nbsp;TB/s",
+    "Under 15% of one metal layer"
+   ],
+   [
+    "GPU second-level cache and crossbar",
+    "Existing memory partitions",
+    "n/a",
+    "12 to 16&nbsp;TB/s",
+    "2.5 to 3.3 times the HBM3E pin rate"
+   ],
+   {
+    "group": "Added to one stack by the bandwidth regime"
+   },
+   [
+    "Codec lanes and controllers",
+    "Lanes and controllers multiplied by the regime's factor (2.0 to 2.8)",
+    "yes",
+    "+28.2&nbsp;mm<sup>2</sup> for NC-1 at 7&nbsp;nm and 0.70&nbsp;V at a factor of 2.0; +8.8&nbsp;mm<sup>2</sup> projected to 3&nbsp;nm",
+    "Counted in every area quoted for the regime"
+   ],
+   [
+    "North bus and beat buffer",
+    "A 512-bit port to the host, or interleaved 256-bit controllers",
+    "yes",
+    "+0.35 to 0.68&nbsp;mm<sup>2</sup>",
+    "About 1% of NC-1 at 7&nbsp;nm in this regime"
+   ],
+   [
+    "South merge onto the pins",
+    "The routed two-way glue of the first controller",
+    "yes",
+    "0.0045&nbsp;mm<sup>2</sup>",
+    "Negligible; no glue exists for the second controller"
+   ],
+   [
+    "Metadata cache and block table",
+    "Unchanged: one lookup per block",
+    "no",
+    "0",
+    "7.7 times (512&nbsp;B) to 61 times (4&nbsp;KB) headroom"
+   ],
+   [
+    "Host fill port",
+    "32 to 64&nbsp;B per cycle, with fill buffers",
+    "yes",
+    "under 0.05&nbsp;mm<sup>2</sup>",
+    "Part of the host, not of the codec"
+   ],
+   [
+    "Die-to-die PHY on the compute die",
+    "Layout&nbsp;B only, in place of a 16&nbsp;mm<sup>2</sup> HBM PHY",
+    "Layout&nbsp;B",
+    "+1.5 to 2.5&nbsp;mm<sup>2</sup>, −16&nbsp;mm<sup>2</sup>",
+    "Net −13.5&nbsp;mm<sup>2</sup> per stack; 0.50&nbsp;pJ/bit"
+   ]
+  ],
+  "foot": "Densities and package figures are estimates from public interface figures; no package was laid out. Costs of the north bus and fill port are estimates made for the first controller; the glue is a routed macro sized for it. The lane and controller row is the current roll-up of {ref:tab-uarch-rollup} multiplied by the factor."
+ },
+ "r1r2-verdict": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Host and workload"
+   },
+   {
+    "label": "Capacity regime",
+    "sub": "1.0× bandwidth"
+   },
+   {
+    "label": "Bandwidth regime",
+    "sub": "2.0 to 2.8× bandwidth"
+   },
+   {
+    "label": "Reading"
+   }
+  ],
+  "rows": [
+   [
+    "64-core CPU with CXL<small>36&nbsp;GB of HBM3E, 64&nbsp;GB/s CXL</small>",
+    "Working set in HBM: 0.937× (NC-1, 7&nbsp;nm). Spilling 72 / 96 / 108&nbsp;GB: 2.16× / 2.03× / 1.94× (NC-1 in a base die, projected 3&nbsp;nm)",
+    "Working set in HBM: 0.942×. Spilling: 2.20× / 2.04× / 1.95×",
+    "The capacity regime gives about 98% of the gain at half the codec area and power, and it is the regime the base die supports. On the current roll-up only NC-1 projected to 3&nbsp;nm at 0.55 or 0.50&nbsp;V passes the base-die test"
+   ],
+   [
+    "GPU kernels, kernel model<small>cycle-level simulation, eight synthetic kernels</small>",
+    "NC-1, 7&nbsp;nm, 0.70&nbsp;V: 1.06× mean; matrix-vector and attention 1.11×, sparse 1.20×. In the base die: 0.83× mean",
+    "NC-1, 7&nbsp;nm, 0.70&nbsp;V: 1.17× mean; matrix-vector 1.30×, attention 1.28×, sparse 1.40×. NC-3 and NC-4 at 3&nbsp;nm: 1.33× on a recorded matrix-vector trace",
+    "The bandwidth regime adds 10 to 38% on kernels that fill the pins; it needs the compute die or a chiplet"
+   ],
+   [
+    "GPU kernels, controller RTL in the loop<small>16 kernels, second controller, hardware coder</small>",
+    "Codec held to one stack's bandwidth: 1.005× to 1.007× for NC-1 to NC-5",
+    "Two-stack placement: 1.011× to 1.015×",
+    "13 of 16 kernels run in pass-through and the gain comes from two matrix-vector traces ({ref:arch-cache-gpu}). The kernel model above and this result differ and are not reconciled"
+   ],
+   [
+    "GPU cluster, Llama-3-70B<small>analytical model</small>",
+    "Batch 1: 2&nbsp;→&nbsp;1 GPU, 26.8 tokens/s per GPU. Batch 8: maximum batch 11&nbsp;→&nbsp;20 to 22, throughput 1.00×. Training with NC-3: 16&nbsp;→&nbsp;8 GPUs",
+    "Batch 1: 2&nbsp;→&nbsp;1 GPU, 33.7 to 35.1 tokens/s per GPU, −24.4% energy per token (−20.8% held out). Batch 8: 1.23× to 1.28×",
+    "Both regimes clear the GPU-count thresholds; only the bandwidth regime adds throughput"
+   ]
+  ],
+  "foot": "The base die supports the capacity regime only; the compute die and the I/O chiplet support both. The CPU, kernel-model and cluster rows use the software coder's ratios and the constants of the earlier roll-up and were not run again; the row with the controller RTL in the loop uses the second controller at its fixed clock and the hardware coder's ratios on the die at the 99.95th percentile. Conditions of the individual results are in {ref:arch-cpu}, {ref:arch-gpu} and {ref:arch-gpu-cluster}."
  },
  "fit": {
   "type": "scatter",
@@ -71,12 +242,11 @@
   "h": 420,
   "mr": 26,
   "x": {
-   "label": "Codec and controller area for 1 TB/s (mm²)",
+   "label": "Codec and controller area for 1 TB/s (mm², roll-up)",
    "scale": "log",
-   "min": 4,
+   "min": 6,
    "max": 1000,
    "ticks": [
-    5,
     10,
     20,
     50,
@@ -87,44 +257,44 @@
    ]
   },
   "y": {
-   "label": "Logic power at 1 TB/s (W)",
+   "label": "Power at 1 TB/s, every lane active (W)",
    "scale": "log",
-   "min": 4,
-   "max": 250,
+   "min": 8,
+   "max": 700,
    "ticks": [
-    5,
     10,
     20,
     50,
     100,
-    200
+    200,
+    500
    ]
   },
   "annots": [
    {
     "type": "rect",
-    "x0": 4,
-    "x1": 70,
-    "y0": 4,
-    "y1": 20
+    "x0": 6,
+    "x1": 65,
+    "y0": 8,
+    "y1": 15
    },
    {
     "type": "text",
-    "x": 4.25,
-    "y": 4.75,
-    "text": "Base-die test applied here: at most 70 mm² and 20 W rated",
+    "x": 6.3,
+    "y": 8.9,
+    "text": "Base-die test: 65 mm², 15 W",
     "cls": "t-2"
    },
    {
     "type": "vline",
-    "x": 40,
-    "label": "compute-die budget\nup to 40 mm²",
+    "x": 16,
+    "label": "HBM3E PHY\n16 mm²",
     "anchor": "start"
    },
    {
     "type": "vline",
-    "x": 400,
-    "label": "chiplet\nup to about 400 mm²",
+    "x": 100,
+    "label": "I/O chiplet, per stack\nabout 100 mm²",
     "anchor": "start"
    }
   ],
@@ -136,64 +306,52 @@
     "connect": true,
     "points": [
      {
-      "x": 18.3,
-      "y": 29.6,
-      "tip": "NC-1, 7 nm, 0.70 V\n18.3 mm², 29.6 W for 1 TB/s",
+      "x": 28.2,
+      "y": 41.3,
+      "tip": "NC-1, 7 nm, 0.70 V\n28.2 mm², 41.3 W for 1 TB/s",
       "lp": "t",
       "label": "0.70 V"
      },
      {
-      "x": 42.1,
-      "y": 16.5,
-      "tip": "NC-1, 7 nm, 0.55 V\n42.1 mm², 16.5 W for 1 TB/s",
+      "x": 60.4,
+      "y": 24.9,
+      "tip": "NC-1, 7 nm, 0.55 V\n60.4 mm², 24.9 W for 1 TB/s",
       "lp": "none"
      },
      {
-      "x": 61.6,
-      "y": 13.0,
-      "tip": "NC-1, 7 nm, 0.50 V\n61.6 mm², 13 W for 1 TB/s",
-      "lp": "none"
-     },
-     {
-      "x": 106.1,
-      "y": 10.6,
-      "tip": "NC-1, 7 nm, 0.45 V\n106.1 mm², 10.6 W for 1 TB/s",
-      "lp": "b",
-      "label": "0.45 V"
+      "x": 104.8,
+      "y": 21.6,
+      "tip": "NC-1, 7 nm, 0.50 V\n104.8 mm², 21.6 W for 1 TB/s",
+      "lp": "r",
+      "label": "0.50 V"
      }
     ]
    },
    {
-    "name": "NC-1, scaled 3 nm",
+    "name": "NC-1, projected 3 nm",
     "color": "nc1",
     "shape": "sq",
     "connect": true,
     "points": [
      {
-      "x": 5.71,
-      "y": 14.8,
-      "tip": "NC-1, scaled 3 nm, 0.70 V\n5.71 mm², 14.8 W for 1 TB/s",
-      "lp": "t",
+      "x": 8.8,
+      "y": 22.7,
+      "tip": "NC-1, projected 3 nm, 0.70 V\n8.8 mm², 22.7 W for 1 TB/s",
+      "lp": "l",
       "label": "0.70 V"
      },
      {
-      "x": 13.14,
-      "y": 8.25,
-      "tip": "NC-1, scaled 3 nm, 0.55 V\n13.14 mm², 8.25 W for 1 TB/s",
+      "x": 18.8,
+      "y": 13.7,
+      "tip": "NC-1, projected 3 nm, 0.55 V\n18.8 mm², 13.7 W for 1 TB/s",
       "lp": "none"
      },
      {
-      "x": 19.22,
-      "y": 6.5,
-      "tip": "NC-1, scaled 3 nm, 0.50 V\n19.22 mm², 6.5 W for 1 TB/s",
-      "lp": "none"
-     },
-     {
-      "x": 33.1,
-      "y": 5.3,
-      "tip": "NC-1, scaled 3 nm, 0.45 V\n33.1 mm², 5.3 W for 1 TB/s",
-      "lp": "r",
-      "label": "0.45 V"
+      "x": 32.7,
+      "y": 11.9,
+      "tip": "NC-1, projected 3 nm, 0.50 V\n32.7 mm², 11.9 W for 1 TB/s",
+      "lp": "b",
+      "label": "0.50 V"
      }
     ]
    },
@@ -204,64 +362,52 @@
     "connect": true,
     "points": [
      {
-      "x": 43.4,
-      "y": 71.68,
-      "tip": "NC-2, 7 nm, 0.70 V\n43.4 mm², 71.68 W for 1 TB/s",
+      "x": 68.9,
+      "y": 154.9,
+      "tip": "NC-2, 7 nm, 0.70 V\n68.9 mm², 154.9 W for 1 TB/s",
       "lp": "t",
       "label": "0.70 V"
      },
      {
-      "x": 99.7,
-      "y": 39.8,
-      "tip": "NC-2, 7 nm, 0.55 V\n99.7 mm², 39.8 W for 1 TB/s",
+      "x": 148.3,
+      "y": 95.0,
+      "tip": "NC-2, 7 nm, 0.55 V\n148.3 mm², 95.0 W for 1 TB/s",
       "lp": "none"
      },
      {
-      "x": 146,
-      "y": 31.4,
-      "tip": "NC-2, 7 nm, 0.50 V\n146 mm², 31.4 W for 1 TB/s",
-      "lp": "none"
-     },
-     {
-      "x": 251.5,
-      "y": 25.6,
-      "tip": "NC-2, 7 nm, 0.45 V\n251.5 mm², 25.6 W for 1 TB/s",
+      "x": 248.3,
+      "y": 79.2,
+      "tip": "NC-2, 7 nm, 0.50 V\n248.3 mm², 79.2 W for 1 TB/s",
       "lp": "r",
-      "label": "0.45 V"
+      "label": "0.50 V"
      }
     ]
    },
    {
-    "name": "NC-2, scaled 3 nm",
+    "name": "NC-2, projected 3 nm",
     "color": "nc2",
     "shape": "sq",
     "connect": true,
     "points": [
      {
-      "x": 13.54,
-      "y": 35.84,
-      "tip": "NC-2, scaled 3 nm, 0.70 V\n13.54 mm², 35.84 W for 1 TB/s",
+      "x": 21.5,
+      "y": 85.3,
+      "tip": "NC-2, projected 3 nm, 0.70 V\n21.5 mm², 85.3 W for 1 TB/s",
       "lp": "t",
       "label": "0.70 V"
      },
      {
-      "x": 31.11,
-      "y": 19.9,
-      "tip": "NC-2, scaled 3 nm, 0.55 V\n31.11 mm², 19.9 W for 1 TB/s",
+      "x": 46.3,
+      "y": 52.4,
+      "tip": "NC-2, projected 3 nm, 0.55 V\n46.3 mm², 52.4 W for 1 TB/s",
       "lp": "none"
      },
      {
-      "x": 45.55,
-      "y": 15.7,
-      "tip": "NC-2, scaled 3 nm, 0.50 V\n45.55 mm², 15.7 W for 1 TB/s",
-      "lp": "none"
-     },
-     {
-      "x": 78.47,
-      "y": 12.8,
-      "tip": "NC-2, scaled 3 nm, 0.45 V\n78.47 mm², 12.8 W for 1 TB/s",
+      "x": 77.5,
+      "y": 43.7,
+      "tip": "NC-2, projected 3 nm, 0.50 V\n77.5 mm², 43.7 W for 1 TB/s",
       "lp": "b",
-      "label": "0.45 V"
+      "label": "0.50 V"
      }
     ]
    },
@@ -272,69 +418,58 @@
     "connect": true,
     "points": [
      {
-      "x": 123.9,
-      "y": 182.4,
-      "tip": "NC-3, 7 nm, 0.70 V\n123.9 mm², 182.4 W for 1 TB/s",
-      "lp": "t",
+      "x": 178.1,
+      "y": 513.6,
+      "tip": "NC-3, 7 nm, 0.70 V\n178.1 mm², 513.6 W for 1 TB/s",
+      "lp": "b",
       "label": "0.70 V"
      },
      {
-      "x": 285,
-      "y": 101.6,
-      "tip": "NC-3, 7 nm, 0.55 V\n285 mm², 101.6 W for 1 TB/s",
+      "x": 380.0,
+      "y": 300.3,
+      "tip": "NC-3, 7 nm, 0.55 V\n380 mm², 300.3 W for 1 TB/s",
       "lp": "none"
      },
      {
-      "x": 417,
-      "y": 80,
-      "tip": "NC-3, 7 nm, 0.50 V\n417 mm², 80 W for 1 TB/s",
-      "lp": "none"
-     },
-     {
-      "x": 718.3,
-      "y": 65.28,
-      "tip": "NC-3, 7 nm, 0.45 V\n718.3 mm², 65.28 W for 1 TB/s",
-      "lp": "b",
-      "label": "0.45 V"
+      "x": 653.3,
+      "y": 246.7,
+      "tip": "NC-3, 7 nm, 0.50 V\n653.3 mm², 246.7 W for 1 TB/s",
+      "lp": "r",
+      "label": "0.50 V"
      }
     ]
    },
    {
-    "name": "NC-3, scaled 3 nm",
+    "name": "NC-3, projected 3 nm",
     "color": "nc3",
     "shape": "sq",
     "connect": true,
     "points": [
      {
-      "x": 38.66,
-      "y": 91.2,
-      "tip": "NC-3, scaled 3 nm, 0.70 V\n38.66 mm², 91.2 W for 1 TB/s",
+      "x": 55.6,
+      "y": 282.7,
+      "tip": "NC-3, projected 3 nm, 0.70 V\n55.6 mm², 282.7 W for 1 TB/s",
       "lp": "t",
       "label": "0.70 V"
      },
      {
-      "x": 88.92,
-      "y": 50.8,
-      "tip": "NC-3, scaled 3 nm, 0.55 V\n88.92 mm², 50.8 W for 1 TB/s",
+      "x": 118.5,
+      "y": 165.4,
+      "tip": "NC-3, projected 3 nm, 0.55 V\n118.5 mm², 165.4 W for 1 TB/s",
       "lp": "none"
      },
      {
-      "x": 130.1,
-      "y": 40,
-      "tip": "NC-3, scaled 3 nm, 0.50 V\n130.1 mm², 40 W for 1 TB/s",
-      "lp": "none"
-     },
-     {
-      "x": 224.11,
-      "y": 32.64,
-      "tip": "NC-3, scaled 3 nm, 0.45 V\n224.11 mm², 32.64 W for 1 TB/s",
+      "x": 203.8,
+      "y": 136.1,
+      "tip": "NC-3, projected 3 nm, 0.50 V\n203.8 mm², 136.1 W for 1 TB/s",
       "lp": "b",
-      "label": "0.45 V"
+      "label": "0.50 V"
      }
     ]
    }
   ],
-  "aria": "Area against logic power at 1 TB/s for NC-1, NC-2 and NC-3 at four supply voltages, at 7 nm and scaled to 3 nm, with the base-die test of at most 70 square millimetres and 20 watts of rated power"
+  "aria": "Area against power at 1 TB/s with every lane active for NC-1, NC-2 and NC-3 at three supply voltages, at 7 nm and projected to 3 nm, with the base-die test of at most 65 square millimetres and 15 watts",
+  "note": "Modelled roll-up; no block is built with these lane counts. NC-4 and NC-5 are off the axes."
  },
  "capacity": {
   "type": "hbar",
@@ -586,12 +721,12 @@
    },
    {
     "label": "Area",
-    "sub": "mm²",
+    "sub": "mm², model → current roll-up",
     "num": true
    },
    {
-    "label": "Peak logic<br>power",
-    "sub": "W",
+    "label": "Power at<br><i>S</i> TB/s",
+    "sub": "W, model → current roll-up",
     "num": true
    },
    {
@@ -615,8 +750,13 @@
     "num": true
    },
    {
-    "label": "Net system<br>energy",
+    "label": "Net system<br>energy, model",
     "sub": "pJ/b (vs 4.855)",
+    "num": true
+   },
+   {
+    "label": "Same, current<br>codec energy",
+    "sub": "pJ/b, arithmetic",
     "num": true
    }
   ],
@@ -633,6 +773,7 @@
     "806 (1.00×)",
     "1.00×",
     "2,995",
+    "4.855",
     "4.855"
    ],
    {
@@ -641,24 +782,26 @@
    [
     "NC-1, 0.70 V",
     "capacity (1.0)",
-    "18.3",
-    "29.6",
+    "18.3 → 28.2",
+    "29.6 → 41.3",
     "1.76×",
     "841 (1.04×)",
     "0.86×",
     "2,839",
-    "6.326 (+30.3%)"
+    "6.326 (+30.3%)",
+    "7.76 (+60%)"
    ],
    [
     "NC-1, 0.70 V",
     "bandwidth (2.0)",
-    "36.6",
-    "59.2",
+    "36.6 → 56.4",
+    "59.2 → 82.6",
     "1.76×",
     "1,378 (1.71×)",
     "0.99×",
     "1,515",
-    "6.328 (+30.3%)"
+    "6.328 (+30.3%)",
+    "7.76 (+60%)"
    ],
    {
     "group": "7 nm, HBM4 base die"
@@ -666,113 +809,122 @@
    [
     "NC-1, 0.50 V",
     "capacity (1.0)",
-    "61.6",
-    "13.0",
+    "61.6 → 104.8",
+    "13.0 → 21.6",
     "1.76×",
     "701 (0.87×)",
     "0.98×",
     "5,388",
-    "4.837 (−0.4%)"
+    "4.837 (−0.4%)",
+    "about 5.8 (+20%)"
    ],
    {
-    "group": "Scaled 3 nm, on the compute die"
+    "group": "Projected 3 nm, on the compute die"
    },
    [
     "NC-1, 0.55 V",
     "capacity (1.0)",
-    "13.14",
-    "8.25",
+    "13.1 → 18.8",
+    "8.25 → 13.7",
     "1.76×",
     "811 (1.01×)",
     "0.92×",
     "3,301",
-    "3.641 (−25.0%)"
+    "3.641 (−25.0%)",
+    "4.32 (−11%)"
    ],
    [
     "NC-1, 0.55 V",
     "bandwidth (2.0)",
-    "26.28",
-    "16.5",
+    "26.3 → 37.6",
+    "16.5 → 27.4",
     "1.76×",
     "<strong>1,372 (1.70×)</strong>",
     "1.10×",
     "1,678",
-    "<strong>3.637 (−25.1%)</strong>"
+    "<strong>3.637 (−25.1%)</strong>",
+    "<strong>4.32 (−11%)</strong>"
    ],
    [
     "NC-1, 0.45 V",
     "capacity (1.0)",
-    "33.1",
-    "5.3",
+    "33.1 → none",
+    "5.3 → none",
     "1.76×",
     "620 (0.77×)",
     "1.04×",
     "7,701",
-    "3.286 (−32.3%)"
+    "3.286 (−32.3%)",
+    "none"
    ],
    [
     "NC-2, 0.55 V",
     "capacity (1.0)",
-    "31.11",
-    "19.9",
+    "31.1 → 46.3",
+    "19.9 → 52.4",
     "1.91×",
     "817 (1.01×)",
     "0.92×",
     "3,272",
-    "4.940 (+1.8%)"
+    "4.940 (+1.8%)",
+    "8.84 (+82%)"
    ],
    {
-    "group": "Scaled 3 nm, HBM4 base die"
+    "group": "Projected 3 nm, HBM4 base die"
    },
    [
     "NC-2, 0.50 V",
     "capacity (1.0)",
-    "45.55",
-    "15.7",
+    "45.6 → 77.5",
+    "15.7 → 43.7",
     "1.91×",
     "706 (0.88×)",
     "0.98×",
     "5,311",
-    "5.070 (+4.4%)"
+    "5.070 (+4.4%)",
+    "about 8.5 (+74%)"
    ],
    {
-    "group": "Scaled 3 nm, I/O chiplet (energy includes 0.50 pJ/b for the link; chiplet reference 5.31)"
+    "group": "Projected 3 nm, I/O chiplet (energy includes 0.50 pJ/b for the link; percentages are against 4.855, and the same stack behind a chiplet link is at 5.31)"
    },
    [
     "NC-3, 0.50 V",
     "capacity (1.0)",
-    "130.1",
-    "40",
+    "130 → 203.8",
+    "40 → 136.1",
     "2.25×",
     "775 (0.96×)",
     "1.05×",
     "4,306",
-    "7.706 (+58.7%)"
+    "7.706 (+58.7%)",
+    "19.5 (+302%)"
    ],
    [
     "NC-3, 0.50 V",
     "bandwidth (2.5)",
-    "325.25",
-    "100",
+    "325 → 509.5",
+    "100 → 340.1",
     "2.25×",
     "<strong>1,564 (1.94×)</strong>",
     "1.38×",
     "1,970",
-    "7.698 (+58.6%)"
+    "7.698 (+58.6%)",
+    "19.5 (+302%)"
    ],
    [
     "NC-4, 0.50 V",
     "capacity (1.0)",
-    "402.01",
-    "146",
+    "402 → 645.8",
+    "146 → 487.9",
     "2.53×",
     "782 (0.97×)",
     "1.06×",
     "4,191",
-    "20.822 (+328.9%)"
+    "20.822 (+328.9%)",
+    "63.3 (+1,204%)"
    ]
   ],
-  "foot": "Clean CPU memory corpus, 20 workloads. Bold marks the two operating points behind the 1.70× and 1.94× figures. Saturation is the delivered rate at 2.5 TB/s offered. Capacity and energy are taken at quarter load (250 GB/s offered). Scaled 3 nm applies 0.312× area and 0.50× energy to the 7 nm constants at the same clock. Bandwidth, latency and energy were simulated only with the compressed sizes of workloads seen in training. On unseen workloads pin amplification is 1.85× for NC-1 and 2.14× for NC-3, against 2.09× for zstd −3 and 2.24× for zstd −19, and no bandwidth-regime or energy run was made with those sizes. Every row assumes that a 4 KB block is decoded on eight lanes at once, which the controller RTL does not do, and a controller held only for the compressed beats of a block; the controller RTL simulated alone reaches 764 GB/s on reads and 570 GB/s on writes for NC-1 at 0.70 V. Net capacity is for the log-structured policy with compaction at 50%, whose threshold is in RTL and whose compaction engine is simulated only."
+  "foot": "Clean CPU memory corpus, 20 workloads. Bold marks the two operating points behind the 1.70× and 1.94× figures. Saturation is the delivered rate at 2.5 TB/s offered. Capacity and energy are taken at quarter load (250 GB/s offered). Area and power: the first value is what the model used, from the earlier roll-up; the second is the current roll-up of {ref:tab-uarch-rollup} with every lane active, multiplied by <i>S</i>. The current roll-up has no 0.45 V point. Dividing a power for 1 TB/s by 8 gives pJ per bit. Capacity, bandwidth, latency and the model's energy were computed with the software coder's sizes, the lane clocks and energies of the earlier roll-up and a model of the first controller, and were not run again. The last column adds the difference between the current and the model's codec energy to the model's result; it was not simulated, and the two base-die rows are approximate because the model added 3% to the codec energy there. Energy per bit charges background power as at 1 TB/s of logical traffic; at lower traffic the percentage saving is smaller. Rows at 0.50 and 0.45 V were run with 12 and 24 KB of translation cache per channel, against 8 KB at 0.55 and 0.70 V. The model's projection to 3 nm applies 0.312× area and 0.50× energy to its 7 nm constants at the same clock; the current roll-up applies 0.312× area, 0.55× dynamic power and 0.60× leakage. Bandwidth, latency and energy were simulated only with the compressed sizes of workloads seen in training. On unseen workloads pin amplification is 1.85× for NC-1 and 2.14× for NC-3, against 2.09× for zstd −3 and 2.24× for zstd −19, and no bandwidth-regime or energy run was made with those sizes. Every row assumes that a 4 KB block is decoded on eight lanes at once, which no controller RTL does, and a controller held only for the compressed beats of a block; the RTL of the first controller simulated alone reaches 764 GB/s on reads and 570 GB/s on writes for NC-1 at 0.70 V. Net capacity is for the log-structured policy with compaction at 50%, whose threshold is in RTL and whose compaction engine is simulated only. With every lane active the NC-3 and NC-4 rows are outside any package on power."
  },
  "load": {
   "type": "line",
@@ -1012,7 +1164,7 @@
    {
     "name": "NC-1, 0.50 V, base die",
     "color": "nc1",
-    "dash": true,
+    "dash": "1.5 4",
     "points": [
      [
       250,
@@ -1058,7 +1210,7 @@
   "fmt": "{:.2f}",
   "unit": " pJ/b",
   "x": {
-   "label": "Supply voltage of the codec (V), four static operating points",
+   "label": "Supply voltage of the codec (V), four static operating points of the earlier roll-up",
    "min": 0.43,
    "max": 0.72,
    "ticks": [
@@ -1093,7 +1245,7 @@
   ],
   "series": [
    {
-    "name": "NC-3, 7 nm",
+    "name": "NC-3, 7 nm (model)",
     "color": "nc3",
     "points": [
      [
@@ -1115,7 +1267,7 @@
     ]
    },
    {
-    "name": "NC-3, scaled 3 nm",
+    "name": "NC-3, projected 3 nm (model)",
     "color": "nc3",
     "dash": true,
     "points": [
@@ -1138,7 +1290,7 @@
     ]
    },
    {
-    "name": "NC-2, 7 nm",
+    "name": "NC-2, 7 nm (model)",
     "color": "nc2",
     "points": [
      [
@@ -1160,7 +1312,7 @@
     ]
    },
    {
-    "name": "NC-2, scaled 3 nm",
+    "name": "NC-2, projected 3 nm (model)",
     "color": "nc2",
     "dash": true,
     "points": [
@@ -1183,7 +1335,7 @@
     ]
    },
    {
-    "name": "NC-1, 7 nm",
+    "name": "NC-1, 7 nm (model)",
     "color": "nc1",
     "points": [
      [
@@ -1205,7 +1357,7 @@
     ]
    },
    {
-    "name": "NC-1, scaled 3 nm",
+    "name": "NC-1, projected 3 nm (model)",
     "color": "nc1",
     "dash": true,
     "points": [
@@ -1228,7 +1380,8 @@
     ]
    }
   ],
-  "aria": "Net system energy per logical bit against codec supply voltage for NC-1, NC-2 and NC-3 on the compute die, at 7 nm and scaled to 3 nm, against the uncompressed reference of 4.81 picojoules per bit"
+  "aria": "Net system energy per logical bit against codec supply voltage for NC-1, NC-2 and NC-3 on the compute die, at 7 nm and projected to 3 nm, as the memory-system model computed it on the earlier roll-up, against the uncompressed reference of 4.81 picojoules per bit",
+  "note": "As modelled on the earlier roll-up. With the current codec energies no 7 nm point is below the line, and of the projected points only NC-1 at 0.55 and 0.50 V."
  },
  "baselines": {
   "type": "table",
@@ -1339,7 +1492,7 @@
     "4.08"
    ],
    [
-    "MXT, 1 KB blocks",
+    "MXT, 1 KB blocks, 256 B sectors",
     "1.258×",
     "40",
     "2,833 / 2,396",
@@ -1375,7 +1528,7 @@
     "7.91"
    ],
    {
-    "group": "This work: ratios from the software coder on the same pages; latency and energy from the circuit level"
+    "group": "This work, as modelled on the earlier roll-up: ratios from the software coder on the same pages; latency and energy from the earlier roll-up"
    },
    [
     "NC-1, 0.70 V, 7 nm",
@@ -1387,7 +1540,7 @@
     "6.34"
    ],
    [
-    "NC-1, 0.55 V, scaled 3 nm",
+    "NC-1, 0.55 V, projected 3 nm",
     "2.134×",
     "332.2",
     "3,312 / 1,681",
@@ -1396,7 +1549,7 @@
     "3.65"
    ],
    [
-    "NC-2, 0.55 V, scaled 3 nm",
+    "NC-2, 0.55 V, projected 3 nm",
     "2.321×",
     "353.8",
     "3,271 / 1,597",
@@ -1405,7 +1558,7 @@
     "4.94"
    ],
    [
-    "NC-3, 0.50 V, scaled 3 nm",
+    "NC-3, 0.50 V, projected 3 nm",
     "2.701×",
     "916.7",
     "4,313 / 1,967",
@@ -1414,7 +1567,7 @@
     "7.22"
    ],
    [
-    "NC-4, 0.50 V, scaled 3 nm",
+    "NC-4, 0.50 V, projected 3 nm",
     "2.998×",
     "916.7",
     "4,185 / 1,833",
@@ -1423,7 +1576,7 @@
     "20.32"
    ],
    [
-    "NC-5, 0.50 V, scaled 3 nm",
+    "NC-5, 0.50 V, projected 3 nm",
     "3.210×",
     "920.0",
     "4,111 / 1,777",
@@ -1440,7 +1593,7 @@
    15,
    16
   ],
-  "foot": "Clean CPU memory corpus, 20 workloads, 4 KB pages, every row with the codec on the compute die. Capacity assumes the 32-class allocator, which is not in RTL, for every row except where a scheme's own packing is named. No baseline area was modelled. Bandwidth, latency and energy were simulated only with the compressed sizes of workloads seen in training. On unseen workloads pin amplification is 1.85× for NC-1 and 2.14× for NC-3, against 2.09× for zstd −3 and 2.24× for zstd −19, and no bandwidth-regime or energy run was made with those sizes."
+  "foot": "Clean CPU memory corpus, 20 workloads, 4 KB pages, every row with the codec on the compute die. Capacity is from the model of the 32-class allocator, which the second version of the routed controller implements, for every row except Compresso, Buddy Compression and MXT, which use their own packing. The table has six rows of this work because NC-1 appears at two operating points. No baseline area was modelled. Bandwidth, latency and energy were simulated only with the compressed sizes of workloads seen in training. On unseen workloads pin amplification is 1.85× for NC-1 and 2.14× for NC-3, against 2.09× for zstd −3 and 2.24× for zstd −19, and no bandwidth-regime or energy run was made with those sizes. Rows of this work use the decode times and logic energies of the earlier roll-up. With the current codec energy the NC-1 row at 0.55 V comes to about 4.33 pJ/b and the row at 0.70 V to about 7.77 pJ/b (arithmetic, not simulated), and the NC-3, NC-4 and NC-5 rows describe codecs that draw a projected 136 to 1,790 W for 1 TB/s."
  },
  "cpu-modes": {
   "type": "hbar",
@@ -1964,7 +2117,7 @@
     ]
    }
   ],
-  "aria": "Geometric-mean speedup against working-set size when data spills from a 36 GB HBM stack to a CXL tier, uniform page access, for four neural design points and three classical schemes, with the all-in-HBM ceiling"
+  "aria": "Geometric-mean speedup against working-set size when data spills from a 36 GB HBM stack to a CXL tier, uniform choice of the pages that spill, for four neural design points and three classical schemes, with the all-in-HBM ceiling"
  },
  "mixes": {
   "type": "table",
@@ -2206,7 +2359,7 @@
     "<strong>2.00</strong>"
    ]
   ],
-  "foot": "Speedup in aggregate IPC over the uncompressed system in the same row. Four applications on 16 cores each. Bold marks the best scheme in each row; ties are both bold. NC-1 at 4 KB and NC-2 are on the compute die at 0.55 V (scaled 3 nm); NC-3 and NC-4 are on the chiplet at 0.50 V. Effective capacities assume the size-class allocator, which is not in RTL, and ratios for workloads seen in training."
+  "foot": "Speedup in aggregate IPC over the uncompressed system in the same row. Four applications on 16 cores each. Bold marks the best scheme in each row; ties are both bold. NC-1 at 4 KB and NC-2 are on the compute die at 0.55 V (projected 3 nm); NC-3 and NC-4 are on the chiplet at 0.50 V. All four are in the bandwidth regime, with lanes for 2.0, 2.2, 2.5 and 2.8 times the logical rate for NC-1 to NC-4. NC-1 at 512 B is at 0.70 V and 7 nm on the compute die. Effective capacities are from the model of the size-class allocator, which the second version of the routed controller implements, and ratios for workloads seen in training. Ratios are the software coder's and decode times those of the earlier roll-up; at their sizings NC-3 and NC-4 are outside any package on power."
  },
  "gpu-kernels": {
   "type": "heat",
@@ -2231,13 +2384,13 @@
    "Geomean"
   ],
   "ycats": [
-   "Pass-through (0.8 ns)",
+   "Pass-through (0.83 ns)",
    "BPC (8 ns, assumed)",
    "HyComp-Best (10 ns, assumed)",
    "LZ4 (35 ns, assumed)",
    "zstd −3 (300 ns, assumed)",
-   "Buddy Compression (8 ns, 450 ns on spill)",
-   "Exponent Huffman in software (500 ns)",
+   "Buddy Compression (8 ns, 450 ns on spill, assumed)",
+   "Exponent Huffman in software (500 ns, assumed)",
    "NC-1, 0.70 V, capacity regime (144.5 ns)",
    "NC-1, 0.70 V, bandwidth regime (144.5 ns)",
    "NC-1, 0.55 V, bandwidth regime (332.2 ns)",
@@ -2725,7 +2878,7 @@
     "145.3 <span class=\"pill no\">no</span>"
    ],
    {
-    "group": "Exponent coder in software on the GPU: modelled as compressing all BF16 data, the KV cache included"
+    "group": "Exponent coder in software on the GPU: modelled as compressing all BF16 data, the KV cache included; latency, overhead and energy assumed"
    },
    [
     "Exponent Huffman (DFloat11-style), 500 ns",
@@ -2740,7 +2893,7 @@
     "124.5 <span class=\"pill ok\">fits</span> <sup>e</sup>"
    ],
    {
-    "group": "This work at 7 nm, the node with layouts behind the energy per bit"
+    "group": "This work at 7 nm; layouts exist for the capacity regime at 0.70 V only"
    },
    [
     "NC-1, 0.70 V, compute die, capacity regime (the corner laid out)",
@@ -2779,7 +2932,7 @@
     "125.6 <span class=\"pill ok\">fits</span>"
    ],
    {
-    "group": "This work, scaled 3 nm"
+    "group": "This work, projected to 3 nm with the model's scaling"
    },
    [
     "NC-1, 0.55 V, compute die, bandwidth regime <sup>b</sup>",
@@ -2852,7 +3005,7 @@
    12,
    13
   ],
-  "foot": "Output of the analytical cluster model for an H200-style GPU with 134 GB usable. Rows of this work use ratios from codecs trained on the GPU corpus and tested on other pages of the same workloads (seen ratios), times a flat packing efficiency of 0.966 taken from the size-class allocator, which is not in RTL. Baseline rows use ratios from an earlier tensor dump (BF16) and from CPU-trace proxies (FP32). Llama-3-70B serving: BF16, 32K context. Training: FP32 master weights and AdamW state, micro-batch 4, sequence 4,096. Energy is relative to the uncompressed row of the same column group. Bold marks the cells the abstract quotes. <sup>a</sup> Reached only with FP32 ratios taken from CPU-trace proxies (1.37× to 1.62×); with the ratios measured on the GPU corpus (1.07× to 1.08×) these rows stay at 16 GPUs. <sup>b</sup> Speed is not this operating point's. The model gives the 0.55 V rows the bandwidth fitted to NC-1 at 0.70 V, the base-die row the uncompressed bandwidth and the 0.50 V chiplet row the 0.70 V figure less 12%. The kernel simulation of these points gives 1.08×, 1.06×, 0.86× and 0.53× on the matrix-vector kernel. <sup>c</sup> With its GPU-corpus ratio (1.24× on BF16 weights) and the packing efficiency given to the design points, BPC would serve on one GPU at 128.3 GB and hold a batch of 16; zstd −3 would hold 16. No corpus ratio exists for HyComp-Best, which cannot do worse than BPC. Arithmetic; the model was not rerun. <sup>d</sup> The model gives these rows the conversion factor fitted to NC-1 at 0.70 V. With the kernel simulation's own gains for these two points the figure is 1.21× (arithmetic, not simulated). <sup>e</sup> Reached only because the model lets this baseline compress the KV cache at 1.33×, which the published scheme does not do. Weight-only it would hold a batch of 15 and need 141.4 GB per GPU, which does not fit (arithmetic on the model's fit rule; no such row was run)."
+  "foot": "Output of the analytical cluster model for an H200-style GPU with 134 GB usable. Rows of this work use the software coder's ratios on 4 KB blocks, from codecs trained on the GPU corpus and tested on other pages of the same workloads (seen ratios), times a flat packing efficiency of 0.966 taken from the model of the size-class allocator, and the energy constants of the earlier roll-up. With the current codec energies the −24.4% becomes about −20% and the −6.0% a cost of about 4% (arithmetic on the model's codec term). With every lane active the NC-3 and NC-4 rows at 0.70 V draw a projected 283 W and 947 W per stack for 1 TB/s and could not be powered. With the controller RTL in the loop the kernel gain behind the throughput column is 0.5% to 1.5% ({ref:arch-cache-gpu}). Baseline rows use ratios from an earlier tensor dump (BF16) and from CPU-trace proxies (FP32). Llama-3-70B serving: BF16, 32K context; the GPU count is for batch 1. Llama-3-405B: BF16, 32K context, batch 32. Training: FP32 master weights and AdamW state, micro-batch 4, sequence 4,096. Energy per token is the change against the uncompressed row in the same scenario: 17,573 mJ on two GPUs at batch 1, 3,365 mJ on two GPUs at batch 8, 642.6 mJ per training token on 16 GPUs. Bold marks the energy, throughput, batch and training figures the abstract quotes. <sup>a</sup> Reached only with FP32 ratios taken from CPU-trace proxies (1.37× to 1.62×); with the ratios measured on the GPU corpus (1.07× to 1.08×) these rows stay at 16 GPUs. <sup>b</sup> Speed is not this operating point's. The model gives the 0.55 V rows the bandwidth fitted to NC-1 at 0.70 V, the base-die row the uncompressed bandwidth and the 0.50 V chiplet row the 0.70 V figure less 12%. The kernel simulation of these points gives 1.08×, 1.06×, 0.86× and 0.53× on the matrix-vector kernel. <sup>c</sup> With its GPU-corpus ratio (1.24× on BF16 weights) and the packing efficiency given to the design points, BPC would serve on one GPU at 128.3 GB and hold a batch of 16; zstd −3 would hold 16. No corpus ratio exists for HyComp-Best, which cannot do worse than BPC. Arithmetic; the model was not rerun. <sup>d</sup> The model gives these rows the conversion factor fitted to NC-1 at 0.70 V. With the kernel simulation's own gains for these two points the figure is 1.21× (arithmetic, not simulated). <sup>e</sup> Reached only because the model lets this baseline compress the KV cache at 1.33×, which the published scheme does not do. Weight-only it would hold a batch of 15 and need 141.4 GB per GPU, which does not fit (arithmetic on the model's fit rule; no such row was run)."
  },
  "claims": {
   "type": "table",
@@ -2880,7 +3033,7 @@
   "rows": [
    [
     "Llama-3-70B serving on one GPU instead of two, −24.4% cluster energy",
-    "GPU count: any of the five. Energy: NC-1, 0.55 V, compute die, bandwidth regime, scaled 3 nm",
+    "GPU count: any of the five. Energy: NC-1, 0.55 V, compute die, bandwidth regime, projected 3 nm",
     "111.4 GB on the one GPU; 17,573 → 13,285 mJ per token; 50.7 → 33.7 tokens/s. The energy figure is at the speed the model fitted for 0.70 V; with the kernel simulation's gains for 0.55 V the saving is 16.6% on the synthetic kernel and about 23% on the recorded one (arithmetic)",
     "119.1 GB; −20.8%; 32.2 tokens/s",
     "22.6 GB (14.9 GB unseen)",
@@ -2888,19 +3041,19 @@
    ],
    [
     "Llama-3-70B training on 8 GPUs instead of 16, −13.1% energy",
-    "NC-3, 0.70 V, chiplet, bandwidth regime, scaled 3 nm. NC-1 stays at 16 GPUs",
+    "NC-3, 0.70 V, chiplet, bandwidth regime, projected 3 nm. NC-1 stays at 16 GPUs",
     "1,214.7 → 988.3 GB; 14,281 → 8,611 training tokens/s",
     "1,016.4 GB; −13.0%",
-    "59.7 GB (31.6 GB unseen); NC-1 misses by 2.4 GB. Needs a packing efficiency of at least 0.91 (0.94 unseen); the model assumes 0.966, from an allocator that is not in RTL",
-    "NC-3 at 0.50 V (−15.5%); NC-2 with seen ratios only; BPC, HyComp-Best and zstd −3 only with proxy FP32 ratios"
+    "59.7 GB (31.6 GB unseen); NC-1 misses by 2.4 GB. Needs a packing efficiency of at least 0.91 (0.94 unseen); the model assumes 0.966, from the model of the size-class allocator",
+    "NC-3 at 0.50 V (−15.5%); NC-4 at 0.70 V (−0.4%) and NC-5 (+8.3%); NC-2 with seen ratios only; BPC, HyComp-Best and zstd −3 only with proxy FP32 ratios"
    ],
    [
-    "Llama-3-405B, batch 32, fits on 8 GPUs",
+    "Llama-3-405B, batch 32, 32K context, fits on 8 GPUs",
     "Any of the five with GPU-corpus ratios",
     "Uncompressed 170.6 GB per GPU; NC-1 125.6; NC-3 119.1",
     "NC-1 131.6; NC-3 121.0",
-    "8.4 GB per GPU (2.4 GB unseen)",
-    "Exponent Huffman in software with the KV cache also compressed (124.5 GB, +34.5% energy); 141.4 GB if weight-only, which does not fit. BPC, HyComp-Best, LZ4 and zstd −3 do not fit"
+    "8.4 GB per GPU (unseen: 2.4 GB for NC-1, 2.1 GB for NC-2)",
+    "Exponent Huffman in software with the KV cache also compressed (124.5 GB; 7,379 mJ per token against 5,707 for NC-1 at 7 nm and 0.70 V in the bandwidth regime); 141.4 GB if weight-only, which does not fit. BPC, HyComp-Best, LZ4 and zstd −3 do not fit"
    ],
    [
     "Twice the serving batch on two GPUs",
@@ -2919,7 +3072,100 @@
     "NC-1 at 0.55 V: 1.234× at −13.7% energy in the model, at the speed fitted for 0.70 V; 1.08× at −5.9% with the kernel simulation's gains (arithmetic). zstd −3 1.139×; BPC 1.112×"
    ]
   ],
-  "foot": "All five rows are outputs of the analytical cluster model. Thresholds are a power-of-two GPU count against 134 GB per GPU at the mean compression ratio. Net ratios are corpus ratios times a flat packing efficiency of 0.966 taken from the size-class allocator, which is not in RTL. Figures marked arithmetic put the kernel simulation's gains or another ratio into the model's own formulas and were not simulated."
+  "foot": "All five rows are outputs of the analytical cluster model. Three rows are crossings of a power-of-two GPU count against 134 GB per GPU at the mean compression ratio, the batch is a whole number of requests on a fixed GPU count, and the 1.28× is a bandwidth figure with no threshold. Net ratios are corpus ratios times a flat packing efficiency of 0.966 taken from the model of the size-class allocator. Two further baselines of the model, Buddy Compression and BPC with buddy slots, reach 8 GPUs in training on the same proxy ratios and are not shown. Figures marked arithmetic put the kernel simulation's gains or another ratio into the model's own formulas and were not simulated. Every row uses the software coder's ratios and the energy constants of the earlier roll-up. With the current codec energy the −24.4% becomes about −20% (arithmetic). The NC-3 and NC-4 rows are for codecs that draw a projected 283 W and 947 W per stack for 1 TB/s with every lane active. {ref:tab-arch-gpu-hwcap} repeats the serving and training fits with the hardware coder's sizes."
+ },
+ "gpu-hwcap": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Serving, batch 1,<br>one GPU",
+    "sub": "GB; limit 134<br>seen",
+    "num": true
+   },
+   {
+    "label": "Serving, batch 1,<br>one GPU",
+    "sub": "held-out",
+    "num": true
+   },
+   {
+    "label": "Serving, batch 16,<br>two GPUs",
+    "sub": "GB; limit 268<br>seen",
+    "num": true
+   },
+   {
+    "label": "Serving, batch 16,<br>two GPUs",
+    "sub": "held-out",
+    "num": true
+   },
+   {
+    "label": "Training, 8 GPUs,<br>activation checkpointing",
+    "sub": "GB; limit 1,072<br>seen",
+    "num": true
+   },
+   {
+    "label": "Training, 8 GPUs,<br>activation checkpointing",
+    "sub": "held-out",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "117.4 <span class=\"pill ok\">fits</span>",
+    "120.1 <span class=\"pill ok\">fits</span>",
+    "253.4 <span class=\"pill ok\">fits</span>",
+    "259.3 <span class=\"pill ok\">fits</span>",
+    "1,125.9 <span class=\"pill no\">no</span>",
+    "1,190.4 <span class=\"pill no\">no</span>"
+   ],
+   [
+    "NC-2",
+    "115.4 <span class=\"pill ok\">fits</span>",
+    "122.2 <span class=\"pill ok\">fits</span>",
+    "252.0 <span class=\"pill ok\">fits</span>",
+    "266.7 <span class=\"pill ok\">fits</span>",
+    "1,107.7 <span class=\"pill no\">no</span>",
+    "1,166.2 <span class=\"pill no\">no</span>"
+   ],
+   [
+    "NC-3",
+    "110.2 <span class=\"pill ok\">fits</span>",
+    "110.7 <span class=\"pill ok\">fits</span>",
+    "238.2 <span class=\"pill ok\">fits</span>",
+    "239.2 <span class=\"pill ok\">fits</span>",
+    "1,051.5 <span class=\"pill ok\">fits</span>",
+    "1,069.1 <span class=\"pill ok\">fits</span>"
+   ],
+   [
+    "NC-4",
+    "108.9 <span class=\"pill ok\">fits</span>",
+    "109.3 <span class=\"pill ok\">fits</span>",
+    "236.0 <span class=\"pill ok\">fits</span>",
+    "236.8 <span class=\"pill ok\">fits</span>",
+    "1,041.7 <span class=\"pill ok\">fits</span>",
+    "1,062.8 <span class=\"pill ok\">fits</span>"
+   ],
+   [
+    "NC-5",
+    "108.5 <span class=\"pill ok\">fits</span>",
+    "109.7 <span class=\"pill ok\">fits</span>",
+    "235.1 <span class=\"pill ok\">fits</span>",
+    "237.9 <span class=\"pill ok\">fits</span>",
+    "1,038.1 <span class=\"pill ok\">fits</span>",
+    "1,057.5 <span class=\"pill ok\">fits</span>"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "Llama-3-70B with a 32K-token context on H200-style GPUs with 134 GB each, of which 95% is taken as usable. Sizes per class of tensor come from the bit-exact software model of the 1024ths coder on 512 B blocks, on the die at the 99.95th percentile, with a 4% reserve for metadata, a 5% buffer on the KV cache and a 10% reserve on mutable training state. Held-out sizes are measured on the workloads of one fold. Uncompressed, serving at batch 1 needs 153.3 GB and two GPUs ({ref:arch-gpu}). Training with full activations in place of checkpointing misses for every design point (1,112 to 1,273 GB). The reserves differ from those of the cluster model, so these footprints and those of {ref:tab-arch-cluster} are not comparable gigabyte for gigabyte."
  },
  "nogain": {
   "type": "table",
@@ -2940,7 +3186,7 @@
    },
    [
     "Codec sized for the logical rate (capacity regime)",
-    "No bandwidth gain: 1.01× to 1.04× for NC-1 at 0.55 to 0.70 V; 0.77× at 0.45 V; 0.96× to 0.97× for NC-3 and NC-4 at 0.50 V. The controller RTL simulated alone reaches 764 GB/s on reads and 570 GB/s on writes for NC-1 at 0.70 V; at its cycle counts the capacity regime would deliver about 0.93× and 0.83× at 0.70 and 0.55 V (estimate, not simulated)",
+    "No bandwidth gain: 1.01× to 1.04× for NC-1 at 0.55 to 0.70 V; 0.77× at 0.45 V; 0.96× to 0.97× for NC-3 and NC-4 at 0.50 V. The RTL of the first controller simulated alone reaches 764 GB/s on reads and 570 GB/s on writes for NC-1 at 0.70 V; at its cycle counts the capacity regime would deliver about 0.93× and 0.83× at 0.70 and 0.55 V (estimate, not simulated)",
     "memory-system model; controller RTL simulation"
    ],
    [
@@ -2949,24 +3195,44 @@
     "memory-system model; GPU kernel simulation"
    ],
    [
-    "512 B blocks on the compute die, capacity regime",
-    "0.86× to 0.92× of the uncompressed bandwidth and higher mean latency up to 1,000 GB/s offered",
+    "512 B blocks on the compute die, capacity regime, 0.55 to 0.70 V",
+    "0.86× to 0.92× of the uncompressed bandwidth and higher mean latency at every offered load",
     "memory-system model"
    ],
    [
-    "An unloaded read",
+    "512 B blocks, bandwidth regime",
+    "Means of 0.99× to 1.38×; 4 to 9 of 20 workloads below the uncompressed stack (minimum 0.57×); mean read latency at quarter load 1,579 to 1,655 ns against 1,384 ns",
+    "memory-system model"
+   ],
+   [
+    "A read with the queue term removed",
     "70 to 820 ns slower per 4 KB block than uncompressed (156 ns)",
     "memory-system model, queue term removed"
    ],
    [
     "7 nm at 0.70 V",
-    "Net system energy rises from 4.86 to 6.33 pJ per logical bit (+30%) for NC-1, and further for every larger point",
-    "energy model"
+    "Net system energy rises from 4.86 to 6.33 pJ per logical bit (+30%) for NC-1 in the model, and further for every larger point; with the current codec energy of 5.13 pJ/b in place of 3.70 it is about 7.76 pJ/b, +60% (arithmetic)",
+    "energy model; current roll-up"
    ],
    [
     "NC-3, NC-4, NC-5 at any supply or node",
-    "Never save energy for a fixed stack; NC-4 and NC-5 not even when credited for capacity",
-    "energy model"
+    "Never save energy for a fixed stack; NC-4 and NC-5 not even when credited for capacity. At 1 TB/s with every lane active they draw 247 to 6,402 W at 7 nm and a projected 136 to 3,524 W at 3 nm, outside any package",
+    "energy model; current roll-up"
+   ],
+   [
+    "NC-1 at 7 nm, NC-2 at either node, and NC-1 on GPU data",
+    "On the current roll-up the codec spends more than compression saves at the interface in every case except NC-1 projected to 3 nm on CPU data, 0.34 pJ/b ahead at 0.55 V and 0.58 pJ/b ahead at 0.50 V. The model had NC-1 at 7 nm saving at 0.55 V or below and projected NC-2 saving from 0.50 V down",
+    "current roll-up against 4.0 pJ per interface bit"
+   ],
+   [
+    "Base die, every lane active at 1 TB/s",
+    "At 7 nm nothing passes the test of 65 mm² and 15 W: NC-1 at 0.55 V is 60.4 mm² and 24.9 W. Projected to 3 nm only NC-1 at 0.55 and 0.50 V passes. The earlier roll-up passed NC-1 at 7 nm and projected NC-2",
+    "current roll-up"
+   ],
+   [
+    "The lane's coder as specified, 512 B blocks",
+    "Net ratios of 2.05× to 3.15× on seen CPU workloads, 7% to 8% below the pin amplification the models use; held-out estimates 1.71× to 1.94×, with NC-5 no better than NC-3; 1.30× to 1.50× on seen GPU data. The routed lanes hold the 64ths coder, which is lower again",
+    "bit-exact software model of the coder ({ref:ml-hwcoder})"
    ],
    [
     "Unseen workloads, 4 KB blocks",
@@ -2975,12 +3241,12 @@
    ],
    [
     "Unseen workloads, bandwidth and energy",
-    "Not simulated. Pin amplification is 1.85× for NC-1 and 2.14× for NC-3 against 2.09× for zstd −3 and 2.24× for zstd −19. By the model's own terms NC-1 at 0.55 V would cost about 5% more energy than the uncompressed stack at 7 nm, where it saves 3% to 4% on seen workloads, and would save about 17% when scaled, where it saves 24% to 25%; its bandwidth gain would fall below the 1.65× of zstd −3 (estimates)",
+    "Not simulated. Pin amplification is 1.85× for NC-1 and 2.14× for NC-3 against 2.09× for zstd −3 and 2.24× for zstd −19. By the model's own terms NC-1 at 0.55 V would cost about 5% more energy than the uncompressed stack at 7 nm, where it saves 3% to 4% on seen workloads, and would save about 17% when projected to 3 nm, where it saves 24% to 25%; its bandwidth gain would fall below the 1.65× of zstd −3 (estimates)",
     "capacity replay; arithmetic on the model's terms"
    ],
    [
-    "A 4 KB block decoded on one lane, as the controller RTL sends it",
-    "1,031 ns for NC-1 at 0.70 V by the decode formula, against the 144.5 ns of the eight-way parallel decode that every model assumes; in the memory-system model the serial form raised mean read latency at quarter load from 2,839 to 3,723 ns",
+    "A 4 KB block decoded on one lane, as the RTL of the first controller sends it",
+    "1,031 ns for NC-1 at 0.70 V by the decode formula, against the 144.5 ns of the eight-way parallel decode that every model assumes; in the memory-system model the serial form raised mean read latency at quarter load from 2,839 to 3,723 ns; the second controller has no 4 KB mode",
     "decode formula; memory-system model"
    ],
    [
@@ -2990,7 +3256,7 @@
    ],
    [
     "Incompressible data",
-    "Cryptography workload: capacity 1.00×, bandwidth 0.95× to 0.99×",
+    "Cryptography workload: capacity 1.00×; bandwidth 0.95× to 0.99× with 4 KB blocks and 0.57× to 0.65× with 512 B blocks",
     "capacity replay; load sweep"
    ],
    [
@@ -3012,6 +3278,11 @@
     "CPU model"
    ],
    [
+    "A compressed mode held fixed under the whole-block fetch model",
+    "0.05× to 0.45× per workload for NC-1 with 4 KB blocks, geometric mean 0.14×; 0.11× for LZ4",
+    "CPU model"
+   ],
+   [
     "The same choice with LZ4 or zstd −3",
     "1.10× for both, against 1.11× for NC-1; the gain comes from fetching whole blocks",
     "CPU model, derived"
@@ -3023,7 +3294,7 @@
    ],
    [
     "Mixed applications that fit in HBM",
-    "0.70× to 1.01× for every scheme",
+    "0.70× to 1.01× for the eight schemes tabulated; 0.59× to 1.02× over all fifteen simulated",
     "CPU model"
    ],
    [
@@ -3037,7 +3308,7 @@
     "CPU model"
    ],
    [
-    "Tiered capacity without the size-class allocator, which is not in RTL",
+    "Tiered capacity under the 50% log policy in place of the size-class model",
     "Not simulated. With the 50% log policy the capacity formula gives about 61, 66, 77 and 86 GB for NC-1 to NC-4 in place of 73 to 102 GB; with that policy on unseen workloads about 51, 51, 58 and 59 GB against 58 GB for zstd −3, so NC-1 and NC-2 would hold less than zstd −3",
     "arithmetic on the capacity replay"
    ],
@@ -3046,9 +3317,19 @@
     "Schemes tie; zstd −3 matches or beats NC-1 on 6 of 20 workloads at 72 GB",
     "CPU model"
    ],
+   [
+    "HBM as a compressed cache in front of DDR5 or CXL, controller RTL in the loop",
+    "0.87× of the same cache with its codec off on DDR5 and 0.91× to 0.92× on CXL with seen ratios; 0.76× to 0.80× and 0.81× to 0.85× with held-out ratios; the same for all five design points; 3 of 21 workloads gain for NC-3 on CXL",
+    "RTL co-simulation ({ref:arch-cache-final})"
+   ],
    {
     "group": "GPU"
    },
+   [
+    "Controller RTL in the loop, 16 kernels",
+    "1.005× to 1.007× with the codec held to one stack's bandwidth and 1.011× to 1.015× in the two-stack placement; 13 of 16 kernels entirely in pass-through; the attention-decode kernel loses about 1% on every design point and a Fourier-transform kernel 3% for NC-4 and NC-5. The kernel model reports 1.06× and 1.17× for NC-1 at 0.70 V",
+    "RTL co-simulation ({ref:arch-cache-gpu})"
+   ],
    [
     "Latency-bound kernel (ray-tracing traversal: four dependent DRAM reads in 3.9 µs)",
     "Every design point loses, 0.52× to 0.88×, by four times its latency; pass-through and the 8 to 10 ns classical codecs are neutral at 0.99× to 1.00×",
@@ -3070,8 +3351,8 @@
     "GPU corpus"
    ],
    [
-    "Low occupancy (4 warps per SM)",
-    "0.72× for the best point; 0.29× for NC-3 at 0.50 V",
+    "Low occupancy (4 warps per SM, first-pass ratios)",
+    "Matrix-vector kernel: 0.72× for NC-1 at 0.70 V, the best design point, and 0.29× for NC-3 at 0.50 V; graph kernel 0.67× and 0.24×; pass-through 0.98× to 1.00×",
     "GPU kernel simulation"
    ],
    [
@@ -3081,12 +3362,12 @@
    ],
    [
     "FP32 training state, FP8 and 4-bit weights",
-    "Ratios of 1.12× to 1.21×, and 1.0× to 1.1× on unseen FP8 and 4-bit data; no reduction in training GPUs for NC-1",
+    "Seen ratios of 1.12× to 1.21× for FP32 state and FP8 weights and 1.09× to 1.14× for 4-bit weights; unseen, 1.06× to 1.16× for FP32 state and 1.0× to 1.1× for FP8 and 4-bit data; no reduction in training GPUs for NC-1",
     "GPU corpus; cluster model"
    ],
    [
     "NC-3 and NC-4 at 0.70 V",
-    "Energy per token rises 48% to 260% for the capacity and throughput they add",
+    "Energy per token rises 48% to 260% for the capacity and throughput they add; by the current roll-up they draw a projected 283 W and 947 W per stack for 1 TB/s with every lane active",
     "cluster model"
    ],
    [
@@ -3105,7 +3386,7 @@
     "cluster model"
    ],
    [
-    "Training without the size-class allocator, which is not in RTL",
+    "Training if packing falls short of the size-class model",
     "Not modelled. Training on 8 GPUs needs at least 0.91 of the raw ratio after packing (0.94 with unseen ratios). The model assumes 0.966 from the size-class allocator, and the 50% log policy keeps 0.78 on the CPU corpus under overwrites",
     "arithmetic on the cluster model's fit rule"
    ],
@@ -3139,12 +3420,12 @@
    ],
    [
     "System energy on a fixed stack",
-    "The pattern-codec oracle (4.08 pJ/b) and LZ4 (4.07) are below every operating point of this work except NC-1 at 0.55 V scaled to 3 nm (3.65); baseline codec energies are assumed",
+    "The pattern-codec oracle (4.08 pJ/b) and LZ4 (4.07) are below every operating point of this work in the baseline table except NC-1 at 0.55 V projected to 3 nm (3.65 in the model; about 4.33 with the current codec energy, which puts both baselines below it); baseline codec energies are assumed",
     "memory-system model, baseline study"
    ],
    [
     "BF16 tensors",
-    "An exponent Huffman coder nets 1.41× on weights against 1.32× to 1.40× for the five design points (first-pass tensor study); on the GPU corpus NC-1 equals it within 0.005 bpb",
+    "An exponent Huffman coder nets 1.41× on weights against 1.29× to 1.40× for the five design points, which were not trained on these tensors (first-pass tensor study); on the GPU corpus NC-1 equals it within 0.005 bpb on seen weights and is at 1.33× against 1.44× on unseen weights",
     "capacity replay; GPU corpus"
    ],
    [
@@ -3156,7 +3437,1195 @@
     "Serving thresholds",
     "zstd −3 and the software exponent coder also serve the 70B model on one GPU, and BPC would with its GPU-corpus ratio (arithmetic). The software coder also fits the 405B model on eight, but only because the model lets it compress the KV cache; weight-only it would need 141.4 GB per GPU and would not fit (arithmetic)",
     "cluster model"
+   ],
+   [
+    "Four-application mixes",
+    "zstd −3 ties NC-1 on mix A at 72 GB (3.10× against 3.13×) and beats NC-1 and NC-2 on mix C at 108 GB (2.26× against 1.82× and 2.22×); the pattern-codec oracle reaches 3.19× on mix B at 72 GB",
+    "CPU model"
+   ],
+   [
+    "Speech recognition, data in HBM",
+    "LZ4 2.57× against 2.49× for NC-1 with 4 KB blocks",
+    "CPU model"
+   ],
+   [
+    "Unseen workloads in the GPU corpus",
+    "NC-1 and NC-2 (1.27× and 1.28×) are below zstd −19 (1.33×); integer and graphics buffers fall from 2.2× to 6.2× seen to 1.5× to 2.3× unseen, where zstd −19 is above every design point on the sparse-matrix and graphics buffers",
+    "GPU corpus"
+   ],
+   [
+    "GPU with 80 GB of HBM, 405B model at 4K context",
+    "The software exponent coder and NC-3 halve the GPU count and NC-1 does not",
+    "cluster model"
    ]
   ]
+ },
+ "cache-steps": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Step"
+   },
+   {
+    "label": "Reference system",
+    "sub": "1.0× in that row"
+   },
+   {
+    "label": "CXL",
+    "num": true
+   },
+   {
+    "label": "DDR5",
+    "num": true
+   },
+   {
+    "label": "What it showed"
+   }
+  ],
+  "rows": [
+   {
+    "group": "Behavioural model, working set twice the HBM, NC-3 unless stated"
+   },
+   [
+    "Every page compressed on write, HBM as main memory",
+    "uncompressed HBM3E, working set fits",
+    "0.06× to 0.75×",
+    "",
+    "A 64 B miss paid for a whole 4 KB or 512 B decode; a decoded-block cache of 128 KB per channel recovered only part of it (NC-1)"
+   ],
+   [
+    "HBM as a cache; blocks compressed only when evicted",
+    "8-way 64 B cache, tags not charged",
+    "1.01×",
+    "",
+    "A miss still fetched a whole block from the backing store: 0.71× for NC-1"
+   ],
+   [
+    "A valid bit per 64 B line of each 512 B block",
+    "same",
+    "1.43×",
+    "",
+    "First gain. The tag store this needs, 12.8% of the stack with 64 B tags, was not charged"
+   ],
+   [
+    "4 KB tags and a bypass filter for cold pages",
+    "same",
+    "1.86×",
+    "",
+    "Loss when the working set fits (0.77×). The same filter on the uncompressed cache gave 1.25×"
+   ],
+   [
+    "Filter threshold chosen by set duelling",
+    "same",
+    "1.74×",
+    "",
+    "The uncompressed 64 B cache with the same filter reached 1.72×"
+   ],
+   [
+    "Reference changed to a direct-mapped 64 B cache; DDR5 added",
+    "direct-mapped 64 B, no filter",
+    "1.74×",
+    "1.16×",
+    "An 8-way 64 B cache with the filter and free tags scored 1.55× and 1.15×"
+   ],
+   [
+    "Mode chosen per 64 MB chunk",
+    "direct-mapped 64 B with the filter",
+    "1.61×",
+    "1.20×",
+    "Compressed mode alone: 1.45× and 1.11×"
+   ],
+   [
+    "Every tag read and all tag capacity charged",
+    "same",
+    "1.10×",
+    "0.93×",
+    "Compressed mode alone. Earlier runs had assumed a 76% metadata-cache hit rate and free tags"
+   ],
+   [
+    "64 tags per set, 512-entry metadata cache",
+    "same",
+    "1.33×",
+    "1.03×",
+    "Compressed mode alone; 1.59× and 1.18× with the mode choice; 19 of 168 cases below 0.95×"
+   ],
+   [
+    "HBM bandwidth added to the mode choice",
+    "same",
+    "1.61×",
+    "1.19×",
+    "4 of 168 cases below 0.95×"
+   ],
+   [
+    "Codec and host bus held to the capacity regime",
+    "same",
+    "1.58×",
+    "1.16×",
+    "NC-3 on the chiplet; NC-1 on the compute die 1.52× and 1.15×"
+   ],
+   {
+    "group": "RTL of the controller in the loop, DDR5, working set twice the HBM, 21 workloads"
+   },
+   [
+    "First controller, one request at a time per channel",
+    "direct-mapped mode of the same RTL",
+    "",
+    "1.00×",
+    "Compressed mode alone 0.73×, where the behavioural model had 1.05×"
+   ],
+   [
+    "Second controller, 32 requests outstanding per channel",
+    "direct-mapped mode of the same RTL",
+    "",
+    "1.20×",
+    "Compressed mode alone 1.23×"
+   ]
+  ],
+  "foot": "Geometric-mean speedup in instructions per cycle over the reference system named in each row, 64 cores, 21 workloads. The reference changed four times, so figures in different rows are not on one scale. Rows with the mode choice give the projection to 576 chunks ({ref:arch-cache-doubts})."
+ },
+ "cache-design": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Element"
+   },
+   {
+    "label": "Size and place"
+   },
+   {
+    "label": "Function"
+   }
+  ],
+  "rows": [
+   [
+    "Chunk and mode table",
+    "64 MB chunks, 576 per stack, 18 per channel; 2 bits per chunk",
+    "Each chunk is in raw mode, compressed mode, a flat 512 B mode for GPUs, or pass-through"
+   ],
+   [
+    "Set (compressed mode)",
+    "32 KB of data; about 1.18 million sets per stack",
+    "Holds up to eight raw 4 KB pages or up to 64 pages when compressed"
+   ],
+   [
+    "Tags",
+    "In HBM, 1,024 B per set: a 128 B vector of 15-bit hashes and a 16 B descriptor per page",
+    "The descriptor carries a valid bit and a dirty bit per 64 B line of a block, the block state (raw, compressed, zero), an incompressible flag, age and the slab pointer"
+   ],
+   [
+    "Capacity given to metadata",
+    "4.0% of the stack: 3.13% tags, 0.87% slab tails",
+    "Charged in every result from the tag audit onward"
+   ],
+   [
+    "Metadata cache",
+    "16 KB of SRAM per channel, 512 entries, 4-way; hit in 2 ns",
+    "Avoids the tag probe in HBM (four bursts and then one) on a hit"
+   ],
+   [
+    "Decoded-block cache",
+    "Two 16 KB banks per channel (one in the first controller); 512 B entries; hit in 4 ns",
+    "Holds blocks already decoded; takes writes and writes back dirty lines"
+   ],
+   [
+    "Bypass filter",
+    "2-bit counters, aged; 16 KB of SRAM in the first controller",
+    "A page is installed only after K misses; colder pages are served from the backing store"
+   ],
+   [
+    "Threshold choice",
+    "10-bit counter, about 150 gates",
+    "Set duelling between K = 1 and K = 4 on about 3% of sets each"
+   ],
+   [
+    "Mode choice",
+    "About 700 gates and a 9-bit counter; two leader chunks",
+    "Compares raw and compressed mode by the largest of three costs: latency over the number of overlapping misses, HBM bytes over HBM bandwidth, backing-store bytes over its bandwidth"
+   ],
+   [
+    "Allocator",
+    "16 size classes of 32 B bursts",
+    "Stores compressed blocks; a block that compresses by less than 1.15× stays raw"
+   ],
+   [
+    "Victim queue (second controller)",
+    "4 entries per channel",
+    "Compresses evicted blocks in the background; a full queue stalls the next miss that needs room"
+   ],
+   [
+    "Outstanding requests (second controller)",
+    "32 per channel in the RTL that was simulated",
+    "The first controller served one request at a time per channel"
+   ]
+  ],
+  "foot": "The design as specified for the second controller. Sizes are per 36 GB stack of 32 channels. The specification gives 16 outstanding requests in one place and 32 in another; the RTL co-simulation used 32."
+ },
+ "cache-results": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Evidence and design point"
+   },
+   {
+    "label": "DDR5",
+    "sub": "fits",
+    "num": true
+   },
+   {
+    "label": "DDR5",
+    "sub": "1.0×",
+    "num": true
+   },
+   {
+    "label": "DDR5",
+    "sub": "2.0×",
+    "num": true
+   },
+   {
+    "label": "DDR5",
+    "sub": "3.0×",
+    "num": true
+   },
+   {
+    "label": "CXL",
+    "sub": "fits",
+    "num": true
+   },
+   {
+    "label": "CXL",
+    "sub": "1.0×",
+    "num": true
+   },
+   {
+    "label": "CXL",
+    "sub": "2.0×",
+    "num": true
+   },
+   {
+    "label": "CXL",
+    "sub": "3.0×",
+    "num": true
+   }
+  ],
+  "rows": [
+   {
+    "group": "Behavioural model of the first controller, capacity regime, 21 workloads, ratios of seen workloads"
+   },
+   [
+    "NC-1, compute die, 0.70 V, 14 ns decode",
+    "1.02",
+    "1.13",
+    "1.15",
+    "1.00",
+    "1.19",
+    "1.97",
+    "1.52",
+    "1.02"
+   ],
+   [
+    "NC-2, base die, 0.50 V, 42 ns",
+    "1.02",
+    "1.14",
+    "1.14",
+    "1.04",
+    "1.19",
+    "1.95",
+    "1.52",
+    "1.14"
+   ],
+   [
+    "NC-3, I/O chiplet, 0.70 V, 30 ns and 4 ns of link",
+    "1.02",
+    "1.15",
+    "1.16",
+    "1.09",
+    "1.19",
+    "2.08",
+    "1.58",
+    "1.26"
+   ],
+   {
+    "group": "Cycle model of the second controller, 32 requests outstanding, 21 workloads"
+   },
+   [
+    "NC-3, ratios of seen workloads",
+    "1.01",
+    "1.14",
+    "1.11",
+    "1.04",
+    "1.18",
+    "2.00",
+    "1.28",
+    "1.12"
+   ],
+   [
+    "NC-3, ratios of workloads held out of training",
+    "1.01",
+    "1.12",
+    "1.06",
+    "0.97",
+    "1.17",
+    "1.89",
+    "1.16",
+    "0.91"
+   ],
+   [
+    "NC-1, ratios of workloads held out of training",
+    "1.01",
+    "1.13",
+    "1.01",
+    "0.97",
+    "1.18",
+    "1.76",
+    "1.03",
+    "0.91"
+   ],
+   {
+    "group": "Final RTL of the second controller in the loop, NC-3, all 21 workloads; first column is a working set of half the HBM"
+   },
+   [
+    "Compressed-mode organisation with the codec off",
+    "1.70",
+    "1.43",
+    "1.36",
+    "1.51",
+    "2.15",
+    "1.30",
+    "1.15",
+    "1.44"
+   ],
+   [
+    "Every chunk compressed, ratios of seen workloads",
+    "1.12",
+    "1.23",
+    "1.23",
+    "1.34",
+    "1.80",
+    "1.29",
+    "1.13",
+    "1.42"
+   ],
+   [
+    "Every chunk compressed, held-out ratios",
+    "1.13",
+    "1.23",
+    "1.21",
+    "1.32",
+    "1.77",
+    "1.29",
+    "1.14",
+    "1.43"
+   ],
+   [
+    "Mode chosen per chunk, ratios of seen workloads",
+    "1.19",
+    "1.23",
+    "1.19",
+    "1.22",
+    "1.72",
+    "1.30",
+    "1.17",
+    "1.35"
+   ],
+   [
+    "Mode chosen per chunk, held-out ratios",
+    "1.16",
+    "1.23",
+    "1.19",
+    "1.22",
+    "1.69",
+    "1.28",
+    "1.18",
+    "1.36"
+   ]
+  ],
+  "foot": "Geometric-mean speedup over a direct-mapped 64 B HBM cache with the same bypass filter. Columns give the working set as a multiple of the HBM. Model rows have the mode chosen per chunk, and the first group is a projection from 32 simulated chunks to 576. The cycle model run with 16 outstanding requests gave NC-3 1.23× on DDR5 and 1.40× on CXL at 2.0×. The RTL rows are from one matrix of 1,008 runs with 32 outstanding requests, re-run after two faults in its test harness were repaired."
+ },
+ "cache-waterfall": {
+  "type": "hbar",
+  "w": 608,
+  "fmt": "{:.2f}",
+  "unit": "×",
+  "x": {
+   "label": "Speedup over the direct-mapped cache with the same filter",
+   "min": 0,
+   "max": 1.4,
+   "ticks": [
+    0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0,
+    1.2,
+    1.4
+   ]
+  },
+  "rows": [
+   {
+    "head": "Cycle model, DDR5, working set 2.0× HBM"
+   },
+   {
+    "label": "Compressed-mode organisation, codec off",
+    "value": 0.8075,
+    "color": "mute"
+   },
+   {
+    "label": "with NC-3",
+    "value": 1.0332,
+    "color": "nc3"
+   },
+   {
+    "label": "with NC-3 and the mode choice",
+    "value": 1.1125,
+    "color": "nc3",
+    "bold": true
+   },
+   {
+    "head": "Cycle model, DDR5, working set 3.0× HBM"
+   },
+   {
+    "label": "Compressed-mode organisation, codec off",
+    "value": 0.7601,
+    "color": "mute"
+   },
+   {
+    "label": "with NC-3",
+    "value": 0.9061,
+    "color": "nc3"
+   },
+   {
+    "label": "with NC-3 and the mode choice",
+    "value": 1.0432,
+    "color": "nc3",
+    "bold": true
+   },
+   {
+    "head": "Cycle model, CXL, working set 2.0× HBM"
+   },
+   {
+    "label": "with NC-3",
+    "value": 1.3051,
+    "color": "nc3"
+   },
+   {
+    "label": "with NC-3 and the mode choice",
+    "value": 1.2753,
+    "color": "nc3",
+    "bold": true
+   },
+   {
+    "head": "RTL in the loop, DDR5, working set 2.0× HBM"
+   },
+   {
+    "label": "Compressed-mode organisation, codec off",
+    "value": 1.359,
+    "color": "mute"
+   },
+   {
+    "label": "with NC-3",
+    "value": 1.226,
+    "color": "nc3"
+   },
+   {
+    "label": "with NC-3 and the mode choice",
+    "value": 1.189,
+    "color": "nc3",
+    "bold": true
+   },
+   {
+    "head": "RTL in the loop, CXL, working set 2.0× HBM"
+   },
+   {
+    "label": "Compressed-mode organisation, codec off",
+    "value": 1.149,
+    "color": "mute"
+   },
+   {
+    "label": "with NC-3",
+    "value": 1.131,
+    "color": "nc3"
+   },
+   {
+    "label": "with NC-3 and the mode choice",
+    "value": 1.166,
+    "color": "nc3",
+    "bold": true
+   }
+  ],
+  "row_name": "Configuration",
+  "value_name": "Speedup (×)",
+  "aria": "Speedup of the compressed cache organisation without a codec, with NC-3, and with NC-3 and the per-chunk mode choice, on DDR5 and CXL"
+ },
+ "cache-codecs": {
+  "type": "hbar",
+  "w": 608,
+  "fmt": "{:.2f}",
+  "unit": "×",
+  "x": {
+   "label": "Speedup over the direct-mapped cache with the same filter",
+   "min": 0,
+   "max": 1.4,
+   "ticks": [
+    0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0,
+    1.2,
+    1.4
+   ]
+  },
+  "rows": [
+   {
+    "head": "DDR5, working set 2.0× HBM"
+   },
+   {
+    "label": "LZ4, assumed 4 ns",
+    "value": 0.9935,
+    "color": "mute"
+   },
+   {
+    "label": "zstd −3, assumed 8 ns",
+    "value": 1.0104,
+    "color": "mute"
+   },
+   {
+    "label": "zstd −19, assumed 14 ns",
+    "value": 1.0205,
+    "color": "mute"
+   },
+   {
+    "label": "NC-1, held-out ratios",
+    "value": 1.0085,
+    "color": "nc1"
+   },
+   {
+    "label": "NC-3, held-out ratios",
+    "value": 1.0608,
+    "color": "nc3",
+    "bold": true
+   },
+   {
+    "label": "NC-3, seen ratios",
+    "value": 1.1125,
+    "color": "nc3"
+   },
+   {
+    "head": "CXL, working set 2.0× HBM"
+   },
+   {
+    "label": "LZ4, assumed 4 ns",
+    "value": 0.9533,
+    "color": "mute"
+   },
+   {
+    "label": "zstd −3, assumed 8 ns",
+    "value": 0.9874,
+    "color": "mute"
+   },
+   {
+    "label": "zstd −19, assumed 14 ns",
+    "value": 1.0515,
+    "color": "mute"
+   },
+   {
+    "label": "NC-1, held-out ratios",
+    "value": 1.0254,
+    "color": "nc1"
+   },
+   {
+    "label": "NC-3, held-out ratios",
+    "value": 1.1579,
+    "color": "nc3",
+    "bold": true
+   },
+   {
+    "label": "NC-3, seen ratios",
+    "value": 1.2753,
+    "color": "nc3"
+   }
+  ],
+  "row_name": "Codec",
+  "value_name": "Speedup (×)",
+  "aria": "Speedup of the compressed cache with classical compressors and with NC-1 and NC-3 at held-out and seen compression ratios"
+ },
+ "cache-mshr": {
+  "type": "line",
+  "w": 608,
+  "h": 340,
+  "fmt": "{:.2f}",
+  "unit": "×",
+  "x": {
+   "label": "Requests outstanding per channel, compressed cache and reference alike (log scale)",
+   "scale": "log",
+   "min": 0.9,
+   "max": 18,
+   "ticks": [
+    1,
+    2,
+    4,
+    8,
+    16
+   ]
+  },
+  "y": {
+   "label": "Speedup over the direct-mapped cache, eight workloads, NC-3",
+   "min": 1.0,
+   "max": 2.6,
+   "ticks": [
+    1.0,
+    1.4,
+    1.8,
+    2.2,
+    2.6
+   ],
+   "fmt": "{:.1f}"
+  },
+  "series": [
+   {
+    "name": "CXL, compressed mode",
+    "color": "nc3",
+    "points": [
+     [
+      1,
+      2.325
+     ],
+     [
+      2,
+      2.462
+     ],
+     [
+      4,
+      2.444
+     ],
+     [
+      8,
+      2.146
+     ],
+     [
+      16,
+      1.617
+     ]
+    ]
+   },
+   {
+    "name": "CXL, mode choice",
+    "color": "nc3",
+    "dash": true,
+    "points": [
+     [
+      1,
+      1.721
+     ],
+     [
+      2,
+      1.825
+     ],
+     [
+      4,
+      1.829
+     ],
+     [
+      8,
+      1.773
+     ],
+     [
+      16,
+      1.521
+     ]
+    ]
+   },
+   {
+    "name": "DDR5, compressed mode",
+    "color": "ink",
+    "points": [
+     [
+      1,
+      1.77
+     ],
+     [
+      2,
+      1.833
+     ],
+     [
+      4,
+      1.767
+     ],
+     [
+      8,
+      1.62
+     ],
+     [
+      16,
+      1.294
+     ]
+    ]
+   },
+   {
+    "name": "DDR5, mode choice",
+    "color": "ink",
+    "dash": true,
+    "points": [
+     [
+      1,
+      1.612
+     ],
+     [
+      2,
+      1.765
+     ],
+     [
+      4,
+      1.739
+     ],
+     [
+      8,
+      1.615
+     ],
+     [
+      16,
+      1.35
+     ]
+    ]
+   }
+  ],
+  "aria": "Speedup of the compressed cache against the number of requests outstanding per channel, on DDR5 and CXL, working set twice the HBM"
+ },
+ "cache-sens": {
+  "type": "table",
+  "cls": "rh-wrap",
+  "columns": [
+   {
+    "label": "Parameter"
+   },
+   {
+    "label": "Setting and result"
+   },
+   {
+    "label": "Conditions"
+   }
+  ],
+  "rows": [
+   {
+    "group": "CPU cache"
+   },
+   [
+    "Backing store",
+    "DDR5 (100 ns, 256 GB/s): 1.04×, 1.12×, 1.16×, 1.10×. CXL (300 ns, 64 GB/s): 1.17×, 1.76×, 1.74×, 1.45×",
+    "NC-3; working set fits, 1.0×, 2.0×, 3.0×; reference without filter; before the tag audit"
+   ],
+   [
+    "Filter threshold K",
+    "K = 2: 1.07× and 0.80×. K = 3: 1.86× and 1.23×. K = 4: 2.06× and 1.66×",
+    "NC-3, CXL, 2.0× and 3.0×; 8-way reference; before the tag audit"
+   ],
+   [
+    "Decode time of a 512 B block",
+    "14, 42, 68, 105 ns for NC-1 to NC-4: 1.36×, 1.37×, 1.43×, 1.50×. 81, 291, 490, 780 ns: 1.34×, 1.30×, 1.33×, 1.32×",
+    "CXL, 2.0×; 8-way reference; before the tag audit"
+   ],
+   [
+    "Decoded-block cache",
+    "None: 1.26×. 16 KB per channel: 1.43×. 64 KB: 1.45×",
+    "NC-3, CXL, 2.0×; 8-way reference; before the tag audit"
+   ],
+   [
+    "Decoded-block cache, second controller",
+    "16 KB in one bank: 1.19× and 1.26×. 16 KB in two banks: 1.29× and 1.37×. 32 KB in two banks: 1.38× and 1.43×",
+    "NC-3, DDR5, 2.0×; compressed mode and mode choice; cycle model, eight workloads"
+   ],
+   [
+    "Metadata cache",
+    "None: 0.94×. 256 entries: 1.02×. 512 entries: 1.03×. 512 entries and a way predictor of 32 KB: 1.03×",
+    "NC-3, DDR5, 2.0×, compressed mode alone; with the working set fitting: 0.66×, 0.86×, 0.87×, 0.93×"
+   ],
+   [
+    "Codec and bus in the capacity regime",
+    "Against the bandwidth regime: −0.7% at 1.0×, −3.6% at 2.0×, −2.0% at 3.0× for NC-3. NC-1 on CXL at 3.0×: −20%",
+    "behavioural model, mode choice"
+   ],
+   [
+    "Victim queue and first-word return",
+    "No queue: 1.29× and 1.36×. Four entries and the critical line returned first: 1.29× and 1.37×",
+    "NC-3, DDR5, 2.0×; cycle model, eight workloads"
+   ],
+   [
+    "Controller clock",
+    "1.00 GHz: 1.38× and 1.43×. 1.20 GHz: 1.39× and 1.44×",
+    "same"
+   ],
+   {
+    "group": "GPU, flat 512 B mode"
+   },
+   [
+    "Decoded-block cache per channel",
+    "None: 0.20×. 16 KB: 0.54×. 32 KB: 0.64×. 128 KB: 0.77×. 256 KB and above: 0.94×",
+    "NC-1, capacity regime, every block compressed, eight traced kernels, trace replay"
+   ],
+   [
+    "Requests outstanding per channel",
+    "1: 0.35×. 2: 0.65×. 4: 1.05×. 8 and 16: 1.09×",
+    "NC-3, capacity regime, four LLM kernels, every block compressed, cycle model"
+   ],
+   [
+    "Policy for leaving pass-through",
+    "Every block compressed: 0.75×, 9 of 16 kernels below 0.95×. Set duelling: 0.98×, 1 of 16. Start in pass-through and promote on measured cost: 1.01×, none",
+    "NC-3, capacity regime, 16 kernels, cycle model"
+   ]
+  ],
+  "foot": "Geometric-mean speedups. CPU rows are over the reference named in the conditions and are not comparable across rows; GPU rows are over uncompressed HBM. Rows marked as before the tag audit overstate the compressed cache ({ref:arch-cache-why})."
+ },
+ "cache-gpu": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "One stack's bandwidth",
+    "sub": "seen ratios",
+    "num": true
+   },
+   {
+    "label": "One stack's bandwidth",
+    "sub": "held-out ratios",
+    "num": true
+   },
+   {
+    "label": "Two-stack placement",
+    "sub": "seen ratios",
+    "num": true
+   },
+   {
+    "label": "Two-stack placement",
+    "sub": "held-out ratios",
+    "num": true
+   },
+   {
+    "label": "Slowest kernel",
+    "sub": "seen ratios",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "1.006",
+    "1.007",
+    "1.011",
+    "1.012",
+    "0.990"
+   ],
+   [
+    "NC-2",
+    "1.006",
+    "1.000",
+    "1.011",
+    "1.000",
+    "0.990"
+   ],
+   [
+    "NC-3",
+    "1.007",
+    "1.007",
+    "1.015",
+    "1.015",
+    "0.988"
+   ],
+   [
+    "NC-4",
+    "1.005",
+    "1.008",
+    "1.013",
+    "1.016",
+    "0.967"
+   ],
+   [
+    "NC-5",
+    "1.006",
+    "1.007",
+    "1.014",
+    "1.015",
+    "0.967"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "Geometric-mean speedup over uncompressed HBM across 16 GPU kernels, final controller RTL in the loop at 0.4535 GHz with three controllers per channel, ratios from the 1024ths coder on the 99.95th-percentile die. Thirteen of the 16 kernels run entirely in pass-through. An earlier run of this table, with an earlier RTL at 1.00 GHz and the software coder's ratios, gave 1.01× to 1.03× and 1.04× to 1.11× on four LLM kernels."
+ },
+ "cache-workloads": {
+  "type": "dumbbell",
+  "w": 608,
+  "a_name": "Codec off",
+  "b_name": "Every chunk compressed with NC-3",
+  "a_color": "mute",
+  "b_color": "nc3",
+  "fmt": "{:.2f}",
+  "unit": "×",
+  "zero": false,
+  "x": {
+   "label": "Speedup over the direct-mapped mode of the same RTL",
+   "min": 0.4,
+   "max": 2.0,
+   "ticks": [
+    0.4,
+    0.6,
+    0.8,
+    1.0,
+    1.2,
+    1.4,
+    1.6,
+    1.8,
+    2.0
+   ]
+  },
+  "ref": [
+   {
+    "value": 1.0,
+    "label": "direct-mapped cache"
+   }
+  ],
+  "rows": [
+   {
+    "label": "Vector search",
+    "a": 1.7,
+    "b": 1.59
+   },
+   {
+    "label": "Connected components",
+    "a": 1.71,
+    "b": 1.58
+   },
+   {
+    "label": "Video encode",
+    "a": 1.99,
+    "b": 1.58
+   },
+   {
+    "label": "Breadth-first search",
+    "a": 1.51,
+    "b": 1.53
+   },
+   {
+    "label": "C compiler",
+    "a": 1.7,
+    "b": 1.49
+   },
+   {
+    "label": "LLM inference, FP32",
+    "a": 1.64,
+    "b": 1.48
+   },
+   {
+    "label": "PageRank",
+    "a": 1.55,
+    "b": 1.45
+   },
+   {
+    "label": "Columnar database",
+    "a": 1.39,
+    "b": 1.43
+   },
+   {
+    "label": "LLM inference, 4-bit weights",
+    "a": 1.69,
+    "b": 1.4
+   },
+   {
+    "label": "Speech recognition",
+    "a": 1.36,
+    "b": 1.33
+   },
+   {
+    "label": "JSON and key-value parse",
+    "a": 1.55,
+    "b": 1.33
+   },
+   {
+    "label": "Python heap with collection",
+    "a": 1.34,
+    "b": 1.3
+   },
+   {
+    "label": "LLM inference, BF16",
+    "a": 1.67,
+    "b": 1.22
+   },
+   {
+    "label": "Conjugate gradient",
+    "a": 1.23,
+    "b": 1.14
+   },
+   {
+    "label": "Genome alignment",
+    "a": 1.17,
+    "b": 1.08
+   },
+   {
+    "label": "RPC and prefix match",
+    "a": 1.24,
+    "b": 1.07
+   },
+   {
+    "label": "Ray tracing",
+    "a": 1.11,
+    "b": 1.04
+   },
+   {
+    "label": "Image and audio filters",
+    "a": 1.45,
+    "b": 1.02
+   },
+   {
+    "label": "Compression",
+    "a": 0.91,
+    "b": 0.91
+   },
+   {
+    "label": "SQL analytics",
+    "a": 0.99,
+    "b": 0.89
+   },
+   {
+    "label": "Cryptography",
+    "a": 0.57,
+    "b": 0.57
+   }
+  ],
+  "row_name": "Workload",
+  "aria": "Per-workload speedup of the compressed-mode cache organisation on DDR5, working set twice the HBM, with its codec off and with every chunk compressed by NC-3, final RTL of the second controller in the loop"
+ },
+ "cache-final": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Ratio used",
+    "sub": "seen, 512 B",
+    "num": true
+   },
+   {
+    "label": "DDR5, seen",
+    "sub": "over direct-mapped",
+    "num": true
+   },
+   {
+    "label": "DDR5, seen",
+    "sub": "over codec off",
+    "num": true
+   },
+   {
+    "label": "DDR5, held-out",
+    "sub": "over direct-mapped",
+    "num": true
+   },
+   {
+    "label": "DDR5, held-out",
+    "sub": "over codec off",
+    "num": true
+   },
+   {
+    "label": "CXL, seen",
+    "sub": "over direct-mapped",
+    "num": true
+   },
+   {
+    "label": "CXL, seen",
+    "sub": "over codec off",
+    "num": true
+   },
+   {
+    "label": "CXL, held-out",
+    "sub": "over direct-mapped",
+    "num": true
+   },
+   {
+    "label": "CXL, held-out",
+    "sub": "over codec off",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "2.03",
+    "1.25",
+    "0.87",
+    "1.14",
+    "0.80",
+    "1.96",
+    "0.92",
+    "1.81",
+    "0.83"
+   ],
+   [
+    "NC-2",
+    "2.19",
+    "1.24",
+    "0.87",
+    "1.14",
+    "0.80",
+    "1.96",
+    "0.92",
+    "1.84",
+    "0.85"
+   ],
+   [
+    "NC-3",
+    "2.55",
+    "1.25",
+    "0.87",
+    "1.07",
+    "0.76",
+    "1.93",
+    "0.91",
+    "1.81",
+    "0.83"
+   ],
+   [
+    "NC-4",
+    "2.81",
+    "1.25",
+    "0.87",
+    "1.10",
+    "0.78",
+    "1.96",
+    "0.92",
+    "1.77",
+    "0.81"
+   ],
+   [
+    "NC-5",
+    "2.99",
+    "1.25",
+    "0.87",
+    "1.08",
+    "0.76",
+    "1.96",
+    "0.92",
+    "1.79",
+    "0.82"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "Geometric-mean speedup over 21 CPU workloads at a working set twice the HBM, final controller RTL in the loop at 0.4535 GHz with three controllers per channel, ratios from the 1024ths coder on a die with no clamped rows. \"Over codec off\" is against the same cache organisation with its codec switched off. Held-out columns use the five workloads of one fold. On the 99.95th-percentile die the figures move by 0.01 or less."
  }
 }

@@ -40,6 +40,11 @@ def resolve(t):
     return None
 
 
+# The placement record predates the blocks now built. Say so under every level drawing.
+EARLIER = ('<p class="prov"><b>Drawing</b> The earlier placement of this level: first controller, 6T memory outlines and a replica '
+           'placeholder, before the second controller, the compiled 8T memories and the weight-generated matrix-vector macros. '
+           'The placement of the blocks now built is not drawn; their sizes are in the status line.</p>')
+
 LEVEL_WORD = {"chip": "top-level die", "bank": "pseudo-channel bank", "tile": "multi-lane tile", "lane": "lane"}
 
 
@@ -56,11 +61,10 @@ def level_view(lvl):
             return (f'<div class="notin"><strong>No {LEVEL_WORD[lvl]} layout exists for {name}.</strong> {esc(status)}</div>')
         if not L.get("instances"):
             w, h = L["outline_um"]
-            extra = L.get("instances_note") or ""
-            return (f'<div class="notin"><strong>{name}: outline only, {w:g} × {h:g} µm.</strong> No placement is recorded for this level. '
-                    f'{esc(clean_status(extra))} {esc(status)}</div>')
-        svg = layout_svg(L, resolve, f"{name} {LEVEL_WORD[lvl]} placement, {L['outline_um'][0]:g} by {L['outline_um'][1]:g} micrometres")
-        return f'<div class="canvas lay">{svg}</div>{provenance(L)}'
+            return (f'<div class="notin"><strong>{name}: outline of the earlier floorplan only, {w:g} × {h:g} µm.</strong> '
+                    f'No placement exists for this level. {esc(status)}</div>')
+        svg = layout_svg(L, resolve, f"{name} {LEVEL_WORD[lvl]}, earlier placement, {L['outline_um'][0]:g} by {L['outline_um'][1]:g} micrometres")
+        return f'<div class="canvas lay">{svg}</div>{EARLIER}{provenance(L)}'
     return f
 
 
@@ -81,9 +85,11 @@ def footprint_table(dp, types):
     """Footprints and cell counts of leaf macros: the internal placement is not available locally, so no picture."""
     macros = LAYOUT[DPS[dp]["key"]]["macros"]
     rows = []
+    has_mem = False
     for t in types:
         matches = [k for k in macros if k == t or (t.endswith("*") and k.startswith(t[:-1]))]
         for k in matches:
+            has_mem = has_mem or k.lower().startswith("sram")
             m = macros[k]
             w, h = m["outline_um"]
             cls = (m.get("class") or "").split("(")[0].replace("_", " ").strip()
@@ -95,7 +101,9 @@ def footprint_table(dp, types):
     return ('<div class="dp-table"><table><thead><tr><th>Macro</th><th class="n">Footprint<small>µm</small></th><th class="n">Area<small>µm²</small></th>'
             '<th class="n">Cells</th><th>Kind</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>"
             '<p class="prov"><b>Note</b> Leaf macros are placed and routed. Their internal placement is not drawn here: '
-            'the explorer shows footprints and cell counts.</p>')
+            'the explorer shows footprints and cell counts.'
+            + (' Memory rows are the 6T outlines of the earlier layout; the lanes now built use compiled 8T macros.' if has_mem else '')
+            + '</p>')
 
 
 def cells_table(dp, t):

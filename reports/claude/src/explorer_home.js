@@ -1,5 +1,5 @@
 /* Frontier chart on the explorer's home node: drawn in the page so that corpus, protocol, block size,
-   cost axis and supply voltage can be switched. Data: X.facts.frontier (src/facts/frontier.json). */
+   cost axis and supply voltage can be switched. Data: X.facts.frontier (compression from src/facts/frontier.json; cost from the fixed-clock roll-up in xlib.py). */
 (function () {
   'use strict';
   var host = document.getElementById('home-chart');
@@ -10,11 +10,14 @@
   var NS = 'http://www.w3.org/2000/svg';
   /* NC-1 on held-out workloads under the five-fold protocol that NC-4 and NC-5 use (bits per byte); its frontier value is leave-one-workload-out */
   var FIVEFOLD_NC1 = { cpu: { '4k': 4.3132, '512': 4.4767 }, gpu: { '4k': 6.3335, '512': 6.3795 } };
+  var HASV = function () { return F.volts.indexOf(st.v) >= 0; };
+  var NOV = '0.45 V was not evaluated under the fixed clock';
   var COST = {
-    area: { label: 'Codec area for 1 TB/s, mm² at 7 nm (roll-up constant, not from a layout)', unit: ' mm²', get: function (p) { return p.area[st.v]; }, fmt: function (v) { return v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1); } },
-    energy: { label: 'Codec energy, pJ per logical bit (timing-tool estimate without stimulus; the system page uses 0.80 of it)', unit: ' pJ/bit', get: function (p) { return p.energy[st.v]; }, fmt: function (v) { return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2); } },
+    area: { label: 'Codec area for 1 TB/s, mm² at 7 nm (modelled roll-up; no chip is built with these lane counts)', unit: ' mm²', get: function (p) { return p.area[st.v]; }, fmt: function (v) { return v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1); } },
+    energy: { label: 'Codec energy at 1 TB/s, all lanes active, GPU data, pJ per logical bit at 7 nm (modelled roll-up)', unit: ' pJ/bit', get: function (p) { return p.energy[st.v]; }, fmt: function (v) { return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2); } },
     params: { label: 'Ternary parameters', unit: '', get: function (p) { return p.params; }, fmt: function (v) { return v >= 1e6 ? (v / 1e6).toFixed(2) + ' M' : (v / 1e3).toFixed(1) + ' K'; } }
   };
+  function cellOf(obj, f) { var v = obj ? obj[st.v] : null; return v == null ? 'n/a' : f(v); }
   function el(tag, attrs, text) {
     var e = document.createElementNS(NS, tag);
     for (var k in attrs) e.setAttribute(k, attrs[k]);
@@ -32,7 +35,8 @@
   function tickLabel(v) { return v >= 1e6 ? (v / 1e6) + ' M' : v >= 1e3 ? (v / 1e3) + ' K' : String(v); }
 
   function draw() {
-    var C = COST[st.cost];
+    var cost = (st.cost !== 'params' && !HASV()) ? 'params' : st.cost;   /* no roll-up at this voltage: fall back to parameters */
+    var C = COST[cost];
     var pts = ORDER.map(function (id) {
       var p = F.points[id];
       return { id: id, name: X.dps[id].name, x: C.get(p), bpb: p.bpb[st.corpus][st.proto][st.blk], r: 8 / p.bpb[st.corpus][st.proto][st.blk], p: p };
@@ -41,8 +45,8 @@
     var W = 880, H = 430, ml = 58, mr = 196, mt = 18, mb = 50, pw = W - ml - mr, ph = H - mt - mb;
     var xs = pts.map(function (d) { return d.x; });
     var lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs);
-    if (st.cost === 'area') lo = Math.min(lo, F.budget.area_mm2_per_tbps);
-    if (st.cost === 'energy') lo = Math.min(lo, 1);
+    if (cost === 'area') lo = Math.min(lo, F.budget.phy_mm2);
+    if (cost === 'energy') lo = Math.min(lo, 1);
     lo = floorNice(lo * 0.8); hi = ceilNice(hi * 1.15);
     var ymax = Math.max.apply(null, pts.map(function (d) { return d.r; }).concat(bases.map(function (b) { return b.r; })));
     ymax = Math.ceil(ymax * 2 + 0.3) / 2;
@@ -59,18 +63,18 @@
       svg.appendChild(el('path', { d: 'M' + sx(t) + ',' + (mt + ph) + 'v5', 'class': 'axis' }));
       svg.appendChild(el('text', { x: sx(t), y: mt + ph + 18, 'text-anchor': 'middle', 'font-size': 11.5, 'class': 't-2' }, tickLabel(t)));
     });
-    svg.appendChild(el('text', { x: ml + pw / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 12.5 }, C.label + (st.cost === 'params' ? '' : ', at ' + X.vnames[st.v])));
+    svg.appendChild(el('text', { x: ml + pw / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 12.5 }, C.label + (cost === 'params' ? '' : ', at ' + X.vnames[st.v])));
     svg.appendChild(el('text', { transform: 'translate(15,' + (mt + ph / 2) + ') rotate(-90)', 'text-anchor': 'middle', 'font-size': 12.5 }, 'Compression ratio'));
 
-    /* budget markers: the area budget and the energy break-even curve */
-    if (st.cost === 'area') {
-      [[F.budget.area_mm2_per_tbps, 'area limit: 8 mm²'], [F.budget.phy_mm2, 'one PHY: 16 mm² (assumed)']].forEach(function (b, k) {
+    /* reference markers: three reference areas, and the energy break-even curve */
+    if (cost === 'area') {
+      [[F.budget.phy_mm2, 'HBM3E PHY: 16 mm² (assumed)'], [60, 'base-die logic: 50–70 mm²'], [100, 'I/O chiplet: about 100 mm² a stack']].forEach(function (b, k) {
         if (b[0] < lo || b[0] > hi) return;
         svg.appendChild(el('path', { d: 'M' + sx(b[0]) + ',' + mt + 'V' + (mt + ph), 'class': 'wire2', 'stroke-dasharray': '5 4' }));
         svg.appendChild(el('text', { transform: 'translate(' + (sx(b[0]) + (k ? 13 : -5)) + ',' + (mt + 6) + ') rotate(-90)', 'text-anchor': 'end', 'font-size': 11, 'class': 't-2 halo' }, b[1]));
       });
     }
-    if (st.cost === 'energy') {
+    if (cost === 'energy') {
       var d = '', r, e, first = true;
       for (r = 1.02; r <= ymax + 1e-9; r += 0.02) {
         e = F.budget.hbm_pj_per_bit * (1 - 1 / r);
@@ -103,7 +107,7 @@
       var cx = sx(p.x), cy = sy(p.r), sel = p.id === st.dp;
       g = el('g', { 'class': 'm', tabindex: 0, role: 'link', 'data-go': p.id, 'aria-label': p.name + ', open',
         'data-tip': p.name + ' · ' + p.p.params.toLocaleString('en-US') + ' ternary parameters\n' + p.r.toFixed(3) + '× (' + p.bpb.toFixed(4) + ' bits per byte)\n' +
-          (st.cost === 'params' ? '' : C.fmt(p.x) + C.unit + ' at ' + X.vnames[st.v] + '\n') + 'Click to open the design point' });
+          (cost === 'params' ? '' : C.fmt(p.x) + C.unit + ' at ' + X.vnames[st.v] + '\n') + 'Click to open the design point' });
       g.appendChild(el('circle', { cx: cx, cy: cy, r: 16, 'class': 'hit' }));
       if (sel) g.appendChild(el('circle', { cx: cx, cy: cy, r: 11, fill: 'none', style: 'stroke:var(--ink);stroke-width:1.5' }));
       g.appendChild(el('circle', { cx: cx, cy: cy, r: 7, 'class': 'mk ring f-' + p.id }));
@@ -123,16 +127,18 @@
         return '<tr data-dp="' + p.id + '" data-dp-set="' + p.id + '" data-go="dp" tabindex="0" role="link"' + (p.id === st.dp ? ' class="on"' : '') + '>' +
           '<th><i class="sw b-' + p.id + '"></i>' + p.name + '</th><td class="n">' + p.p.params.toLocaleString('en-US') + '</td><td class="n">' + p.bpb.toFixed(3) + '</td><td class="n">' + p.r.toFixed(2) + '×</td>' +
           '<td class="n">' + (cmp == null ? '–' : (cmp >= 0 ? '+' : '−') + Math.abs(cmp).toFixed(1) + '%') + '</td>' +
-          '<td class="n">' + COST.area.fmt(p.p.area[st.v]) + '</td><td class="n">' + COST.energy.fmt(p.p.energy[st.v]) + '</td><td class="n">' + p.p.lat512[st.v].toFixed(0) + '</td></tr>';
+          '<td class="n">' + cellOf(p.p.lanes, String) + '</td><td class="n">' + cellOf(p.p.area, COST.area.fmt) + '</td><td class="n">' + cellOf(p.p.area3, COST.area.fmt) + '</td>' +
+          '<td class="n">' + cellOf(p.p.watts, function (v) { return v >= 100 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1); }) + '</td><td class="n">' + cellOf(p.p.energy, COST.energy.fmt) + '</td></tr>';
       }).join('');
       rows += bases.map(function (b) {
-        return '<tr class="base"><th>' + b.name + '</th><td class="n">–</td><td class="n">' + (8 / b.r).toFixed(3) + '</td><td class="n">' + b.r.toFixed(2) + '×</td><td class="n">' + (b === best ? 'best baseline' : '') + '</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>';
+        return '<tr class="base"><th>' + b.name + '</th><td class="n">–</td><td class="n">' + (8 / b.r).toFixed(3) + '</td><td class="n">' + b.r.toFixed(2) + '×</td><td class="n">' + (b === best ? 'best baseline' : '') + '</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>';
       }).join('');
       tb.innerHTML = rows;
     }
     var cap = document.getElementById('home-cap');
     if (cap) cap.textContent = (st.corpus === 'cpu' ? 'CPU memory corpus, 20 non-adversarial workloads' : 'GPU memory corpus, 18 non-adversarial workloads') + ' · ' +
-      (st.blk === '4k' ? '4 KB blocks' : '512 B blocks') + ' · ' + (st.proto === 'seen' ? 'workloads seen in training' : 'workloads held out of training') + ' · ' + X.vnames[st.v];
+      (st.blk === '4k' ? '4 KB blocks' : '512 B blocks') + ' · ' + (st.proto === 'seen' ? 'workloads seen in training' : 'workloads held out of training') + ' · ' + X.vnames[st.v] +
+      (HASV() ? '' : ' \u00b7 ' + NOV + (st.cost === 'params' ? '' : '; the chart shows parameters instead'));
     var pn = document.getElementById('home-proto');
     if (pn) {
       pn.hidden = st.proto === 'seen';

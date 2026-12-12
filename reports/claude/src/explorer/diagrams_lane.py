@@ -3,8 +3,8 @@
 
 Conventions used in every diagram of this file:
   - a box with a ruled left edge (shape "mem") holds state or a table;
-  - a dashed box (class "ghost") is an area model, or a block that is placed but that no reported
-    number exercises;
+  - a dashed box (class "ghost") is an outline with an assumed area and energy, or a block that exists
+    only as a standalone macro;
   - a thick line is a bundle of signals; a number on a wire is a count of values, and "4 b" under it
     marks a bus that carries 4-bit quantised values;
   - copper (class "hot") marks the block the node is about.
@@ -72,53 +72,55 @@ def dot_wire(d, pts, arrow="end", cls="wire"):
 T_MV = ("Hardened ternary matrix-vector macro, 48 inputs × 96 outputs, 4 pipeline stages, 4,608 hard-wired weights.")
 T_HD = "Hardened ternary head macro, 96 inputs × 52 outputs, 4 pipeline stages, 4,992 hard-wired weights."
 T_EN = "Hardened ExactNorm macro for 96 channels, 6 pipeline stages."
-T_SM = "Hardened 16-way nibble softmax macro, 10 pipeline stages."
-T_EC = "Hardened coder macro: one range-ANS step, 7 pipeline stages, 16 interleaved states."
+T_SM = "Hardened 16-way nibble softmax macro, 10 pipeline stages, probabilities in 64ths. A 1024ths version exists as a standalone macro."
+T_EC = "Hardened coder macro: one range-ANS step, 7 pipeline stages, 16 interleaved states, probabilities in 64ths. A 1024ths version exists as a standalone macro."
 T_GL = "The part of the tile outline not covered by a macro footprint: routing channels, power grid and the tile's own standard cells."
-T_AM = " Outline with assumed area and energy. Nothing was laid out, extracted or simulated."
+T_AM = " Outline as first placed, with an assumed area and energy."
+T_8T = (" Since built as a compiled 8T memory macro, which the current lane tile holds. The area share shown is that of the "
+        "outline in the earlier placement.")
 
 BAND = {
-    "nc1": [("p_mv", "Matvec 48×96", "1 macro", "ternary-matvec", "logic", T_MV + " Here it holds the hidden layer of the NC-1 configuration trained on the general file corpus."),
+    "nc1": [("p_mv", "Matrix 48×96", "1 macro", "ternary-matvec", "logic", T_MV + " As first routed it held the hidden layer of the model trained on the general file corpus. The current tile holds the hidden layer of the GPU-corpus model."),
             ("p_en", "ExactNorm", "1 macro", "exactnorm", "logic", T_EN),
-            ("p_hd", "Head 96×52", "2 macros", "ternary-matvec", "logic", T_HD + " The same macro is placed twice."),
+            ("p_hd", "Head 96×52", "2 macros", "ternary-matvec", "logic", T_HD + " As first routed the same macro was placed twice. The current tile holds both halves of the head."),
             ("p_sm", "Nibble softmax", "4 macros", "nibble-softmax", "logic", T_SM),
             ("p_ec", "Coder", "4 macros", "entropy-coder", "logic", T_EC),
-            ("p_cp", "Copy SRAM", "24 KB area model", "direct-copy", "mem", "Copy-table memory for 16 streams × 1.5 KB." + T_AM),
-            ("p_rom", "ROM", "4.75 KB area model", "embedding", "mem", "Byte table and the two hi→lo tables at 4 bits per value." + T_AM),
+            ("p_cp", "Copy SRAM", "24 KB, 8T macro", "direct-copy", "sram", "Copy-table memory for 16 streams × 1.5 KB." + T_8T),
+            ("p_rom", "ROM", "4.75 KB outline", "embedding", "mem", "Byte table and the two hi→lo tables at 4 bits per value." + T_AM),
             ("p_glue", "Channels, glue", "outside the macros", None, "glue", T_GL)],
-    "nc2": [("p_mv", "Matvec 48×96", "12 macros", "ternary-matvec", "logic", T_MV + " Twelve copies stand in for the two hidden layers by area and timing."),
+    "nc2": [("p_mv", "Matrix 48×96", "12 macros", "ternary-matvec", "logic", T_MV + " As first routed, twelve copies stood in for the two hidden layers. The current tile holds macros generated from NC-2's own weights."),
             ("p_en", "ExactNorm", "3 macros", "exactnorm", "logic", T_EN),
             ("p_hd", "Head 96×52", "4 macros", "ternary-matvec", "logic", T_HD),
             ("p_sm", "Nibble softmax", "4 macros", "nibble-softmax", "logic", T_SM),
             ("p_ec", "Coder", "4 macros", "entropy-coder", "logic", T_EC),
-            ("p_cp", "Copy SRAM", "36 KB area model", "direct-copy", "mem", "Copy-table memory for 6 streams × 6 KB." + T_AM),
-            ("p_rom", "ROM", "5.5 KB area model", "embedding", "mem", "Byte table and the two hi→lo tables at 4 bits per value." + T_AM),
+            ("p_cp", "Copy SRAM", "36 KB, 8T macro", "direct-copy", "sram", "Copy-table memory for 6 streams × 6 KB." + T_8T),
+            ("p_rom", "ROM", "5.5 KB outline", "embedding", "mem", "Byte table and the two hi→lo tables at 4 bits per value." + T_AM),
             ("p_glue", "Channels, glue", "outside the macros", None, "glue", T_GL)],
-    "nc3": [("p_mv", "Matvec 48×96", "16 macros", "ternary-matvec", "logic", T_MV + " Sixteen copies stand in for the eight non-head matrices by area and timing."),
+    "nc3": [("p_mv", "Matrix 48×96", "16 macros", "ternary-matvec", "logic", T_MV + " As first routed, sixteen copies stood in for the eight non-head matrices. The current tile holds macros generated from NC-3's own weights."),
             ("p_en", "ExactNorm", "2 macros", "exactnorm", "logic", T_EN),
             ("p_hd", "Head 96×52", "2 macros", "ternary-matvec", "logic", T_HD),
             ("p_sm", "Nibble softmax", "2 macros", "nibble-softmax", "logic", T_SM),
             ("p_ec", "Coder", "2 macros", "entropy-coder", "logic", T_EC),
-            ("p_st", "Hash + copy SRAM", "72 KB area model", "state-memory", "mem", "One outline for the hash tables and the copy tables of all streams." + T_AM),
-            ("p_rom", "ROM", "12 KB area model", "embedding", "mem", "Embedding tables." + T_AM),
+            ("p_st", "Hash + copy SRAM", "72 KB, 8T macro", "state-memory", "sram", "One memory for the hash tables and the copy tables of all streams." + T_8T),
+            ("p_rom", "ROM", "12 KB outline", "embedding", "mem", "Embedding tables." + T_AM),
             ("p_glue", "Channels, glue", "outside the macros", None, "glue", T_GL)],
-    "nc4": [("p_mv", "12× matvec tile", "7 tiles = 84 macros", "matvec-tile", "logic", "Hardened super-tile: a 4 × 3 array of the 48×96 matvec macro. Seven tiles stand in for the eight non-head matrices by area and timing. The latency shown is for one macro inside a tile (4 stages)."),
+    "nc4": [("p_mv", "12× matrix tile", "7 tiles = 84 macros", "matvec-tile", "logic", "Hardened super-tile: a 4 × 3 array of the 48×96 matrix-vector macro. As first routed, seven tiles stood in for the eight non-head matrices. The current lane holds macros generated from NC-4's own weights. The latency shown is for one macro inside a tile (4 stages)."),
             ("p_en", "ExactNorm", "3 macros", "exactnorm", "logic", T_EN),
             ("p_hd", "Head 96×52", "4 macros", "ternary-matvec", "logic", T_HD),
             ("p_sm", "Nibble softmax", "2 macros", "nibble-softmax", "logic", T_SM),
             ("p_ec", "Coder", "2 macros", "entropy-coder", "logic", T_EC),
-            ("p_st", "State SRAM", "80 KB area model", "state-memory", "mem", "Hash tables (64 KB) and convolution plus MinGRU state (16 KB) for 8 streams." + T_AM),
-            ("p_cp", "Copy SRAM", "72 KB area model", "direct-copy", "mem", "Copy tables for 8 streams × 9 KB." + T_AM),
-            ("p_rom", "ROM", "18 KB area model", "embedding", "mem", "Embedding tables." + T_AM),
+            ("p_st", "State SRAM", "80 KB, 8T macro", "state-memory", "sram", "Hash tables (64 KB) and convolution plus MinGRU state (16 KB) for 8 streams." + T_8T),
+            ("p_cp", "Copy SRAM", "72 KB, 8T macro", "direct-copy", "sram", "Copy tables for 8 streams × 9 KB." + T_8T),
+            ("p_rom", "ROM", "18 KB outline", "embedding", "mem", "Embedding tables." + T_AM),
             ("p_glue", "Channels, glue", "outside the macros", None, "glue", T_GL)],
-    "nc5": [("p_mv", "48× matvec tile", "6 tiles = 288 macros", "matvec-stack", "logic", "Hardened super-tile: four stacked 12× tiles, 48 matvec macros. Six of them stand in for the eight non-head matrices by area and timing. The latency shown is for one macro inside a tile (4 stages)."),
+    "nc5": [("p_mv", "48× matrix stack", "6 tiles = 288 macros", "matvec-stack", "logic", "Hardened super-tile: four stacked 12× tiles, 48 matrix-vector macros. As first placed, six of them stood in for the eight non-head matrices. The current lane holds macros generated from NC-5's own weights. The latency shown is for one macro inside a tile (4 stages)."),
             ("p_en", "ExactNorm", "3 macros", "exactnorm", "logic", T_EN),
             ("p_hd", "Head 96×52", "8 macros", "ternary-matvec", "logic", T_HD),
             ("p_sm", "Nibble softmax", "2 macros", "nibble-softmax", "logic", T_SM),
             ("p_ec", "Coder", "2 macros", "entropy-coder", "logic", T_EC),
-            ("p_st", "State SRAM", "112 KB area model", "state-memory", "mem", "Hash tables (64 KB) and convolution plus MinGRU state (48 KB) for 8 streams." + T_AM),
-            ("p_cp", "Copy SRAM", "72 KB area model", "direct-copy", "mem", "Copy tables for 8 streams × 9 KB." + T_AM),
-            ("p_rom", "ROM", "48 KB area model", "embedding", "mem", "Embedding tables." + T_AM),
+            ("p_st", "State SRAM", "112 KB, 8T macro", "state-memory", "sram", "Hash tables (64 KB) and convolution plus MinGRU state (48 KB) for 8 streams." + T_8T),
+            ("p_cp", "Copy SRAM", "72 KB, 8T macro", "direct-copy", "sram", "Copy tables for 8 streams × 9 KB." + T_8T),
+            ("p_rom", "ROM", "48 KB outline", "embedding", "mem", "Embedding tables." + T_AM),
             ("p_glue", "Channels, glue", "outside the macros", None, "glue", T_GL)],
 }
 
@@ -128,11 +130,13 @@ def placed_band(d, y, dp):
     n = len(items)
     gap = 6
     w = (868 - 16 - gap * (n - 1)) / n
-    d.group(6, y, 868, 96, f"Placed in the {NAME[dp]} lane tile · share of tile area, share of lane power, latency through one instance")
+    d.group(6, y, 868, 96, f"The {NAME[dp]} lane tile in its earlier placement · share of tile area, share of lane power, latency through one instance")
     for i, (bid, label, sub, node, kind, tip) in enumerate(items):
         x = 14 + i * (w + gap)
         if kind == "mem":
             d.box(bid, x, y + 22, w, 66, label, sub, cls="ghost", shape="mem", node=node, ann=True, fs=12, tip=tip)
+        elif kind == "sram":
+            d.box(bid, x, y + 22, w, 66, label, sub, cls="mem", shape="mem", node=node, ann=True, fs=12, tip=tip)
         elif kind == "glue":
             d.box(bid, x, y + 22, w, 66, label, sub, cls="box2", ann=True, fs=12, tip=tip)
         else:
@@ -157,7 +161,8 @@ TIP = {
     "cp": "A small tagged memory: the last few bytes are hashed to a set, and what followed them last time becomes a guess.",
     "loc": "Sixteen guesses computed from nearby bytes with wires and adders only.",
     "add": "Each guess adds its gate value to the logit of the byte value it proposes.",
-    "ec": "Turns the probabilities and the actual byte into bits. Every reported compression number uses a software binary arithmetic coder.",
+    "ec": "Turns the probabilities and the actual byte into bits. Compression was measured with a software arithmetic coder and with "
+          "bit-exact software models of the hardware range-ANS coder at 64ths, 256ths and 1024ths.",
 }
 
 
@@ -206,7 +211,7 @@ def lane_lean(dp=None):
     d.box("add", 748, 116, 104, 56, "Add candidate votes", node="direct-copy", tip=TIP["add"])
     d.box("sm", 748, 200, 104, 52, "Nibble softmax", "2 × 16-way per byte", node="nibble-softmax",
           tip="Per byte: a 16-way distribution for the high nibble, then one for the low nibble given the high nibble.")
-    d.box("ec", 748, 280, 104, 52, "Entropy coder", "arithmetic coder (software)", node="entropy-coder", tip=TIP["ec"])
+    d.box("ec", 748, 280, 104, 52, "Entropy coder", "arithmetic, or range-ANS", node="entropy-coder", tip=TIP["ec"])
     d.edge("head.b", "add.t")
     d.text(806, 107, P["out"], "t-2", "start", 10.5, halo=True)
     d.edge("add.b", "sm.t")
@@ -309,7 +314,7 @@ def lane_hash(dp=None):
     hbus(d, "no.r", "head.l", D, "4 b")
     d.box("add", 748, 230, 104, 52, "Add candidate votes", node="direct-copy", tip=TIP["add"])
     d.box("sm", 748, 306, 104, 48, "Softmax", "256-way", node="nibble-softmax", tip="Turns 256 logits into the probability of each byte value.")
-    d.box("ec", 748, 378, 104, 52, "Entropy coder", "arithmetic coder (software)", node="entropy-coder", tip=TIP["ec"])
+    d.box("ec", 748, 378, 104, 52, "Entropy coder", "arithmetic, or range-ANS", node="entropy-coder", tip=TIP["ec"])
     d.edge("head.b", "add.t")
     d.text(806, 223, "288", "t-2", "start", 10.5, halo=True)
     d.edge("add.b", "sm.t")
@@ -620,13 +625,13 @@ def hash_vs_softmax():
 # ---------------------------------------------------------------- hash and state memory
 STATE = {
     "nc3": dict(slots="256", hash="8 × 256 × 16 b = 4,096 B", copy="4,096 entries × 17 b = 8,704 B", conv="650 values", gru="78 values",
-                placed=[("SRAM model, 72 KB", "one outline for the hash and copy tables of all streams; 216 × 108 µm", 150)]),
+                placed=[("8T memory, 72 KB", "hash and copy tables of all streams; 28,615.7 µm²", 150)]),
     "nc4": dict(slots="512", hash="8 × 512 × 16 b = 8,192 B", copy="8,192 entries × 17 b = 17,408 B", conv="1,350 values", gru="162 values",
-                placed=[("State SRAM model, 80 KB", "64 KB hash tables + 16 KB convolution and MinGRU state; 224.64 × 108 µm", 112),
-                        ("Copy SRAM model, 72 KB", "8 streams × 9 KB; 216 × 103.68 µm", 92)]),
+                placed=[("State memory, 80 KB", "64 KB hash tables + 16 KB convolution and MinGRU state; 8T macro, 31,352.8 µm²", 112),
+                        ("Copy memory, 72 KB", "8 streams × 9 KB; 8T macro, 28,615.7 µm²", 92)]),
     "nc5": dict(slots="1,024", hash="8 × 1,024 × 16 b = 16,384 B", copy="8,192 entries × 17 b = 17,408 B", conv="3,200 values", gru="384 values",
-                placed=[("State SRAM model, 112 KB", "64 KB hash tables + 48 KB convolution and MinGRU state; 288 × 116.64 µm", 112),
-                        ("Copy SRAM model, 72 KB", "8 streams × 9 KB; 216 × 103.68 µm", 92)]),
+                placed=[("State memory, 112 KB", "64 KB hash tables + 48 KB convolution and MinGRU state; 8T macro, 43,110.1 µm²", 112),
+                        ("Copy memory, 72 KB", "8 streams × 9 KB; 8T macro, 28,615.7 µm²", 92)]),
 }
 
 
@@ -634,8 +639,8 @@ def state_memory(dp="nc3"):
     P = STATE[dp]
     last = P["slots"].replace(",", "")
     d = Dg(W, 330, f"Hash and state memory of {NAME[dp]}. Left: the table of one attention head, with a write port addressed by the previous "
-                   "key and a read port addressed by the current key. Middle: everything one stream keeps. Right: the memory outlines "
-                   "placed in the lane tile, which are area models.", min_w=760)
+                   "key and a read port addressed by the current key. Middle: everything one stream keeps. Right: the memories of the "
+                   "lane tile, which are compiled 8T macros.", min_w=760)
     d.text(14, 22, "The table of one head", "t-b", "start", 12.5)
     rows = ["slot 0", "slot 1", "slot 2", ". . .", f"slot {int(last) - 2}", f"slot {int(last) - 1}"]
     for r, lab in enumerate(rows):
@@ -653,7 +658,7 @@ def state_memory(dp="nc3"):
     d.text(150, 262, "× 8 heads, each with its own address", "t-2", "start", 11)
     d.box("bit", 150, 274, 150, 46, "8T bit cell", "separate read port", cls="box2", node="cell-sram8t", fs=12,
           tip="A write and a read at two different addresses in one step need two ports. An 8T cell has a read port of its own. "
-              "Banks of this cell were hardened for an earlier chip; the lane tiles place area models.")
+              "The lane memories are compiled from an 8T cell.")
     d.text(420, 22, "What one stream keeps", "t-b", "start", 12.5)
     items = [("Hash tables", P["hash"], "hot", "hash-attention"), ("Copy tables", P["copy"], "mem", "direct-copy"),
              ("Convolution delay line", P["conv"], "mem", "causal-conv"), ("MinGRU state", P["gru"], "mem", "mingru"),
@@ -663,12 +668,12 @@ def state_memory(dp="nc3"):
     d.text(700, 22, "Placed in the lane tile", "t-b", "start", 12.5)
     y = 36
     for k, (lab, sub, hh) in enumerate(P["placed"]):
-        d.box(f"p{k}", 700, y, 166, hh, lab, sub, cls="ghost", shape="mem", fs=12)
+        d.box(f"p{k}", 700, y, 166, hh, lab, sub, cls="mem", shape="mem", fs=12)
         y += hh + 12
     d.wire([(630, 110), (700, 110)], arrow="end", cls="wire2")
     d.text(665, 103, "× streams", "t-2", "middle", 10.5, halo=True)
-    d.text(700, y + 12, "Dashed: outline with an assumed", "t-2", "start", 10.5)
-    d.text(700, y + 25, "area and energy.", "t-2", "start", 10.5)
+    d.text(700, y + 12, "Compiled 8T macros, layout checked", "t-2", "start", 10.5)
+    d.text(700, y + 25, "against schematic. No silicon.", "t-2", "start", 10.5)
     return d
 
 
@@ -1025,10 +1030,10 @@ def nibble_softmax():
 
 
 def softmax256(dp=None):
-    d = Dg(W, 236, "Output coding of the hash models. The reported numbers use a 256-way softmax, a conversion to eight bit probabilities "
-                   "and a software binary arithmetic coder. The lane tile places two nibble softmax macros and two coder macros, which "
-                   "no reported number uses.", min_w=740)
-    d.text(14, 22, "What every reported number uses", "t-b", "start", 12.5)
+    d = Dg(W, 236, "Output coding of the hash models. The floating-point reference uses a 256-way softmax, a conversion to eight bit "
+                   "probabilities and a software binary arithmetic coder. The lane tile places two nibble softmax macros and two coder "
+                   "macros in 64ths, whose arithmetic was evaluated with a bit-exact software model.", min_w=740)
+    d.text(14, 22, "Floating-point reference", "t-b", "start", 12.5)
     d.box("lg", 14, 38, 150, 52, "256 logits", "head + candidate votes", cls="box2", fs=12)
     d.box("sm", 200, 38, 150, 52, "Softmax, 256-way", "in software, floating point", cls="hot", fs=12)
     d.box("bt", 386, 38, 176, 52, "Eight bit probabilities", "one yes/no question per bit, top bit first", cls="box2", fs=12)
@@ -1039,29 +1044,29 @@ def softmax256(dp=None):
     d.wire([(774, 64), (866, 64)], arrow="end")
     d.text(820, 57, "bits", "t-2", "middle", 10.5, halo=True)
     d.text(14, 132, "What is placed in the lane tile", "t-b", "start", 12.5)
-    d.box("nb", 200, 148, 150, 56, "2 nibble softmax macros", "16-way each, hardened", cls="ghost", fs=12)
-    d.box("tc", 386, 148, 176, 56, "2 coder macros", "one range-ANS step each, hardened", cls="ghost", node="entropy-coder", fs=12)
+    d.box("nb", 200, 148, 150, 56, "2 nibble softmax macros", "16-way each, 64ths", fs=12)
+    d.box("tc", 386, 148, 176, 56, "2 coder macros", "one range-ANS step each, 64ths", node="entropy-coder", fs=12)
     d.edge("nb.r", "tc.l", cls="wire2")
-    d.text(598, 166, "No reported number uses these two blocks.", "t-2", "start", 11)
-    d.text(598, 182, "A head that emits two nibbles was not trained", "t-2", "start", 11)
-    d.text(598, 198, "for this model, so its cost in bits is unknown.", "t-2", "start", 11)
+    d.text(598, 166, "Their cost in bits was measured with a bit-exact", "t-2", "start", 11)
+    d.text(598, 182, "software model. A 1024ths version exists as two", "t-2", "start", 11)
+    d.text(598, 198, "standalone macros and is not in any routed lane.", "t-2", "start", 11)
     return d
 
 
 # ---------------------------------------------------------------- entropy coder
 def entropy_coder():
-    d = Dg(W, 368, "Entropy coder. Top: the software path behind every compression number, a binary arithmetic coder fed with eight bit "
+    d = Dg(W, 368, "Entropy coder. Top: the software reference path, a binary arithmetic coder fed with eight bit "
                    "probabilities per byte. Bottom: the hardened coder macro, one range-ANS step in seven pipeline stages around a file "
                    "of sixteen 12-bit states that take turns.", min_w=780)
-    d.text(14, 22, "Measured: the software coder behind every compression number", "t-b", "start", 12.5)
+    d.text(14, 22, "Reference: the software arithmetic coder", "t-b", "start", 12.5)
     d.box("p", 14, 36, 150, 48, "Probabilities", "of each byte or nibble value", cls="box2", fs=12)
     d.box("bp", 200, 36, 176, 48, "Eight bit probabilities", "one yes/no question per bit", cls="box2", fs=12)
     d.box("ac", 412, 36, 200, 48, "Binary arithmetic coder", "32-bit range, 28-bit probabilities", cls="hot", fs=12)
     d.edge("p.r", "bp.l")
     d.edge("bp.r", "ac.l")
     d.wire([(612, 60), (680, 60)], arrow="end")
-    d.text(688, 64, "bits (all reported sizes)", "t-2", "start", 11)
-    d.text(14, 128, "Hardened, and placed in every lane: one range-ANS step per nibble", "t-b", "start", 12.5)
+    d.text(688, 64, "bits (reference sizes)", "t-2", "start", 11)
+    d.text(14, 128, "Hardened, and placed in every lane: one range-ANS step per nibble, in 64ths", "t-b", "start", 12.5)
     d.box("st", 14, 168, 96, 100, "State file", "16 states × 12 b, in flip-flops", cls="mem", shape="mem", fs=12)
     stages = [("S1", "read this stream's state"), ("S2", "pick f and CDF, test for overflow"), ("S3", "1/f from a table"),
               ("S4", "partial products"), ("S5", "quotient q"), ("S6", "q · f"), ("S7", "new state")]
@@ -1082,7 +1087,7 @@ def entropy_coder():
     d.text(74, 322, "x ← (x div f) · 64 + (x mod f) + CDF", "t-m", "start", 11)
     d.text(14, 342, "Decode:", "t-b", "start", 11.5)
     d.text(74, 342, "slot = x mod 64 picks the symbol;  x ← f · (x div 64) + slot − CDF", "t-m", "start", 11)
-    d.text(14, 360, "No compression number in this work was produced with this coder.", "t-2", "start", 11)
+    d.text(14, 360, "Sizes with this coder come from a bit-exact software model. A 1024ths version is a standalone macro.", "t-2", "start", 11)
     return d
 
 

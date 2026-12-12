@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Diagrams for the explorer's circuits group: matvec macro, compressor tree, cells, memories, power gate, variation.
+"""Diagrams for the explorer's circuits group: matrix-vector macro, compressor tree, cells, memories, power gate, variation.
 
 Transistor-level schematics are drawn from the column netlists of the cell generators (one nMOS and one pMOS
 per layout column). Device names give the layout column: P3 is the pMOS of column 3. Every schematic counts
@@ -792,7 +792,7 @@ def ternary_matvec(head=False):
     return d
 
 
-# ---------------------------------------------------------------- hardened matvec arrays
+# ---------------------------------------------------------------- hardened matrix arrays
 def matvec_tile():
     d = Dg(760, 330, "The 12-macro tile: a four by three array of the 48 by 96 matrix-vector macro wired as one serial chain. "
                      "Each macro takes 192 bits and passes the lower 192 of its 384 output bits to the next.", min_w=620)
@@ -801,7 +801,7 @@ def matvec_tile():
     xs, ys = [96, 246, 396, 546], [208, 124, 40]
     for i in range(12):
         r, c = divmod(i, 4)
-        d.box(f"m{i}", xs[c], ys[r], 118, 58, f"Matvec {i}", "48 × 96", node="ternary-matvec", fs=12)
+        d.box(f"m{i}", xs[c], ys[r], 118, 58, f"Matrix macro {i}", "48 × 96", node="ternary-matvec", fs=12)
     for r in range(3):
         for c in range(3):
             i = r * 4 + c
@@ -828,7 +828,7 @@ def matvec_stack():
     d.text(258, 24.5, "333.5 × 1,019.5 µm", "t-m t-2", "start", 10.5)
     ys = [236, 168, 100, 32]
     for k in range(4):
-        d.box(f"t{k}", 230, ys[k], 190, 52, f"12-macro tile {k}", "12 × matvec 48 × 96", node="matvec-tile", fs=12)
+        d.box(f"t{k}", 230, ys[k], 190, 52, f"12-macro tile {k}", "12 matrix macros, 48 × 96", node="matvec-tile", fs=12)
         if k:
             d.edge(f"t{k - 1}.t", f"t{k}.b")
     d.wire([(60, ys[0] + 26), (230, ys[0] + 26)], arrow="end")
@@ -844,64 +844,94 @@ def matvec_stack():
     return d
 
 
-# ---------------------------------------------------------------- variation: replica margining and boot clamp
+# ---------------------------------------------------------------- variation: fixed clock and boot-time clamp
+# Fixed lane clock per supply and design point, from the yield model (99.95% of chips). Tuple: lane clock with the clamp, GHz;
+# typical-corner clock, GHz (arithmetic: the clock with the clamp times the model's variation factor 1.4026 / 1.652 / 2.0455);
+# lane clock without the clamp, GHz; lanes per channel with / without the clamp; 32-channel area at 7 nm with the clamp, mm²;
+# projected 3 nm area with / without the clamp, mm²; saving.
+FIXED = {
+    "070": {"nc1": (1.745, 2.448, 1.599, 9, 10, 28.2, 8.8, 9.5, "−7.4%"), "nc2": (1.438, 2.017, 1.361, 11, 12, 68.9, 21.5, 22.9, "−6.2%"),
+            "nc3": (1.511, 2.120, 1.420, 21, 23, 178.1, 55.6, 59.5, "−6.5%"), "nc4": (1.427, 2.002, 1.333, 22, 24, 557.6, 174.0, 185.0, "−6.0%"),
+            "nc5": (1.432, 2.009, 1.329, 22, 24, 1629.7, 508.5, 538.6, "−5.6%")},
+    "055": {"nc1": (0.786, 1.298, 0.659, 20, 24, 60.4, 18.8, 21.7, "−13.2%"), "nc2": (0.667, 1.102, 0.559, 24, 28, 148.3, 46.3, 52.5, "−11.9%"),
+            "nc3": (0.701, 1.159, 0.582, 45, 54, 380.0, 118.5, 138.6, "−14.5%"), "nc4": (0.662, 1.094, 0.545, 48, 58, 1214.5, 378.9, 446.0, "−15.0%"),
+            "nc5": (0.664, 1.098, 0.540, 48, 58, 3553.7, 1108.8, 1300.4, "−14.7%")},
+    "050": {"nc1": (0.431, 0.882, 0.347, 37, 45, 104.8, 32.7, 38.5, "−14.9%"), "nc2": (0.385, 0.788, 0.293, 41, 54, 248.3, 77.5, 98.8, "−21.6%"),
+            "nc3": (0.405, 0.829, 0.303, 78, 103, 653.3, 203.8, 262.0, "−22.2%"), "nc4": (0.383, 0.782, 0.283, 82, 111, 2069.8, 645.8, 851.2, "−24.1%"),
+            "nc5": (0.384, 0.785, 0.279, 82, 112, 6065.9, 1892.6, 2508.8, "−24.6%")},
+}
+
+
 def variation():
-    d = Dg(880, 424, "The replica-margining and boot-clamp scheme. A replica delay line per pseudo-channel would report the die's speed "
-                     "as an 8-bit code to the controller, which would adjust the clock or supply reference. A boot self-test would "
-                     "find slow matrix rows and set one mask latch per row to force that row's output to zero. Of these, only the "
-                     "controller's code input, filter and alert exist in hardware; the rest is drawn dashed because it is modelled "
-                     "or not built. Monte Carlo analysis, fault-aware fine-tuning and a behavioural mask check were carried out.",
-           min_w=760)
-    BW, BH = 176, 76
-    cap(d, 14, 22, "die-wide speed: the replica", "start")
-    d.box("canary", 14, 32, BW, BH, "Replica delay line", "placeholder outline of 21.6 × 23.76 µm; no circuit", cls="ghost")
-    d.box("ctrl", 250, 32, BW, BH, "Controller input", "8-bit code, one-pole filter, alert flag: in the routed controller", node="controller")
-    d.box("trim", 486, 32, BW, BH, "Clock or supply reference", "not built: every operating point was fixed offline", cls="ghost")
-    d.edge("canary.r", "ctrl.l", "delay code", cls="wire2", dash=True)
-    d.edge("ctrl.r", "trim.l", "trim", cls="wire2", dash=True)
-    cap(d, 14, 152, "local outliers: the boot clamp", "start")
-    d.box("bist", 14, 162, BW, BH, "Boot self-test", "time each matrix row with margin: not built", cls="ghost")
-    d.box("mask", 250, 162, BW, BH, "Row mask latches", "one bit per row: not built (estimated 0.4% area)", cls="ghost")
-    d.box("gate", 486, 162, BW, BH, "Row gate", "forces a masked row's output to 0: not built", cls="ghost")
-    d.edge("bist.r", "mask.l", "slow rows", cls="wire2", dash=True)
-    d.edge("mask.r", "gate.l", cls="wire2", dash=True)
-    d.box("lanes", 722, 32, 144, 206, "Codec lanes", "placed and routed macros; no replica input and no clamp logic inside", cls="hot", node="lane")
-    d.wire([(662, 70), (722, 70)], cls="wire2", dash=True, arrow="end", marker="ah2")
-    d.wire([(662, 200), (722, 200)], cls="wire2", dash=True, arrow="end", marker="ah2")
-    cap(d, 14, 284, "what was carried out", "start")
-    d.box("mc", 14, 294, 270, 70, "Monte Carlo on routed critical paths", "paired trials split the delay spread into a die-wide part and a local part", cls="box2")
-    d.box("ft", 304, 294, 270, 70, "Fault-aware fine-tuning", "the model is trained with clamped rows; cost measured in software", cls="box2")
-    d.box("sim", 594, 294, 272, 70, "Behavioural mask check", "RTL simulation with the same mask on encode and decode: 0 mismatches", cls="box2")
-    legend_line(d, 14, 400, "wire", "exists in RTL, layout or analysis")
-    legend_line(d, 250, 400, "wire2", "modelled or not built", dash=True)
+    d = Dg(880, 478, "The fixed-clock scheme with a boot-time self-test and clamp. Every chip runs from one fixed supply and one "
+                     "synchronous clock. A yield model sets the clock period from two limits: the matrix rows, with the die-wide "
+                     "part of variation covered at 3.29 sigma and the row-to-row part at 2.0 sigma, and the logic that cannot be "
+                     "clamped, timed at 4.8 sigma. A matrix row slower than the clock allows is found at boot by comparing its "
+                     "result at one clock period with its result at two, and a clamp latch then forces that row's output to zero "
+                     "through AND gates. The self-test and clamp exist as one placed and routed pilot macro. The routed lanes, "
+                     "banks and top hold matrix macros without the clamp, drawn dashed.", min_w=660)
+    cap(d, 14, 22, "one fixed supply and one clock for every chip", "start")
+    d.box("rows", 14, 32, 226, 66, "Matrix rows", "die-wide part of variation at 3.29σ, row-to-row part at 2.0σ, plus a guardband",
+          cls="box2")
+    d.box("other", 14, 110, 226, 66, "Logic that cannot be clamped", "softmax, coder, normaliser, controller: timed at 4.8σ",
+          cls="box2")
+    d.box("clk", 318, 60, 220, 88, "Fixed clock period", "the slower of the two limits, from a yield model for 99.95% of chips; "
+          "no loop adjusts it", cls="hot")
+    d.wire([(240, 65), (280, 65), (280, 90), (318, 90)], arrow="end")
+    d.wire([(240, 143), (280, 143), (280, 118), (318, 118)], arrow="end")
+    d.box("lanes", 722, 32, 144, 320, "Routed lanes, banks and top", "hold matrix macros without the self-test and clamp; "
+          "integration is not built", cls="ghost", node="lane")
+    d.wire([(538, 104), (722, 104)], arrow="end")
+    d.text(630, 98, "clock", "t-2", "middle", 11)
+    d.group(8, 200, 700, 152, "Pilot matrix macro with self-test and clamp: placed and routed")
+    d.text(698, 217, "71.82 × 71.82 µm, 15,756 cells", "t-m t-2", "end", 10.5)
+    d.box("row", 22, 224, 150, 52, "Matrix row", "one of 96 adder trees", node="ternary-matvec")
+    d.box("gate", 212, 224, 140, 52, "AND gates", "4 per row, 384; hold a clamped row at 0")
+    d.box("reg", 392, 224, 140, 52, "Output register", "4 bits per row", node="cell-flop")
+    d.box("latch", 212, 290, 140, 52, "Clamp latch", "1 per row, 96; set at boot if the row is slow")
+    d.box("cmp", 392, 290, 140, 52, "Self-test compare", "one period against two")
+    d.box("ref", 566, 290, 132, 52, "Reference latches", "4 bits per row")
+    d.edge("row.r", "gate.l")
+    d.edge("gate.r", "reg.l")
+    d.edge("reg.b", "cmp.t")
+    d.edge("cmp.l", "latch.r")
+    d.edge("latch.t", "gate.b")
+    d.wire([(532, 250), (632, 250), (632, 290)], arrow="end")
+    d.edge("ref.l", "cmp.r")
+    d.wire([(708, 276), (722, 276)], cls="wire2", dash=True, arrow="end", marker="ah2")
+    cap(d, 14, 378, "evidence", "start")
+    d.box("gls", 14, 388, 276, 60, "Gate-level boot test", "routed pilot macro, three corners, 9 of 9 pass; one row clamps in "
+          "each run", cls="box2")
+    d.box("spice", 302, 388, 276, 60, "SPICE on one extracted row", "27,910 transients; guardbands of +20 and +35 ps give 0 "
+          "escapes in 2,000", cls="box2")
+    d.box("model", 590, 388, 276, 60, "Yield model and software", "clock periods, clamp fractions and compression cost are "
+          "modelled or bit-exact software", cls="box2")
+    legend_line(d, 14, 468, "wire", "built: placed and routed")
+    legend_line(d, 250, 468, "wire2", "not built", dash=True)
     return d
 
 
-def variation_margin(v="070"):
-    F = {  # NC-1 lane clock by policy, GHz: Monte Carlo on four macros of the lane as they stood before the clock-tree repair,
-           # minimum over the macros. (supply, nominal, 3.0 sigma local, replica at 4.8 sigma local, fixed clock at 4.8 sigma)
-        "070": (0.70, 2.177, 2.002, 1.914, 1.472), "055": (0.55, 0.964, 0.871, 0.824, 0.576),
-        "050": (0.50, 0.676, 0.595, 0.556, 0.348), "045": (0.45, 0.413, 0.345, 0.308, 0.162)}
-    vv, nom, r30, r48, s48 = F[v]
-    scaled = "" if v == "070" else ", scaled from 0.70 V"
-    d = Dg(760, 190, f"Clock period of the NC-1 lane at {vv:.2f} volts by margin policy, from timing before the clock-tree repair"
-                     f"{scaled.replace(' V', ' volts')}. In order: nominal with no margin; a replica reference with a 4.8 sigma "
-                     f"local margin; a fixed clock with a 4.8 sigma margin for all variation; and, drawn dashed, a 3.0 sigma local "
-                     f"margin, which depends on clamping and is applied here to macros that cannot be clamped.", min_w=600)
-    rows = [("Nominal" + scaled + ", no margin", nom, "box2"), ("Replica reference, 4.8σ local", r48, "hot"),
-            ("Fixed clock, 4.8σ of all variation", s48, "box"), ("3.0σ local: these macros cannot be clamped", r30, "ghost")]
+def variation_margin(dp="nc1", v="070"):
+    name = "NC-" + dp[2]
+    vv = int(v) / 100
+    f, nom, fnc = FIXED[v][dp][:3]
+    d = Dg(760, 156, f"Lane clock period of {name} at {vv:.2f} volts under the fixed clock. In order: the typical corner with "
+                     f"no margin, which is arithmetic from the yield model's variation factor; the fixed clock with the "
+                     f"boot-time clamp; and the fixed clock at the same yield without the clamp.", min_w=600)
+    rows = [("Typical corner, no margin (arithmetic)", nom, "box2"), ("Fixed clock with the clamp", f, "hot"),
+            ("Fixed clock without the clamp", fnc, "box")]
     x0, wmax = 292, 300
-    pmax = 1000 / s48
-    for i, (lab, f, cls) in enumerate(rows):
-        y = 16 + i * 36 + (8 if cls == "ghost" else 0)
-        p = 1000 / f
+    pmax = 1000 / fnc
+    for i, (lab, fr, cls) in enumerate(rows):
+        y = 16 + i * 36
+        p = 1000 / fr
         w = wmax * p / pmax
-        d.text(x0 - 10, y + 16, lab, "t-2" if cls == "ghost" else "", "end", 12)
+        d.text(x0 - 10, y + 16, lab, "", "end", 12)
         d.raw(f'<rect x="{x0:g}" y="{y:g}" width="{w:g}" height="24" class="{cls}"/>')
-        d.text(x0 + w + 8, y + 16, f"{p:,.0f} ps  ({f:.3f} GHz)", "t-m t-2" if cls == "ghost" else "t-m", "start", 11)
+        d.text(x0 + w + 8, y + 16, f"{p:,.0f} ps  ({fr:.3f} GHz)", "t-m", "start", 11)
     wn = wmax * (1000 / nom) / pmax
-    d.raw(f'<path d="M{x0 + wn:g},10V{16 + 4 * 36:g}" class="wire2" stroke-dasharray="4 3"/>')
-    d.text(x0, 182, f"clock period at {vv:.2f} V, from timing before the clock-tree repair", "t-2", "start", 11)
+    d.raw(f'<path d="M{x0 + wn:g},10V{16 + 3 * 36:g}" class="wire2" stroke-dasharray="4 3"/>')
+    d.text(x0, 146, f"{name} lane clock period at {vv:.2f} V, from the yield model for 99.95% of chips", "t-2", "start", 11)
     return d
 
 
@@ -926,10 +956,11 @@ def build():
         "x-matvec-tile": matvec_tile(),
         "x-matvec-stack": matvec_stack(),
         "x-variation": variation(),
-        "x-variation-margin": variation_margin("070"),
+        "x-variation-margin": variation_margin("nc1", "070"),
     }
-    for v in ("055", "050", "045"):
-        g[f"x-variation-margin-{v}"] = variation_margin(v)
+    for v in FIXED:
+        for dp in FIXED[v]:
+            g[f"x-variation-margin-{dp}-{v}"] = variation_margin(dp, v)
     # every transistor-level schematic must draw exactly the devices its netlist lists
     want = {"x-cell-full-adder": 24, "x-cell-sram8t": 8, "x-cell-ppgen": 16, "x-cell-power-gate": 8}
     for k, n in want.items():

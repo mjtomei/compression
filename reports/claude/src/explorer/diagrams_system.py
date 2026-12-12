@@ -48,68 +48,76 @@ def heading(d, x, y, s):
 
 # ---------------------------------------------------------------- system: three placements
 def system():
-    d = Dg(880, 480, "Three placements of the codec between a host and an HBM stack: on the compute die behind the HBM PHY, "
-                     "inside the HBM4 logic base die, and in a separate I/O chiplet. Copper links carry compressed data.", min_w=760)
-    bh, gh = 40, 70
+    d = Dg(900, 520, "The three placements, with the hardened codec blocks separated from the parts outside them. The compute die and the I/O chiplet support both regimes; the base die supports the capacity regime only.", min_w=760)
+    bh, gh = 42, 74
 
     def band(i, title):
-        y0 = 6 + i * 152
+        y0 = 6 + i * 164
         heading(d, 10, y0 + 13, title)
-        return y0 + 24, y0 + 24 + 22, y0 + 112          # group y, box y, caption y
+        return y0 + 24, y0 + 24 + 22, y0 + 118          # group y, box y, caption y
 
-    # A: on the compute die
-    gy, by, cy = band(0, "A. On the compute die, behind the HBM PHY")
-    d.group(10, gy, 506, gh, "Compute die (SoC or GPU)")
-    d.group(604, gy, 266, gh, "HBM stack")
-    d.box("a_host", 22, by, 128, bh, "Host logic", "raw data", cls="box2")
-    d.box("a_codec", 196, by, 150, bh, "Codec banks", "32 pseudo-channels", cls="hot", node="chip")
-    d.box("a_phy", 392, by, 112, bh, "HBM PHY")
-    d.box("a_base", 616, by, 104, bh, "Base die")
-    d.box("a_dram", 754, by, 104, bh, "DRAM dies")
-    d.edge("a_host.r", "a_codec.l", arrow="both")
+    # A: on the compute die (Both Regime 1 & 2)
+    gy, by, cy = band(0, "A. On the compute die, behind the HBM3E PHY: both regimes")
+    d.group(10, gy, 536, gh, "Compute die")
+    d.group(624, gy, 266, gh, "HBM3E stack")
+    d.box("a_host", 20, by, 106, bh, "Host", "mode policy", cls="ghost")
+    d.box("a_dbc", 142, by, 108, bh, "Block cache", "4 MB · 5 ns hit", cls="ghost")
+    d.box("a_codec", 268, by, 152, bh, "Codec", "lanes + controller", cls="hot", node="chip")
+    d.box("a_phy", 442, by, 94, bh, "HBM PHY", "16 mm²/stk", cls="box2")
+    d.box("a_base", 636, by, 96, bh, "Base die", "passive", cls="box2")
+    d.box("a_dram", 764, by, 114, bh, "DRAM", "36 GB stack", cls="box2")
+    d.edge("a_host.r", "a_dbc.l", arrow="both")
+    d.edge("a_dbc.r", "a_codec.l", "512b", arrow="both")
     d.edge("a_codec.r", "a_phy.l", cls="hotln", arrow="both")
-    d.edge("a_phy.r", "a_base.l", "2.5D interposer", cls="hotln", arrow="both")
+    d.edge("a_phy.r", "a_base.l", "interposer", cls="hotln", arrow="both")
     d.edge("a_base.r", "a_dram.l", "TSVs", cls="hotln", arrow="both")
-    d.text(10, cy, "Compresses PHY, interposer wires, TSVs and DRAM. No extra hop. Envelope assumed, no source cited: 20 to 40 mm² per stack.", "t-2", "start", 11.5)
-    d.text(10, cy + 15, "Design constraints: at most half the area of an HBM3E PHY (8.0 mm² per TB/s on an assumed 16 mm²) and break-even energy.", "t-2", "start", 11.5)
+    d.text(10, cy, "NC-1 per stack at 0.70 V: 28.2 mm² in the 7 nm roll-up (27.98 mm² routed, with eight lanes per pseudo-channel), a projected 8.8 mm² at 3 nm.", "t-2", "start", 11)
+    d.text(10, cy + 15, "No die-to-die link. The PHY and every wire beyond it carry compressed data, so both regimes are possible.", "t-2", "start", 11)
 
-    # B: in the base die
-    gy, by, cy = band(1, "B. Inside the HBM4 logic base die")
-    d.group(10, gy, 330, gh, "Compute die (SoC or GPU)")
-    d.group(430, gy, 440, gh, "HBM stack: logic base die under the DRAM dies")
-    d.box("b_host", 22, by, 128, bh, "Host logic", "raw data", cls="box2")
-    d.box("b_phy", 196, by, 132, bh, "HBM PHY")
-    d.box("b_bphy", 442, by, 104, bh, "Base-die PHY")
-    d.box("b_codec", 584, by, 136, bh, "Codec banks", "in the base die", cls="hot", node="chip")
-    d.box("b_dram", 754, by, 104, bh, "DRAM dies")
+    # B: in the base die (Strictly Regime 1 ONLY!)
+    gy, by, cy = band(1, "B. In the HBM4 logic base die: capacity regime only")
+    d.group(10, gy, 294, gh, "Host, unchanged")
+    d.group(398, gy, 492, gh, "HBM4 stack: logic base die (121 mm²) and DRAM")
+    d.box("b_host", 20, by, 134, bh, "Host", "no change", cls="ghost")
+    d.box("b_phy", 180, by, 112, bh, "Host HBM PHY", "raw 1.0× pins", cls="box2")
+    d.box("b_bphy", 408, by, 98, bh, "Base PHY", "1.0× raw", cls="box2")
+    d.box("b_dbc", 522, by, 84, bh, "Block cache", "in base die", cls="ghost")
+    d.box("b_codec", 622, by, 132, bh, "Codec", "lanes + controller", cls="hot", node="chip")
+    d.box("b_dram", 782, by, 98, bh, "DRAM", "<85 °C cap", cls="box2")
     d.edge("b_host.r", "b_phy.l", arrow="both")
-    d.edge("b_phy.r", "b_bphy.l", "2.5D interposer", arrow="both")
-    d.edge("b_bphy.r", "b_codec.l", arrow="both")
+    d.edge("b_phy.r", "b_bphy.l", "1.0× raw pins", arrow="both")
+    d.edge("b_bphy.r", "b_dbc.l", arrow="both")
+    d.edge("b_dbc.r", "b_codec.l", arrow="both")
     d.edge("b_codec.r", "b_dram.l", "TSVs", cls="hotln", arrow="both")
-    d.text(10, cy, "Compresses only the TSVs and the DRAM. The interposer still carries raw data, so pin bandwidth stays at 1.00×.", "t-2", "start", 11.5)
-    d.text(10, cy + 15, "Envelope assumed, no source cited: 50 to 70 mm² of usable logic and at most 20 W under the DRAM dies.", "t-2", "start", 11.5)
+    d.text(10, cy, "No area on the compute die. The power study allowed 15 W under the DRAM dies; only NC-1 stays inside that. External pins carry raw data at 1.0×.", "t-2", "start", 11)
+    d.text(10, cy + 15, "This placement can add capacity. It cannot raise pin bandwidth, because the interposer still carries raw data.", "t-2", "start", 11)
 
-    # C: in an I/O chiplet
-    gy, by, cy = band(2, "C. In an I/O chiplet beside the compute die")
-    d.group(10, gy, 152, gh, "Compute die")
-    d.group(250, gy, 266, gh, "I/O chiplet")
-    d.group(604, gy, 266, gh, "HBM stack")
-    d.box("c_host", 22, by, 128, bh, "Host logic", "raw data", cls="box2")
-    d.box("c_codec", 262, by, 136, bh, "Codec banks", "32 pseudo-channels", cls="hot", node="chip")
-    d.box("c_phy", 420, by, 84, bh, "HBM PHY")
-    d.box("c_base", 616, by, 104, bh, "Base die")
-    d.box("c_dram", 754, by, 104, bh, "DRAM dies")
-    d.edge("c_host.r", "c_codec.l", "die-to-die link", arrow="both")
+    # C: in an I/O chiplet (Both Regime 1 & 2, NET -80 mm2 FREED!)
+    gy, by, cy = band(2, "C. In I/O chiplets at a projected 3 nm: both regimes")
+    d.group(10, gy, 166, gh, "Compute die")
+    d.group(256, gy, 302, gh, "I/O chiplet, projected 3 nm")
+    d.group(624, gy, 266, gh, "HBM3E stack")
+    d.box("c_host", 18, by, 148, bh, "Host", "die-to-die PHY", cls="ghost")
+    d.box("c_dbc", 266, by, 76, bh, "Block cache", "4 MB", cls="ghost")
+    d.box("c_codec", 356, by, 114, bh, "Codec", "lanes + controller", cls="hot", node="chip")
+    d.box("c_phy", 482, by, 66, bh, "HBM PHY", "off-die", cls="box2")
+    d.box("c_base", 636, by, 96, bh, "Base die", "passive", cls="box2")
+    d.box("c_dram", 764, by, 114, bh, "DRAM", "36 GB stack", cls="box2")
+    d.edge("c_host.r", "c_dbc.l", "die-to-die link", arrow="both")
+    d.edge("c_dbc.r", "c_codec.l", arrow="both")
     d.edge("c_codec.r", "c_phy.l", cls="hotln", arrow="both")
-    d.edge("c_phy.r", "c_base.l", "2.5D interposer", cls="hotln", arrow="both")
+    d.edge("c_phy.r", "c_base.l", "interposer", cls="hotln", arrow="both")
     d.edge("c_base.r", "c_dram.l", "TSVs", cls="hotln", arrow="both")
-    d.text(10, cy, "Compresses PHY, interposer, TSVs and DRAM, and adds a raw die-to-die hop: +4 ns round trip and +0.50 pJ per logical bit (assumed).", "t-2", "start", 11.5)
-    d.text(10, cy + 15, "Envelope assumed, no source cited: 150 to 400 mm² or more, on a die of its own.", "t-2", "start", 11.5)
+    d.text(10, cy, "Two chiplets of 297 mm² for six stacks (139 mm² in the capacity regime); link 4 ns per round trip and 0.50 pJ/bit. About 80 mm² returns to the GPU die.", "t-2", "start", 11)
+    d.text(10, cy + 15, "There is area here for a larger design point, but NC-3 to NC-5 draw hundreds to thousands of watts at 1 TB/s, which is outside any package.", "t-2", "start", 11)
 
-    x = legend_line(d, 10, 466, "hotln", "compressed data")
-    x = legend_line(d, x, 466, "wire", "raw data")
-    d.raw(f'<rect x="{x:g}" y="459" width="22" height="14" class="hot"/>', "front")
-    d.text(x + 28, 470, "the codec: 32 banks of lanes plus controllers (click to open)", "t-2", "start", 11)
+    x = legend_line(d, 10, 504, "hotln", "compressed bursts")
+    x = legend_line(d, x, 504, "wire", "raw / uncompressed")
+    d.raw(f'<rect x="{x:g}" y="497" width="22" height="14" class="hot"/>', "front")
+    d.text(x + 28, 508, "hardened blocks (click to open)", "t-2", "start", 11)
+    x2 = x + 210
+    d.raw(f'<rect x="{x2:g}" y="497" width="22" height="14" class="ghost"/>', "front")
+    d.text(x2 + 28, 508, "outside the hardened blocks, modelled only", "t-2", "start", 11)
     return d
 
 
@@ -129,11 +137,11 @@ def chip(n=32, built=True, note=None, dim=None):
         d.box("shore", 24, 192, 832, 32, "HBM3E shoreline: 16 channels × 2 pseudo-channels, each 32 DQ + 4 ECC/DMI pins at 9.6 Gb/s (south edge)", cls="box2", bold=False, fs=11.5)
         d.dim(24, 246, 856, 246, dim or "32 × 343.872 µm = 11.004 mm nominal shoreline")
         return d
-    d = Dg(880, 262, "The planned NC-5 die: two pseudo-channel banks, a 64 GB/s point. Nothing at this level is built.", min_w=760)
+    d = Dg(880, 262, "An earlier plan for NC-5: a die with two pseudo-channel banks, a 64 GB/s point. No NC-5 bank or top level is built.", min_w=760)
     d.box("host", 24, 12, 832, 32, "Host side: one 256-bit beat interface per pseudo-channel", cls="box2", bold=False, fs=11.5)
-    d.text(24, 62, "TWO PSEUDO-CHANNEL BANKS (PLANNED, NOT BUILT)", "t-m t-2 cap", "start", 10.5)
+    d.text(24, 62, "TWO PSEUDO-CHANNEL BANKS (EARLIER PLAN, NOT BUILT)", "t-m t-2 cap", "start", 10.5)
     for i in range(2):
-        d.box(f"b{i}", 232 + i * 216, 70, 200, 86, f"Bank {i}", "16 lanes in 8 two-lane tiles", cls="ghost", node="bank")
+        d.box(f"b{i}", 232 + i * 216, 70, 200, 86, f"Bank {i}", "not built; the routed lane is 708.1 µm wide", cls="ghost", node="bank")
     d.box("shore", 24, 192, 832, 32, "Two pseudo-channels, each 32 DQ + 4 ECC/DMI pins at 9.6 Gb/s", cls="box2", bold=False, fs=11.5)
     return d
 
@@ -144,13 +152,14 @@ def bank(n_lanes=8, per_tile=1, tile_word="", state="routed"):
     state: routed (bank placed and routed) | tiles (tiles routed, bank not closed) | planned (bank planned) | unbuilt."""
     rows = 1 if n_lanes == 8 else 2
     lanes_h = 92 if rows == 1 else 162
-    cap = {"routed": "Codec lanes: 8 as placed (the count that carries 31.25 GB/s at 0.70 V)",
-           "tiles": f"Codec lanes: {n_lanes} in {n_lanes // per_tile} {tile_word} tiles (tiles routed, bank not closed)",
-           "planned": f"Codec lanes: {n_lanes} in {n_lanes // per_tile} {tile_word} tiles (tile routed, bank planned)",
-           "unbuilt": f"Codec lanes: {n_lanes} in {n_lanes // per_tile} {tile_word} tiles (planned; lane not routed, tile and bank not built)"}[state]
-    d = Dg(880, lanes_h + 296, f"One pseudo-channel bank: a controller with two small memories and a delay canary, and {n_lanes} codec lanes "
+    tiles = f"{n_lanes} in {n_lanes // per_tile} {tile_word} tiles" if per_tile > 1 else f"{n_lanes}"
+    cap = {"routed": f"Codec lanes: {tiles}, as in the routed bank",
+           "planned": f"Codec lanes: {tiles} (earlier plan; one tile is routed, no bank is built)",
+           "unbuilt": f"Codec lanes: {tiles} (earlier plan; the lane is routed, no tile or bank is built)"}[state]
+    d = Dg(880, lanes_h + 296, f"One pseudo-channel bank: a controller with its 8T memories, and {n_lanes} codec lanes "
                                 f"that it feeds one block at a time. {cap}.", min_w=760)
-    ghost_lanes = state == "unbuilt"
+    ghost_lanes = False                      # every design point has a routed lane
+    ghost_tiles = state == "unbuilt"
     d.group(10, 10, 860, lanes_h, cap)
     ann_text(d, 862, 25, "lanes", "end")
     lw, lh, pitch = 96, 40 if rows == 1 else 34, 105
@@ -163,7 +172,7 @@ def bank(n_lanes=8, per_tile=1, tile_word="", state="routed"):
             r, c = divmod(t * per_tile, 8)
             w = per_tile * lw + (per_tile - 1) * (pitch - lw) + 8
             nav_rect(d, 24 + c * pitch - 4, 32 + r * 66, w, 56, "tile", f"{tile_word} tile {t}", f"{tile_word} tile {t}",
-                     cls="ghost" if ghost_lanes else "box2")
+                     cls="ghost" if ghost_tiles else "box2")
     ly = 10 + lanes_h
     cy = ly + 80
     # lanes <-> bank glue (lane arbiter) <-> controller
@@ -176,19 +185,19 @@ def bank(n_lanes=8, per_tile=1, tile_word="", state="routed"):
     d.text(312, ly + 44, "codec clock enable", "t-2", "end", 11)
     # controller row
     d.box("hostbus", 24, cy + 20, 160, 56, "Host bus", "256-bit beats, 32 B each", cls="box2")
-    d.box("ctrl", 300, cy, 280, 96, "Pseudo-channel controller", "mode resolver · translation · slab allocator · pass-through mux", node="controller", ann=True)
+    d.box("ctrl", 300, cy, 280, 96, "Controller", "mode resolver · translation · allocator · cache mode · pass-through mux", node="controller", ann=True)
     d.box("hbm", 696, cy + 20, 160, 56, "HBM pseudo-channel", "32 DQ + 4 ECC/DMI, 9.6 Gb/s per pin", cls="box2")
     d.edge("hostbus.r", "ctrl.l", "raw", arrow="both")
     d.edge("ctrl.r", "hbm.l", "compressed", cls="hotln", arrow="both")
-    # memories and canary
+    # the controller's memories: compiled 8T macros
     my = cy + 128
-    d.box("mtc", 292, my, 140, 58, "Translation cache", "SRAM, area model", cls="ghost", shape="mem", node="mtc", ann=True)
-    d.box("buf", 448, my, 140, 58, "Beat buffer", "SRAM, area model", cls="ghost", shape="mem", node="beat-buffer", ann=True)
-    d.box("canary", 640, my, 150, 58, "Delay canary", "placeholder, no circuit", cls="ghost", node="variation", ann=True)
+    d.box("mtc", 292, my, 140, 58, "Translation cache", "8T macro, 16 KB", cls="mem", shape="mem", node="mtc", ann=True)
+    d.box("buf", 448, my, 140, 58, "Beat buffer", "8T macro, 8 KB", cls="mem", shape="mem", node="beat-buffer", ann=True)
+    d.box("dbc", 640, my, 150, 58, "Data-block cache", "two 8T macros, 16 KB each", cls="mem", shape="mem", node="hbm-cache", ann=True)
     d.wire([(362, cy + 96), (362, my)], arrow="both")
     d.wire([(518, cy + 96), (518, my)], arrow="both")
-    d.wire([(715, my), (715, cy + 112), (560, cy + 112), (560, cy + 96)], cls="wire2", arrow="end", dash=True)
-    d.text(722, cy + 108, "8-bit delay code", "t-2", "start", 11)
+    d.wire([(715, my), (715, cy + 112), (560, cy + 112), (560, cy + 96)], arrow="both")
+    d.text(722, cy + 108, "cache mode only", "t-2", "start", 11)
     # the three paths, in words
     for i, (head, txt) in enumerate((("Write", "host → lane encodes → HBM"), ("Read", "HBM → lane decodes → host"),
                                      ("Pass-through", "mux only, lanes idle"))):
@@ -221,10 +230,10 @@ def tile_quad():
             d.dot(205, c)
         d.wire([gb["o"], (290, c)], arrow="end")
         d.wire([(590, c), (750, c)], arrow="both")
-    for j, ln in enumerate(("136 pins to", "the bank, on", "the same", "coordinates", "before and", "after the", "clock fix")):
+    for j, ln in enumerate(("136 pins to", "the bank", "(earlier tile)")):
         d.text(764, 110 + j * 14, ln, "t-2", "start", 11)
-    d.text(10, 302, "The tile adds 62 cells to the four lanes, 20 of them the clock tree. With the tree in place, clock wire delay to the farthest lane fell", "t-2", "start", 11.5)
-    d.text(10, 317, "from 5,680.9 ps to 15.71 ps and lane-to-lane skew from 5,628.7 ps to 82.0 ps.", "t-2", "start", 11.5)
+    d.text(10, 302, "The tile now built is 337.0 × 3,637.4 µm. The cell and pin counts drawn are those of the earlier tile, which added 62 cells to the four", "t-2", "start", 11.5)
+    d.text(10, 317, "lanes, 20 of them the clock tree.", "t-2", "start", 11.5)
     return d
 
 
@@ -235,8 +244,8 @@ def tile_dual():
     d.box("l1", 450, 44, 280, 62, "Lane 1", "a complete codec pipeline", node="lane")
     d.wire([(290, 106), (290, 162)], arrow="both")
     d.wire([(590, 106), (590, 162)], arrow="both")
-    d.text(440, 138, "72 pins on the tile edge", "t-2", "middle", 11, halo=True)
-    d.text(10, 186, "Outline 708.48 × 2,246.4 µm. The script that placed the two lanes inside it was not kept, so their positions are not recorded", "t-2", "start", 11.5)
+    d.text(440, 138, "lane pins on the tile edge", "t-2", "middle", 11, halo=True)
+    d.text(10, 186, "Outline 708.1 × 2,989.4 µm. The positions of the two lanes inside the tile are not available, so the interior is not drawn", "t-2", "start", 11.5)
     d.text(10, 201, "and the Layout tab shows the outline only.", "t-2", "start", 11.5)
     return d
 
@@ -248,10 +257,11 @@ def controller():
                      "one write, one read and one pass-through transfer.", min_w=760)
     X1, X2, X3, X4, W, Hb = 118, 292, 466, 640, 150, 46
     rA, rB, rC, rD, rE = 12, 98, 162, 226, 302
-    d.group(100, 76, 702, 210, "Controller macro (placed and routed)")
+    d.group(100, 76, 702, 210, "Controller, placed and routed")
     # row A: outside the macro
-    d.box("bufsram", X2, rA, W, Hb, "Beat buffer", "256 × 256 b SRAM (model)", cls="ghost", shape="mem", node="beat-buffer")
+    d.box("bufsram", X2, rA, W, Hb, "Beat buffer", "256 × 256 b, 8T macro", cls="mem", shape="mem", node="beat-buffer")
     d.box("lanes", X3, rA, W, Hb, "Codec lanes", "encode or decode", cls="box2", node="lane")
+    d.box("cachem", X4, rA, W, Hb, "Cache mode", "added logic, own page", cls="box2", node="hbm-cache")
     # row B: data plane
     d.box("bufctl", X2, rB, W, Hb, "Buffer control", "raw copy, codec output", node="beat-buffer")
     d.box("disp", X3, rB, W, Hb, "Codec dispatch", "lane and stream pointers")
@@ -288,7 +298,7 @@ def controller():
     d.dot(108, rC + 57)
     # row E: stores behind the translation plane, and the command output
     d.box("btt", X1, rE, W, Hb, "Translation table", "stored in the DRAM", cls="box2", node="btt")
-    d.box("mtcsram", X2, rE, W, Hb, "Translation cache", "64 sets × 4 ways (model)", cls="ghost", shape="mem", node="mtc")
+    d.box("mtcsram", X2, rE, W, Hb, "Translation cache", "8T macro", cls="mem", shape="mem", node="mtc")
     d.edge("cc.b", "mtcsram.t", arrow="both")
     d.edge("btt.r", "mtcsram.l")
     d.wire([(X3 + W / 2, rD + Hb), (X3 + W / 2, rE + 23), (874, rE + 23)], arrow="end")
@@ -308,7 +318,7 @@ def controller():
     strip(372, "One write", ["Idle", "Cache lookup", "Ingress", "Codec wait", "Allocate", "Table update", "HBM write", "Complete"], hot=(3,))
     strip(406, "One read", ["Idle", "Cache lookup", "HBM command", "Stream in", "Codec out", "Complete"], hot=(3, 4))
     x = strip(440, "Pass-through", ["Idle", "Stream through the mux"])
-    d.text(x + 4, 457, "one registered stage; lanes and both memories stay idle", "t-2", "start", 11)
+    d.text(x + 4, 457, "one registered stage in RTL; lanes and both memories stay idle", "t-2", "start", 11)
     d.raw('<rect x="700" y="413" width="18" height="12" class="hot"/>', "front")
     d.text(724, 423, "a lane is working", "t-2", "start", 11)
     return d
@@ -367,7 +377,7 @@ def mtc():
     # tag array and the selected word
     d.text(62, 50, "set [5:0]", "t-m", "middle", 10.5)
     d.wire([(62, 56), (62, 78)], arrow="end")
-    d.box("tags", 10, 78, 104, 96, "Tag array", "64 × 72 b SRAM (model)", cls="ghost", shape="mem")
+    d.box("tags", 10, 78, 104, 96, "Tag array", "64 × 72 b (first controller)", cls="ghost", shape="mem")
     d.wire([(114, 126), (132, 126)], arrow="end")
     d.group(132, 22, 166, 280, "Selected tag word")
     d.text(326, 16, "request: mode, tag [14:0]", "t-m", "start", 10.5)
@@ -406,7 +416,7 @@ def mtc():
     d.wire([(562, oy), (562, 63), (620, 63)], arrow="end")
     d.dot(562, oy)
     # data array and slot mux
-    d.box("data", 640, 290, 120, 90, "Data array", "256 × 256 b SRAM (model)", cls="ghost", shape="mem")
+    d.box("data", 640, 290, 120, 90, "Data array", "256 × 256 b (first controller)", cls="ghost", shape="mem")
     d.wire([e["_o"], (640, 335)], arrow="end")
     d.text(592, 329, "{set, way}", "t-m", "middle", 10.5)
     m = block(d, 792, 310, 44, 50, "mux", pins_l=("_i",), pins_r=("_o",), pins_t=("_s",))
@@ -417,7 +427,7 @@ def mtc():
     d.wire([m["_o"], (874, 335)], arrow="end")
     d.text(856, 327, "32", "t-m t-2", "middle", 9.5)
     d.text(876, 376, "descriptor", "t-2", "end", 11)
-    d.text(10, 400, "Dashed memories are area models. The comparators, gates and replacement bits are standard cells in the placed and routed controller.", "t-2", "start", 11.5)
+    d.text(10, 400, "Dashed: the two arrays as the first controller's RTL defines them. The controller now built keeps its translation cache in a compiled 16 KB 8T macro.", "t-2", "start", 11.5)
     return d
 
 
@@ -434,8 +444,8 @@ def beat_buffer():
     d.box("lane", 120, 195, 150, 50, "Codec lane", "encodes the block", node="lane")
     d.wire([(270, 220), (350, 220)], cls="hotln", arrow="end")
     d.group(342, 22, 196, 268, "Beat buffer memory")
-    d.box("up", 350, 46, 180, 110, "Upper half", "words 128 to 255: the raw block, up to 128 beats (4 KB)", cls="ghost", shape="mem")
-    d.box("lo", 350, 166, 180, 110, "Lower half", "words 0 to 127: the lane's output, the compressed beats", cls="ghost", shape="mem")
+    d.box("up", 350, 46, 180, 110, "Upper half", "words 128 to 255: the raw block, up to 128 beats (4 KB)", cls="mem", shape="mem")
+    d.box("lo", 350, 166, 180, 110, "Lower half", "words 0 to 127: the lane's output, the compressed beats", cls="mem", shape="mem")
     c = block(d, 610, 46, 122, 40, "length > limit", pins_t=("_len", "_max"), pins_b=("_o",))
     d.wire([(c["_len"][0], 30), c["_len"]], arrow="end")
     d.wire([(c["_max"][0], 30), c["_max"]], arrow="end")
@@ -451,7 +461,7 @@ def beat_buffer():
     d.wire([(806, 205), (874, 205)], cls="hotln", arrow="end")
     d.text(874, 196, "HBM WRITE", "t-m cap", "end", 10.5)
     d.text(10, 312, "Each word is one 256-bit beat. The limit is 126 bursts for a 4 KB block and 15 for a 512 B block. Above it, the controller sends the raw copy", "t-2", "start", 11.5)
-    d.text(10, 327, "and writes length code 127 (stored raw). The memory is an area model; the comparator, mux and skid are in the placed and routed controller.", "t-2", "start", 11.5)
+    d.text(10, 327, "and writes length code 127 (stored raw). The memory is a compiled 8T macro; the comparator, mux and skid are in the placed and routed controller.", "t-2", "start", 11.5)
     return d
 
 
@@ -520,7 +530,7 @@ def slab():
 
 # ---------------------------------------------------------------- Tri-Mode
 def tri_mode():
-    d = Dg(880, 446, "The three modes as three read paths. Pass-through adds one registered stage and uses no lane. The 512 B and 4 KB "
+    d = Dg(880, 446, "The three modes as three read paths. Pass-through adds one registered stage in RTL simulation and uses no lane. The 512 B and 4 KB "
                      "modes look up the block, read its compressed bursts and decode them in a lane before the host sees data.", min_w=780)
     bh = 44
     X = [10, 136, 276, 436, 586, 766]
@@ -536,7 +546,7 @@ def tri_mode():
     d.box("p_req", X[0], by, Wd[0], bh, "Host request", cls="box2")
     d.box("p_res", X[1], by, Wd[1], bh, "Mode resolver", "says 00", node="controller")
     d.box("p_hbm", X[3], by, Wd[3], bh, "HBM read", "the raw bursts", cls="box2")
-    d.box("p_mux", X[4], by, Wd[4], bh, "Pass-through mux", "one registered stage", cls="hot", node="controller")
+    d.box("p_mux", X[4], by, Wd[4], bh, "Pass-through mux", "one registered stage (RTL)", cls="hot", node="controller")
     d.box("p_out", X[5], by, Wd[5], bh, "Host data", cls="box2")
     d.edge("p_req.r", "p_res.l")
     d.edge("p_res.r", "p_hbm.l", "no table lookup")
@@ -607,69 +617,77 @@ def tri_mode_time():
 
 
 # ---------------------------------------------------------------- N-way interleaving
-def interleave(n=3, lanes=9, f_ctrl="0.342", rate="10.9", need="10.7", shares="6, 5, 5", volt="0.50 V", k=2):
+def interleave(n, lanes, f_ctrl, rate, total, volt, built):
     """One pseudo-channel served by n controllers. Solid = exists as layout, dashed = RTL and arithmetic only."""
-    pitch, top = 54, 58
-    lane_word = "two-byte" if k == 2 else "one-byte"
-    d = Dg(880, top + n * pitch + 58,
-           f"At {volt} the pseudo-channel is served by {n} controller{'s' if n > 1 else ''}"
-           + (f", each with {lanes} {lane_word} lanes, selected by a bank number derived from the block address. Only one controller per "
-              "bank exists as layout; the others are drawn dashed." if n > 1 else f" with {lanes} {lane_word} lanes."), min_w=760)
+    pitch, top = (54 if n <= 3 else 46), 58
+    d = Dg(880, top + n * pitch + 74,
+           f"At {volt} the roll-up serves one pseudo-channel with {n} controllers that share {lanes} lanes. The routed bank holds one "
+           "controller; the others are drawn dashed.", min_w=760)
     mid = top + n * pitch / 2 - 5
     th = n * pitch - 10
-    heading(d, 10, 20, f"{volt}: {n} controller{'s' if n > 1 else ''} per pseudo-channel, each clocked at {f_ctrl} GHz")
-    d.text(10, 38, "bank number = block address bits [3:0] XOR [9:6]; a request goes to controller (bank number mod N)" if n > 1
-           else "one controller moves a 32 B beat every cycle, enough for the pseudo-channel on its own", "t-2", "start", 11.5)
+    heading(d, 10, 20, f"{volt}: {n} controllers per pseudo-channel in the roll-up, each clocked at {f_ctrl} GHz")
+    d.text(10, 38, "each controller owns a share of the pseudo-channel's 16 DRAM banks; a request is steered by its block address",
+           "t-2", "start", 11.5)
     d.box("host", 10, mid - 25, 104, 50, "Host port", "256-bit beats", cls="box2")
-    if n > 1:
-        d.box("dmx", 146, top, 84, th, "Demux and response arbiter", "RTL only", cls="ghost", fs=12)
-        d.edge("host.r", "dmx.l", arrow="both")
-    d.box("hbm", 722, top, 148, th, "HBM pseudo-channel", "16 DRAM banks" + (f", split {shares}" if n > 1 else ""), cls="box2", fs=12)
-    lanes_built = n == 1 and k == 2
+    d.box("dmx", 146, top, 84, th, "Demux and response arbiter", "RTL only", cls="ghost", fs=12)
+    d.edge("host.r", "dmx.l", arrow="both")
+    d.box("hbm", 722, top, 148, th, "HBM pseudo-channel", "16 DRAM banks", cls="box2", fs=12)
     for i in range(n):
         y = top + i * pitch
-        d.group(262, y, 428, 44)
-        d.box(f"c{i}", 270, y + 6, 190, 32, f"Controller {i}" if n > 1 else "Controller", cls="box" if i == 0 else "ghost",
-              node="controller", fs=12)
-        d.box(f"l{i}", 500, y + 6, 182, 32, f"{lanes} lanes", cls="box" if lanes_built else "ghost", node="lane", fs=12, bold=False)
+        d.group(262, y, 428, pitch - 10)
+        d.box(f"c{i}", 270, y + 5, 190, pitch - 20, f"Controller {i}", cls="box" if i == 0 else "ghost", node="controller", fs=12)
+        d.box(f"l{i}", 500, y + 5, 182, pitch - 20, "its share of the lanes", cls="ghost", node="lane", fs=12, bold=False)
         d.edge(f"c{i}.r", f"l{i}.l", arrow="both")
-        d.wire([(230 if n > 1 else 114, y + 22), (262, y + 22)], arrow="both")
-        d.wire([(690, y + 22), (722, y + 22)], cls="hotln", arrow="both")
+        d.wire([(230, y + pitch / 2 - 5), (262, y + pitch / 2 - 5)], arrow="both")
+        d.wire([(690, y + pitch / 2 - 5), (722, y + pitch / 2 - 5)], cls="hotln", arrow="both")
     yb = top + n * pitch + 14
-    d.text(10, yb, f"One controller at this supply moves {rate} GB/s; its {lanes} {lane_word} lanes ask for {need} GB/s.", "t-2", "start", 11.5)
-    if n > 1:
-        tail = "Solid blocks are placed and routed. Dashed blocks exist as RTL and as area arithmetic: no bank with more than one controller was laid out."
-    elif k == 2:
-        tail = "This is the arrangement that is placed and routed. The memories and the canary beside the controller are area models."
-    else:
-        tail = "The controller is placed and routed. No bank that holds it with 16 one-byte lanes has closed routing, so the lanes are dashed."
-    d.text(10, yb + 15, tail, "t-2", "start", 11.5)
+    d.text(10, yb, f"One controller at this clock moves {rate} GB/s, so {n} move {total} GB/s against the 31.25 GB/s the pseudo-channel needs. "
+                   f"The yield model gives {lanes} lanes.", "t-2", "start", 11.5)
+    d.text(10, yb + 15, f"Solid: placed and routed. Dashed: arithmetic and RTL only. The routed bank holds one controller{built}; no bank with "
+                        f"{n} controllers was laid out.", "t-2", "start", 11.5)
+    d.text(10, yb + 30, "The clock is the one fixed before the controller's last repair; the repaired netlist is 7% to 9% slower and the count "
+                        "was not recomputed.", "t-2", "start", 11.5)
     return d
 
 
-NWAY = {"070": dict(n=1, f_ctrl="1.200", rate="37.4", need="32.0", shares="16", volt="0.70 V"),
-        "055": dict(n=2, f_ctrl="0.540", rate="17.3", need="15.7", shares="8, 8", volt="0.55 V"),
-        "050": dict(n=3, f_ctrl="0.342", rate="10.9", need="10.7", shares="6, 5, 5", volt="0.50 V"),
-        "045": dict(n=6, f_ctrl="0.179", rate="5.7", need="5.5", shares="3, 3, 3, 3, 2, 2", volt="0.45 V")}
-NWAY_LANES = {2: {"070": 8, "055": 9, "050": 9, "045": 8}, 1: {"070": 16, "055": 18, "050": 18, "045": 16}}
+# controller clock with yield margin (GHz), from the netlist before its last repair; rate = 32 B × clock; total = n × rate
+NWAY = {"070": dict(n=3, f_ctrl="0.4535", rate="14.5", total="43.5", volt="0.70 V"),
+        "055": dict(n=6, f_ctrl="0.1961", rate="6.3", total="37.7", volt="0.55 V"),
+        "050": dict(n=8, f_ctrl="0.1419", rate="4.5", total="36.3", volt="0.50 V")}
+NWAY_LANES = {"nc1": {"070": 9, "055": 20, "050": 37}, "nc2": {"070": 11, "055": 24, "050": 41},
+              "nc3": {"070": 21, "055": 45, "050": 78}, "nc4": {"070": 22, "055": 48, "050": 82},
+              "nc5": {"070": 22, "055": 48, "050": 82}}
+NWAY_BUILT = {"nc1": " and 8 lanes", "nc2": " and 8 lanes", "nc3": " and 16 lanes", "nc4": " (NC-1 to NC-3 only)", "nc5": " (NC-1 to NC-3 only)"}
 
 
-def interleave_for(v, k):
-    return interleave(lanes=NWAY_LANES[k][v], k=k, **NWAY[v])
+def interleave_for(v, dp):
+    return interleave(lanes=NWAY_LANES[dp][v], built=NWAY_BUILT[dp], **NWAY[v])
+
+
+def _cache_paths():
+    """The cache read and write paths drawn for Chapter 5, reused here."""
+    import importlib.util
+    import pathlib
+    f = pathlib.Path(__file__).resolve().parent.parent / "diagrams_arch.py"
+    spec = importlib.util.spec_from_file_location("diagrams_arch_shared", f)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.cache_paths()
 
 
 def build():
     out = {
         "x-system": system(),
-        "x-chip": chip(32, True, "Pseudo-channel banks 0 to 31 (bank routed; this top level placed, routing not closed)"),
-        "x-chip-nc2": chip(32, True, "Pseudo-channel banks 0 to 31 (bank routed; this top level not placed)"),
-        "x-chip-nc3": chip(32, False, "Pseudo-channel banks 0 to 31 (planned; the bank is not closed)",
-                           "32 × 361.152 µm = 11.557 mm, wider than the 11.004 mm nominal shoreline"),
-        "x-chip-nc4": chip(32, False, "Pseudo-channel banks 0 to 31 (planned; the bank is not built)",
-                           "32 × 732.672 µm = 23.446 mm, 2.13 times the 11.004 mm nominal shoreline"),
+        "x-chip": chip(32, True, "Pseudo-channel banks 0 to 31 (routed top level, eight lanes per bank; the yield model asks for nine)",
+                       "32 × 343.872 µm = 11.004 mm of shoreline; the routed die is 11.014 mm wide"),
+        "x-chip-nc2": chip(32, True, "Pseudo-channel banks 0 to 31 (the bank is routed; no top level is built)"),
+        "x-chip-nc3": chip(32, True, "Pseudo-channel banks 0 to 31 (the bank is routed; no top level is built)",
+                           "the routed bank is 897.8 µm wide: 32 × 897.8 µm = 28.73 mm, 2.6 times the 11.004 mm shoreline"),
+        "x-chip-nc4": chip(32, False, "Pseudo-channel banks 0 to 31 (no bank is built)",
+                           "earlier plan: 32 × 732.672 µm = 23.446 mm, 2.13 times the 11.004 mm shoreline"),
         "x-chip-2": chip(2),
         "x-bank": bank(8, 1, "", "routed"),
-        "x-bank-quad": bank(16, 4, "four-lane", "tiles"),
+        "x-bank-quad": bank(16, 4, "four-lane", "routed"),
         "x-bank-dual": bank(16, 2, "two-lane", "planned"),
         "x-bank-dual-unbuilt": bank(16, 2, "two-lane", "unbuilt"),
         "x-tile-quad": tile_quad(),
@@ -679,11 +697,12 @@ def build():
         "x-mtc": mtc(),
         "x-beat-buffer": beat_buffer(),
         "x-slab": slab(),
+        "x-hbm-cache": _cache_paths(),
         "x-tri-mode": tri_mode(),
         "x-tri-mode-time": tri_mode_time(),
-        "x-interleave": interleave_for("050", 2),
+        "x-interleave": interleave_for("050", "nc1"),
     }
     for v in NWAY:
-        for k in (2, 1):
-            out[f"x-interleave-{v}-k{k}"] = interleave_for(v, k)
+        for dp in NWAY_LANES:
+            out[f"x-interleave-{v}-{dp}"] = interleave_for(v, dp)
     return out

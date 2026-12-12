@@ -366,7 +366,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Each value is the exact coded size of 64 evenly spaced test pages of the workload (39 for <code>llm_bf16_infer</code>, 51 for <code>vector_hnsw_rag</code>), including a 4-byte block header and raw storage of any block that does not compress; the ceiling is 8.0078 bpb. The dictionary for zstd was trained on pages of all workloads in the corpus. NC columns are one model per design point, trained on the training split of every workload and scored on test pages it never saw."
+  "foot": "Each value is the exact coded size of 64 evenly spaced test pages of the workload (39 for <code>llm_bf16_infer</code>, 51 for <code>vector_hnsw_rag</code>), including a 4-byte block header and raw storage of any block that does not compress; the ceiling is 8.0078 bpb. The dictionary for zstd was trained on pages of all workloads in the corpus. NC columns are one model per design point, trained on the training split of every workload and scored on test pages it never saw. zstd is charged the frame it produces as configured, 9 bytes per block (a 4-byte magic number, a 2-byte frame header and a 3-byte block header; 13 bytes with a dictionary), and the block header only when a block is stored raw; LZ4 and the design points are charged the block header on every block. With the same header for all, zstd −19 would be lower by 0.005 to 0.010 bpb at 4 KB on this corpus, a bound from the per-workload values and not a recomputation."
  },
  "cpu_4k_held": {
   "type": "table",
@@ -706,7 +706,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Each value is the exact coded size of 64 evenly spaced test pages of the workload (39 for <code>llm_bf16_infer</code>, 51 for <code>vector_hnsw_rag</code>), including a 4-byte block header and raw storage of any block that does not compress; the ceiling is 8.0078 bpb. NC-1, NC-2 and NC-3 were retrained once per workload with that workload removed from training; NC-4 and NC-5 were retrained on five folds that each hold out several whole workloads. The last column repeats NC-1 under the five-fold protocol as a check on the cheaper protocol. The zstd dictionary in this table was trained without the workload it is scored on."
+  "foot": "Each value is the exact coded size of 64 evenly spaced test pages of the workload (39 for <code>llm_bf16_infer</code>, 51 for <code>vector_hnsw_rag</code>), including a 4-byte block header and raw storage of any block that does not compress; the ceiling is 8.0078 bpb. NC-1, NC-2 and NC-3 were retrained once per workload with that workload removed from training; NC-4 and NC-5 were retrained on five folds that each hold out several whole workloads. The last column repeats NC-1 under the five-fold protocol as a check on the cheaper protocol. The zstd dictionary in this table was trained without the workload it is scored on. zstd is charged the frame it produces as configured, 9 bytes per block (a 4-byte magic number, a 2-byte frame header and a 3-byte block header; 13 bytes with a dictionary), and the block header only when a block is stored raw; LZ4 and the design points are charged the block header on every block. With the same header for all, zstd −19 would be lower by 0.005 to 0.010 bpb at 4 KB on this corpus, a bound from the per-workload values and not a recomputation."
  },
  "cpu_4k_seen_ratio": {
   "type": "table",
@@ -1761,7 +1761,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Each value is the exact coded size of 256 blocks of 512 B cut from 32 evenly spaced test pages of the workload, including a 2-byte block header and raw storage of any block that does not compress; the ceiling is 8.0312 bpb. The dictionary for zstd was trained on pages of all workloads in the corpus. NC columns are one model per design point, trained on the training split of every workload and scored on test pages it never saw."
+  "foot": "Each value is the exact coded size of 256 blocks of 512 B cut from 32 evenly spaced test pages of the workload, including a 2-byte block header and raw storage of any block that does not compress; the ceiling is 8.0312 bpb. The dictionary for zstd was trained on pages of all workloads in the corpus. NC columns are one model per design point, trained on the training split of every workload and scored on test pages it never saw. zstd is charged the frame it produces as configured, 9 bytes per block (a 4-byte magic number, a 2-byte frame header and a 3-byte block header; 13 bytes with a dictionary), and the block header only when a block is stored raw; LZ4 and the design points are charged the block header on every block. With the same header for all, zstd −19 would be lower by 0.05 to 0.11 bpb at 512 B on this corpus, a bound from the per-workload values and not a recomputation."
  },
  "cpu_512_held": {
   "type": "table",
@@ -2101,7 +2101,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Each value is the exact coded size of 256 blocks of 512 B cut from 32 evenly spaced test pages of the workload, including a 2-byte block header and raw storage of any block that does not compress; the ceiling is 8.0312 bpb. NC-1, NC-2 and NC-3 were retrained once per workload with that workload removed from training; NC-4 and NC-5 were retrained on five folds that each hold out several whole workloads. The last column repeats NC-1 under the five-fold protocol as a check on the cheaper protocol. The zstd dictionary in this table was trained without the workload it is scored on."
+  "foot": "Each value is the exact coded size of 256 blocks of 512 B cut from 32 evenly spaced test pages of the workload, including a 2-byte block header and raw storage of any block that does not compress; the ceiling is 8.0312 bpb. NC-1, NC-2 and NC-3 were retrained once per workload with that workload removed from training; NC-4 and NC-5 were retrained on five folds that each hold out several whole workloads. The last column repeats NC-1 under the five-fold protocol as a check on the cheaper protocol. The zstd dictionary in this table was trained without the workload it is scored on. zstd is charged the frame it produces as configured, 9 bytes per block (a 4-byte magic number, a 2-byte frame header and a 3-byte block header; 13 bytes with a dictionary), and the block header only when a block is stored raw; LZ4 and the design points are charged the block header on every block. With the same header for all, zstd −19 would be lower by 0.05 to 0.11 bpb at 512 B on this corpus, a bound from the per-workload values and not a recomputation."
  },
  "gpu_4k_seen": {
   "type": "table",
@@ -2443,7 +2443,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Each value is the exact coded size of 64 evenly spaced test pages of the workload, including a 4-byte block header and raw storage of any block that does not compress; the ceiling is 8.0078 bpb. The dictionary for zstd was trained on pages of all workloads in the corpus. NC columns are one model per design point, trained on the training split of every workload and scored on test pages it never saw."
+  "foot": "Each value is the exact coded size of 64 evenly spaced test pages of the workload, including a 4-byte block header and raw storage of any block that does not compress; the ceiling is 8.0078 bpb. The dictionary for zstd was trained on pages of all workloads in the corpus. NC columns are one model per design point, trained on the training split of every workload and scored on test pages it never saw. zstd is charged the frame it produces as configured, 9 bytes per block (a 4-byte magic number, a 2-byte frame header and a 3-byte block header; 13 bytes with a dictionary), and the block header only when a block is stored raw; LZ4 and the design points are charged the block header on every block. With the same header for all, zstd −19 would be lower by 0.010 bpb at 4 KB on this corpus (6.028 in place of 6.038 on the mean)."
  },
  "gpu_4k_held": {
   "type": "table",
@@ -2758,7 +2758,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Each value is the exact coded size of 64 evenly spaced test pages of the workload, including a 4-byte block header and raw storage of any block that does not compress; the ceiling is 8.0078 bpb. NC-1, NC-2 and NC-3 were retrained once per workload with that workload removed from training; NC-4 and NC-5 were retrained on five folds that each hold out several whole workloads. The last column repeats NC-1 under the five-fold protocol as a check on the cheaper protocol. The zstd dictionary in this table was trained without the workload it is scored on."
+  "foot": "Each value is the exact coded size of 64 evenly spaced test pages of the workload, including a 4-byte block header and raw storage of any block that does not compress; the ceiling is 8.0078 bpb. NC-1, NC-2 and NC-3 were retrained once per workload with that workload removed from training; NC-4 and NC-5 were retrained on five folds that each hold out several whole workloads. The last column repeats NC-1 under the five-fold protocol as a check on the cheaper protocol. The zstd dictionary in this table was trained without the workload it is scored on. zstd is charged the frame it produces as configured, 9 bytes per block (a 4-byte magic number, a 2-byte frame header and a 3-byte block header; 13 bytes with a dictionary), and the block header only when a block is stored raw; LZ4 and the design points are charged the block header on every block. With the same header for all, zstd −19 would be lower by 0.010 bpb at 4 KB on this corpus (6.028 in place of 6.038 on the mean)."
  },
  "gpu_4k_line": {
   "type": "table",
@@ -4194,7 +4194,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Each value is the exact coded size of 256 blocks of 512 B cut from 32 evenly spaced test pages of the workload, including a 2-byte block header and raw storage of any block that does not compress; the ceiling is 8.0312 bpb. The dictionary for zstd was trained on pages of all workloads in the corpus. NC columns are one model per design point, trained on the training split of every workload and scored on test pages it never saw."
+  "foot": "Each value is the exact coded size of 256 blocks of 512 B cut from 32 evenly spaced test pages of the workload, including a 2-byte block header and raw storage of any block that does not compress; the ceiling is 8.0312 bpb. The dictionary for zstd was trained on pages of all workloads in the corpus. NC columns are one model per design point, trained on the training split of every workload and scored on test pages it never saw. zstd is charged the frame it produces as configured, 9 bytes per block (a 4-byte magic number, a 2-byte frame header and a 3-byte block header; 13 bytes with a dictionary), and the block header only when a block is stored raw; LZ4 and the design points are charged the block header on every block. With the same header for all, zstd −19 would be lower by 0.071 bpb at 512 B on this corpus (6.691 in place of 6.763 on the mean)."
  },
  "gpu_512_held": {
   "type": "table",
@@ -4509,7 +4509,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Each value is the exact coded size of 256 blocks of 512 B cut from 32 evenly spaced test pages of the workload, including a 2-byte block header and raw storage of any block that does not compress; the ceiling is 8.0312 bpb. NC-1, NC-2 and NC-3 were retrained once per workload with that workload removed from training; NC-4 and NC-5 were retrained on five folds that each hold out several whole workloads. The last column repeats NC-1 under the five-fold protocol as a check on the cheaper protocol. The zstd dictionary in this table was trained without the workload it is scored on."
+  "foot": "Each value is the exact coded size of 256 blocks of 512 B cut from 32 evenly spaced test pages of the workload, including a 2-byte block header and raw storage of any block that does not compress; the ceiling is 8.0312 bpb. NC-1, NC-2 and NC-3 were retrained once per workload with that workload removed from training; NC-4 and NC-5 were retrained on five folds that each hold out several whole workloads. The last column repeats NC-1 under the five-fold protocol as a check on the cheaper protocol. The zstd dictionary in this table was trained without the workload it is scored on. zstd is charged the frame it produces as configured, 9 bytes per block (a 4-byte magic number, a 2-byte frame header and a 3-byte block header; 13 bytes with a dictionary), and the block header only when a block is stored raw; LZ4 and the design points are charged the block header on every block. With the same header for all, zstd −19 would be lower by 0.071 bpb at 512 B on this corpus (6.691 in place of 6.763 on the mean)."
  },
  "gpu_512_line": {
   "type": "table",
@@ -5559,7 +5559,7 @@
    14,
    15
   ],
-  "foot": "Harmonic means of per-workload ratios from a store simulation on the same 64 test pages per workload at 4 KB. Every prior compressor is our own size estimator written from its paper, with 64 B of metadata per page. Net capacity subtracts slot rounding and translation-table overhead; where two values are given the first packs pages in power-of-two slots and the second in size classes. The oracle row picks the best of four codecs for every 128 B block with knowledge of the result, so it bounds HyComp from above. The exponent coder acts only on BF16 pages and is 1.00× elsewhere by construction. The two Llama-3 columns are tensors no model was trained on. NC rows differ from the tables above in the third decimal because the store is sampled."
+  "foot": "Harmonic means of per-workload ratios from a store simulation on the same 64 test pages per workload at 4 KB. Every prior compressor is our own size estimator written from its paper, with 64 B of metadata per page. Net capacity subtracts slot rounding and translation-table overhead in a capacity-only store model; where two values are given the first packs pages in power-of-two slots and the second in size classes. Each prior compressor is packed as its paper describes (power-of-two slots for the two Compresso rows and the first C-Pack and BPC values, half-size slots for Buddy Compression, 256 B sectors for MXT); LCP, the oracle, the exponent coder, LZ4, zstd −3 and the design points use 32 size classes. The routed controller implements those size classes, but the capacities here are the model's; under a bump pointer with compaction at 50%, the earlier policy, the system simulator gives the design points 1.76× (NC-1) to 2.74× (NC-5). zstd −19, not run in this study, has a ratio of 2.259× on the same pages. The exponent coder's table is fitted on the pages it is scored on, and the prior compressors' Llama-3 columns use every page of the two tensor files. The oracle row picks the best of four codecs for every 128 B block with knowledge of the result, so it bounds HyComp from above. The exponent coder acts only on BF16 pages and is 1.00× elsewhere by construction. The two Llama-3 columns are tensors no model was trained on. NC rows differ from the tables above in the third decimal because the store is sampled."
  },
  "cpu_pub_pw": {
   "type": "table",
@@ -5915,7 +5915,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Compression ratio per workload at 4 KB from the same store simulation, before allocation overhead. A value of 1.000 means the compressor stored every page raw."
+  "foot": "Compression ratio per workload at 4 KB from the same store simulation, before allocation overhead. A value of 1.000 means the compressor stored every page raw. The C-Pack and BPC columns are from the size-class run (means 1.3607 and 1.2264); the summary table prints the power-of-two-slot run (1.3596 and 1.2279). The two sample the store differently and differ by up to 0.04 per workload."
  },
  "cpu_fault": {
   "type": "table",
@@ -6390,7 +6390,7 @@
    3,
    4
   ],
-  "foot": "Measured on the 4 KB evaluation pages of every workload of this corpus, adversarial control included, with no rows clamped. A zero activation is an entry of a hidden vector that quantises to zero at four bits. An all-zero group of 32 adjacent channels lets the hardware skip the matching columns of the next matrix; NC-1 and NC-2 were not trained for it. A copy-cache hit is a byte for which at least one cache way returned a tag match."
+  "foot": "Measured on the 4 KB evaluation pages of every workload of this corpus, adversarial control included, with no rows clamped. A zero activation is an entry of a hidden vector that quantises to zero at four bits. An all-zero group of 32 adjacent channels would let the hardware skip the matching columns of the next matrix; this gating is not in any lane tile, and NC-1 and NC-2 were not trained for it. A copy-cache hit is a byte for which at least one cache way returned a tag match."
  },
  "gpu_sparsity": {
   "type": "table",
@@ -6463,7 +6463,7 @@
    3,
    4
   ],
-  "foot": "Measured on the 4 KB evaluation pages of every workload of this corpus, adversarial control included, with no rows clamped. A zero activation is an entry of a hidden vector that quantises to zero at four bits. An all-zero group of 32 adjacent channels lets the hardware skip the matching columns of the next matrix; NC-1 and NC-2 were not trained for it. A copy-cache hit is a byte for which at least one cache way returned a tag match."
+  "foot": "Measured on the 4 KB evaluation pages of every workload of this corpus, adversarial control included, with no rows clamped. A zero activation is an entry of a hidden vector that quantises to zero at four bits. An all-zero group of 32 adjacent channels would let the hardware skip the matching columns of the next matrix; this gating is not in any lane tile, and NC-1 and NC-2 were not trained for it. A copy-cache hit is a byte for which at least one cache way returned a tag match."
  },
  "cpu_wins": {
   "type": "table",
@@ -6489,6 +6489,9 @@
    }
   ],
   "rows": [
+   {
+    "group": "Against zstd −19 without a dictionary"
+   },
    [
     "NC-1",
     "10 of 20",
@@ -6523,6 +6526,44 @@
     "20 of 20",
     "8 of 20",
     "14 of 20"
+   ],
+   {
+    "group": "Against the best baseline in this section"
+   },
+   [
+    "NC-1",
+    "10 of 20",
+    "16 of 20",
+    "4 of 20",
+    "11 of 20"
+   ],
+   [
+    "NC-2",
+    "15 of 20",
+    "19 of 20",
+    "6 of 20",
+    "10 of 20"
+   ],
+   [
+    "NC-3",
+    "19 of 20",
+    "20 of 20",
+    "7 of 20",
+    "15 of 20"
+   ],
+   [
+    "NC-4",
+    "20 of 20",
+    "20 of 20",
+    "9 of 20",
+    "13 of 20"
+   ],
+   [
+    "NC-5",
+    "20 of 20",
+    "20 of 20",
+    "8 of 20",
+    "14 of 20"
    ]
   ],
   "ours": [
@@ -6530,9 +6571,14 @@
    1,
    2,
    3,
-   4
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
   ],
-  "foot": "Number of the 20 non-adversarial workloads on which the design point's bpb is strictly lower than zstd −19 without a dictionary on the same pages, counted from the per-workload tables below."
+  "foot": "Number of the 20 non-adversarial workloads on which the design point's bpb is strictly lower than the baseline's on the same pages, counted from the per-workload tables below. The first group counts against zstd −19 without a dictionary. The second counts against the best of LZ4, zstd −3, zstd −19 and zstd −19 with a dictionary, trained on all workloads in the seen columns and on the other workloads in the held-out columns."
  },
  "gpu_wins": {
   "type": "table",
@@ -6558,6 +6604,9 @@
    }
   ],
   "rows": [
+   {
+    "group": "Against zstd −19 without a dictionary"
+   },
    [
     "NC-1",
     "13 of 18",
@@ -6592,6 +6641,44 @@
     "18 of 18",
     "12 of 18",
     "14 of 18"
+   ],
+   {
+    "group": "Against the best baseline in this section"
+   },
+   [
+    "NC-1",
+    "10 of 18",
+    "14 of 18",
+    "7 of 18",
+    "10 of 18"
+   ],
+   [
+    "NC-2",
+    "13 of 18",
+    "18 of 18",
+    "8 of 18",
+    "11 of 18"
+   ],
+   [
+    "NC-3",
+    "18 of 18",
+    "18 of 18",
+    "11 of 18",
+    "14 of 18"
+   ],
+   [
+    "NC-4",
+    "18 of 18",
+    "18 of 18",
+    "11 of 18",
+    "15 of 18"
+   ],
+   [
+    "NC-5",
+    "18 of 18",
+    "18 of 18",
+    "11 of 18",
+    "13 of 18"
    ]
   ],
   "ours": [
@@ -6599,18 +6686,20 @@
    1,
    2,
    3,
-   4
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
   ],
-  "foot": "Number of the 18 non-adversarial workloads on which the design point's bpb is strictly lower than zstd −19 without a dictionary on the same pages, counted from the per-workload tables below."
+  "foot": "Number of the 18 non-adversarial workloads on which the design point's bpb is strictly lower than the baseline's on the same pages, counted from the per-workload tables below. The first group counts against zstd −19 without a dictionary. The second counts against the best of LZ4, zstd −3, zstd −19, zstd −19 with a dictionary, BDI, FPC, C-Pack and BPC, and in the seen columns the exponent coder as well. With the exponent coder, which is fitted per workload on its training pages, also counted in the held-out columns, NC-1 has 4 and 5 and NC-2 has 4 and 6; the others do not change."
  },
  "cells": {
   "type": "table",
   "columns": [
    {
     "label": "Cell"
-   },
-   {
-    "label": "Identifier"
    },
    {
     "label": "Outline",
@@ -6647,7 +6736,6 @@
    },
    [
     "Inverter, 1-fin",
-    "<code>INV_1F_CUST</code>",
     "0.162 × 0.270",
     "0.0437",
     "2",
@@ -6657,7 +6745,6 @@
    ],
    [
     "Inverter, 2-fin",
-    "<code>INV_2F_CUST</code>",
     "0.162 × 0.270",
     "0.0437",
     "2",
@@ -6667,7 +6754,6 @@
    ],
    [
     "Mirror full adder, 1-fin",
-    "<code>FA24_1F_CUST</code>",
     "0.756 × 0.270",
     "0.2041",
     "24",
@@ -6677,7 +6763,6 @@
    ],
    [
     "Mirror full adder, 2-fin",
-    "<code>FA24_2F_CUST</code>",
     "0.756 × 0.270",
     "0.2041",
     "24",
@@ -6687,7 +6772,6 @@
    ],
    [
     "4:2 compressor",
-    "<code>MIRROR1F_COMP42_GDS</code>",
     "0.918 × 0.540",
     "0.4957",
     "54",
@@ -6697,7 +6781,6 @@
    ],
    [
     "7:3 counter",
-    "<code>MIRROR1F_POP7_3_GDS</code>",
     "1.512 × 0.540",
     "0.8165",
     "100",
@@ -6707,7 +6790,6 @@
    ],
    [
     "15:4 counter",
-    "<code>MIRROR1F_POP15_4_GDS</code>",
     "2.322 × 1.080",
     "2.5078",
     "282",
@@ -6717,7 +6799,6 @@
    ],
    [
     "Booth radix-4 partial-product generator",
-    "<code>B4_PPGEN_16T_CUST</code>",
     "0.648 × 0.270",
     "0.1750",
     "16",
@@ -6730,7 +6811,6 @@
    },
    [
     "Flip-flop, two bits",
-    "<code>TCFF_1F_DUAL_CUST</code>",
     "0.702 × 0.540",
     "0.3791",
     "34",
@@ -6740,7 +6820,6 @@
    ],
    [
     "Flip-flop, four bits",
-    "<code>TCFF_1F_QUAD_CUST</code>",
     "1.134 × 0.540",
     "0.6124",
     "66",
@@ -6750,7 +6829,6 @@
    ],
    [
     "Carry-save accumulator bit with flop",
-    "<code>CSA_ACC_1F_TCFF_GDS</code>",
     "1.350 × 0.540",
     "0.7290",
     "76",
@@ -6760,7 +6838,6 @@
    ],
    [
     "Latch, transparent high, two bits",
-    "<code>LAT_H_1F_DUAL_CUST</code>",
     "0.540 × 0.540",
     "0.2916",
     "22",
@@ -6770,7 +6847,6 @@
    ],
    [
     "Latch, transparent low, two bits",
-    "<code>LAT_L_1F_DUAL_CUST</code>",
     "0.540 × 0.540",
     "0.2916",
     "22",
@@ -6780,7 +6856,6 @@
    ],
    [
     "Latch, transparent high, four bits",
-    "<code>LAT_H_1F_QUAD_CUST</code>",
     "0.810 × 0.540",
     "0.4374",
     "42",
@@ -6790,7 +6865,6 @@
    ],
    [
     "Latch, transparent low, four bits",
-    "<code>LAT_L_1F_QUAD_CUST</code>",
     "0.810 × 0.540",
     "0.4374",
     "42",
@@ -6803,7 +6877,6 @@
    },
    [
     "8T memory bit with decoupled read",
-    "<code>SRAM8T_1F_BIT_CUST</code>",
     "0.594 × 0.270",
     "0.1604",
     "8",
@@ -6813,7 +6886,6 @@
    ],
    [
     "C-element",
-    "<code>LAGS_CELEM_1F_CUST</code>",
     "0.486 × 0.270",
     "0.1312",
     "12",
@@ -6823,7 +6895,6 @@
    ],
    [
     "Adder bit with completion output",
-    "<code>CCA_BIT_1F_CUST</code>",
     "0.810 × 0.540",
     "0.4374",
     "34",
@@ -6833,7 +6904,6 @@
    ],
    [
     "Same, return-to-zero",
-    "<code>CCA_BIT_RTZ_1F_CUST</code>",
     "0.864 × 0.540",
     "0.4666",
     "38",
@@ -6843,7 +6913,6 @@
    ],
    [
     "Power-gating header",
-    "<code>PG_HDR_16F_CUST</code>",
     "0.540 × 0.270",
     "0.1458",
     "8",
@@ -6853,7 +6922,7 @@
    ]
   ],
   "ours": [],
-  "foot": "Every cell passed an open-source layout rule deck and an in-house layout-versus-schematic comparison. Delay and energy are at 0.70 V, from circuit simulation of the extracted layout at the typical corner with the first of the project's two device models; the next table gives the delays of the later library, which every macro was timed with. For the memory bit the figures are a read; for the adder bits, carry in to carry out. The header's figures of merit are leakage reduction and wake time (142.6× and 0.113 ns at 0.70 V; 130.1× and 1.93 ns at 0.40 V with low-threshold logic)."
+  "foot": "Every cell passed an open-source layout rule deck and an in-house layout-versus-schematic comparison. Delay and energy are at 0.70 V, from circuit simulation of the extracted layout at the typical corner with the first of the two device models used; the next table gives the delays of the later library, which every macro was timed with. For the memory bit the figures are a read; for the adder bits, carry in to carry out. The header's figures of merit are leakage reduction and wake time (142.6× and 0.113 ns at 0.70 V; 130.1× and 1.93 ns at 0.40 V with low-threshold logic)."
  },
  "cells_lib": {
   "type": "table",
@@ -7467,15 +7536,6 @@
     "0.630"
    ],
    [
-    "Output matrix, 96 → 52",
-    "replica, 3.0σ",
-    "2.288",
-    "1.668",
-    "1.172",
-    "0.799",
-    "0.451"
-   ],
-   [
     "RMS normaliser, 96 channels",
     "nominal",
     "2.340",
@@ -7486,12 +7546,12 @@
    ],
    [
     "RMS normaliser, 96 channels",
-    "replica, 3.0σ",
-    "2.082",
-    "1.359",
-    "0.871",
-    "0.595",
-    "0.345"
+    "one fixed clock, 4.8σ",
+    "1.408",
+    "",
+    "",
+    "0.369",
+    ""
    ],
    [
     "Nibble softmax, 16 logits",
@@ -7504,12 +7564,12 @@
    ],
    [
     "Nibble softmax, 16 logits",
-    "replica, 3.0σ",
-    "2.019",
-    "1.501",
-    "0.992",
-    "0.669",
-    "0.374"
+    "one fixed clock, 4.8σ",
+    "1.641",
+    "",
+    "",
+    "0.371 *",
+    ""
    ],
    [
     "Entropy-coder step, 16 states",
@@ -7522,12 +7582,12 @@
    ],
    [
     "Entropy-coder step, 16 states",
-    "replica, 3.0σ",
-    "2.002",
-    "1.448",
-    "0.953",
-    "0.645",
-    "0.352"
+    "one fixed clock, 4.8σ",
+    "1.629",
+    "",
+    "",
+    "0.422",
+    ""
    ]
   ],
   "ours": [
@@ -7537,10 +7597,9 @@
    3,
    4,
    5,
-   6,
-   7
+   6
   ],
-  "foot": "Derived, not measured at each voltage: the 0.70 V minimum clock period of each routed macro, taken before the hold-fix rebuild, was scaled by delay ratios from circuit simulation and then derated by the Monte Carlo margin. The hidden-layer matrix macro was not in the Monte Carlo set. The slowest macro in each column sets the lane clock used by the roll-ups: the coder at 0.70 V and the normaliser below. These nominal values are lower at 0.50 V and 0.45 V than the native-library timing in the table above."
+  "foot": "The nominal rows are derived and were not measured at each voltage: the 0.70 V minimum clock period of each routed macro, taken before the hold-fix rebuild, was scaled by delay ratios from circuit simulation. The first roll-ups took their lane clocks from this basis. The hidden-layer matrix macro was not in that Monte Carlo set. These nominal values are lower at 0.50 V and 0.45 V than the native-library timing in the table above. The 4.8σ rows are the clock at which the slowest path of the macro misses with a probability of 7.93 × 10<sup>−7</sup> when one clock serves all dies, from importance sampling, for the six-stage normaliser, ten-stage softmax and seven-stage coder that are in the routed lanes; they were sampled at 0.70 and 0.50 V only. * At 25 °C; the others at 55 °C. The re-pipelined versions reach 1.962, 2.040 and 2.021 GHz at 0.70 V on the same basis ({ref:tab-cir-macros2})."
  },
  "macros_bitserial": {
   "type": "table",
@@ -7717,7 +7776,7 @@
    5,
    6
   ],
-  "foot": "The bit-serial macros process one bit plane of the four-bit inputs per cycle, so a step costs four cycles and four times the energy per cycle shown. They were built to test that architecture for the wider design points and are not used in any lane. The two 80-wide and 256-wide matrices use a crop of NC-4's weights. A sixth macro (162 → 256) did not finish routing at four utilisation settings and was cancelled."
+  "foot": "The bit-serial macros process one bit plane of the four-bit inputs per cycle, so a step costs four cycles and four times the energy per cycle shown. They were built to test that architecture for the wider design points and are not used in any lane. The two 80-wide and 256-wide matrices use a crop of NC-4's weights. A sixth macro (162 → 256) did not finish routing at four utilisation settings and was cancelled. Energies are timing-tool estimates at assumed toggle rates that differ by row: 0.25 for 96 → 192, 80 → 256 and 48 → 96; 0.08 for 192 → 192, 256 → 80 and 256 → 162; 0.05 for 96 → 52. They are not comparable across rows with different rates. Cell counts of the bit-serial rows are layout-database instance counts, which run 5% to 7% above the netlist counts used for the bit-parallel rows. The Non-zero column is a count for the bit-serial rows and a percentage for the bit-parallel rows."
  },
  "lane_comp": {
   "type": "table",
@@ -7775,7 +7834,7 @@
     "4",
     "4",
     "24 KB copy SRAM, 4.75 KB ROM",
-    "<span class=\"pill ok\">routed</span>"
+    "<span class=\"pill na\">superseded</span>"
    ],
    [
     "NC-2",
@@ -7787,7 +7846,7 @@
     "4",
     "4",
     "36 KB copy SRAM, 5.5 KB ROM",
-    "<span class=\"pill ok\">routed</span>"
+    "<span class=\"pill na\">superseded</span>"
    ],
    [
     "NC-3",
@@ -7799,7 +7858,7 @@
     "2",
     "2",
     "72 KB hash and copy SRAM, 12 KB ROM",
-    "<span class=\"pill ok\">routed</span>"
+    "<span class=\"pill na\">superseded</span>"
    ],
    [
     "NC-4",
@@ -7811,7 +7870,7 @@
     "2",
     "2",
     "80 KB and 72 KB SRAM, 18 KB ROM",
-    "<span class=\"pill ok\">routed</span>"
+    "<span class=\"pill na\">superseded</span>"
    ],
    [
     "NC-5",
@@ -7833,509 +7892,249 @@
    3,
    4
   ],
-  "foot": "Counts are instances in the lane-tile netlists. Tiles marked routed finished detailed routing with no rule violations. No tile computes its trained model. For NC-2 to NC-5 the matrices are copies of NC-1's 48 → 96 macro carrying NC-1's weights, chained output to input, so these tiles measure the area, wiring and timing of a lane of that size. The NC-1 tile holds NC-1's own macros in datapath order, but both output-matrix instances carry the weights of the first byte, each reads a slice of the normaliser's output bits, and 20 of its 52 outputs are left unconnected. NC-5's tile is two channel pitches wide. Memory blocks are outlines with assumed energy (next table)."
+  "foot": "Counts are instances in the lane-tile netlists. Tiles marked routed finished detailed routing with no rule violations. As routed in the first pass, no tile computes its trained model: for NC-2 to NC-5 the matrices are copies of one 48 → 96 macro, chained output to input, and carry NC-1's weights. Those tiles hold 98%, 79%, 95% and 73% of the ternary weights of the trained NC-2, NC-3, NC-4 and NC-5 (89% and 76% of the hidden matrices of NC-3 and NC-5), so for NC-3 and NC-5 they are smaller than a lane of the trained model. The ROM outlines of NC-3 to NC-5 are sized for the byte-embedding table; the trained models read six tables, 80, 166 and 394 KB in all at four bits per value. NC-4 and NC-5 were trained with about twice the copy memory per stream, and NC-5 twice the hash memory, that the outlines provide. Every compression number uses the full tables in floating point. Macros that carry each design point's own weights now exist in the same outline with the same pins, 587 in all, and replace these instances one for one in the current tiles. The NC-1 tile holds NC-1's own macros in datapath order, but both output-matrix instances carry the weights of the first byte, each reads a slice of the normaliser's output bits, and 20 of its 52 outputs are left unconnected. NC-5's tile is two channel pitches wide. Memory blocks were outlines when these tiles were routed. The current tiles hold 8T memories (next table) and are larger: 0.0672, 0.1848, 0.2911, 1.0088 and 2.5695 mm² for NC-1 to NC-5 ({ref:tab-appx-rollup-geometry})."
  },
  "mem_models": {
   "type": "table",
   "columns": [
    {
-    "label": "Memory model"
-   },
-   {
-    "label": "Identifier"
+    "label": "Memory"
    },
    {
     "label": "Used in"
    },
    {
-    "label": "Outline",
-    "num": true,
-    "sub": "µm"
-   },
-   {
     "label": "Area",
-    "num": true,
-    "sub": "µm²"
+    "sub": "µm²",
+    "num": true
    },
    {
-    "label": "Assumed energy",
-    "num": true,
-    "sub": "pJ/cycle, 0.70 V"
+    "label": "Access",
+    "sub": "ps, 0.70 V",
+    "num": true
    },
    {
-    "label": "Assumed leakage",
-    "num": true,
-    "sub": "µW, 0.70 V"
+    "label": "Access",
+    "sub": "ps, 0.50 V",
+    "num": true
+   },
+   {
+    "label": "Read energy",
+    "sub": "pJ, 0.70 V",
+    "num": true
+   },
+   {
+    "label": "Earlier",
+    "sub": "pJ, assumed",
+    "num": true
+   },
+   {
+    "label": "Leakage",
+    "sub": "µW, 0.70 V",
+    "num": true
+   },
+   {
+    "label": "Earlier",
+    "sub": "µW, assumed",
+    "num": true
    }
   ],
   "rows": [
+   {
+    "group": "Lane memories, 8T cell"
+   },
    [
     "Copy cache, 24 KB",
-    "<code>sram_copy_24kb_6t</code>",
     "NC-1 lane",
-    "164.160 × 54.000",
-    "8,864.6",
+    "10,301.6",
+    "169.3",
+    "517.0",
+    "0.398",
     "4.20",
+    "46.81",
     "85.0"
    ],
    [
-    "Embedding ROM, 4.75 KB",
-    "<code>rom_lean_4p75kb</code>",
-    "NC-1 lane",
-    "19.440 × 41.040",
-    "797.8",
-    "0.80",
-    "10.0"
-   ],
-   [
     "Copy cache, 36 KB",
-    "<code>sram_copy_36kb_6t</code>",
     "NC-2 lane",
-    "220.320 × 54.000",
-    "11,897.3",
+    "14,929.9",
+    "170.3",
+    "519.6",
+    "0.212",
     "6.2",
+    "70.22",
     "120.0"
    ],
    [
-    "Embedding ROM, 5.5 KB",
-    "<code>rom_d1_5p5kb</code>",
-    "NC-2 lane",
-    "25.920 × 41.040",
-    "1,063.8",
-    "0.9",
-    "14.0"
-   ],
-   [
     "Hash and copy memory, 72 KB",
-    "<code>sram_hfv3_72kb_6t</code>",
     "NC-3 lane",
-    "216.000 × 108.000",
-    "23,328.0",
+    "28,615.7",
+    "176.9",
+    "537.2",
+    "0.452",
     "11.5",
+    "140.45",
     "240.0"
    ],
    [
-    "Embedding ROM, 12 KB",
-    "<code>rom_d2_12kb</code>",
-    "NC-3 lane",
-    "32.400 × 45.360",
-    "1,469.7",
-    "1.4",
-    "20.0"
-   ],
-   [
     "State memory, 80 KB",
-    "<code>sram_rec_80kb_6t</code>",
     "NC-4 lane",
-    "224.640 × 108.000",
-    "24,261.1",
+    "31,352.8",
+    "179.6",
+    "544.2",
+    "0.471",
     "14.0",
+    "156.05",
     "280.0"
    ],
    [
     "Copy cache, 72 KB",
-    "<code>sram_copy_72kb_6t</code>",
-    "NC-4 and NC-5 lanes",
-    "216.000 × 103.680",
-    "22,394.9",
+    "NC-4, NC-5 lanes",
+    "28,615.7",
+    "176.9",
+    "537.2",
+    "0.452",
     "12.0",
+    "140.45",
     "240.0"
    ],
    [
-    "Embedding ROM, 18 KB",
-    "<code>rom_d3_18kb</code>",
-    "NC-4 lane",
-    "43.200 × 54.000",
-    "2,332.8",
-    "2.1",
-    "30.0"
-   ],
-   [
     "State memory, 112 KB",
-    "<code>sram_rec_112kb_6t</code>",
     "NC-5 lane",
-    "288.000 × 116.640",
-    "33,592.3",
+    "43,110.1",
+    "187.8",
+    "568.7",
+    "0.510",
     "20.0",
+    "219.45",
     "400.0"
    ],
+   {
+    "group": "Controller memories, 8T cell"
+   },
    [
-    "Embedding ROM, 48 KB",
-    "<code>rom_d5_48kb</code>",
-    "NC-5 lane",
-    "86.400 × 69.120",
-    "5,972.0",
-    "4.8",
-    "60.0"
+    "Translation cache, 16 KB",
+    "second controller",
+    "7,278.3",
+    "149.4",
+    "464.8",
+    "1.227",
+    "n/a",
+    "34.14",
+    "n/a"
    ],
    [
-    "Translation cache, 9.125 KB",
-    "<code>sram_mtc_9kb_6t</code>",
-    "controller",
-    "75.600 × 45.360",
-    "3,429.2",
-    "4.20",
-    "45.0"
+    "Data-block cache, 16 KB",
+    "second controller (two)",
+    "6,998.4",
+    "148.6",
+    "462.4",
+    "1.304",
+    "n/a",
+    "32.19",
+    "n/a"
    ],
    [
     "Beat buffer, 8 KB",
-    "<code>sram_beatbuf_8kb_6t</code>",
-    "controller",
-    "69.120 × 43.200",
-    "2,986.0",
+    "both controllers",
+    "3,583.2",
+    "139.7",
+    "438.4",
+    "0.705",
     "3.50",
+    "15.61",
     "35.0"
-   ]
-  ],
-  "ours": [
-   0,
-   1,
-   2,
-   3,
-   4,
-   5,
-   6,
-   7,
-   8,
-   9,
-   10,
-   11,
-   12
-  ],
-  "foot": "None of these was laid out, extracted or simulated. Each is a rectangle with pins and one assumed energy and leakage figure, scaled with the square of the supply for energy and linearly for leakage at other voltages. The implied density, 0.037 to 0.051 µm² per bit with periphery, is 4.2 to 6.0 times denser than the eight-transistor memory banks that were laid out for the earlier chip (0.217 to 0.219 µm² per bit)."
- },
- "rollup_model": {
-  "type": "table",
-  "columns": [
+   ],
+   [
+    "Bypass memory, 512 B",
+    "second controller",
+    "279.9",
+    "107.1",
+    "343.4",
+    "0.021",
+    "n/a",
+    "0.97",
+    "n/a"
+   ],
+   [
+    "Translation cache, 9.125 KB",
+    "first controller",
+    "4,735.6",
+    "144.0",
+    "451.8",
+    "0.986",
+    "4.20",
+    "19.99",
+    "45.0"
+   ],
+   [
+    "Tag memory, 2 KB",
+    "controller variant",
+    "1,049.8",
+    "112.6",
+    "358.4",
+    "0.466",
+    "n/a",
+    "4.14",
+    "n/a"
+   ],
    {
-    "label": "Supply"
-   },
-   {
-    "label": "Controllers",
-    "num": true,
-    "sub": "per channel"
-   },
-   {
-    "label": "Lane clock",
-    "num": true,
-    "sub": "GHz"
-   },
-   {
-    "label": "Lanes",
-    "num": true,
-    "sub": "per channel"
-   },
-   {
-    "label": "Lanes",
-    "num": true,
-    "sub": "32 channels"
-   },
-   {
-    "label": "Area",
-    "num": true,
-    "sub": "mm² per TB/s"
-   },
-   {
-    "label": "Energy",
-    "num": true,
-    "sub": "pJ/bit"
-   },
-   {
-    "label": "Energy × 0.80",
-    "num": true,
-    "sub": "pJ/bit"
-   },
-   {
-    "label": "Power",
-    "num": true,
-    "sub": "W at 1 TB/s"
-   },
-   {
-    "label": "Decode",
-    "num": true,
-    "sub": "512 B, ns"
-   },
-   {
-    "label": "Decode",
-    "num": true,
-    "sub": "4 KB, one lane, ns"
-   }
-  ],
-  "rows": [
-   {
-    "group": "NC-1: 2 bytes per cycle, 36 pipeline cycles assumed"
+    "group": "Via-programmed ROMs, unchanged"
    },
    [
-    "0.70 V",
-    "1",
-    "2.021",
-    "8",
-    "256",
-    "18.3",
-    "4.625",
-    "3.700",
-    "29.6",
-    "144.5",
-    "1,031.2"
+    "Embedding ROM, 4.75 KB",
+    "NC-1 lane",
+    "797.8",
+    "102.7",
+    "349.2",
+    "0.073",
+    "0.80",
+    "1.39",
+    "10.0"
    ],
    [
-    "0.55 V",
-    "2",
-    "0.879",
-    "18",
-    "576",
-    "42.1",
-    "2.578",
-    "2.062",
-    "16.5",
-    "332.2",
-    "2,370.9"
+    "Embedding ROM, 5.5 KB",
+    "NC-2 lane",
+    "1,063.8",
+    "103.6",
+    "351.6",
+    "0.078",
+    "0.9",
+    "1.30",
+    "14.0"
    ],
    [
-    "0.50 V",
-    "3",
-    "0.600",
-    "27",
-    "864",
-    "61.6",
-    "2.031",
-    "1.625",
-    "13.0",
-    "486.7",
-    "3,473.3"
+    "Embedding ROM, 12 KB",
+    "NC-3 lane",
+    "1,469.7",
+    "107.3",
+    "364.9",
+    "0.090",
+    "1.4",
+    "2.00",
+    "20.0"
    ],
    [
-    "0.45 V",
-    "6",
-    "0.348",
-    "48",
-    "1,536",
-    "106.1",
-    "1.656",
-    "1.325",
-    "10.6",
-    "839.1",
-    "5,988.5"
-   ],
-   {
-    "group": "NC-2: 2 bytes per cycle, 55 pipeline cycles assumed"
-   },
-   [
-    "0.70 V",
-    "1",
-    "2.021",
-    "8",
-    "256",
-    "43.4",
-    "11.200",
-    "8.960",
-    "71.7",
-    "153.9",
-    "1,040.6"
+    "Embedding ROM, 18 KB",
+    "NC-4 lane",
+    "2,332.8",
+    "110.0",
+    "372.1",
+    "0.104",
+    "2.1",
+    "2.69",
+    "30.0"
    ],
    [
-    "0.55 V",
-    "2",
-    "0.879",
-    "18",
-    "576",
-    "99.7",
-    "6.219",
-    "4.975",
-    "39.8",
-    "353.8",
-    "2,392.5"
-   ],
-   [
-    "0.50 V",
-    "3",
-    "0.600",
-    "27",
-    "864",
-    "146.0",
-    "4.906",
-    "3.925",
-    "31.4",
-    "518.3",
-    "3,505.0"
-   ],
-   [
-    "0.45 V",
-    "6",
-    "0.348",
-    "48",
-    "1,536",
-    "251.5",
-    "4.000",
-    "3.200",
-    "25.6",
-    "893.7",
-    "6,043.1"
-   ],
-   {
-    "group": "NC-3: 1 byte per cycle, 38 pipeline cycles assumed"
-   },
-   [
-    "0.70 V",
-    "1",
-    "2.021",
-    "16",
-    "512",
-    "123.9",
-    "28.500",
-    "22.800",
-    "182.4",
-    "272.1",
-    "2,045.5"
-   ],
-   [
-    "0.55 V",
-    "2",
-    "0.879",
-    "36",
-    "1,152",
-    "285.0",
-    "15.875",
-    "12.700",
-    "101.6",
-    "625.7",
-    "4,703.1"
-   ],
-   [
-    "0.50 V",
-    "3",
-    "0.600",
-    "54",
-    "1,728",
-    "417.0",
-    "12.500",
-    "10.000",
-    "80.0",
-    "916.7",
-    "6,890.0"
-   ],
-   [
-    "0.45 V",
-    "6",
-    "0.348",
-    "96",
-    "3,072",
-    "718.3",
-    "10.200",
-    "8.160",
-    "65.3",
-    "1,580.5",
-    "11,879.3"
-   ],
-   {
-    "group": "NC-4: 1 byte per cycle, 38 pipeline cycles assumed"
-   },
-   [
-    "0.70 V",
-    "1",
-    "2.021",
-    "16",
-    "512",
-    "382.8",
-    "104.000",
-    "83.200",
-    "665.6",
-    "272.1",
-    "2,045.5"
-   ],
-   [
-    "0.55 V",
-    "2",
-    "0.879",
-    "36",
-    "1,152",
-    "880.7",
-    "57.930",
-    "46.344",
-    "370.8",
-    "625.7",
-    "4,703.1"
-   ],
-   [
-    "0.50 V",
-    "3",
-    "0.600",
-    "54",
-    "1,728",
-    "1,288.5",
-    "45.625",
-    "36.500",
-    "292.0",
-    "916.7",
-    "6,890.0"
-   ],
-   [
-    "0.45 V",
-    "6",
-    "0.348",
-    "96",
-    "3,072",
-    "2,219.5",
-    "37.225",
-    "29.780",
-    "238.2",
-    "1,580.5",
-    "11,879.3"
-   ],
-   {
-    "group": "NC-5: 1 byte per cycle, 40 pipeline cycles assumed"
-   },
-   [
-    "0.70 V",
-    "1",
-    "2.021",
-    "16",
-    "512",
-    "1,137.0",
-    "347.000",
-    "277.600",
-    "2,220.8",
-    "273.1",
-    "2,046.5"
-   ],
-   [
-    "0.55 V",
-    "2",
-    "0.879",
-    "36",
-    "1,152",
-    "2,616.0",
-    "193.300",
-    "154.640",
-    "1,237.1",
-    "628.0",
-    "4,705.3"
-   ],
-   [
-    "0.50 V",
-    "3",
-    "0.600",
-    "54",
-    "1,728",
-    "3,827.0",
-    "154.000",
-    "123.200",
-    "985.6",
-    "920.0",
-    "6,893.3"
-   ],
-   [
-    "0.45 V",
-    "6",
-    "0.348",
-    "96",
-    "3,072",
-    "6,592.0",
-    "124.200",
-    "99.360",
-    "794.9",
-    "1,586.2",
-    "11,885.1"
+    "Embedding ROM, 48 KB",
+    "NC-5 lane",
+    "5,972.0",
+    "118.2",
+    "393.8",
+    "0.148",
+    "4.8",
+    "6.18",
+    "60.0"
    ]
   ],
   "ours": [
@@ -8355,12 +8154,277 @@
    13,
    14,
    15,
-   16,
-   17,
-   18,
-   19
+   16
   ],
-  "foot": "Modelled. These are the constants every system simulation in this monograph uses; none is a closed layout or a stimulus-based power measurement. The sources give no formula for the areas at 0.70 V. For scale, 256 routed NC-1 lane tiles are 16.48 mm² and the 32 controller blocks 0.68 mm², together 17.16 mm² against the 18.3 mm² used; 32 copies of the routed bank are 19.58 mm². Areas at the lower voltages are the 0.70 V value times 2.30, 3.37 and 5.80, the growth in lane count, and include the controllers. NC-5's areas differ from the note the other rows were taken from (1,392 mm² at 0.70 V there), and no source explains the difference. The first energy column is the timing tool's estimate and assumes trained zero-activation rates; the next column multiplies it by 0.80, a factor from one circuit-level simulation of a 3,350-transistor slice. Power is the scaled energy × 8. Decode time is (block bytes ÷ bytes per cycle + pipeline cycles) ÷ lane clock, for the codec alone; a 4 KB page split over eight lanes decodes in the 512 B time."
+  "foot": "The read-write memories are compiled from an 8T cell of 0.108 × 0.351 µm (0.0379 µm² per bit, 1.300 times the 6T cell they replaced), with a capacitive word-line boost of 116 to 127 mV that is used at 0.50 V. Access time, read energy and leakage are from circuit simulation of the extracted blocks at the typical corner and 55 °C. Outlines of the 8T memories are in {ref:tab-cir-sram-8t}. The twelve memories occupy 180,851.1 µm², 1.262 times their 6T versions. Cell margins from importance-sampled simulation are in {ref:tab-cir-sram-margin}; they are not silicon measurements. The memories pass rule checks and layout-versus-schematic comparison, 12 in the memory report and 13 of 13 in the later signoff report. The earlier assumptions are the single figures that the area models carried; the lane and roll-up energies of the first signoff pass used them. The ROM rows are the layouts of the second signoff pass in the outlines of the first lane tiles. The eight-transistor banks laid out for the earlier chip took 0.217 to 0.219 µm² per bit."
+ },
+ "rollup_model": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Supply"
+   },
+   {
+    "label": "Lane clock",
+    "num": true,
+    "sub": "GHz, yield model"
+   },
+   {
+    "label": "Lanes",
+    "num": true,
+    "sub": "per channel"
+   },
+   {
+    "label": "Controllers",
+    "num": true,
+    "sub": "per channel"
+   },
+   {
+    "label": "Area, 7 nm",
+    "num": true,
+    "sub": "mm² per TB/s"
+   },
+   {
+    "label": "Area, 3 nm",
+    "num": true,
+    "sub": "mm², projected"
+   },
+   {
+    "label": "Power, 7 nm",
+    "num": true,
+    "sub": "W at 1 TB/s"
+   },
+   {
+    "label": "Energy, 7 nm",
+    "num": true,
+    "sub": "pJ/bit"
+   },
+   {
+    "label": "Power, 3 nm",
+    "num": true,
+    "sub": "W, projected"
+   },
+   {
+    "label": "Energy, 3 nm",
+    "num": true,
+    "sub": "pJ/bit, projected"
+   }
+  ],
+  "rows": [
+   {
+    "group": "NC-1: 2 bytes per cycle"
+   },
+   [
+    "0.70 V",
+    "1.745",
+    "9",
+    "3",
+    "28.2",
+    "8.8",
+    "41.29",
+    "5.13",
+    "22.74",
+    "2.83"
+   ],
+   [
+    "0.55 V",
+    "0.786",
+    "20",
+    "6",
+    "60.4",
+    "18.8",
+    "24.87",
+    "3.09",
+    "13.72",
+    "1.71"
+   ],
+   [
+    "0.50 V",
+    "0.431",
+    "37",
+    "8",
+    "104.8",
+    "32.7",
+    "21.58",
+    "2.64",
+    "11.92",
+    "1.46"
+   ],
+   {
+    "group": "NC-2: 2 bytes per cycle"
+   },
+   [
+    "0.70 V",
+    "1.438",
+    "11",
+    "3",
+    "68.9",
+    "21.5",
+    "154.86",
+    "19.12",
+    "85.28",
+    "10.53"
+   ],
+   [
+    "0.55 V",
+    "0.667",
+    "24",
+    "6",
+    "148.3",
+    "46.3",
+    "95.03",
+    "11.59",
+    "52.39",
+    "6.39"
+   ],
+   [
+    "0.50 V",
+    "0.385",
+    "41",
+    "8",
+    "248.3",
+    "77.5",
+    "79.22",
+    "9.79",
+    "43.74",
+    "5.41"
+   ],
+   {
+    "group": "NC-3: 1 byte per cycle"
+   },
+   [
+    "0.70 V",
+    "1.511",
+    "21",
+    "3",
+    "178.1",
+    "55.6",
+    "513.64",
+    "63.22",
+    "282.73",
+    "34.80"
+   ],
+   [
+    "0.55 V",
+    "0.701",
+    "45",
+    "6",
+    "380.0",
+    "118.5",
+    "300.29",
+    "37.17",
+    "165.42",
+    "20.48"
+   ],
+   [
+    "0.50 V",
+    "0.405",
+    "78",
+    "8",
+    "653.3",
+    "203.8",
+    "246.69",
+    "30.50",
+    "136.05",
+    "16.82"
+   ],
+   {
+    "group": "NC-4: 1 byte per cycle"
+   },
+   [
+    "0.70 V",
+    "1.427",
+    "22",
+    "3",
+    "557.6",
+    "174.0",
+    "1,720.39",
+    "214.06",
+    "947.06",
+    "117.84"
+   ],
+   [
+    "0.55 V",
+    "0.662",
+    "48",
+    "6",
+    "1,214.5",
+    "378.9",
+    "1,068.15",
+    "131.29",
+    "588.49",
+    "72.33"
+   ],
+   [
+    "0.50 V",
+    "0.383",
+    "82",
+    "8",
+    "2,069.8",
+    "645.8",
+    "884.49",
+    "110.16",
+    "487.88",
+    "60.76"
+   ],
+   {
+    "group": "NC-5: 1 byte per cycle"
+   },
+   [
+    "0.70 V",
+    "1.432",
+    "22",
+    "3",
+    "1,629.7",
+    "508.5",
+    "6,402.25",
+    "793.77",
+    "3,524.46",
+    "436.98"
+   ],
+   [
+    "0.55 V",
+    "0.664",
+    "48",
+    "6",
+    "3,553.7",
+    "1,108.8",
+    "3,945.31",
+    "483.18",
+    "2,173.84",
+    "266.23"
+   ],
+   [
+    "0.50 V",
+    "0.384",
+    "82",
+    "8",
+    "6,065.9",
+    "1,892.6",
+    "3,245.32",
+    "402.81",
+    "1,790.43",
+    "222.23"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14
+  ],
+  "foot": "Modelled; no row is a layout. Lane clocks are the fixed clocks of the yield model with the boot-time row clamp. NC-1 at 0.55 and 0.50 V is limited by the softmax at 4.8σ and every other row by the matrix rows. Controllers and their memories account for 6.72, 12.63 and 16.57 mm² of each 7 nm area at 0.70, 0.55 and 0.50 V (2.10, 3.94 and 5.17 mm² at 3 nm). Dividing the rest by the lane count gives the lane area that the roll-up implies: 0.0746, 0.1766, 0.2551, 0.7825 and 2.3054 mm² for NC-1 to NC-5 (our arithmetic). The routed lane tiles are 0.0672, 0.1848, 0.2911, 1.0088 and 2.5695 mm², which is 0.90, 1.05, 1.14, 1.29 and 1.11 times those values, and the reports do not reconcile the difference. With the routed NC-4 tile, NC-4 at 0.70 V would be about 717 mm² at 7 nm where the table has 557.6 (our arithmetic). The source carries a second NC-1 variant that uses the routed lane-tile footprint, 30.69, 61.28 and 103.36 mm² at 7 nm and 9.57, 19.12 and 32.25 mm² at 3 nm; it is also a roll-up. The routed NC-1 top level, 27.98 mm² with 8 lanes and one controller per channel, is a different object from the 28.2 mm² row and does not confirm it. A report of the same date gives NC-1 at 0.50 V 34 lanes and 26.29 mm² at 3 nm with the first controller; the table uses the basis with the second controller. Lane areas include neither the 1024ths coder nor the clamp cells. Power is with all lanes active on GPU data, with low-threshold cells at 90 °C, scaled from activity replays of two to four matrix macros per design point, with wiring taken from earlier bank and top-level layouts; the reports do not state clearly whether it includes the extra energy of the 1024ths coder. With lanes idle and data passed through, NC-1 at 0.70 V draws 2.42 to 2.51 W. Energy is per uncompressed bit. The 3 nm columns multiply the 7 nm values by 0.312 for area, 0.55 for dynamic power and 0.60 for leakage."
  },
  "rollup_ctrl": {
   "type": "table",
@@ -8370,199 +8434,215 @@
     "sub": "V"
    },
    {
+    "label": "Typical clock",
+    "num": true,
+    "sub": "GHz, routed netlist"
+   },
+   {
+    "label": "Margin factor",
+    "num": true,
+    "sub": "4.8σ, one fixed clock"
+   },
+   {
+    "label": "Fixed clock",
+    "num": true,
+    "sub": "GHz"
+   },
+   {
+    "label": "Period",
+    "num": true,
+    "sub": "ns"
+   },
+   {
     "label": "Controllers",
     "num": true,
     "sub": "per channel"
    },
    {
-    "label": "Controller clock",
+    "label": "Typical clock after repair",
     "num": true,
-    "sub": "GHz, operating"
+    "sub": "GHz"
    },
    {
-    "label": "Controller clock",
-    "num": true,
-    "sub": "GHz, nominal timing"
-   },
-   {
-    "label": "Controller energy",
-    "num": true,
-    "sub": "pJ/bit"
-   },
-   {
-    "label": "Pass-through energy",
-    "num": true,
-    "sub": "pJ/bit"
-   },
-   {
-    "label": "Controller area",
+    "label": "Area, 7 nm",
     "num": true,
     "sub": "mm², 32 channels"
    },
    {
-    "label": "Pass-through delay",
+    "label": "Area, 3 nm",
     "num": true,
-    "sub": "ns"
+    "sub": "mm², projected"
    }
   ],
   "rows": [
    [
     "0.70",
-    "1",
-    "1.200",
-    "1.415",
-    "0.1031",
-    "0.0149",
-    "0.68",
-    "0.83"
+    "0.597",
+    "1.3165",
+    "0.4535",
+    "2.21",
+    "3",
+    "0.5534",
+    "6.72",
+    "2.10"
    ],
    [
     "0.55",
-    "2",
-    "0.540",
-    "0.765",
-    "0.0640",
-    "0.0133",
-    "1.36",
-    "1.85"
+    "0.332",
+    "1.6946",
+    "0.1961",
+    "5.10",
+    "6",
+    "not reported",
+    "12.63",
+    "3.94"
    ],
    [
     "0.50",
-    "3",
-    "0.342",
-    "0.512",
-    "0.0530",
-    "0.0135",
-    "2.03",
-    "2.92"
-   ],
-   [
-    "0.45",
-    "6",
-    "0.179",
-    "0.342",
-    "0.0430",
-    "0.0147",
-    "4.56",
-    "5.59"
+    "0.286",
+    "2.0154",
+    "0.1419",
+    "7.05",
+    "8",
+    "0.2608 or 0.277",
+    "16.57",
+    "5.17"
    ]
   ],
   "ours": [
    0,
    1,
-   2,
-   3
+   2
   ],
-  "foot": "Only the 0.70 V row has a routed controller behind it (10,749.5 µm², 1.415 GHz in static timing). The lower-voltage clocks are that timing scaled by circuit-simulation delay ratios and a 4.8σ Monte Carlo margin; the interleaved controllers exist as RTL and a simulation model. Controller area includes two memory outlines and a 500 µm² placeholder for the replica, with a 1.20 spacing factor. Pass-through delay is one controller cycle."
+  "foot": "The second controller is placed and routed in 259.200 × 237.600 µm (61,585.92 µm²) with no design-rule violations and a clean layout-versus-schematic comparison; it has 161,871 synthesised cells and 15,365 flip-flops, and five 8T memories of 25,138.3 µm² per channel beside it. The first three columns are static timing with lowest-threshold cells at the typical corner on the netlist before its last repair, and the fixed clock divides that by a margin factor from importance sampling. These fixed clocks and counts are what the system simulations use. The netlist was then repaired for hold and antenna violations. The repaired netlist is slower, and two reports give different values at 0.50 V; the fixed clocks were not recomputed, and with the same factors they would be about 0.420 GHz and 0.129 to 0.137 GHz (our arithmetic). At the slow corner the repaired netlist reaches 0.4178 GHz at 0.63 V and 100 °C and 0.1859 GHz at 0.50 V and 85 °C, below the fixed clocks, and with low-threshold cells in place of lowest-threshold cells it reaches 0.479 GHz at 0.70 V. Area is the controllers and their memories for the count shown and is modelled; the routed banks contain one controller. Power from activity replay on the routed netlist, one controller per channel over 32 channels, with low-threshold cells at 90 °C, is 0.44 to 0.49 W at 0.70 V and 0.580 GHz and 0.12 to 0.13 W at 0.50 V and 0.275 GHz. Scaled to three and eight controllers per channel it is 1.21 W (0.151 pJ/bit) and 0.69 W (0.086 pJ/bit); the scaled figures were not simulated with that many controllers."
  },
  "rollup_measured": {
   "type": "table",
   "columns": [
    {
-    "label": "Stimulus"
+    "label": "Block"
    },
    {
-    "label": "Lane clock",
-    "num": true,
-    "sub": "GHz"
+    "label": "Condition"
    },
    {
-    "label": "Lanes",
-    "num": true,
-    "sub": "per channel"
-   },
-   {
-    "label": "Throughput",
-    "num": true,
-    "sub": "GB/s, total"
-   },
-   {
-    "label": "Lane power",
-    "num": true,
-    "sub": "mW, one lane"
-   },
-   {
-    "label": "Bank logic",
-    "num": true,
-    "sub": "mW, one bank"
-   },
-   {
-    "label": "Total",
-    "num": true,
-    "sub": "W, 32 channels"
+    "label": "Power",
+    "num": true
    },
    {
     "label": "Energy",
     "num": true,
-    "sub": "pJ/bit"
+    "sub": "pJ per cycle"
    }
   ],
   "rows": [
    {
-    "group": "Supply 0.70 V"
+    "group": "Lane tiles"
    },
    [
-    "CPU-corpus pages",
-    "2.000",
-    "8",
-    "1,024.00",
-    "126.684",
-    "9.346",
-    "32.873",
-    "4.0128"
+    "NC-1 lane",
+    "clock running",
+    "11.51 mW",
+    "32.048"
    ],
    [
-    "GPU-corpus pages",
-    "2.000",
-    "8",
-    "1,024.00",
-    "142.698",
-    "9.346",
-    "36.972",
-    "4.5132"
+    "NC-1 lane",
+    "clock gated",
+    "0.551 mW",
+    "0.00188"
    ],
    [
-    "random, toggle rate 0.25",
-    "2.000",
-    "8",
-    "1,024.00",
-    "156.318",
-    "9.346",
-    "40.459",
-    "4.9388"
+    "NC-3 lane",
+    "clock running",
+    "72.59 mW",
+    "205.417"
+   ],
+   [
+    "NC-3 lane",
+    "clock gated",
+    "2.336 mW",
+    ""
+   ],
+   [
+    "NC-4 lane",
+    "clock running",
+    "256.37 mW",
+    "724.927"
+   ],
+   [
+    "NC-4 lane",
+    "clock gated",
+    "8.449 mW",
+    ""
+   ],
+   [
+    "NC-5 lane",
+    "clock running",
+    "964.45 mW",
+    "2,720.611"
+   ],
+   [
+    "NC-5 lane",
+    "clock gated",
+    "34.002 mW",
+    ""
    ],
    {
-    "group": "Supply 0.50 V"
+    "group": "Banks and the NC-1 top level, at 0.18 GHz"
    },
    [
-    "CPU-corpus pages",
-    "0.595",
-    "27",
-    "1,028.16",
-    "18.099",
-    "2.761",
-    "15.747",
-    "1.9144"
+    "NC-1 bank, 8 lanes",
+    "no lane on",
+    "8.07 mW",
+    ""
    ],
    [
-    "GPU-corpus pages",
-    "0.595",
-    "27",
-    "1,028.16",
-    "20.140",
-    "2.761",
-    "17.510",
-    "2.1288"
+    "NC-1 bank, 8 lanes",
+    "one lane on",
+    "13.66 mW",
+    ""
    ],
    [
-    "random, toggle rate 0.25",
-    "0.595",
-    "27",
-    "1,028.16",
-    "22.043",
-    "2.761",
-    "19.154",
-    "2.3287"
+    "NC-1 bank, 8 lanes",
+    "all lanes on",
+    "54.51 mW",
+    ""
+   ],
+   [
+    "NC-3 bank, 16 lanes",
+    "no lane on",
+    "43.94 mW",
+    ""
+   ],
+   [
+    "NC-3 bank, 16 lanes",
+    "one lane on",
+    "113.55 mW",
+    ""
+   ],
+   [
+    "NC-3 bank, 16 lanes",
+    "all lanes on",
+    "1,168.78 mW",
+    ""
+   ],
+   [
+    "NC-1 top level, 256 lanes",
+    "no lane on",
+    "0.270 W",
+    ""
+   ],
+   [
+    "NC-1 top level, 256 lanes",
+    "32 lanes on",
+    "0.449 W",
+    ""
+   ],
+   [
+    "NC-1 top level, 256 lanes",
+    "all lanes on",
+    "1.756 W",
+    ""
    ]
   ],
   "ours": [
@@ -8571,117 +8651,272 @@
    2,
    3,
    4,
-   5
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
   ],
-  "foot": "Lane power is a sum of separate simulations: each of the lane's twelve routed macros was simulated at gate level with extracted delays under the stimulus named and its switching, internal and leakage power added up; a wiring term from the capacitance extracted between macros and an assumed 5.05 pJ per cycle for the copy cache and ROM at 0.70 V (2.48 pJ at 0.50 V) complete the lane. Bank logic power covers the controller and the bank-level clock tree, repeaters and arbiter while compressing 4 KB blocks, from simulation of the routed bank with a stand-in for each lane. At 0.70 V the bank was simulated at 0.40 GHz, because it fails timing-annotated simulation at 1.20 GHz, and scaled to 1.20 GHz on the assumption that switching energy per cycle does not change with frequency; at 0.50 V it was simulated at its operating clock of 0.342 GHz. The 32-channel totals multiply these out and add an assumed memory term (4.455 mW per bank at 0.70 V, 0.645 mW at 0.50 V). The 0.50 V rows assume 27 lanes per channel and one controller; the bank that was laid out has eight lanes, which at 0.50 V carries 304.6 GB/s for 4.7 to 5.8 W."
+  "foot": "Simulated: power analysis of the routed netlists at 0.50 V with recorded switching activity. A gated lane keeps its leakage and the clock wiring ahead of its gate; the NC-1 lane falls by 95.2%. The bank and top-level rows are at 0.18 GHz, the clock at which those blocks pass timing simulation, and not at a lane clock of the modelled roll-up. The routed lanes hold the 64ths coder and no row clamp. An empty cell means the source gives no figure."
  },
  "rollup_analytic": {
   "type": "table",
   "columns": [
    {
-    "label": "Supply",
-    "sub": "V"
+    "label": "Supply"
    },
    {
-    "label": "One clock",
+    "label": "Lane clock",
     "num": true,
-    "sub": "4.8σ"
+    "sub": "GHz, with clamp"
    },
    {
-    "label": "Replica",
+    "label": "Lane clock",
     "num": true,
-    "sub": "4.8σ"
+    "sub": "GHz, no clamp"
    },
    {
-    "label": "Replica + clamp",
+    "label": "Lanes",
     "num": true,
-    "sub": "3.0σ"
+    "sub": "per channel, with clamp"
    },
    {
-    "label": "Replica + clamp",
+    "label": "Lanes",
     "num": true,
-    "sub": "2.5σ"
+    "sub": "per channel, no clamp"
+   },
+   {
+    "label": "Area, 7 nm",
+    "num": true,
+    "sub": "mm², with clamp"
+   },
+   {
+    "label": "Area, 7 nm",
+    "num": true,
+    "sub": "mm², no clamp"
    },
    {
     "label": "Saving",
-    "num": true,
-    "sub": "3.0σ vs one clock"
-   },
-   {
-    "label": "With controllers",
-    "num": true,
-    "sub": "3.0σ, whole lanes"
-   },
-   {
-    "label": "Share of 16 mm²",
     "num": true
    },
    {
-    "label": "Energy",
+    "label": "Rows clamped",
     "num": true,
-    "sub": "pJ/bit"
+    "sub": "yield-limit die"
    }
   ],
   "rows": [
+   {
+    "group": "NC-1"
+   },
    [
-    "0.70",
-    "10.61",
-    "9.13",
-    "8.51",
-    "8.35",
-    "−19.7%",
-    "9.49",
-    "59.3%",
-    "2.326"
+    "0.70 V",
+    "1.745",
+    "1.599",
+    "9",
+    "10",
+    "28.2",
+    "30.4",
+    "−7.4%",
+    "3.1%"
    ],
    [
-    "0.62",
-    "14.65",
-    "12.34",
-    "11.45",
-    "11.22",
-    "−21.8%",
-    "12.79",
-    "79.9%",
-    "1.799"
+    "0.55 V",
+    "0.786",
+    "0.659",
+    "20",
+    "24",
+    "60.4",
+    "69.5",
+    "−13.2%",
+    "3.1%"
    ],
    [
-    "0.55",
-    "23.27",
-    "17.44",
-    "16.18",
-    "15.84",
-    "−30.5%",
-    "17.88",
-    "111.8%",
-    "1.408"
+    "0.50 V",
+    "0.431",
+    "0.347",
+    "37",
+    "45",
+    "104.8",
+    "123.2",
+    "−14.9%",
+    "2.1%"
+   ],
+   {
+    "group": "NC-2"
+   },
+   [
+    "0.70 V",
+    "1.438",
+    "1.361",
+    "11",
+    "12",
+    "68.9",
+    "73.4",
+    "−6.2%",
+    "3.9%"
    ],
    [
-    "0.45",
-    "77.86",
-    "51.90",
-    "45.11",
-    "43.39",
-    "−42.1%",
-    "49.84",
-    "311.5%",
-    "0.988"
+    "0.55 V",
+    "0.667",
+    "0.559",
+    "24",
+    "28",
+    "148.3",
+    "168.3",
+    "−11.9%",
+    "3.9%"
+   ],
+   [
+    "0.50 V",
+    "0.385",
+    "0.293",
+    "41",
+    "54",
+    "248.3",
+    "316.8",
+    "−21.6%",
+    "1.6%"
+   ],
+   {
+    "group": "NC-3"
+   },
+   [
+    "0.70 V",
+    "1.511",
+    "1.420",
+    "21",
+    "23",
+    "178.1",
+    "190.6",
+    "−6.5%",
+    "3.1%"
+   ],
+   [
+    "0.55 V",
+    "0.701",
+    "0.582",
+    "45",
+    "54",
+    "380.0",
+    "444.2",
+    "−14.5%",
+    "3.1%"
+   ],
+   [
+    "0.50 V",
+    "0.405",
+    "0.303",
+    "78",
+    "103",
+    "653.3",
+    "839.8",
+    "−22.2%",
+    "1.0%"
+   ],
+   {
+    "group": "NC-4"
+   },
+   [
+    "0.70 V",
+    "1.427",
+    "1.333",
+    "22",
+    "24",
+    "557.6",
+    "593.0",
+    "−6.0%",
+    "2.7%"
+   ],
+   [
+    "0.55 V",
+    "0.662",
+    "0.545",
+    "48",
+    "58",
+    "1,214.5",
+    "1,429.6",
+    "−15.0%",
+    "3.5%"
+   ],
+   [
+    "0.50 V",
+    "0.383",
+    "0.283",
+    "82",
+    "111",
+    "2,069.8",
+    "2,728.4",
+    "−24.1%",
+    "1.2%"
+   ],
+   {
+    "group": "NC-5"
+   },
+   [
+    "0.70 V",
+    "1.432",
+    "1.329",
+    "22",
+    "24",
+    "1,629.7",
+    "1,726.2",
+    "−5.6%",
+    "2.1%"
+   ],
+   [
+    "0.55 V",
+    "0.664",
+    "0.540",
+    "48",
+    "58",
+    "3,553.7",
+    "4,168.1",
+    "−14.7%",
+    "3.4%"
+   ],
+   [
+    "0.50 V",
+    "0.384",
+    "0.279",
+    "82",
+    "112",
+    "6,065.9",
+    "8,040.9",
+    "−24.6%",
+    "1.8%"
    ]
   ],
   "ours": [
    0,
    1,
    2,
-   3
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14
   ],
-  "foot": "NC-1 only. Areas are in mm² per TB/s; the first four are lanes alone and One clock means one clock rate for all dies. Energy includes the controller. An earlier analytic roll-up: a modelled lane of 34,417 µm² (first-generation macros, memory densities assumed, 1.20 spacing factor) multiplied by the lanes needed for 1 TB/s at each margin policy's clock rate. The routed lane tile is 64,385 µm², so every area in this table is about half of what was later laid out. Its use is the comparison across columns: the saving from variation-aware margining is a ratio of clock rates and carries over to any lane area. The 16 mm² reference for a 1 TB/s interface is an assumption with no cited source."
+  "foot": "Modelled. Both cases use one fixed clock and meet a yield of 99.95% over all lanes of a 32-channel chip, with three, six and eight controllers per channel at 0.70, 0.55 and 0.50 V. With the clamp the clock covers the die-to-die shift at 3.2905σ and a row's local variation at 2.0σ; without it the model needs an effective 5.19σ to 5.82σ on a row. The saving is as the source states it and applies equally to the projected 3 nm areas (8.8 against 9.5 mm² for NC-1 at 0.70 V, 1,892.6 against 2,508.8 mm² for NC-5 at 0.50 V). Rows clamped is the average over the chip on the die at the 99.95th percentile, the slowest that the yield target admits; no row is clamped on the median die. No layout exists at either lane count, and the clamp exists in one pilot macro."
  },
  "rollup_geometry": {
   "type": "table",
+  "cls": "rh-wrap",
   "columns": [
-   {
-    "label": "Design point"
-   },
    {
     "label": "Block"
    },
@@ -8696,7 +8931,11 @@
     "sub": "mm²"
    },
    {
-    "label": "Status"
+    "label": "Layout"
+   },
+   {
+    "label": "Timing simulation passes at",
+    "sub": "0.70 V / 0.50 V"
    }
   ],
   "rows": [
@@ -8704,128 +8943,128 @@
     "group": "NC-1"
    },
    [
-    "NC-1",
-    "Lane tile (12 macros, 2 memory outlines)",
-    "324.000 × 198.720",
-    "0.0644",
-    "<span class=\"pill ok\">routed, 0 violations</span>"
+    "Lane tile, clock-gated",
+    "324.0 × 207.4",
+    "0.0672",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "1.00 / 0.342 GHz, a 512 B block encoded and decoded; fails at 2.80 GHz"
    ],
    [
-    "NC-1",
-    "Bank of 8 lanes, first closure",
-    "343.872 × 1,779.840",
-    "0.6120",
-    "<span class=\"pill na\">superseded</span>"
+    "Bank of 8 lanes and one controller, clock-gated",
+    "343.1 × 2,445.1",
+    "0.8389",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "0.22 / 0.18 GHz"
    ],
    [
-    "NC-1",
-    "Bank of 8 lanes, after clock-tree and hold fixes",
-    "343.872 × 1,848.960",
-    "0.6358",
-    "<span class=\"pill ok\">routed, 0 violations</span>"
+    "32-channel top level, 256 lanes, clock-gated",
+    "11,014 × 2,540",
+    "27.98",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "0.580 / 0.275 GHz with behavioural models for the 32 banks"
    ],
    [
-    "NC-1",
-    "32-channel top",
-    "11,013.888 × 1,900.800",
-    "20.94",
-    "<span class=\"pill no\">floorplan; routing not closed</span>"
+    "32-channel top level, ungated",
+    "11,014 × 2,514",
+    "27.69",
+    "<span class=\"pill part\">routed, 1 violation in the merged layout</span>",
+    "0.580 / 0.275 GHz, same basis"
    ],
    {
     "group": "NC-2"
    },
    [
-    "NC-2",
-    "Lane tile (27 macros, 2 memory outlines)",
-    "324.000 × 501.120",
-    "0.1624",
-    "<span class=\"pill ok\">routed, 0 violations</span>"
+    "Lane tile, ungated",
+    "324.0 × 570.2",
+    "0.1848",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "passes"
    ],
    [
-    "NC-2",
-    "Bank of 8 lanes, first closure",
-    "343.1 × 4,199.04",
-    "1.4407",
-    "<span class=\"pill na\">superseded</span>"
+    "Bank of 8 lanes, ungated",
+    "343.1 × 5,348.2",
+    "1.8350",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "0.050 / 0.045 GHz with zero-delay models for its 144 matrix macros"
    ],
    [
-    "NC-2",
-    "Bank of 8 lanes, after clock-tree fix",
-    "not recorded",
-    "n/a",
-    "<span class=\"pill no\">routed; fails timing simulation</span>"
-   ],
-   [
-    "NC-2",
-    "32-channel top",
-    "n/a",
-    "n/a",
-    "<span class=\"pill no\">not routed</span>"
+    "32-channel top level",
+    "",
+    "",
+    "<span class=\"pill no\">not built</span>",
+    ""
    ],
    {
     "group": "NC-3"
    },
    [
-    "NC-3",
-    "Lane tile (24 macros, 2 memory outlines)",
-    "324.000 × 561.600",
-    "0.1820",
-    "<span class=\"pill ok\">routed, 0 violations</span>"
+    "Lane tile, clock-gated",
+    "324.0 × 898.6",
+    "0.2911",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "1.00 / 0.342 GHz"
    ],
    [
-    "NC-3",
     "Four-lane tile",
-    "336.960 × 2,298.240",
-    "0.7744",
-    "<span class=\"pill ok\">routed, 0 violations</span>"
+    "337.0 × 3,637.4",
+    "1.2257",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "passes clean; 0.65 GHz with clock and input noise"
    ],
    [
-    "NC-3",
-    "Bank of 16 lanes",
-    "361.15 × 9,443.52 planned",
-    "n/a",
-    "<span class=\"pill no\">not closed</span>"
+    "Bank of 16 lanes, clock-gated",
+    "897.8 × 7,888.3",
+    "7.0821",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "0.030 GHz at 0.70 V; fails hold at 0.50 V; models for its 544 matrix macros"
+   ],
+   [
+    "32-channel top level",
+    "",
+    "",
+    "<span class=\"pill no\">not built</span>",
+    ""
    ],
    {
     "group": "NC-4"
    },
    [
-    "NC-4",
-    "Lane tile (7 twelve-matrix tiles, 11 other macros, 3 memory outlines)",
-    "340.416 × 2,229.120",
-    "0.7588",
-    "<span class=\"pill ok\">routed, 0 violations</span>"
+    "Lane tile, clock-gated",
+    "340.4 × 2,963.5",
+    "1.0088",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "1.00 GHz clean; 0.3 to 0.5 GHz with clock and input noise"
    ],
    [
-    "NC-4",
     "Two-lane tile",
-    "708.480 × 2,246.400",
-    "1.59",
-    "<span class=\"pill ok\">routed, 0 violations</span>"
+    "708.1 × 2,989.4",
+    "2.1168",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "passes clean; 0.275 to 0.35 GHz with noise"
    ],
    [
-    "NC-4",
-    "Bank of 16 lanes",
-    "n/a",
-    "n/a",
-    "<span class=\"pill no\">not started</span>"
+    "Bank, top level",
+    "",
+    "",
+    "<span class=\"pill no\">not built</span>",
+    ""
    ],
    {
     "group": "NC-5"
    },
    [
-    "NC-5",
-    "Tile of 48 matrix macros",
-    "333.504 × 1,019.520",
-    "0.3400",
-    "<span class=\"pill ok\">routed, 0 violations</span>"
+    "Lane tile",
+    "708.1 × 3,628.8",
+    "2.5695",
+    "<span class=\"pill ok\">routed, 0 violations</span>",
+    "0.50 GHz clean at 0.70 V; 0.25 to 0.35 GHz with noise"
    ],
    [
-    "NC-5",
-    "Lane tile (6 forty-eight-matrix tiles, 15 other macros, 3 memory outlines)",
-    "701.568 × 3,456.000",
-    "2.4246",
-    "<span class=\"pill no\">not closed</span>"
+    "Bank, top level",
+    "",
+    "",
+    "<span class=\"pill no\">not built</span>",
+    ""
    ]
   ],
   "ours": [
@@ -8846,7 +9085,7 @@
    14,
    15
   ],
-  "foot": "Routed with 0 violations refers to the detailed router's own design-rule count with open-source rule decks; layout-versus-schematic, IR-drop and antenna checks were not run on these blocks. A superseded block was routed and then rebuilt after the clock-tree and hold fixes. A channel is 343.872 µm of die edge. Thirty-two NC-1 banks come to 19.58 mm² at the first closure and 20.35 mm² after the fixes, and the top-level floorplan is 20.94 mm²; the modelled roll-up above uses 18.3 mm². Thirty-two NC-2 banks at first closure come to 46.10 mm² against 43.4 mm² modelled. The planned NC-3 bank is wider than a channel. NC-5's lane tile is two channels wide and belongs to a planned two-channel, 64 GB/s design."
+  "foot": "Routed with 0 violations refers to the detailed router's design-rule count with open-source rule decks. Layout-versus-schematic comparison is reported for the controller, the memories and some leaf macros and not for lanes, banks or the top level, and antenna checks are not clean on any block. Every lane tile holds the weight-carrying matrix macros, 8T memories, the six-stage normaliser and the 64ths softmax and coder; none holds the row clamp. A channel is 343.872 µm of die edge, so the NC-3 bank is 2.6 channels wide and the NC-5 lane tile 2.06. The modelled roll-up uses 9, 11, 21, 22 and 22 lanes per channel at 0.70 V and three controllers, and no block was built with those counts. Timing simulation is gate-level with extracted delays; the banks are limited by an unpipelined path from the host interface (3.88 ns in the NC-1 bank). The NC-3 bank fails at 0.50 V on five hold violations of 4 to 6 ps on two bits, and the repair was not applied. With clock and input noise the NC-4 and NC-5 lanes do not give the same output at every corner. The clock skew measured in the NC-4 and NC-5 lane tiles, 641 and 1,849 ps, is close to or above the 698 ps period of the NC-5 lane clock in the modelled roll-up. The first routed NC-1 top level, 11.014 × 1.901 mm and 20.93 mm², and the first tiles and banks are superseded by these blocks."
  },
  "lane_area": {
   "type": "table",
@@ -8970,7 +9209,7 @@
     "assumed outline"
    ],
    [
-    "Replica delay line",
+    "Delay-line block of an earlier timing scheme",
     "1",
     "513.2",
     "0.08%",
@@ -9009,7 +9248,7 @@
    14,
    15
   ],
-  "foot": "Macro areas are the placed-and-routed macro outlines; memory and replica outlines are assumed rectangles. The lane tile is 0.0644 mm² and the bank 0.6120 mm²; the bank's rows add up to 612,000 µm², 37 µm² less than its outline. Bank shares are against the first closure. The bank closed again after the clock-tree and hold fixes is 0.6358 mm², 3.9% larger; none of the listed blocks changed size, so the growth is channel area."
+  "foot": "Macro areas are the placed-and-routed macro outlines; memory and delay-line outlines are assumed rectangles. The lane tile is 0.0644 mm² and the bank 0.6120 mm²; the bank's rows add up to 612,000 µm², 37 µm² less than its outline. Bank shares are against the first closure. The bank closed again after the clock-tree and hold fixes is 0.6358 mm², 3.9% larger; none of the listed blocks changed size, so the growth is channel area. These are the first tile and bank, with six-transistor memory outlines and the first controller. The current tile is 0.0672 mm² and the current bank, with the second controller and its five memories, 0.8389 mm²."
  },
  "lane_power": {
   "type": "table",
@@ -9022,12 +9261,12 @@
     "num": true
    },
    {
-    "label": "CPU-corpus pages",
+    "label": "CPU trace lines (80 cycles)",
     "num": true,
     "sub": "pJ/cycle"
    },
    {
-    "label": "GPU-corpus pages",
+    "label": "GPU-corpus pages (80 cycles)",
     "num": true,
     "sub": "pJ/cycle"
    },
@@ -9039,12 +9278,12 @@
    {
     "label": "Share of lane",
     "num": true,
-    "sub": "CPU-corpus pages"
+    "sub": "CPU trace lines"
    },
    {
     "label": "Clock share",
     "num": true,
-    "sub": "CPU-corpus pages"
+    "sub": "CPU trace lines"
    }
   ],
   "cls": "rh-wrap",
@@ -9218,7 +9457,7 @@
    14,
    15
   ],
-  "foot": "Energy per clock cycle of all instances of the block together. Each routed macro was simulated at gate level with extracted delays, at 2.00 GHz for 0.70 V and 0.595 GHz for 0.50 V, under three stimuli: activations of the trained NC-1 model on pages of six CPU-corpus workloads, on pages of six GPU-corpus workloads, and random inputs at a toggle rate of 0.25. The wiring row is computed from the capacitance extracted between macros in the routed lane tile, and the memory row is an assumed constant. The lane netlist as a whole was not simulated for power. A cycle processes two bytes, so the totals for CPU-corpus pages are 3.96 and 1.90 pJ/bit. Share is the block's part of that total. Clock share is the part of the block's own energy spent in its clock network; in the total row it is the clock networks of the twelve macros as a part of the lane."
+  "foot": "Energy per clock cycle of all instances of the block together. Each routed macro was simulated at gate level with extracted delays, at 2.00 GHz for 0.70 V and 0.595 GHz for 0.50 V, over 80 clock cycles after 16 warm-up cycles, under three stimuli: activations from a reference forward pass of the NC-1 network whose weights the macros carry (trained on the general file corpus) over 32 bytes from each of six files of 256-byte memory-trace lines (six of the CPU corpus's workloads, from an earlier extract of the traces and not the cleaned pages); the same over 32 bytes from each of six GPU-corpus workloads; and random inputs at a toggle rate of 0.25. The wiring row is computed from the capacitance extracted between macros in the routed lane tile, and the memory row is an assumed constant. The lane netlist as a whole was not simulated for power. A cycle processes two bytes, so the totals for the CPU trace lines are 3.96 and 1.90 pJ/bit. Share is the block's part of that total. Clock share is the part of the block's own energy spent in its clock network; in the total row it is the clock networks of the twelve macros as a part of the lane."
  },
  "ctrl_modes": {
   "type": "table",
@@ -9380,7 +9619,7 @@
    8,
    9
   ],
-  "foot": "One routed controller in timing-annotated gate-level simulation, with models standing in for the lanes and the memory stack, clocked at 1.200 GHz at 0.70 V and 0.342 GHz at 0.50 V. Energy per host bit divides the energy of the window by the host data bits it moved, so it depends on the mix of reads and writes in the test. The clock network is not gated and is the largest consumer in every mode. The timing tool's estimate without stimulus for the same netlist is 20.9 mW at 0.70 V, which is 4.1 to 4.8 times the simulated values, and 3.1 mW at 0.50 V, which is 2.1 to 2.3 times the simulated values."
+  "foot": "One routed controller in timing-annotated gate-level simulation, with models standing in for the lanes and the memory stack, clocked at 1.200 GHz at 0.70 V and 0.342 GHz at 0.50 V. Energy per host bit divides the energy of the window by the host data bits it moved, so it depends on the mix of reads and writes in the test. The clock network is not gated and is the largest consumer in every mode. The timing tool's estimate without stimulus for the same netlist is 20.9 mW at 0.70 V, which is 4.1 to 4.8 times the simulated values (5.3 times when idle), and 3.1 mW at 0.50 V, which is 2.1 to 2.3 times the simulated values (2.4 times when idle)."
  },
  "cpu_manifest": {
   "type": "table",
@@ -9698,7 +9937,7 @@
    ]
   ],
   "ours": [],
-  "foot": "A page is complete when every one of its sixteen 256-byte pieces appears in the trace of 1.2 million last-level-cache misses. A page is trivial when all of its 32-bit words are equal or one byte value fills at least 95% of it; such pages are left to a one-bit bypass and are not part of any result. Exact duplicates were removed before the split into 80% training and 20% test pages, and the two sets share no page. Train and test sizes are 179.33 MB and 44.83 MB."
+  "foot": "A page is complete when every one of its sixteen 256-byte pieces appears in the trace of 1.2 million last-level-cache misses. A page is trivial when all of its 32-bit words are equal or one byte value fills at least 95% of it; such pages are not part of any result in this appendix. The system simulator models a one-bit flag for blocks made of one repeated 32-bit word; the routed controller has no detector for it, and pages removed by the 95% rule would go through the codec. Exact duplicates were removed before the split into 80% training and 20% test pages, and the two sets share no page. Train and test sizes are 179.33 MB and 44.83 MB."
  },
  "gpu_manifest": {
   "type": "table",
@@ -10123,6 +10362,17 @@
     "7.1367",
     "1.121×"
    ],
+   [
+    "Exponent coder, table fitted on the same pages",
+    "5.48",
+    "1.460×",
+    "–",
+    "–",
+    "5.78",
+    "1.384×",
+    "–",
+    "–"
+   ],
    {
     "group": "This work, trained on the CPU corpus only"
    },
@@ -10183,13 +10433,13 @@
    ]
   ],
   "ours": [
-   4,
    5,
    6,
    7,
-   8
+   8,
+   9
   ],
-  "foot": "Sixty-four pages at 4 KB and 32 pages cut to 512 B from each of two BF16 tensors of the Llama-3 language model, its weights and a key-value (KV) cache. No model was trained on either tensor, and the dictionary was built from the CPU corpus. LZ4 stores every block raw. This is a third test set, separate from both corpora."
+  "foot": "Sixty-four pages at 4 KB and 32 pages cut to 512 B from each of two BF16 tensors of the Llama-3 language model, its weights and a key-value (KV) cache. No model was trained on either tensor, and the dictionary was built from the CPU corpus. LZ4 stores every block raw. This is a third test set, separate from both corpora. At 512 B the baselines were scored on the first 32 of the 64 pages and the design points on 32 pages spread over the file. The exponent-coder row is from the store study of {ref:tab-appx-cpu-pub}, on every page of each tensor file and at 4 KB only; its bpb is 8 divided by that ratio."
  },
  "clamp_rows": {
   "type": "table",
@@ -10292,7 +10542,7 @@
    ],
    [
     "KB, B",
-    "Bytes; 1 KB = 1,024 B. A page is 4 KB = 4,096 B. Memory sizes use the same convention."
+    "Bytes; 1 KB = 1,024 B. A page is 4 KB = 4,096 B. Memory sizes use the same convention. MB means 10<sup>6</sup> bytes (corpus sizes and training budgets)."
    ],
    [
     "GB/s, TB/s",
@@ -10300,7 +10550,7 @@
    ],
    [
     "mm² per TB/s",
-    "Codec silicon area needed to carry 1 TB/s, lanes and controllers included."
+    "Codec silicon area needed to carry 1 TB/s, lanes and controllers included unless a table says lanes alone. The 32-channel codec carries 1 TB/s, so its area is this figure."
    ],
    [
     "pJ/bit",
@@ -10308,7 +10558,7 @@
    ],
    [
     "V",
-    "Supply voltage of the codec logic. The static operating points of the modelled roll-up are 0.70, 0.55, 0.50 and 0.45 V."
+    "Supply voltage of the codec logic. The static operating points of the current roll-up are 0.70, 0.55 and 0.50 V; 0.45 V was characterised and appears in first-pass results."
    ],
    [
     "GHz",
@@ -10320,7 +10570,7 @@
    ],
    [
     "<i>N</i>",
-    "Controllers per pseudo-channel, each owning a share of the memory banks: 1, 2, 3 and 6 at 0.70, 0.55, 0.50 and 0.45 V."
+    "Controllers per pseudo-channel, each owning a share of the memory banks: 3, 6 and 8 at 0.70, 0.55 and 0.50 V in the modelled roll-up. Every routed bank has one."
    ],
    [
     "<i>d</i>, <i>d</i><sub>ff</sub>",
@@ -10332,7 +10582,7 @@
    ],
    [
     "σ",
-    "Standard deviation of path delay under device variation. A margin of 3.0σ sets the clock period 3.0σ above the mean delay of the slowest path."
+    "Standard deviation of the logarithm of path delay from Monte Carlo samples. A margin of <i>k</i>σ means the clock is missed with the probability that a normal variable exceeds <i>k</i>; at 4.8σ that is 7.93 × 10<sup>−7</sup>. The first campaigns extrapolated a lognormal fit to 200 samples per corner; the later ones measure the tail by importance sampling. The spread has a die-to-die part and a within-die part, and one clock for all dies has to cover both."
    ],
    [
     "α",
@@ -10340,7 +10590,7 @@
    ],
    [
     "<i>E</i><sub>HBM</sub>",
-    "Energy to move one bit across the memory interface, taken as 4.0 pJ/bit. An assumption."
+    "Energy per stored bit of a memory access, taken as 4.0 pJ/bit (1.00 interface, 2.20 vias and array, 0.80 activation). An assumption. It is per bit stored, while codec energy is per uncompressed bit."
    ]
   ],
   "ours": []
@@ -10389,7 +10639,7 @@
    ],
    [
     "Row clamp",
-    "A matrix row whose output is forced to zero for the life of the die because a boot-time test found it too slow. Encoder and decoder share the die, so both see the same clamped rows."
+    "A matrix row whose output is forced to zero from boot onwards because the boot-time self-test found it too slow. Encoder and decoder share the die, so both see the same clamped rows."
    ],
    {
     "group": "Hardware"
@@ -10400,7 +10650,7 @@
    ],
    [
     "Lane",
-    "One complete codec: predictor, coder and state memory. A lane processes <i>K</i> bytes per clock cycle."
+    "One complete codec: predictor, coder and state memory. A lane processes <i>K</i> bytes per clock cycle while all of its interleaved streams (16 in NC-1) are occupied."
    ],
    [
     "Pseudo-channel",
@@ -10412,7 +10662,7 @@
    ],
    [
     "Controller",
-    "The block per pseudo-channel that maps host addresses to compressed locations, allocates space and hands blocks to lanes."
+    "The block that maps host addresses to compressed locations, allocates space and hands blocks to lanes. The routed banks have one per pseudo-channel; the modelled roll-up places three to eight."
    ],
    [
     "Translation cache",
@@ -10432,11 +10682,11 @@
    ],
    [
     "Static operating point",
-    "A supply voltage and clock rate chosen at design time. No circuit in this work changes voltage or frequency while running."
+    "A supply voltage and clock rate chosen at design time and used by every chip of that design point. No circuit in this work changes voltage or frequency while running, and none measures a die to set its clock."
    ],
    [
-    "Replica delay line",
-    "A copy of the slowest path placed beside the logic so that a clock generator can follow the speed of each die. It is modelled here and was not built."
+    "Boot-time self-test",
+    "A test at power-up that times every matrix row against the clock period shortened by a guardband and sets the clamp of each row that fails. It exists in one pilot macro and in no routed lane."
    ],
    [
     "Capacity regime",
@@ -10463,7 +10713,7 @@
    ],
    [
     "Timing-annotated gate-level simulation",
-    "Simulation of the routed netlist with every cell and wire delay taken from extraction of the layout."
+    "Simulation of a routed netlist with cell and wire delays from extraction of the layout. Bank runs of the first signoff pass use a behavioural stand-in for each lane, and tile runs after the clock fixes use stand-ins for the macros; the second pass simulates the NC-1 bank as one netlist."
    ],
    [
     "Net capacity",
@@ -10471,5 +10721,210 @@
    ]
   ],
   "ours": []
+ },
+ "clamp_1024": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Nominal die",
+    "sub": "bpb",
+    "num": true
+   },
+   {
+    "label": "99.95th-percentile die",
+    "sub": "bpb, slow rows clamped",
+    "num": true
+   },
+   {
+    "label": "Difference",
+    "sub": "bpb",
+    "num": true
+   },
+   {
+    "label": "Net ratio",
+    "sub": "nominal → clamped",
+    "num": true
+   }
+  ],
+  "rows": [
+   {
+    "group": "CPU corpus, workloads seen in training"
+   },
+   [
+    "NC-1",
+    "3.7419",
+    "3.7553",
+    "+0.0134",
+    "2.05×"
+   ],
+   [
+    "NC-2",
+    "3.4279",
+    "3.4354",
+    "+0.0075",
+    "2.24×"
+   ],
+   [
+    "NC-3",
+    "2.8867",
+    "2.9183",
+    "+0.0316",
+    "2.66 → 2.63×"
+   ],
+   [
+    "NC-4",
+    "2.5854",
+    "2.6082",
+    "+0.0228",
+    "2.97 → 2.94×"
+   ],
+   [
+    "NC-5",
+    "2.4060",
+    "2.4367",
+    "+0.0307",
+    "3.19 → 3.15×"
+   ],
+   {
+    "group": "CPU corpus, workloads held out (estimate)"
+   },
+   [
+    "NC-1",
+    "4.5005",
+    "4.5002",
+    "−0.0003",
+    "1.71×"
+   ],
+   [
+    "NC-2",
+    "4.4400",
+    "4.4375",
+    "−0.0025",
+    "1.73×"
+   ],
+   [
+    "NC-3",
+    "3.9774",
+    "3.9729",
+    "−0.0045",
+    "1.93×"
+   ],
+   [
+    "NC-4",
+    "3.9414",
+    "3.9493",
+    "+0.0079",
+    "1.95 → 1.94×"
+   ],
+   [
+    "NC-5",
+    "3.9990",
+    "3.9952",
+    "−0.0038",
+    "1.92×"
+   ],
+   {
+    "group": "GPU corpus, workloads seen in training"
+   },
+   [
+    "NC-1",
+    "5.9095",
+    "5.9166",
+    "+0.0071",
+    "1.30×"
+   ],
+   [
+    "NC-2",
+    "5.7461",
+    "5.7591",
+    "+0.0130",
+    "1.34 → 1.33×"
+   ],
+   [
+    "NC-3",
+    "5.3462",
+    "5.3659",
+    "+0.0197",
+    "1.44 → 1.43×"
+   ],
+   [
+    "NC-4",
+    "5.2019",
+    "5.2173",
+    "+0.0154",
+    "1.48 → 1.47×"
+   ],
+   [
+    "NC-5",
+    "5.1103",
+    "5.1222",
+    "+0.0119",
+    "1.50×"
+   ],
+   {
+    "group": "GPU corpus, workloads held out (estimate)"
+   },
+   [
+    "NC-1",
+    "6.3879",
+    "6.3856",
+    "−0.0023",
+    "1.20×"
+   ],
+   [
+    "NC-2",
+    "6.3660",
+    "6.3963",
+    "+0.0303",
+    "1.21 → 1.20×"
+   ],
+   [
+    "NC-3",
+    "5.9370",
+    "5.9451",
+    "+0.0081",
+    "1.29×"
+   ],
+   [
+    "NC-4",
+    "5.9286",
+    "5.9443",
+    "+0.0157",
+    "1.30 → 1.29×"
+   ],
+   [
+    "NC-5",
+    "5.9921",
+    "5.9997",
+    "+0.0076",
+    "1.28×"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ],
+  "foot": "Simulated in software: the model reproduces the hardware softmax, coder and integer tables bit for bit; one stream per 512&nbsp;B block with a 2-byte header. Models are fine-tuned for clamping, which is why the nominal column differs from a 1024ths result with the original models (3.7639&nbsp;bpb for NC-1 on seen CPU workloads). The clamped rows are those the yield model marks slow at 0.55&nbsp;V. Net ratio is after a 4.0% reserve for metadata. Held-out rows are estimates, the floating-point held-out result plus the coder penalty measured on one fold. The clamp and the 1024ths coder are standalone macros and are in no routed lane."
  }
 }

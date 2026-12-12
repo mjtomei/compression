@@ -2,13 +2,15 @@
 """System group of the explorer: where the codec sits, the 32-channel chip, the pseudo-channel bank, the
 multi-lane tile, the controller and its blocks.
 
-Numbers come from src/facts/rollup.json (built from the fact sheets) and from the layout record. Nothing is
-computed here beyond formatting, shares of a sourced total and the envelope comparisons the fact sheet itself makes.
+Sizing, area, power and the state of each built block come from the fixed-clock roll-up in xlib.py (SWEEP_*). Tables that
+still read src/facts/rollup.json show the earlier roll-up (first controller, replica-set lane clock) and are labelled so.
+Nothing is computed here beyond formatting and shares of a sourced total.
 """
 import json
 import math
 
-from xlib import Node, DPS, LAYOUT, ROOT, VOLTS, VNAMES, area_shares, badge, clean_status, esc, subfig
+from xlib import (Node, DPS, ROOT, VOLTS, VNAMES, STATUS, badge, esc, subfig, SWEEP_VOLTS, SWEEP_NCTRL, SWEEP_CTRL_AREA,
+                  SWEEP_ROLL, SWEEP_POWER, SWEEP_LANE, SWEEP_BANK, SWEEP_TILE, SWEEP_TOP)
 from xlayout import level_view
 import diagrams_system as D
 
@@ -80,7 +82,20 @@ def xr(x):
     return f"{x:.2f}×"
 
 
-# The lane counts in the roll-up follow one rule; check it here so the formula in the panel cannot drift from the table.
+def now(dp, lvl):
+    """Reader-facing state of a level as built today (the sentence about the Layout-tab drawing removed)."""
+    t = STATUS.get((DPS[dp]["key"], lvl), "Not built.")
+    return t.split(". ", 1)[1] if t.startswith("The drawing is") else t
+
+
+def vv(fn):
+    """Per-voltage dict for a fact row; voltages outside the fixed-clock roll-up stay empty and read n/a."""
+    return {v: (fn(v) if v in SWEEP_VOLTS else None) for v in VOLTS}
+
+
+NOT_EVAL = "Not evaluated under the fixed clock."
+
+# The lane counts in the earlier roll-up follow one rule; check it here so that table cannot drift from its file.
 for _dp in DPS:
     for _v in VOLTS:
         _n = PV["n_subcontrollers"][_v]
@@ -89,36 +104,19 @@ for _dp in DPS:
 
 
 # ================================================================ system
-ENVELOPE = {"7nm": ("area_mm2_per_tbps", "logic_power_w_at_1tbps", "power_density_w_per_mm2", 30, "on_chip_7nm_le_30mm2",
-                    "base_die_7nm_le_70mm2_20w", "io_chiplet_7nm_le_400mm2"),
-            "3nm": ("area_mm2_per_tbps", "logic_power_w_at_1tbps", "power_density_w_per_mm2", 35, "on_chip_3nm_le_35mm2",
-                    "base_die_3nm_le_70mm2_20w", "io_chiplet_3nm_le_400mm2")}
-
-
-def cost(dp, v, node):
-    src = P[dp] if node == "7nm" else P[dp]["scaled_3nm"]
-    ka, kw, kd, lim, f_chip, f_base, f_io = ENVELOPE[node]
-    a, w, dens = src[ka][v], src[kw][v], src[kd][v]
-    fits = P[dp]["fits"]
-    why = [word for word, bad in (("area", a > 70), ("power", w > 20)) if bad]
-    assert (a <= lim) == fits[f_chip][v] and (not why) == fits[f_base][v] and (a <= 400) == fits[f_io][v], (dp, v, node)
-    return {"a": a, "w": w, "dens": dens, "chip": a <= lim, "base": not why, "why": " and ".join(why), "io": a <= 400}
-
-
-def fit_table(dp, node):
+def sweep_table(dp):
     rows = ""
     for v in VOLTS:
-        c = cost(dp, v, node)
-        phy = td(ratio(P[dp]["phy_fraction_pct"][v] / 100)) if node == "7nm" else ""
-        rows += (f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th>{td(PV["n_subcontrollers"][v])}{td(n1(c["a"]))}{phy}'
-                 f'{td(n1(c["w"]))}{td(n2(c["dens"]))}'
-                 f'{td("fits" if c["chip"] else "too large", n=False)}{td("fits" if c["base"] else "no: " + c["why"], n=False)}'
-                 f'{td("in range" if c["io"] else "above 400 mm<sup>2</sup>", n=False)}</tr>')
-    lim = "30" if node == "7nm" else "35"
-    head = (th("Supply", n=False) + th("Controllers", "per pseudo-channel") + th("Area", "mm<sup>2</sup> per TB/s")
-            + (th("Against PHY", "16 mm<sup>2</sup> assumed") if node == "7nm" else "") + th("Logic power", "W at 1 TB/s")
-            + th("Density", "W/mm<sup>2</sup>") + th("Compute die", f"at most {lim} mm<sup>2</sup>", n=False)
-            + th("Base die", "at most 70 mm<sup>2</sup>, 20 W", n=False) + th("I/O chiplet", "up to 400 mm<sup>2</sup>", n=False))
+        if v not in SWEEP_VOLTS:
+            rows += f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th><td colspan="8" class="wrap">{NOT_EVAL}</td></tr>'
+            continue
+        r, w = SWEEP_ROLL[dp][v], SWEEP_POWER[dp][v]
+        rows += (f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th>{td(SWEEP_NCTRL[v])}{td(r[2])}'
+                 f'{td(n1(r[4]), small=ratio(r[4] / 16) + " the assumed PHY")}{td(n1(r[5]))}'
+                 f'{td(n1(w[0]))}{td(n2(w[1]))}{td(n1(w[2]))}{td(n2(w[3]))}</tr>')
+    head = (th("Supply", n=False) + th("Controllers", "per pseudo-channel") + th("Lanes", "per pseudo-channel")
+            + th("Area", "mm<sup>2</sup>, 7 nm") + th("Area", "mm<sup>2</sup>, projected 3 nm")
+            + th("Power", "W, 7 nm") + th("Energy", "pJ/bit, 7 nm") + th("Power", "W, projected 3 nm") + th("Energy", "pJ/bit, projected 3 nm"))
     return table(head, rows)
 
 
@@ -140,73 +138,65 @@ def energy_table(dp):
 
 
 def system_fits(dp):
-    """Which envelopes the 1 TB/s roll-up of this design point stays inside, read from the roll-up file."""
-    LABEL = (("chip", "the compute-die limit"), ("base", "the base-die test"), ("io", "the chiplet range"))
-
-    def join(items):
-        return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
-
-    def sentence(node, lead):
-        c = {v: cost(dp, v, node) for v in VOLTS}
-        ok = {k: [v for v in VOLTS if c[v][k]] for k in ("chip", "base", "io")}
-        if not any(ok.values()):
-            return f"{lead} it fits none of the three envelopes at any of the four supply voltages."
-        if all(len(x) == len(VOLTS) for x in ok.values()):
-            return f"{lead} it fits all three envelopes at all four supply voltages."
-        yes = [f"{name} {vlist(ok[k])}" for k, name in LABEL if ok[k]]
-        no = [name for k, name in LABEL if not ok[k]]
-        out = f"{lead} it fits {join(yes)}"
-        if len(no) == 1:
-            out += f", and does not fit {no[0]} at any voltage"
-        elif len(no) == 2:
-            out += f", and fits neither {no[0]} nor {no[1]} at any voltage"
-        return out + "."
-    extra = ""
-    if dp == "nc5":
-        extra = (" No chip of 32 pseudo-channels is planned for NC-5. The chip planned for it has two pseudo-channels, and its "
-                 "1 TB/s figures are roll-up arithmetic.")
-    elif dp == "nc3":
-        extra = (" The system studies use NC-3 at 0.50&nbsp;V as their 7&nbsp;nm chiplet configuration, at 417&nbsp;mm<sup>2</sup> and "
-                 "80&nbsp;W. That is just above the 400&nbsp;mm<sup>2</sup> the tables test against; the assumed range is "
-                 "150 to 400&nbsp;mm<sup>2</sup> or more.")
-    elif dp == "nc4":
-        extra = (" The system studies use NC-4 at 0.50&nbsp;V with the 3&nbsp;nm factors as their largest chiplet configuration, at "
-                 "402&nbsp;mm<sup>2</sup> and 146&nbsp;W, against an assumed range of 150 to 400&nbsp;mm<sup>2</sup> or more.")
-    return (f"<p>The tables below the drawing compare {NAME[dp]}, sized for 1 TB/s, with each envelope. "
-            f"{sentence('7nm', 'At 7&nbsp;nm')} {sentence('3nm', 'With the 3&nbsp;nm scaling factors')}{extra} "
-            "No power limit was assumed for the chiplet, so each chiplet verdict should be read together with the power column.</p>")
+    """What the fixed-clock roll-up of this design point comes to, against the reference areas and the power budgets."""
+    a, w = SWEEP_ROLL[dp], SWEEP_POWER[dp]
+    out = (f"<p>Sized for 1 TB/s, the roll-up of {NAME[dp]} is {n1(a['070'][4])}, {n1(a['055'][4])} and {n1(a['050'][4])}&nbsp;mm<sup>2</sup> "
+           f"at 7&nbsp;nm at 0.70, 0.55 and 0.50&nbsp;V, and a projected {n1(a['070'][5])}, {n1(a['055'][5])} and "
+           f"{n1(a['050'][5])}&nbsp;mm<sup>2</sup> at 3&nbsp;nm. With every lane active it draws {n1(w['070'][0])}, {n1(w['055'][0])} and "
+           f"{n1(w['050'][0])}&nbsp;W at 7&nbsp;nm. ")
+    if dp == "nc1":
+        out += ("At 0.55&nbsp;V the 60.4&nbsp;mm<sup>2</sup> is inside the 50 to 70&nbsp;mm<sup>2</sup> taken for base-die logic, but it "
+                "is a roll-up area, not a routed chip. A power study that switches lanes on only as the traffic needs them, projected to "
+                "3&nbsp;nm, keeps NC-1 inside a 15&nbsp;W base-die budget at 0.50&nbsp;V: 8.38&nbsp;W for the worst application on average "
+                "and 13.03&nbsp;W at the peak. At 0.55&nbsp;V the peak is 15.09&nbsp;W, just over.")
+    elif dp == "nc2":
+        out += ("In a power study that switches lanes on only as the traffic needs them, projected to 3&nbsp;nm at 1.5 TB/s per stack, "
+                "NC-2 averages 29.37&nbsp;W at 0.50&nbsp;V and 34.54&nbsp;W at 0.55&nbsp;V for the worst application, inside the "
+                "40&nbsp;W taken for an interposer die. Its peak cycle is 62.57&nbsp;W and 75.67&nbsp;W.")
+    else:
+        out += ("Power of this size is outside any package. The power study brings this design point inside a budget only after the "
+                "bandwidth target is cut to 128 or 256 GB/s and power is scaled by duty cycle, and on a DDR5 host its peak-cycle power "
+                "is still above the 35&nbsp;W budget.")
+    return out + " No thermal analysis was run for any placement.</p>"
 
 
 SYSTEM_PLACEMENTS = table(
-    th("Placement", n=False) + th("Wires with compressed data", n=False) + th("Pin amplification", "logical per pin byte, 4 KB") + th("Added latency", n=False)
-    + th("Envelope in the tables below", n=False),
-    f'<tr><th>Compute die</th>{td("PHY, interposer, TSVs, DRAM", n=False)}<td class="n"><span data-fill="system.pin.{{dp}}.{{v}}"></span></td>'
-    f'{td("none", n=False)}'
-    f'{td("At most 30 mm<sup>2</sup> at 7 nm and 35 mm<sup>2</sup> at scaled 3 nm. Assumed from a range of 20 to 40 mm<sup>2</sup> per stack, with no cited source.", wrap=True)}</tr>'
-    f'<tr><th>HBM4 logic base die</th>{td("TSVs, DRAM", n=False)}{td("1.00×")}{td("none; two buses in series", n=False)}'
-    f'{td("At most 70 mm<sup>2</sup> and 20 W. Assumed from 50 to 70 mm<sup>2</sup> of usable logic on a die of about 121 mm<sup>2</sup> and 10 to 25 W, with no cited source.", wrap=True)}</tr>'
-    f'<tr><th>I/O chiplet</th>{td("PHY, interposer, TSVs, DRAM", n=False)}<td class="n"><span data-fill="system.pin_io.{{dp}}.{{v}}"></span></td>'
-    f'{td("4.0 ns per round trip", n=False)}'
-    f'{td("Up to 400 mm<sup>2</sup>, no power limit. Assumed from a range of 150 to 400 mm<sup>2</sup> or more, with no cited source.", wrap=True)}</tr>')
+    th("Placement", n=False) + th("Regimes, and wires with compressed data", n=False) + th("Pin amplification", "logical per pin byte, 4 KB") + th("Added latency, and parts outside the hardened blocks", n=False)
+    + th("Reference area", n=False),
+    f'<tr><th>Compute die</th>{td("Both regimes. PHY, interposer, TSVs, DRAM", wrap=True)}<td class="n"><span data-fill="system.pin.{{dp}}.{{v}}"></span></td>'
+    f'{td("No link. A 4 MB cache of decompressed blocks for a CPU host; a 512-bit north bus in the bandwidth regime (0.35 to 0.68 mm<sup>2</sup> per stack)", wrap=True)}'
+    f'{td("An HBM3E PHY, taken as 16 mm<sup>2</sup> per stack. The NC-1 roll-up at 0.70 V is 28.2 mm<sup>2</sup> at 7 nm and a projected 8.8 mm<sup>2</sup> at 3 nm; the routed top level, with eight lanes per pseudo-channel, is 27.98 mm<sup>2</sup>.", wrap=True)}</tr>'
+    f'<tr><th>HBM4 logic base die</th>{td("Capacity regime only. TSVs, DRAM", wrap=True)}{td("1.00×")}{td("No link and no fixed adder; the two buses in series raise the simulated mean 4 KB read from 2,840 ns to 4,111 ns (NC-1, 0.70 V, 25% load; uncompressed 2,995 ns). Thermal limit under the DRAM dies", wrap=True)}'
+    f'{td("50 to 70 mm<sup>2</sup> of usable logic on a die of about 121 mm<sup>2</sup>. Assumed, with no cited source. The power study allowed 15 W.", wrap=True)}</tr>'
+    f'<tr><th>I/O chiplet, projected 3 nm</th>{td("Both regimes. PHY, interposer, TSVs, DRAM", wrap=True)}<td class="n"><span data-fill="system.pin_io.{{dp}}.{{v}}"></span></td>'
+    f'{td("4.0 ns per round trip and 0.50 pJ/bit on the die-to-die link; a 4 MB cache of decompressed blocks", wrap=True)}'
+    f'{td("About 100 mm<sup>2</sup> per stack (two chiplets of 297 mm<sup>2</sup> for six stacks in an estimated floorplan). Moving the HBM PHYs to the chiplet returns about 80 mm<sup>2</sup> to a six-stack GPU die.", wrap=True)}</tr>')
 
 SYSTEM_EXTRA = (
     fig("The three placements side by side",
         "The codec's own area and power are the same in every row. The placement changes which wires see compressed data and "
-        "which envelope the codec has to fit. Pin amplification is the simulated ratio of logical bytes to bytes on the pins. "
-        "It bounds the bandwidth gain; the gain delivered is lower and depends on how the codec is sized.", SYSTEM_PLACEMENTS)
-    + fig("Sized for 1 TB/s at 7 nm, against each envelope",
-          "One row per static operating point; the selected voltage is highlighted. Area and power are modelled roll-up constants "
-          "scaled from the one routed bank. Each verdict is a comparison of two numbers.", per_dp(lambda dp: fit_table(dp, "7nm")))
-    + fig("The same roll-up scaled to 3 nm",
-          "Area multiplied by 0.312 and energy by 0.50. Both factors are assumptions; no 3 nm library, layout "
-          "or timing stands behind them.", per_dp(lambda dp: fit_table(dp, "3nm")))
-    + fig("Net system energy by placement",
+        "which reference area the codec is compared with. Pin amplification and the latency figures come from the memory-system "
+        "simulation, which was run with the earlier roll-up: the first controller, fewer lanes and a replica-set lane clock. In "
+        "that simulation, with lanes for 1 TB/s of logical data, NC-1 delivered 1.01 to 1.04 times the uncompressed bandwidth at "
+        "0.70&nbsp;V and 0.55&nbsp;V and 0.87 to 0.88 times on the base die. It was not repeated for the design in force. The "
+        "system runs that use the present controller RTL, with three controllers per pseudo-channel, give a geometric-mean gain of "
+        "1.005 to 1.007 times over 16 GPU kernels with one stack's bandwidth and 1.011 to 1.016 times with two; 13 of the 16 kernels "
+        "run entirely in pass-through.", SYSTEM_PLACEMENTS)
+    + fig("Sized for 1 TB/s, by static operating point",
+          "One row per supply voltage that was evaluated; the selected voltage is highlighted. Every figure is modelled. The design "
+          "uses one fixed supply and one synchronous clock for every chip. A yield model sets the lane clock, a boot-time self-test "
+          "clamps slow matrix rows, and the lane count follows from the clock. No block is built with these lane counts. Power is "
+          "for every lane active on GPU data, LVT cells at 90&nbsp;°C, rolled up from activity replays on two to four sampled macros "
+          "per design point. The 3&nbsp;nm columns are projections: 7&nbsp;nm × 0.312 in area, × 0.55 in dynamic power and × 0.60 "
+          "in leakage.", per_dp(sweep_table))
+    + fig("Net system energy by placement, from the earlier roll-up",
           "Energy per logical bit of the whole memory path (codec, PHY, DRAM, background power), from the memory-system simulation "
-          "at 250 GB/s offered load with 4 KB blocks. “Saves” marks a cell below the uncompressed reference in the last row. "
-          "The HBM energy of 4.0 pJ per physical bit behind every cell is an assumption.", per_dp(energy_table))
-    + '<p class="hint"><b>Used in the system studies</b> at 7&nbsp;nm: NC-1 at 0.70&nbsp;V on the compute die, NC-1 at 0.50&nbsp;V in '
-      'the base die, NC-3 at 0.50&nbsp;V in a chiplet. With the 3&nbsp;nm factors: NC-2 at 0.55&nbsp;V on the compute die, NC-2 at '
-      '0.50&nbsp;V in the base die, NC-3 at 0.50&nbsp;V in a chiplet.</p>')
+          "at 250 GB/s offered load with 4 KB blocks. This simulation used the earlier roll-up: codec energy of 0.80 times a "
+          "timing-tool estimate, the first controller, and an energy factor of 0.50 for 3&nbsp;nm. It was not rerun with the power "
+          "of the table above, which is higher: NC-1 at 0.70&nbsp;V and 7&nbsp;nm is 5.13 pJ/bit there against 3.70 here. The "
+          "“saves” and “costs” marks therefore describe the earlier roll-up only. With the present power figures the codec spends "
+          "less than the HBM transfer energy it saves in one case: NC-1 on CPU data at 0.55 and 0.50&nbsp;V, projected to "
+          "3&nbsp;nm. The HBM energy of 4.0 pJ per physical bit is an assumption.", per_dp(energy_table)))
 
 SYSTEM_PLAIN = r"""
 <p>A high-bandwidth memory (HBM) stack is a pile of DRAM dies on a <em>base die</em>, joined from top to bottom by through-silicon
@@ -224,10 +214,10 @@ on the interposer, the codec is again in front of the PHY, at the price of one m
 """ + per_dp(system_fits)
 
 SYSTEM_MATH = r"""
-<p>Two constraints were set for the codec at the start of this work. The first is area. The codec should take at most half the area of the HBM3E PHY
-it serves, and that PHY is taken to be 16&nbsp;mm<sup>2</sup>:</p>
-<div class="eqd">\[ A_\text{codec} \le 0.5\,A_\text{PHY} = 8.0\ \text{mm}^2\ \text{per TB/s} \]</div>
-<p>The second is energy. The codec should spend no more than it saves. Moving and storing one bit in HBM is taken to cost
+<p>Area is compared with three reference areas: an HBM3E PHY taken as 16&nbsp;mm<sup>2</sup> per stack, 50 to
+70&nbsp;mm<sup>2</sup> of logic in an HBM4 base die, and about 100&nbsp;mm<sup>2</sup> per stack in an I/O chiplet. All three are
+assumptions used for comparison.</p>
+<p>Energy has a break-even test. The codec should spend no more than it saves. Moving and storing one bit in HBM is taken to cost
 \(E_\text{HBM} = 4.0\) pJ. A block compressed to \(b\) bits per byte (bpb) moves only \(b/8\) of its bits, so the saving per
 uncompressed bit, and with it the budget, is</p>
 <div class="eqd">\[ E_\text{codec} \le E_\text{HBM}\,\Big(1 - \frac{b}{8}\Big) \]</div>
@@ -254,25 +244,37 @@ sizing exists in the simulation only.</p>
 """
 
 SYSTEM_NOTES = f"""
-<p>{MODEL} Area and energy per TB/s are roll-up constants scaled from the one placed and routed bank, that of NC-1. No chip of
-32 pseudo-channels is routed for any design point, so every mm<sup>2</sup> per TB/s on this page is arithmetic.</p>
-<p>{MEAS} NC-1 has stimulus-based power on routed netlists at 0.70&nbsp;V and 0.50&nbsp;V: 4.01 and 1.91 pJ/bit on CPU traces,
-against 3.700 and 1.625 in the roll-up used for the power column. Memory power inside those figures is an assumed constant.</p>
-<p>{MODEL} The 16&nbsp;mm<sup>2</sup> PHY area, the 4.0&nbsp;pJ/bit HBM energy and all three placement envelopes are assumptions
-with no cited source. The half-PHY area limit and the break-even energy limit are design constraints chosen for this
-work. No design point meets 8.0&nbsp;mm<sup>2</sup> per TB/s in its routed form.</p>
-<p>{MODEL} The 3&nbsp;nm columns multiply the 7&nbsp;nm roll-up by 0.312 in area and 0.50 in energy and leave speed unchanged.</p>
-<p>{MODEL} System energy comes from a trace-driven simulation of one HBM3E stack. It does not compress the pages it replays.
-Compressed sizes are drawn from per-workload distributions that were measured on test pages with a software arithmetic coder.</p>
+<p>{MODEL} Area, lane counts and power per design point and voltage are a roll-up for one fixed supply and one synchronous
+clock. The lane clock comes from a yield model in which 99.95% of chips meet timing, with slow matrix rows clamped by a
+boot-time self-test. The clamp exists as one pilot macro and is in no routed lane. No block is built with the lane counts of the
+roll-up. For NC-1 at 0.70&nbsp;V the roll-up is 28.2&nbsp;mm<sup>2</sup> with nine lanes and three controllers per
+pseudo-channel; the routed top level is 27.98&nbsp;mm<sup>2</sup> with eight lanes and one controller. These are different
+designs and do not confirm each other.</p>
+<p>{MODEL} For NC-3, NC-4 and NC-5 the routed lane tiles are 14%, 29% and 11% larger than the lane area the roll-up implies.
+The roll-up was not redone with the routed tiles. With them, NC-4 at 0.70&nbsp;V projected to 3&nbsp;nm would be nearer
+223&nbsp;mm<sup>2</sup> than 174&nbsp;mm<sup>2</sup>.</p>
+<p>{MODEL} Power at 1 TB/s is a roll-up from activity replays on two to four sampled macros per design point, scaled by macro
+count, with bank and top-level wiring taken from earlier layouts. Only NC-1 has a routed top level to check it against, and that
+check was made at 0.18&nbsp;GHz. With every lane active NC-3 to NC-5 draw 247 to 6,402&nbsp;W at 7&nbsp;nm, which is outside any
+package.</p>
+<p>{MODEL} The 16&nbsp;mm<sup>2</sup> PHY area, the 4.0&nbsp;pJ/bit HBM energy and the three reference areas are assumptions
+with no cited source.</p>
+<p>{MODEL} The 3&nbsp;nm columns of the sizing table multiply 7&nbsp;nm by 0.312 in area, 0.55 in dynamic power and 0.60 in
+leakage and leave speed unchanged. No 3&nbsp;nm library, layout or timing stands behind them.</p>
+<p>{MODEL} The net-energy table, the pin amplification and the net capacity come from a trace-driven simulation of one HBM3E
+stack that used the earlier roll-up and was not repeated. It does not compress the pages it replays. Compressed sizes are drawn
+from per-workload distributions that were measured on test pages with a software arithmetic coder. Held-out capacities do not
+use held-out size distributions: each workload's distribution of block sizes from the seen case is scaled by one factor to its
+held-out mean.</p>
 """
 
 
 # ================================================================ chip
 STATE = {
-    ("chip", "nc1"): ("model", "placed, routing not closed"), ("chip", "nc2"): ("none", "not placed"),
-    ("chip", "nc3"): ("none", "not started"), ("chip", "nc4"): ("none", "not started"), ("chip", "nc5"): ("none", "not started"),
+    ("chip", "nc1"): ("meas", "placed and routed, eight lanes per pseudo-channel"), ("chip", "nc2"): ("none", "not built"),
+    ("chip", "nc3"): ("none", "not built"), ("chip", "nc4"): ("none", "not built"), ("chip", "nc5"): ("none", "not built"),
     ("bank", "nc1"): ("meas", "placed and routed"), ("bank", "nc2"): ("meas", "placed and routed"),
-    ("bank", "nc3"): ("model", "routing not closed"), ("bank", "nc4"): ("none", "not started"), ("bank", "nc5"): ("none", "not started"),
+    ("bank", "nc3"): ("meas", "placed and routed"), ("bank", "nc4"): ("none", "not built"), ("bank", "nc5"): ("none", "not built"),
     ("tile", "nc3"): ("meas", "placed and routed"), ("tile", "nc4"): ("meas", "placed and routed"), ("tile", "nc5"): ("none", "not built"),
 }
 
@@ -282,46 +284,41 @@ def pill(lvl, dp):
     return f'<span class="badge {kind}">{words}</span>'
 
 
-def lay(dp, lvl):
-    return LAYOUT[DPS[dp]["key"]].get(lvl) or {}
-
-
-def status(dp, lvl):
-    L = lay(dp, lvl)
-    return clean_status(L.get("status") or L.get("note") or "")
-
-
-def outline(dp, lvl):
-    return lay(dp, lvl).get("outline_um")
-
-
 PITCH = R["throughput"]["shoreline_pitch_um"]
 
 
-def chip_lane_table(k):
+def chip_lane_table(dp):
+    k = KB[dp]
     rows = ""
     for v in VOLTS:
-        n = PV["n_subcontrollers"][v]
-        f = PV["lane_clock_ghz_monte_carlo"][v]
-        per = PV["lanes_per_subcontroller"][f"k{k}"][v]
-        rows += (f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th>{td(n3(f))}{td(n3(k * f))}{td(n)}{td(per)}{td(n * per)}'
-                 f'{td(f"{32 * n * per:,}")}{td(n1(n * per * k * f))}</tr>')
-    head = (th("Supply", n=False) + th("Lane clock", "GHz") + th("One lane", "GB/s") + th("Controllers", "per pseudo-channel")
-            + th("Lanes", "per controller") + th("Lanes", "per pseudo-channel") + th("Lanes", "on 32 pseudo-channels")
-            + th("Lane rate", "GB/s per pseudo-channel"))
+        if v not in SWEEP_VOLTS:
+            rows += f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th><td colspan="8" class="wrap">{NOT_EVAL}</td></tr>'
+            continue
+        f, f0, n, n0 = SWEEP_ROLL[dp][v][:4]
+        rows += (f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th>{td(n3(f))}{td(n3(f0))}{td(n2(k * f))}{td(n)}{td(n0)}'
+                 f'{td(SWEEP_NCTRL[v])}{td(f"{32 * n:,}")}{td(n1(n * k * f))}</tr>')
+    head = (th("Supply", n=False) + th("Lane clock", "GHz, yield model, with clamp") + th("Lane clock", "GHz, without clamp")
+            + th("One lane", "GB/s") + th("Lanes", "per pseudo-channel, with clamp") + th("Lanes", "without clamp")
+            + th("Controllers", "per pseudo-channel") + th("Lanes", "on 32 pseudo-channels") + th("Lane rate", "GB/s per pseudo-channel"))
     return table(head, rows)
 
 
 def chip_exists_table():
     rows = ""
     for dp in DPS:
-        b, c = outline(dp, "bank"), outline(dp, "chip")
-        bank = td(f"{um(b[0])} × {um(b[1])}", small=f"{b[0] / PITCH:.2f} pitches wide") if b else td("–")
-        die = td(f"{c[0] / 1000:,.3f} × {c[1] / 1000:,.3f}", small=f"{c[0] * c[1] / 1e6:,.2f} mm<sup>2</sup>") if c else td("–")
-        detail = "Not started. The chip planned for NC-5 has two pseudo-channels." if dp == "nc5" else esc(status(dp, "chip"))
+        if dp in SWEEP_BANK:
+            w, h, a, n, _ = SWEEP_BANK[dp]
+            bank = td(f"{w:,.1f} × {h:,.1f}", small=f"{n} lanes; {w / PITCH:.2f} pitches wide")
+        else:
+            bank = td("–", small="no bank built")
+        if dp in SWEEP_TOP:
+            w, h, a, n = SWEEP_TOP[dp]
+            die = td(f"{w:.3f} × {h:.3f}", small=f"{a:.2f} mm<sup>2</sup>, {n} lanes")
+        else:
+            die = td("–")
         rows += (f'<tr data-dp="{dp}"><th>{NAME[dp]}</th>{bank}{die}{td(pill("chip", dp), n=False)}'
-                 f'{td(detail, wrap=True)}</tr>')
-    head = (th("Design point", n=False) + th("Bank outline", "µm") + th("Die outline", "mm") + th("Top level", n=False) + th("Detail", n=False))
+                 f'{td(esc(now(dp, "chip")), wrap=True)}</tr>')
+    head = (th("Design point", n=False) + th("Routed bank", "µm") + th("Routed top level", "mm") + th("Top level", n=False) + th("Detail", n=False))
     return table(head, rows)
 
 
@@ -334,47 +331,49 @@ CHIP_1TB = table(
     f'<tr><th>Sustained rate used for sizing</th>{td("31.25 GB/s", n=False)}{td("81.38% of the peak rate", n=False)}</tr>'
     f'<tr><th>All 32 pseudo-channels</th>{td("1,000 GB/s sustained", n=False)}{td("32 × 31.25; the peak is 1,228.8 GB/s", n=False)}</tr>'
     f'<tr><th>One beat</th>{td("32 bytes", n=False)}{td("256 bits; 1.20 GHz at the peak rate, 0.977 GHz sustained", n=False)}</tr>'
-    f'<tr><th>Shoreline per pseudo-channel</th>{td("343.872 µm", n=False)}{td("11.004 mm for all 32", n=False)}</tr>')
+    f'<tr><th>Shoreline per pseudo-channel</th>{td("343.872 µm", n=False)}{td("11.004 mm for all 32; the routed NC-1 die is 11.014 mm wide", n=False)}</tr>')
 
 CHIP_EXTRA = (
     fig("What “1 TB/s” is made of",
         "Interface constants used throughout this work. The pin count and pin rate are those of HBM3E; the pitch and the "
         "sustained rate are working values with no cited document.", CHIP_1TB)
     + fig("How many lanes that takes",
-          "A lane's rate is its bytes per clock times its clock. Below 0.70&nbsp;V the lane clock falls, so more lanes and more "
-          "controllers are needed. Only the 0.70&nbsp;V row has any layout.",
-          '<div class="variant" data-dp="nc1 nc2">' + chip_lane_table(2) + '</div><div class="variant" data-dp="nc3 nc4 nc5">'
-          + chip_lane_table(1) + "</div>")
+          "A lane's rate is its bytes per clock times its clock. The lane clock is fixed by a yield model for each supply voltage: "
+          "99.95% of chips meet it, with a boot-time self-test clamping matrix rows that are too slow. Without the clamp the same "
+          "yield needs a slower clock and more lanes. All of this is modelled. The only top level that is built has eight lanes per "
+          "pseudo-channel.", per_dp(chip_lane_table))
     + fig("What exists at this level",
-          "The row for the selected design point is highlighted. Outlines without a routed layout are what the placement script "
-          "would produce.", chip_exists_table()))
+          "The row for the selected design point is highlighted. Sizes are those of routed blocks in a 7 nm predictive kit.",
+          chip_exists_table()))
 
 
 def chip_plain_dp(dp):
-    b, c = outline(dp, "bank"), outline(dp, "chip")
+    m = SWEEP_ROLL[dp]["070"][2]
     if dp == "nc1":
-        return (f"<p>NC-1's bank is {um(b[0])}&nbsp;µm wide and {um(b[1])}&nbsp;µm deep. Thirty-two of them make a die of "
-                f"{c[0] / 1000:.3f} × {c[1] / 1000:.3f}&nbsp;mm, {c[0] * c[1] / 1e6:.2f}&nbsp;mm<sup>2</sup>. The banks are placed. Detailed "
-                "routing of the top level was started and did not close.</p>")
+        return ("<p>NC-1's routed bank is 343.1&nbsp;µm wide and 2,445.1&nbsp;µm deep and holds eight lanes and one controller. "
+                "Thirty-two of them make the one top level that is built in this work: 11.014 × 2.540&nbsp;mm, 27.98&nbsp;mm<sup>2</sup>, "
+                "256 lanes, placed and routed with no design-rule violations. In timing simulation it passes at 0.580&nbsp;GHz at "
+                "0.70&nbsp;V and 0.275&nbsp;GHz at 0.50&nbsp;V; in that run the 32 banks are behavioural timing models and about 4,140 "
+                "top-level cells are real. The yield model asks for nine lanes per pseudo-channel at 0.70&nbsp;V, 288 in all, and three "
+                "controllers. No block with nine lanes exists.</p>")
     if dp == "nc2":
-        return (f"<p>NC-2's bank keeps the pitch and is {um(b[1])}&nbsp;µm deep in the current placement script, which gives a die "
-                f"outline of {c[0] / 1000:.3f} × {c[1] / 1000:.3f}&nbsp;mm, {c[0] * c[1] / 1e6:.2f}&nbsp;mm<sup>2</sup>. The bank was routed. "
-                "The top level was not placed.</p>")
+        return (f"<p>NC-2's routed bank is 343.1&nbsp;µm wide and 5,348.2&nbsp;µm deep, 1.8350&nbsp;mm<sup>2</sup>, with eight lanes and "
+                f"one controller. The yield model asks for {m} lanes per pseudo-channel at 0.70&nbsp;V. No top level is built.</p>")
     if dp == "nc3":
-        return (f"<p>NC-3's bank holds four four-lane tiles. It is {um(b[0])}&nbsp;µm wide, {b[0] - PITCH:.2f}&nbsp;µm more than the "
-                f"pitch, and {um(b[1])}&nbsp;µm deep, so 32 banks span {32 * b[0] / 1000:.2f}&nbsp;mm against a nominal shoreline of "
-                f"11.004&nbsp;mm. The planned die is {c[0] / 1000:.3f} × {c[1] / 1000:.3f}&nbsp;mm, {c[0] * c[1] / 1e6:.2f}&nbsp;mm<sup>2</sup>. "
-                "The bank did not close routing and the top level was not started.</p>")
+        return (f"<p>NC-3's routed bank holds sixteen lanes in four four-lane tiles. It is 897.8&nbsp;µm wide, 2.6 pseudo-channel "
+                f"pitches, and 7,888.3&nbsp;µm deep, 7.0821&nbsp;mm<sup>2</sup>. Thirty-two such banks side by side would span "
+                f"28.73&nbsp;mm against a shoreline of 11.004&nbsp;mm, and the roll-up does not say how they would be arranged. The "
+                f"yield model asks for {m} lanes per pseudo-channel at 0.70&nbsp;V. No top level is built.</p>")
     if dp == "nc4":
-        return (f"<p>NC-4's lane is itself 340.4&nbsp;µm wide, so a bank of two-lane tiles would be {um(b[0])}&nbsp;µm wide, "
-                f"{b[0] / PITCH:.2f} pitches, and {um(b[1])}&nbsp;µm deep. The planned die is {c[0] / 1000:.3f} × {c[1] / 1000:.3f}&nbsp;mm, "
-                f"{c[0] * c[1] / 1e6:.2f}&nbsp;mm<sup>2</sup>. Neither the bank nor the top level was started.</p>")
-    return ("<p>NC-5 has no plan for 32 pseudo-channels. The chip planned for it has two pseudo-channels and 32 lanes, a 64 GB/s "
-            "design, and none of it is built. Its figures at 1 TB/s are roll-up arithmetic.</p>")
+        return (f"<p>NC-4 has a routed lane, 340.4&nbsp;µm wide, and a routed two-lane tile, 708.1&nbsp;µm wide, 2.06 pseudo-channel "
+                f"pitches. No bank and no top level are built. The yield model asks for {m} lanes per pseudo-channel at 0.70&nbsp;V.</p>")
+    return (f"<p>NC-5 has a routed lane of 708.1 × 3,628.8&nbsp;µm, 2.06 pseudo-channel pitches wide. No tile, bank or top level is "
+            f"built. The yield model asks for {m} lanes per pseudo-channel at 0.70&nbsp;V, which the roll-up turns into "
+            f"1,629.7&nbsp;mm<sup>2</sup> and 6,402&nbsp;W at 7&nbsp;nm. NC-5 at 1 TB/s is roll-up arithmetic, outside any package.</p>")
 
 
 CHIP_PLAIN = r"""
-<p>The <em>shoreline</em> is the die edge where the bumps of the HBM PHY sit. In the placement scripts each pseudo-channel owns
+<p>The <em>shoreline</em> is the die edge where the bumps of the HBM PHY sit. In the floorplan each pseudo-channel owns
 343.872&nbsp;µm of it, 11.004&nbsp;mm for all 32. A bank that is no wider than its slice can sit directly behind its own pins,
 with the HBM signals on its south edge and the host bus on its north edge. Only NC-1 and NC-2 have banks that narrow.</p>
 <p>There is no switching between pseudo-channels. A block that arrives for pseudo-channel 7 is compressed in bank 7 and stored
@@ -384,167 +383,140 @@ The design target is 31.25 GB/s sustained, and 32 × 31.25 = 1,000.</p>
 """ + per_dp(chip_plain_dp)
 
 CHIP_MATH = r"""
-<p>A lane that codes \(K\) bytes per clock at \(f\) GHz moves \(K f\) GB/s. With \(N\) controllers per pseudo-channel, the lanes
-of each controller must cover \(31.25/N\) GB/s, so the pseudo-channel needs</p>
-<div class="eqd">\[ n_\text{lanes} = N \left\lceil \frac{31.25 / N}{K\,f} \right\rceil \]</div>
-<p>NC-1 and NC-2 code two bytes per clock, NC-3 to NC-5 one. At 0.70&nbsp;V the lane clock is 2.002&nbsp;GHz and \(N = 1\), which
-gives 8 lanes for \(K = 2\) and 16 for \(K = 1\). At 0.50&nbsp;V the clock is 0.595&nbsp;GHz and \(N = 3\). A two-byte lane then
-moves 1.19 GB/s, each controller needs 9 lanes, and the pseudo-channel needs 27.</p>
-<p>As placed, the 256 lanes of NC-1 at 2.00&nbsp;GHz move \(256 \times 2 \times 2.00 = 1{,}024\) GB/s.</p>
+<p>A lane that codes \(K\) bytes per clock at \(f\) GHz moves \(K f\) GB/s, so a pseudo-channel needs</p>
+<div class="eqd">\[ n_\text{lanes} = \left\lceil \frac{31.25}{K\,f} \right\rceil \]</div>
+<p>NC-1 and NC-2 code two bytes per clock, NC-3 to NC-5 one. The clock \(f\) is one fixed, synchronous clock, the same on
+every chip. It is set by a yield model, not by a sensor on the die: the global part of the variation is covered at 3.29σ, the
+row-to-row part at 2.0σ, and rows slower than that are found by a self-test at boot and clamped to zero. Logic that cannot be
+clamped is timed at 4.8σ.</p>
+<p>For NC-1 at 0.70&nbsp;V the yield model gives 1.745&nbsp;GHz. A lane then moves 3.49 GB/s and the pseudo-channel needs 9
+lanes. At 0.50&nbsp;V the clock is 0.431&nbsp;GHz, a lane moves 0.862 GB/s, and the pseudo-channel needs 37. Without the clamp
+the clocks are 1.599 and 0.347&nbsp;GHz and the counts 10 and 45.</p>
+<p>The number of controllers is set separately, by the controller's own clock: 3, 6 and 8 per pseudo-channel at 0.70, 0.55 and
+0.50&nbsp;V.</p>
+<p>These clocks are modelled. Gate-level timing simulation of a routed NC-1 lane passes an encode-then-decode round trip at
+1.00&nbsp;GHz at 0.70&nbsp;V and was not run at 1.745&nbsp;GHz; it fails from 2.80&nbsp;GHz. At 1.00&nbsp;GHz the 256 lanes of
+the routed top level would move \(256 \times 2 \times 1.00 = 512\) GB/s.</p>
 """
 
 CHIP_LOGIC = r"""
-<p>The top level of NC-1 holds the 32 banks in one row, abutted, with a spine 25.92&nbsp;µm deep along the south and north
-edges. Its own logic is small. A 5-to-32 decoder steers a configuration write to one bank. One OR tree collects the canary
-alerts and another the compaction requests. A buffered clock tree in the south spine runs from the west edge to the middle of
-the die, splits in two at each level, and ends at the centre of each bank.</p>
-<p>HBM-side pins leave through the south edge and host-side pins through the north edge. Clock, reset and configuration enter
-on the west edge.</p>
-<p>Global routing of the flat top level ran out of memory at about 69 million routing cells and about 30 GB, so routing guides
-were generated directly from the regular structure. Detailed routing then reached 40% of its first iteration with 4,632
-violations and was not finished.</p>
+<p>The routed top level of NC-1 holds the 32 banks in one row. HBM-side pins leave through the south edge and host-side pins
+through the north edge. A spine 64.80&nbsp;µm deep along the north edge carries the status ports of the banks. The top level's
+own logic is small, about 4,140 cells. Clock skew at this level is 273 to 421&nbsp;ps in timing simulation.</p>
+<p>Two versions are built. The one with clock gating in every lane is 11.014 × 2.540&nbsp;mm and has no design-rule violations
+in routing or in the merged layout. The one without is 11.014 × 2.514&nbsp;mm, 27.69&nbsp;mm<sup>2</sup>, and has one violation
+in the merged layout.</p>
+<p>An earlier top level, built with the first controller, was 20.93&nbsp;mm<sup>2</sup> and collected an alert from a replica
+delay line in each bank. No replica sets the clock in the design now in force. The reports on the present bank and top level do
+not say whether those placeholder blocks were removed.</p>
 """
 
 CHIP_NOTES = f"""
-<p>{MEAS} The NC-1 bank that the chip repeats is placed and routed with no design-rule violations. Outlines and placements come
-from the placement scripts and run logs.</p>
-<p>{NONE} No top level is routed for any design point. There is no timing, voltage-drop or power result on a routed chip, and
-no layout-versus-schematic check at any level.</p>
-<p>{MODEL} The outlines of NC-2, NC-3 and NC-4 are what the placement script would produce. Banks abut at their abstract width
-of 343.104&nbsp;µm, so the 32 banks of NC-1 span 10.979&nbsp;mm, 25&nbsp;µm less than the nominal shoreline.</p>
-<p>{MEAS} The delivered rate is lower than the lanes' combined rate. In RTL simulation of 32 controllers at 1.20&nbsp;GHz, with
-a stand-in codec, 4 KB traffic for NC-1 reaches 764 GB/s on reads and 570 GB/s on writes, because one controller handles one
-transaction at a time. Pass-through reaches 1,192 GB/s. The 1,024 GB/s sometimes given for compressed traffic is the
-lanes' combined rate from a formula, not a simulation result.</p>
+<p>{MEAS} The NC-1 top level is placed and routed with no design-rule violations. Its timing simulation covers the top-level
+cells with behavioural timing models for the 32 banks, so it does not exercise a full netlist. No layout-versus-schematic
+result and no voltage-drop result are reported for a bank or the top level.</p>
+<p>{MODEL} Lane clocks, lane counts and areas at each voltage are a roll-up from the yield model. The routed lane tiles of
+NC-3, NC-4 and NC-5 are 14%, 29% and 11% larger than the lane area the roll-up implies, and the roll-up was not redone with
+them.</p>
+<p>{NONE} No top level is built for NC-2 to NC-5 and no bank for NC-4 or NC-5. No block is built with the lane counts of the
+roll-up. NC-1 has eight lanes per pseudo-channel built against nine modelled at 0.70&nbsp;V.</p>
+<p>{MODEL} Timing simulation does not reach the modelled lane clocks. Lanes pass at 1.00&nbsp;GHz at most (NC-5 at
+0.50&nbsp;GHz), and banks at 0.03 to 0.25&nbsp;GHz, because the host path through a bank has no pipeline register.</p>
 """
 
 
 # ================================================================ bank
-BLOCK_WORDS = {
-    "pc_hbm3e_ctrl_cap_bw": ("Controller", "placed and routed macro"),
-    "sram_mtc_9kb_6t": ("Translation-cache memory", "area model"),
-    "sram_beatbuf_8kb_6t": ("Beat-buffer memory", "area model"),
-    "blk_avfs_canary_500": ("Delay canary", "placeholder outline"),
-}
-BANK_KEY = {"pc_hbm3e_ctrl_cap_bw": "ctrl", "sram_mtc_9kb_6t": "mtc", "sram_beatbuf_8kb_6t": "buf", "blk_avfs_canary_500": "canary"}
+CTRL_UM2 = 61585.92                       # second controller, 259.200 × 237.600 µm
+MEM_UM2 = {"mtc": 7278.3, "buf": 3583.2, "dbc": 2 * 6998.4, "small": 279.9}     # its five compiled 8T macros
+MEM_SET_UM2 = 25138.3
+assert abs(sum(MEM_UM2.values()) - MEM_SET_UM2) < 0.2
 
 
 def pct(x):
     return f"{x:.2f}" if x < 1 else f"{x:.1f}"
 
 
-def bank_blocks(dp):
-    """[(type, n, w, h, um2, pct)] from the placement record, lanes or tiles first."""
-    L = lay(dp, "bank")
-    if not L.get("instances"):
+def bank_parts(dp):
+    """[(key, name, count, size, µm², what)] of the routed bank, from the sizes of its routed blocks."""
+    if dp not in SWEEP_BANK:
         return [], 0.0
-    W, H = L["outline_um"]
-    seen = {}
-    for i in L["instances"]:
-        r = seen.setdefault(i["type"], [0, i["w"], i["h"], 0.0])
-        r[0] += 1
-        r[3] += i["w"] * i["h"]
-    out = [(t, r[0], r[1], r[2], r[3], 100 * r[3] / (W * H)) for t, r in seen.items()]
-    out.sort(key=lambda r: (r[0] in BLOCK_WORDS, -r[4]))
-    return out, W * H
-
-
-BANK_STATE = {
-    "nc1": "Placed and routed with no design-rule violations. No layout-versus-schematic check was run.",
-    "nc2": "Routed with no design-rule violations before the clock repair. The repaired bank was routed again and fails simulation "
-           "with back-annotated timing at every corner tried.",
-    "nc3": "Placed. Detailed routing of the bank did not close.",
-    "nc4": "The bank was not started. As planned it would be 732.672 µm wide, 2.13 times the pseudo-channel pitch.",
-    "nc5": "The bank was not started. It needs a two-lane tile, and the tile needs a lane that closes routing.",
-}
+    w, h, a, n, _ = SWEEP_BANK[dp]
+    total = a * 1e6
+    if dp in SWEEP_TILE:
+        tw, th_, ta, tn = SWEEP_TILE[dp]
+        first = ("lanes", "Four-lane tile", n // tn, f"{tw:,.1f} × {th_:,.1f}", (n // tn) * ta * 1e6, "placed and routed block")
+    else:
+        lw, lh, la = SWEEP_LANE[dp][:3]
+        first = ("lanes", "Codec lane", n, f"{lw:,.1f} × {lh:,.1f}", n * la * 1e6, "placed and routed block")
+    return [first,
+            ("ctrl", "Controller", 1, "259.2 × 237.6", CTRL_UM2, "placed and routed block"),
+            ("mem", "Controller memories", 5, "–", MEM_SET_UM2, "compiled 8T macros")], total
 
 
 def bank_table(dp):
-    blocks, total = bank_blocks(dp)
-    if not blocks:
-        return f'<div class="notin"><strong>No bank placement exists for {NAME[dp]}.</strong> {BANK_STATE[dp]}</div>'
+    parts, total = bank_parts(dp)
+    if not parts:
+        return f'<div class="notin"><strong>No bank is built for {NAME[dp]}.</strong> {esc(now(dp, "bank"))}</div>'
     rows, used = "", 0.0
-    for t, n, w, h, a, p in blocks:
-        if t in BLOCK_WORDS:
-            name, kind = BLOCK_WORDS[t]
-        else:
-            name = "Four-lane tile" if "quad" in t else "Codec lane"
-            kind = "placed and routed block"
+    for key, name, n, size, a, what in parts:
         used += a
-        rows += (f'<tr><th>{name}</th>{td(n)}{td(f"{um(w)} × {um(h)}")}{td(f"{a:,.0f}")}{td(pct(p) + "%")}{td(kind, n=False)}</tr>')
+        rows += f'<tr><th>{name}</th>{td(n)}{td(size)}{td(f"{a:,.0f}")}{td(pct(100 * a / total) + "%")}{td(what, n=False)}</tr>'
     rest = total - used
     rows += (f'<tr><th>Channels, clock spine, bank glue, margins</th>{td("–")}{td("–")}{td(f"{rest:,.0f}")}{td(pct(100 * rest / total) + "%")}'
              f'{td("what the blocks above leave", n=False)}</tr>')
-    b = outline(dp, "bank")
-    rows += (f'<tr class="base"><th>Bank outline</th>{td("1")}{td(f"{um(b[0])} × {um(b[1])}")}{td(f"{total:,.0f}")}{td("100%")}'
+    w, h = SWEEP_BANK[dp][:2]
+    rows += (f'<tr class="base"><th>Bank outline</th>{td("1")}{td(f"{w:,.1f} × {h:,.1f}")}{td(f"{total:,.0f}")}{td("100%")}'
              f'{td(pill("bank", dp), n=False)}</tr>')
-    head = (th("Block", n=False) + th("Count") + th("Footprint", "µm") + th("Area", "µm<sup>2</sup>") + th("Share of bank") + th("What it is", n=False))
-    return table(head, rows) + f'<p class="prov">{BANK_STATE[dp]}</p>'
+    head = (th("Block", n=False) + th("Count") + th("Size", "µm") + th("Area", "µm<sup>2</sup>") + th("Share of bank") + th("What it is", n=False))
+    return table(head, rows) + f'<p class="prov">{esc(now(dp, "bank"))}</p>'
 
 
-BP = R["bank_power_nc1"]
+# Clock gating on routed blocks at 0.50 V, from activity replays on the routed netlists.
+GATE_LANE = {"nc1": (11.51, 0.551), "nc3": (72.59, 2.336), "nc4": (256.37, 8.449), "nc5": (964.45, 34.002)}     # mW active, mW gated
+GATE_BANK = {"nc1": (8, 8.07, 13.66, 54.51), "nc3": (16, 43.94, 113.55, 1168.78)}                                 # lanes, mW with 0 / 1 / all on
 
 
-def bank_power_split():
-    """Per pseudo-channel, 4 KB blocks, CPU traces. Glue and controller are separated with the per-cycle energies of the same run."""
-    out = {}
-    pc = BP["per_channel_4kb_cpu_trace"]
-    for v, key, lanes_mw, total in (("070", "070", pc["070"]["lanes_mw"], pc["070"]["total_mw"]),
-                                    ("050", "050_as_placed", 8 * pc["050_as_placed"]["lane_mw"], None)):
-        g = [r for r in BP["glue_vs_controller_pj_per_cycle"][v]["rows"] if r["mode"] == "blocks_4kb"][0]
-        gc = pc[key]["glue_and_controller_mw"]
-        ctrl = gc * g["controller"] / g["total"]
-        glue = gc - ctrl
-        sram = pc[key]["sram_assumed_mw"]
-        total = total or lanes_mw + gc + sram
-        out[v] = {"lanes": lanes_mw, "ctrl": ctrl, "glue": glue, "sram": sram, "total": total}
-    return out
-
-
-BANK_POWER = bank_power_split()
-assert abs(BANK_POWER["050"]["total"] * 32 / 1000 - BP["per_channel_4kb_cpu_trace"]["050_as_placed"]["w_32_channels"]) < 0.01
-
-
-def bank_power_table():
-    rows = ""
-    for v, clk, what in (("070", "2.00 GHz lanes, 1.20 GHz controller", "8 lanes, 32.0 GB/s"),
-                         ("050", "0.595 GHz lanes, 0.342 GHz controller", "8 lanes as placed, 9.5 GB/s")):
-        s = BANK_POWER[v]
-        cells = "".join(td(n2(s[k]), small=pct(100 * s[k] / s["total"]) + "%") for k in ("lanes", "glue", "ctrl", "sram"))
-        rows += f'<tr data-vrow="{v}"><th>{VNAMES[v]}<small>{clk}</small></th>{td(what, n=False)}{cells}{td(n1(s["total"]))}</tr>'
-    head = (th("Supply", n=False) + th("Bank as simulated", n=False) + th("Lanes", "mW") + th("Bank glue", "mW") + th("Controller", "mW")
-            + th("Both memories", "mW, assumed") + th("Bank total", "mW"))
-    return table(head, rows)
+def bank_gate_table(dp):
+    if dp not in GATE_LANE:
+        return (f'<div class="notin"><strong>No clock-gated lane exists for {NAME[dp]}.</strong> Its routed lane and bank have no '
+                'clock gating, so no such figures exist.</div>')
+    a, g = GATE_LANE[dp]
+    rows = f'<tr><th>One lane, coding</th>{td(n2(a))}</tr><tr><th>One lane, clock gated</th>{td(n3(g))}</tr>'
+    if dp in GATE_BANK:
+        n, b0, b1, ball = GATE_BANK[dp]
+        rows += (f'<tr><th>Bank, no lane on</th>{td(n2(b0))}</tr><tr><th>Bank, one lane on</th>{td(n2(b1))}</tr>'
+                 f'<tr><th>Bank, all {n} lanes on</th>{td(n2(ball))}</tr>')
+    return table(th("Block at 0.50 V", n=False) + th("Power", "mW"), rows)
 
 
 BANK_EXTRA = (
-    '<p class="hint"><b>At <span data-vname></span></b> the 1 TB/s roll-up for <span data-dpname></span> assumes '
-    '<span data-fill="bank.lanes.{dp}.{v}"></span> lanes and <span data-fill="bank.n.{v}"></span> per pseudo-channel. The drawing shows '
-    'the arrangement for 0.70&nbsp;V. Arrangements for lower voltages exist as arithmetic only.</p>'
-    + fig("What the bank is made of",
-          "Footprints from the placement data. A share is a footprint divided by the bank outline; the Area % annotation on the "
-          "drawing shows the same shares.", per_dp(bank_table))
-    + fig("Where the power goes",
-          "Power of one bank while it compresses 4 KB blocks from CPU memory traces.",
-          '<div class="variant" data-dp="nc1">' + bank_power_table()
-          + '<p class="prov">Stimulus-based power on placed and routed NC-1 netlists with timing annotation. Bank glue and controller were '
-            'simulated at 0.40 GHz at 0.70 V and scaled to 1.20 GHz. Memory power is an assumed constant.</p></div>'
-          + '<div class="variant" data-dp="nc2 nc3 nc4 nc5"><div class="notin"><strong>No power by block exists for this design point.</strong> '
-            'Stimulus-based power was run on NC-1 only. The Power % annotation therefore reads n/a here.</div></div>'))
+    '<p class="hint"><b>At <span data-vname></span></b> the 1 TB/s roll-up for <span data-dpname></span> has '
+    '<span data-fill="bank.lanes.{dp}.{v}"></span> lanes and <span data-fill="bank.n.{v}"></span> per pseudo-channel; n/a means the '
+    'voltage was not evaluated under the fixed clock. The drawing shows the bank as built, or as it was planned where none is built. '
+    'No bank is built with the lane or controller counts of the roll-up.</p>'
+    + fig("What the routed bank is made of",
+          "Areas of the routed blocks inside the routed bank. A share is a block's area divided by the bank outline; the Area % "
+          "annotation on the drawing shows the same shares. The placement of the blocks inside this bank is not drawn in the "
+          "explorer; the Layout tab shows an earlier bank.", per_dp(bank_table))
+    + fig("What clock gating saves",
+          "Power at 0.50&nbsp;V from activity replays on the routed netlists. Each clock-gated lane has its own clock gate. The bank "
+          "figures were taken at a bank clock of 0.18&nbsp;GHz, not at the lane clock of the roll-up. No split of bank power by "
+          "block exists, so the Power % annotation reads n/a.", per_dp(bank_gate_table)))
 
 
 def bank_plain_dp(dp):
+    m = SWEEP_ROLL[dp]["070"][2]
     if dp in ("nc1", "nc2"):
-        return (f"<p>A lane of {NAME[dp]} codes two bytes per clock, and eight lanes carry the pseudo-channel at 0.70&nbsp;V. They are "
-                "placed in one column above the controller.</p>")
+        return (f"<p>A lane of {NAME[dp]} codes two bytes per clock. The routed bank holds eight lanes in one column above the "
+                f"controller. The yield model asks for {m} lanes at 0.70&nbsp;V, and no bank with {m} is built.</p>")
     if dp == "nc3":
-        return ("<p>A lane of NC-3 codes one byte per clock, so sixteen are needed at 0.70&nbsp;V. They are grouped into four "
-                "four-lane tiles, each with its own clock tree.</p>")
+        return (f"<p>A lane of NC-3 codes one byte per clock. The routed bank holds sixteen lanes in four four-lane tiles and is "
+                f"2.6 pseudo-channel pitches wide. The yield model asks for {m} lanes at 0.70&nbsp;V.</p>")
     if dp == "nc4":
-        return ("<p>A lane of NC-4 codes one byte per clock, so sixteen are needed at 0.70&nbsp;V, planned as eight two-lane tiles. "
-                "One such tile is placed and routed; the bank was not started.</p>")
-    return ("<p>A lane of NC-5 codes one byte per clock. The plan is sixteen lanes in eight two-lane tiles. The lane has not closed "
-            "routing, so neither tile nor bank exists.</p>")
+        return (f"<p>A lane of NC-4 codes one byte per clock. One lane and one two-lane tile are placed and routed; no bank is built. "
+                f"The drawing shows an earlier plan of sixteen lanes in eight tiles. The yield model asks for {m} lanes at 0.70&nbsp;V.</p>")
+    return (f"<p>A lane of NC-5 codes one byte per clock. The lane is placed and routed; no tile and no bank are built. The drawing "
+            f"shows an earlier plan of sixteen lanes in eight tiles. The yield model asks for {m} lanes at 0.70&nbsp;V.</p>")
 
 
 BANK_PLAIN = r"""
@@ -555,63 +527,64 @@ stores each block in fewer bursts than it arrived in. Three kinds of block do th
 beats between the host, the lanes and the HBM pins.</li>
 <li>The <b>lanes</b> are the codec. Each lane takes one block at a time and turns it into a shorter bit stream, or back. A lane
 is slow compared with the pins, so several work side by side on different blocks.</li>
-<li>Two small <b>memories</b> serve the controller. The translation cache remembers where recently used blocks are stored. The
-beat buffer holds a block while its compressed size is still unknown.</li>
+<li>Five small <b>memories</b> serve the controller. The translation cache remembers where recently used blocks are stored. The
+beat buffer holds a block while its compressed size is still unknown. Two data-block cache macros and a 512 B macro serve the
+mode in which the HBM stack works as a cache. All five are compiled from an 8T cell.</li>
 </ul>
-<p>A fourth block, the delay canary, stands in for a circuit that would report how fast this corner of the die is. No such
-circuit was designed.</p>
 <p>On a write, raw beats go from the host through the controller to a lane, and the compressed beats come back and go out to the
 HBM. A read runs the other way. In pass-through, beats cross a multiplexer in the controller and the lanes stay idle.</p>
+<p>The bank has one supply and one clock. Nothing in it measures the speed of the die or adjusts the voltage.</p>
 """ + per_dp(bank_plain_dp)
 
 BANK_MATH = r"""
 <p>The bank is sized by a rate balance. With \(n\) lanes of \(K\) bytes per clock at \(f_\text{lane}\),</p>
 <div class="eqd">\[ n\,K\,f_\text{lane} \ \ge\ 31.25\ \text{GB/s} \]</div>
-<p>For NC-1 at 0.70&nbsp;V this is \(8 \times 2 \times 2.00 = 32.0\) GB/s. The controller moves one 32-byte beat per cycle, which
-at 1.20&nbsp;GHz is 38.4 GB/s, the peak rate of the pins.</p>
-<p>The area annotation on each block is its footprint divided by the bank outline. The power annotation is its power divided
-by the power of the whole bank in the same simulation.</p>
+<p>For NC-1 at 0.70&nbsp;V the yield model gives a lane clock of 1.745&nbsp;GHz, and nine lanes move
+\(9 \times 2 \times 1.745 = 31.4\) GB/s. The routed bank has eight, which at that clock would move 27.9 GB/s.</p>
+<p>The controller moves one 32-byte beat per cycle. At its 0.70&nbsp;V clock of 0.4535&nbsp;GHz that is 14.5 GB/s, so the
+roll-up uses three controllers per pseudo-channel. The routed bank has one.</p>
+<p>The area annotation on each block is its area divided by the bank outline.</p>
 """
 
 BANK_LOGIC = r"""
-<p>Between the controller and the lanes sits a small arbiter of about 250 cells with 34 flip-flops. The controller hands it one
-block and a lane number. The arbiter passes the raw beats to that lane and returns the lane's compressed beats and their count.</p>
+<p>This panel describes the earlier bank, built with the first controller. The reports on the bank now built do not describe
+its glue logic separately.</p>
+<p>Between the controller and the lanes sat a small arbiter of about 250 cells with 34 flip-flops. The controller handed it one
+block and a lane number. The arbiter passed the raw beats to that lane and returned the lane's compressed beats and their count.</p>
 <p>The first routed bank had no arbiter. Its wrapper tied the controller's “codec done” input to the controller's own “input
 valid” output and fixed the compressed length at 67 bursts. In gate-level simulation of that netlist every compressed write
-stalled, and every 512 B block was stored raw because 67 exceeds the limit of 15. The arbiter is the repair. It was checked on
-NC-1 and NC-2, where a 4 KB write then completes with 67 and 63 bursts.</p>
+stalled, and every 512 B block was stored raw because 67 exceeds the limit of 15. The arbiter was the repair.</p>
 <p>The same bank had no clock tree above the lanes, and the clock reached the farthest lane 4.71&nbsp;ns late. A clock tree,
-repeaters and hold buffers brought the skew to 531.5&nbsp;ps and made the bank 69&nbsp;µm deeper. Of the bank's own 11,792
-cells, 8,601 are repeaters, 2,917 are hold buffers and 19 are clock buffers.</p>
+repeaters and hold buffers were added.</p>
 """
 
 BANK_CIRCUIT = r"""
-<p>In the NC-1 bank the south row holds, from west to east, the translation-cache memory, the controller and the beat buffer,
-with the canary above the beat buffer. Eight lanes are stacked above at a pitch of 216&nbsp;µm. Each lane has its pins on its
-west edge, facing a corridor 17.28&nbsp;µm wide. The bank's own cells sit in the channel above the south row and in the
-channels between lanes.</p>
-<p>HBM pins are on the south edge and host pins on the north edge. A pass-through beat therefore crosses the whole bank,
-about 1.25&nbsp;ns through repeaters over 2.0&nbsp;mm.</p>
-<p>Simulation of the routed bank with back-annotated timing, lanes replaced by stubs, passes at 0.50&nbsp;V and 0.342&nbsp;GHz and
-at 0.70&nbsp;V and 0.40&nbsp;GHz. In those runs the models of the host and of the memory take their clock from inside the bank,
-where it arrives about 1.27&nbsp;ns after the clock pin. With the stimulus timed from the clock pin the same netlist deadlocks at
-both voltages. At 0.70&nbsp;V and 1.20&nbsp;GHz it passes 1 of 5 subtests: pass-through returns no data, the first 512 B write
-deadlocks, and 15 hold violations follow on the read path of the beat buffer. It also fails the hold check at the fast corner.
-The routed bank therefore has no passing timing simulation at the interface rate at 0.70&nbsp;V, and none at any rate with a
-test bench timed from its own pins.</p>
+<p>In the routed NC-1 bank the controller and its memories sit in the south row and the eight lanes are stacked above. HBM pins
+are on the south edge and host pins on the north edge, so a host beat crosses the whole bank.</p>
+<p>That crossing limits the clock at which the bank passes gate-level timing simulation. The host round trip through the NC-1
+bank takes 3.88&nbsp;ns and has no pipeline register. The clock-gated bank passes 7 of 7 runs at 0.22&nbsp;GHz at 0.70&nbsp;V,
+0.18&nbsp;GHz at 0.50&nbsp;V and 0.20&nbsp;GHz at the fast corner, with 977,062 cells carrying extracted delays. The version
+without clock gating passes at 0.25, 0.20 and 0.26&nbsp;GHz. Both fail at 1.00&nbsp;GHz.</p>
+<p>The NC-2 bank passes at 0.050&nbsp;GHz at 0.70&nbsp;V and 0.045&nbsp;GHz at 0.50&nbsp;V; its round trip is 18.1&nbsp;ns. In
+that simulation its 144 matrix-vector macros are zero-delay models. The NC-3 bank passes 5 of 7 runs, at 0.030&nbsp;GHz at
+0.70&nbsp;V. At 0.50&nbsp;V and 0.025&nbsp;GHz it fails with five hold violations of 4 to 6&nbsp;ps on two bits, and the repair
+was not applied; its 544 matrix-vector macros are models.</p>
+<p>These clocks are far below the lane clocks of 1.4 to 1.7&nbsp;GHz and the controller clock of 0.4535&nbsp;GHz that the
+roll-up assumes at 0.70&nbsp;V. A bank that runs at those clocks needs a pipelined host path, which is not built.</p>
 """
 
 BANK_NOTES = f"""
-<p>{MEAS} <b>Area %.</b> Footprint over bank outline, from the placement data. Controller, lanes and tiles are placed and
-routed blocks. The two memories and the canary have assumed sizes.</p>
-<p>{MEAS} <b>Power %.</b> NC-1 only, at 0.70&nbsp;V and 0.50&nbsp;V, from stimulus-based power on routed netlists while compressing
-4 KB blocks from CPU traces. The split between bank glue and controller uses the per-cycle energies of the same run. The
-memories have only an assumed constant (0.43% of the bank at 0.70&nbsp;V), so they show n/a.</p>
-<p>{MODEL} At 0.50&nbsp;V the shares are for the eight-lane bank as placed. The 1 TB/s roll-up at 0.50&nbsp;V uses 27 lanes per
-pseudo-channel with one controller, and there the lanes take 99.3%.</p>
-<p>{MODEL} <b>Latency.</b> On the lanes, the modelled time to decode one 512 B block at the selected voltage. On the controller,
-the one cycle that pass-through adds. No latency was derived for the memories or the glue.</p>
-<p>{NONE} The canary is an outline with no circuit behind it. NC-2 to NC-5 have no power by block at any voltage.</p>
+<p>{MEAS} <b>Area %.</b> Area of a routed block over the area of the routed bank. Lanes, tiles and the controller are placed
+and routed blocks, and the memories are compiled 8T macros. Shares are given for NC-1, NC-2 and NC-3, which have a routed
+bank.</p>
+<p>{NONE} <b>Power %.</b> No split of bank power by block exists for the banks now built. The figures under the drawing are
+whole-bank power with none, one or all lanes switched on.</p>
+<p>{NONE} <b>Latency.</b> No latency by block was derived for the banks now built.</p>
+<p>{MEAS} The banks of NC-1, NC-2 and NC-3 are placed and routed with no design-rule violations. Their timing simulations pass
+only at 0.03 to 0.25&nbsp;GHz. No layout-versus-schematic result is reported for a bank.</p>
+<p>{NONE} The routed lanes hold the 64ths coder and matrix-vector macros without clamp logic. The 1024ths coder, the
+re-pipelined normaliser and the boot-time clamp exist as standalone macros and are in no bank. No bank is built for NC-4 or
+NC-5, and none with the lane counts or controller counts of the roll-up.</p>
 """
 
 
@@ -620,57 +593,54 @@ def tile_plain_dp(dp):
     if dp in ("nc1", "nc2"):
         return f"<p>{NAME[dp]} has no tile level. Its eight lanes are placed directly in the bank.</p>"
     if dp == "nc3":
-        return ("<p>NC-3 uses a four-lane tile of 336.96 × 2,298.24&nbsp;µm, with the lanes stacked at a pitch of 570.24&nbsp;µm. "
-                "Four tiles make a bank.</p>")
+        return ("<p>NC-3 uses a four-lane tile of 337.0 × 3,637.4&nbsp;µm, 1.2257&nbsp;mm<sup>2</sup>. Four tiles make the routed "
+                "bank.</p>")
     if dp == "nc4":
-        return ("<p>NC-4 uses a two-lane tile of 708.48 × 2,246.4&nbsp;µm. A four-lane version of 708.48 × 4,492.8&nbsp;µm was "
-                "abandoned when routing it needed more than the 15 GiB of memory available to the router.</p>")
-    return "<p>NC-5 would use a two-lane tile. It was not built, because its lane has not closed routing.</p>"
+        return ("<p>NC-4 has a two-lane tile of 708.1 × 2,989.4&nbsp;µm, 2.1168&nbsp;mm<sup>2</sup>. It is 2.06 pseudo-channel "
+                "pitches wide. No bank is built from it.</p>")
+    return "<p>NC-5 has no tile. Its lane is placed and routed, and is itself 708.1&nbsp;µm wide.</p>"
 
 
 TILE_PLAIN = r"""
-<p>The larger design points need sixteen lanes per pseudo-channel at 0.70&nbsp;V, and each lane is itself a large block.
-Placing sixteen of them flat in a bank, with their clock and their pins, is slow to route and hard to time. A tile is an
-intermediate step. A few lanes are placed and routed together once, and the bank then places tiles.</p>
+<p>The larger design points need many lanes per pseudo-channel, and each lane is itself a large block. Placing them flat in a
+bank, with their clock and their pins, is slow to route and hard to time. A tile is an intermediate step. A few lanes are placed
+and routed together once, and the bank then places tiles.</p>
 <p>The tile adds no function. Every lane keeps its own data pins, which are carried straight out to the tile edge. What the
 tile adds is one clock entry and a buffered tree that reaches every lane at nearly the same time.</p>
 """ + per_dp(tile_plain_dp)
 
 TILE_LOGIC = r"""
-<p>The netlist of the four-lane tile is four lanes and 62 standard cells. Twenty of the cells are clock buffers. Four form a
-trunk that enters at the middle of the west edge, and each lane has four branch buffers. The two-lane tile has no cells of its
-own.</p>
-<p>All 136 pins of the four-lane tile stayed where they were when the clock tree was added. The repaired tile could therefore
-replace the old one in the bank floorplan without any change to the bank.</p>
+<p>The cell and pin counts here are those of the earlier four-lane tile. Its netlist was four lanes and 62 standard cells.
+Twenty of the cells were clock buffers: four formed a trunk that enters at the middle of the west edge, and each lane had four
+branch buffers. The earlier two-lane tile had no cells of its own. The reports on the tiles now built give their size and
+timing, not their cell counts.</p>
 """
 
 TILE_CIRCUIT = r"""
-<p>Before the repair the four-lane tile's clock was one unbuffered wire. Its delay to the farthest lane was 5,680.9&nbsp;ps, and
-the lanes saw the clock up to 5,628.7&nbsp;ps apart, more than eleven periods of a 2.00&nbsp;GHz clock. With the tree the wire
-delay is 15.71&nbsp;ps and the skew between lanes 82.0&nbsp;ps.</p>
-<p>The NC-4 lane inside the two-lane tile passes simulation with back-annotated timing at 1.20&nbsp;GHz only. One repeater hop
-of 275&nbsp;ps exceeds the 250&nbsp;ps half-period of a 2.00&nbsp;GHz clock.</p>
+<p>The four-lane tile of NC-3 passes gate-level timing simulation with clean clocks. With noise added to the clock and the
+inputs it passes at 0.65&nbsp;GHz. The two-lane tile of NC-4 passes with clean clocks, and with noise at 0.275 to
+0.35&nbsp;GHz.</p>
+<p>Before a clock tree was added, the earlier four-lane tile's clock was one unbuffered wire whose delay to the farthest lane
+was 5,680.9&nbsp;ps. That is why the tile carries a buffered tree.</p>
 """
 
 TILE_NOTES = f"""
-<p>{MEAS} The four-lane tile of NC-3 and the two-lane tile of NC-4 are placed and routed with no design-rule violations. Clock
-delays are from extracted parasitics of the routed tile.</p>
-<p>{MODEL} The lanes inside these tiles are structural chains of the hardened macros, built to exercise placement and
-routing. They are not the bit-exact codec datapath, so timing simulation of a tile covers its glue cells and its clock.</p>
-<p>{NONE} The positions of the two lanes inside the NC-4 tile were not recorded, so its Layout tab shows the outline only. The
-NC-5 tile does not exist.</p>
+<p>{MEAS} The four-lane tile of NC-3 and the two-lane tile of NC-4 are placed and routed with no design-rule violations, with
+clock-gated lanes, compiled 8T memories and matrix-vector macros generated from the trained weights.</p>
+<p>{MODEL} The lanes inside hold the 64ths coder and no clamp logic. The lane clocks of the roll-up, 1.511 and 1.427&nbsp;GHz
+at 0.70&nbsp;V, were not reached in timing simulation of a tile.</p>
+<p>{NONE} The positions of the two lanes inside the NC-4 tile are not available, so the interior is not drawn and its Layout tab
+shows the outline of the earlier tile only. NC-5 has no tile.</p>
 """
 
 
 def tile_facts():
     out = {"outline": {}, "lanes": {}, "share": {}, "state": {}}
     for dp in DPS:
-        o = outline(dp, "tile")
-        out["outline"][dp] = f"{um(o[0])} × {um(o[1])} µm" if o else None
+        t = SWEEP_TILE.get(dp)
+        out["outline"][dp] = f"{t[0]:,.1f} × {t[1]:,.1f} µm, {t[2]:.4f} mm²" if t else None
         out["lanes"][dp] = {"nc3": "4, stacked", "nc4": "2"}.get(dp)
-        sh = area_shares(dp, "tile")
-        lane = [v for k, v in sh.items() if k != "_outline"]
-        out["share"][dp] = f"{lane[0]['pct']}%" if lane else None
+        out["share"][dp] = f"{100 * t[3] * SWEEP_LANE[dp][2] / t[2]:.1f}%" if t else None
         out["state"][dp] = STATE[("tile", dp)][1] if ("tile", dp) in STATE else "no tile level; the lanes are placed in the bank"
     return out
 
@@ -694,49 +664,98 @@ def ctrl_rtl_table():
     return table(head, rows)
 
 
-MODE_WORDS = {"idle": "Idle", "passthrough": "Pass-through", "blocks_4kb": "4 KB blocks", "blocks_512b": "512 B blocks", "all_modes": "All modes mixed"}
+CTRL_CLOCK = {"070": (0.4535, 2.21), "055": (0.1961, 5.10), "050": (0.1419, 7.05)}     # GHz with yield margin, period ns
 
 
-def ctrl_power_table(v):
-    S = C["stimulus_power_by_mode"]
-    rows = ""
-    for r in S[v]["rows"]:
-        bit = f'{r["pj_per_host_bit"]:.4f}' if r["pj_per_host_bit"] else "–"
-        rows += (f'<tr><th>{MODE_WORDS[r["mode"]]}</th>{td(n3(r["mw"]))}{td(n2(r["pj_per_cycle"]))}{td(n2(r["clock_pj"]))}'
-                 f'{td(n2(r["leak_pj"]))}{td(bit)}</tr>')
-    est = S["vectorless_same_netlist_pj_per_cycle"][v]
-    blank = td("–")
-    rows += f'<tr class="base"><th>Estimate without stimulus</th>{blank}{td(n2(est))}{blank * 3}</tr>'
-    clk = f'{S[v]["clock_ghz"]:.3f}'.rstrip("0")
-    head = (th(f"Traffic at {VNAMES[v]} and {clk if len(clk) > 3 else clk + '0'} GHz", n=False) + th("Power", "mW") + th("Energy", "pJ per cycle")
-            + th("of which clock", "pJ") + th("of which leakage", "pJ") + th("Per host bit", "pJ, test window"))
-    return table(head, rows)
-
-
-def ctrl_speed_table():
+def ctrl_count_table():
     rows = ""
     for v in VOLTS:
-        nom, mc, clk = PV["ctrl_fmax_nominal_ghz"][v], PV["ctrl_fmax_monte_carlo_ghz"][v], PV["ctrl_clock_ghz"][v]
-        kind = "static timing, routed parasitics" if v == "070" else "projected from delay ratios"
-        rows += (f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th>{td(f"{nom:.3f}", small=kind)}{td(f"{mc:.3f}")}{td(f"{clk:.3f}")}'
-                 f'{td(f"{1 / clk:.2f}")}{td(PV["n_subcontrollers"][v])}</tr>')
-    head = (th("Supply", n=False) + th("Fmax, typical", "GHz") + th("After Monte Carlo derating", "GHz, 4.8σ") + th("Clock used", "GHz")
-            + th("One cycle", "ns") + th("Controllers", "per pseudo-channel"))
+        if v not in SWEEP_VOLTS:
+            rows += f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th><td colspan="7" class="wrap">{NOT_EVAL}</td></tr>'
+            continue
+        f, t = CTRL_CLOCK[v]
+        n = SWEEP_NCTRL[v]
+        a7, a3 = SWEEP_CTRL_AREA[v]
+        typ = {"070": "0.597", "055": "0.332", "050": "0.286"}[v]
+        rows += (f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th>{td(typ)}{td(f"{f:.4f}", small=f"{t:.2f} ns")}{td(n1(32 * f))}{td(n)}'
+                 f'{td(n1(n * 32 * f))}{td(n2(a7))}{td(n2(a3))}</tr>')
+    head = (th("Supply", n=False) + th("Typical corner", "GHz") + th("Clock used", "GHz")
+            + th("One moves", "GB/s") + th("Controllers", "per pseudo-channel") + th("Together", "GB/s")
+            + th("Area", "mm<sup>2</sup>, 7 nm") + th("Area", "mm<sup>2</sup>, projected 3 nm"))
     return table(head, rows)
+
+
+def ctrl_corner_table():
+    R_ = (("0.70 V, typical, SLVT cells", "0.597", "0.5534", "hold slack +23.1 ps"),
+          ("0.55 V, typical", "0.332", "–", "not reported after the repair"),
+          ("0.50 V, typical, SLVT cells", "0.286", "0.2608 or 0.277", "the two newest reports differ"),
+          ("0.70 V, typical, LVT cells", "–", "0.479", ""),
+          ("0.70 V, typical, RVT cells", "–", "0.381", ""),
+          ("0.50 V, typical, LVT cells", "–", "0.212", ""),
+          ("0.63 V, slow, 100 °C, SLVT / LVT / RVT", "–", "0.4178 / 0.3465 / 0.2567", "below the 0.4535 GHz clock used at 0.70 V"),
+          ("0.50 V, slow, 85 °C, SLVT", "–", "0.1859", ""),
+          ("0.50 V, slow, LVT", "–", "0.1311", "below the 0.1419 GHz clock used at 0.50 V"),
+          ("0.77 V, fast", "–", "0.6708", "hold slack −1.8 ps on two flip-flops"))
+    rows = "".join(f"<tr><th>{a}</th>{td(b)}{td(c)}{td(d, wrap=True)}</tr>" for a, b, c, d in R_)
+    return table(th("Corner", n=False) + th("Before the last repair", "GHz") + th("After it", "GHz") + th("Note", n=False), rows)
+
+
+def ctrl_power_table():
+    R_ = (("One controller per pseudo-channel, 0.70 V, LVT, 90 °C, 0.580 GHz", "0.44 to 0.49 W", "activity replay, before the last repair"),
+          ("The same, 0.50 V, 0.275 GHz", "0.12 to 0.13 W", "activity replay, before the last repair"),
+          ("One per pseudo-channel, SLVT, 90 °C", "0.91 to 0.97 W at 0.70 V; 0.27 to 0.28 W at 0.50 V", "activity replay"),
+          ("After the repair, 0.70 V, LVT, 90 °C, 0.54 GHz", "0.43 to 0.48 W", "activity replay"),
+          ("After the repair, 0.50 V, 0.27 GHz", "0.13 to 0.14 W", "activity replay"),
+          ("Three per pseudo-channel, 0.70 V, LVT, 90 °C", "1.21 W, 0.151 pJ/bit", "scaled from one controller, not measured with three"),
+          ("Eight per pseudo-channel, 0.50 V, LVT, 90 °C", "0.69 W, 0.086 pJ/bit", "scaled from one controller"),
+          ("Three per pseudo-channel, 0.70 V, SLVT, 55 °C", "1.68 W, 0.211 pJ/bit", "scaled from one controller"),
+          ("Eight per pseudo-channel, 0.50 V, SLVT, 55 °C", "0.98 W, 0.123 pJ/bit", "scaled from one controller"))
+    rows = "".join(f"<tr><th>{a}</th>{td(b)}{td(c, n=False)}</tr>" for a, b, c in R_)
+    return table(th("Case, 32 pseudo-channels", n=False) + th("Controller power") + th("How it was obtained", n=False), rows)
+
+
+def ctrl_verif_table():
+    R_ = (("RTL tests", "21 of 21, before and after layout, with unknown values propagated"),
+          ("Gate-level timing simulation, before the last repair", "21 of 21 at 0.70 V and 0.580 GHz and at 0.50 V and 0.275 GHz, with clean and with noisy "
+           "clocks. Failed hold at the fast corner at 0.620 GHz."),
+          ("Gate-level timing simulation, after the repair", "8 of 8 at 0.70 V and 0.54 GHz, 0.50 V and 0.27 GHz, and the fast corner at 0.62 GHz. "
+           "The clocks are lower than before the repair. One of the two newest reports carries this result."),
+          ("Data integrity", "1,644 of 1,644 beats of 256 bits, on 9 of 9 paths"),
+          ("Activity windows", "7 windows, 13,617 cycles per corner"),
+          ("Application replays", "74 of 74 windows of 1,500 cycles"),
+          ("Co-simulation with a processor model", "1,848 of 1,848 requests completed"),
+          ("Formal equivalence, RTL against the routed netlist", "proven on 33,660 of 33,660 compare points"),
+          ("Layout versus schematic", "clean, 196,193 instances"),
+          ("Supply drop", "3.60% at 0.70 V in one report and 4.51% in the other, for the same netlist; 0.80% and 1.45% at 0.50 V"),
+          ("Antenna", "not clean: 505 nets above the ratio by one check, 191 nets by the other"),
+          ("Scan", "not inserted"))
+    rows = "".join(f"<tr><th>{a}</th>{td(b, wrap=True)}</tr>" for a, b in R_)
+    return table(th("Check", n=False) + th("Result", n=False), rows)
 
 
 CTRL_EXTRA = (
-    fig("Cycles and rates in RTL simulation",
-        "Thirty-two controllers at 1.20 GHz in two-state RTL simulation; rates are totals over the 32 pseudo-channels. The codec "
-        "is a stand-in that returns a fixed number of bursts per block for each design point, and codec and memory answer with "
-        "no delay, so these are the controller's own beat-moving costs.", ctrl_rtl_table())
-    + fig("Speed at each static operating point",
-          "Only the 0.70 V figure in the first column is a timing result on the routed macro. The derated column was computed on the "
-          "netlist before the reset repair described under Logic.", ctrl_speed_table())
-    + fig("Energy per cycle by kind of traffic",
-          "Stimulus-based power on the routed controller netlist with timing annotation, at the two operating points that were "
-          "simulated. The clock network is not gated and takes most of the energy in every mode. The per-bit column divides by the "
-          "host bits moved in the test window, idle cycles included.", ctrl_power_table("070") + ctrl_power_table("050")))
+    fig("How many controllers a pseudo-channel needs",
+        "A controller moves one 32-byte beat per cycle, so its clock sets its rate. The clock with yield margin is the typical-corner "
+        "timing of the routed netlist divided by 1.3165, 1.6946 and 2.0154 at the three voltages. It comes from the netlist before "
+        "its last repair. Every lane count, area and system run in this work uses these clocks. The areas are modelled: one "
+        "controller and its five memories, times the count, for 32 pseudo-channels. A pseudo-channel needs 31.25 GB/s.", ctrl_count_table())
+    + fig("Timing of the routed controller, corner by corner",
+          "Static timing on extracted parasitics. The last repair fixed hold violations and added tap cells and antenna diodes; "
+          "it made the netlist slower. With the same margins the repaired netlist gives about 0.420&nbsp;GHz at 0.70&nbsp;V and "
+          "0.129 to 0.137&nbsp;GHz at 0.50&nbsp;V, 7% to 9% below the clocks used. Nothing downstream was recomputed.",
+          ctrl_corner_table())
+    + fig("Controller power",
+          "From activity replays of gate-level timing simulation on the routed netlist with its memories. The clock tree takes "
+          "about 10 to 11.4&nbsp;mW of the 14 to 15&nbsp;mW per pseudo-channel. Three clock-gated domains hold 24% of the clock tree, "
+          "and gating them saves 0.6% to 12.5% of clock-tree power, depending on the traffic.", ctrl_power_table())
+    + fig("How it was checked", "Every result is on the controller alone or on a simulation that contains it. No silicon exists.",
+          ctrl_verif_table())
+    + fig("The first controller: cycles and rates in RTL simulation",
+          "These figures belong to the first controller, which the second replaced. Thirty-two of them at 1.20 GHz in two-state RTL "
+          "simulation; rates are totals over the 32 pseudo-channels. The codec is a stand-in that returns a fixed number of bursts "
+          "per block for each design point, and codec and memory answer with no delay. Burst counts are constants from the 29-file "
+          "general corpus, not from the memory corpora. The measurement was not repeated for the second controller.",
+          ctrl_rtl_table()))
 
 CTRL_PLAIN = r"""
 <p>A memory interface promises that address A holds exactly one block of a fixed size. Compression breaks that promise. The
@@ -749,61 +768,74 @@ block is compressed at all.</p>
 <p>The strips under the drawing give the order of events. A write looks up the block, takes the raw beats in, waits for the
 lane, allocates space, updates the table and sends the compressed beats to the HBM. A read looks up the block, fetches its
 compressed beats, passes them through a lane and returns raw beats. A pass-through request skips all of that.</p>
+<p>The controller on this page is the second one that was built, and it is the one every bank, roll-up and system run now uses.
+It keeps the path above and adds a mode in which the HBM stack works as a four-way compressed cache in front of DDR5 or CXL
+memory. So that one slow request does not hold up the rest, it tracks up to 32 outstanding misses, keeps four evicted blocks in
+a victim buffer, merges up to four misses on the same block, and returns the word the host asked for before the rest of the
+block. The cache mode has its own page.</p>
 """
 
 CTRL_MATH = r"""
+<p>The cycle counts below were measured on the first controller in RTL simulation at 1.20&nbsp;GHz. They were not repeated for
+the second controller, whose clock at 0.70&nbsp;V is 0.4535&nbsp;GHz.</p>
 <p>In RTL simulation with an ideal codec and memory, every transaction that was measured fits</p>
 <div class="eqd">\[ \begin{aligned} T_\text{read} &= B_\text{raw} + B_\text{comp} + 11 \\ T_\text{write} &= B_\text{raw} + 2\,B_\text{comp} + 14 \end{aligned} \]</div>
 <p>Both are in controller cycles. \(B_\text{raw}\) is 128 bursts for a 4 KB block and 16 for a 512 B block, and
 \(B_\text{comp}\) is the compressed length in bursts. Every beat crosses the controller in one cycle. A write moves the
 compressed beats twice, once from the lane into the buffer and once out to the HBM.</p>
-<p>With the 67 bursts used for NC-1, a 4 KB read takes 206 cycles and a write 276, which is 171.7 and 230.0&nbsp;ns at
-1.20&nbsp;GHz. Over 32 pseudo-channels the rate is \(32 \times 4096\ \text{B} \times f / T\), which gives 763.5 GB/s for reads
-and 569.9 GB/s for writes.</p>
-<p>A pass-through transaction of 128 beats takes 132 cycles, which gives 1,191.6 GB/s.</p>
+<p>For the second controller the rate that matters is beats per second. One controller moves 32 bytes per cycle, which is
+\(32 \times 0.4535 = 14.5\) GB/s at 0.70&nbsp;V. A pseudo-channel needs 31.25 GB/s, or 0.977 beats per nanosecond, so the roll-up
+uses three controllers at 0.70&nbsp;V, six at 0.55&nbsp;V and eight at 0.50&nbsp;V.</p>
 """
 
 CTRL_LOGIC = r"""
-<p>The controller is one finite-state machine with 21 states. It handles one transaction at a time and accepts a new request
-only in its idle state.</p>
-<p>The routed macro contains standard cells only. They implement an eight-entry region table, the mode resolver, the address
-arithmetic, the comparators and replacement bits of the cache, the slab allocator with its dead-burst counter, the buffer
-control, a one-entry skid register on the HBM write path, a 256-bit pass-through multiplexer, the pointers that pick a lane
-and a stream, a filter for the canary's delay code, and statistics counters. The two memories are separate blocks beside it.</p>
-<p>The macro has 2,002 flip-flops. The synthesis tool's flip-flop mapping swapped the reset and set pins on all of them, so
-that 1,982 flip-flops meant to reset to 0 came up at 1 and 20 came up the other way. A reset audit in gate-level simulation
-found it. The netlist was repaired after mapping and the macro was placed and routed again in the same outline.</p>
-<p>An earlier, smaller controller compressed blocks in place and saved pin time only. This one adds the table, the allocator
-and pass-through, at a cost of 0.227&nbsp;mm<sup>2</sup> and 0.020&nbsp;pJ/bit over 32 pseudo-channels, and replaced it.</p>
+<p>The routed netlist has 15,365 flip-flops. Of these, 11,964 (77.87%) are clocked all the time. The other 3,401 sit in three
+clock-gated domains: 1,600 in the table of outstanding misses, 1,465 in the cache queue and 336 in the victim buffer.</p>
+<p>The cache mode uses a data-block cache of 32 KB in two banks, held in two compiled memories. The translation cache, the beat
+buffer and a 512 B macro complete the set of five memories beside the controller.</p>
+<p>Synthesis gave 161,871 cells. The RTL was simulated with 21 tests before and after layout, and the routed netlist is proven
+equivalent to the RTL.</p>
+<p><b>The first controller.</b> The controller that this one replaced was a single finite-state machine with 21 states that
+handled one transaction at a time. It was 155.52 × 69.12&nbsp;µm with 25,509 cells and 4,473 flip-flops and reached
+1.451&nbsp;GHz at the typical corner. It had the table, the translation cache, the allocator, the beat buffer and the three
+modes, and no cache mode. It also took a delay code from a replica delay line, which the design no longer has. The pages for the
+translation table, the translation cache, the beat buffer, the allocator and Tri-Mode describe those parts as the first
+controller's RTL defines them. A first cache controller was also built on its own, 110.592 × 144.720&nbsp;µm with 6,516
+flip-flops at 0.754&nbsp;GHz, before the two were merged into the present block.</p>
 """
 
 CTRL_CIRCUIT = r"""
-<p>The macro is 155.52 × 69.12&nbsp;µm, 10,749.5&nbsp;µm<sup>2</sup>, placed and routed
-with no design-rule violations. Synthesis gave 14,975 cells. After placement, buffering and hold repair the routed netlist
-has 33,735, of which 2,014 are tie cells, and 344.9&nbsp;mm of wire.</p>
-<p>On extracted parasitics at 0.70&nbsp;V and the typical corner it reaches 1.415&nbsp;GHz with the lowest-threshold cells
-(SLVT), and 1.208 and 0.933&nbsp;GHz with the two higher-threshold flavours (LVT, RVT). Static-timing leakage is 579, 57 and
-6&nbsp;µW for the same three.</p>
-<p>The outline grew once. The first version of 142.56 × 62.64&nbsp;µm could not be routed after the 256-bit pass-through buses
-were added.</p>
-<p>Stimulus-based power on the routed netlist gives 3.3 to 4.2&nbsp;pJ per cycle at 0.70&nbsp;V and 1.20&nbsp;GHz, of which the
-clock network takes 2.8&nbsp;pJ. Two estimates without stimulus gave 15.8 and 17.4&nbsp;pJ per cycle, 4.1 to 4.8 times the
-measured figures. Per host bit the controller costs 0.014&nbsp;pJ in pass-through at the full pin rate, 0.028&nbsp;pJ for 4 KB
-blocks and 0.045&nbsp;pJ for 512 B blocks.</p>
+<p>The block is 259.200 × 237.600&nbsp;µm, 61,585.92&nbsp;µm<sup>2</sup>, placed and routed with no design-rule violations.
+Thirty-two of them take 1.9707&nbsp;mm<sup>2</sup>, or 2.3649&nbsp;mm<sup>2</sup> with a halo. Cell area is
+24,405&nbsp;µm<sup>2</sup>, a utilisation of 40%, and the block has 5,600 pins. After the last repair the netlist has 177,449
+cells by one audit and 177,653 by another, plus 18,540 antenna diodes and 100,280 tap cells. The layout-versus-schematic check
+counts 196,193 instances and 1,890,208 transistors.</p>
+<p>Its five memories are compiled from an 8T cell and take 25,138.3&nbsp;µm<sup>2</sup> per pseudo-channel, 0.8044&nbsp;mm<sup>2</sup>
+for 32, which is 1.24 times the area of the 6T versions they replaced. They leak 348.93&nbsp;µW per pseudo-channel at
+0.70&nbsp;V and 90&nbsp;°C and 119.87&nbsp;µW at 0.50&nbsp;V.</p>
+<p>At the typical corner at 0.70&nbsp;V the repaired netlist reaches 0.5534&nbsp;GHz. Before the repair it reached
+0.597&nbsp;GHz, and the clocks used everywhere else are derived from that earlier figure. The repair raised wire capacitance
+from 376.74 to 392.86&nbsp;pF.</p>
+<p>The supply drop at 0.70&nbsp;V is 25.20&nbsp;mV (3.60%) in one report and 31.60&nbsp;mV (4.51%) in the other, on 30 bumps at
+a pitch of 55&nbsp;µm. At the fast corner two flip-flops miss hold by 1.8&nbsp;ps. The antenna check is not clean.</p>
 """
 
 CTRL_NOTES = f"""
-<p>{MEAS} Area, cell counts and the 0.70&nbsp;V frequency come from the placed and routed macro. Gate-level simulation with
-back-annotated timing passes at 0.70&nbsp;V at 1.20 and 1.415&nbsp;GHz and fails at 1.85&nbsp;GHz. It passes at 0.50&nbsp;V and
-0.342&nbsp;GHz. Hold passes at the fast corner and fails on one flip-flop when 30&nbsp;ps of skew is added. The pass at
-1.415&nbsp;GHz is the third run at that clock: two earlier runs, with other hand-set launch and reset offsets in the test
-bench, passed 1 of 8 subtests.</p>
-<p>{MODEL} Frequencies below 0.70&nbsp;V are delay-ratio projections. After Monte Carlo derating at 4.8σ the 0.70&nbsp;V figure
-is 1.151&nbsp;GHz, which is below the 1.20&nbsp;GHz the controller is clocked at.</p>
-<p>{MEAS} Cycle counts and rates are from two-state RTL simulation with a stand-in codec and carry no timing. The rate of
-1,024 GB/s sometimes given for 4 KB traffic is a formula. The simulated rates are the ones in the table.</p>
-<p>{NONE} No area or power breakdown of the macro by sub-block exists, so the blocks in the drawing carry no percentages.
-The memories beside the macro are area models and the canary is a placeholder.</p>
+<p>{MEAS} Size, cell counts, timing, supply drop and the checks in the table come from the placed and routed block. Power comes
+from activity replays of timing simulation on that block. No silicon exists.</p>
+<p>{MODEL} The clock the rest of the work uses is stale. All system runs, lane counts and areas assume 0.4535, 0.1961 and
+0.1419&nbsp;GHz, derived from typical-corner timing of 0.597, 0.332 and 0.286&nbsp;GHz before the last repair. The repaired
+netlist closes at 0.5534&nbsp;GHz at 0.70&nbsp;V and at 0.2608 or 0.277&nbsp;GHz at 0.50&nbsp;V, depending on the report. With
+the same margins that is about 0.420 and 0.129 to 0.137&nbsp;GHz, 7% to 9% lower. Three controllers at 0.420&nbsp;GHz move 1.26
+beats per nanosecond and eight at 0.129&nbsp;GHz move 1.04, against 0.977 needed, so the counts of three and eight probably
+hold with less headroom. Nothing downstream was recomputed.</p>
+<p>{MODEL} Two further gaps. The slow corners, 0.4178&nbsp;GHz at 0.63&nbsp;V and 0.1859&nbsp;GHz at 0.50&nbsp;V, are below the
+clocks used. And the power figures are for LVT cells while the clock is that of the faster SLVT cells: an LVT controller
+reaches 0.479&nbsp;GHz at the typical corner at 0.70&nbsp;V, barely above 0.4535 and with no margin.</p>
+<p>{MODEL} Controller power and area for three, six or eight per pseudo-channel are scaled from one. No bank with more than
+one controller is laid out.</p>
+<p>{NONE} No area or power breakdown of the block by sub-block exists, so the blocks in the drawing carry no percentages. Scan
+was not inserted.</p>
 """
 
 
@@ -839,7 +871,8 @@ BTT_LOGIC = r"""
 <p>The address arithmetic is wiring and one adder.</p>
 <ol class="steps">
 <li>In 4 KB mode the 21-bit address is shifted right by three to give the block number. In 512 B mode it is the block number.</li>
-<li>The low three bits of the block number are the slot. The other 18 bits are the line number.</li>
+<li>The low three bits of the block number are the slot. The remaining bits are the line number: 18 bits in 512 B mode and 15
+in 4 KB mode.</li>
 <li>The line's address in the DRAM is the table base plus the line number, with the mode bit placed above it. The two modes
 therefore use separate halves of the table region.</li>
 <li>The line is requested from the translation cache. Only a miss reads it from the DRAM, with one access of one burst.</li>
@@ -850,8 +883,8 @@ cache evicts it.</p>
 """
 
 BTT_NOTES = f"""
-<p>{MEAS} Field positions, widths and the address arithmetic are those of the controller RTL, which was simulated at RTL and
-at gate level. The table has no hardware of its own: it is data in the DRAM, and its logic is part of the controller macro.</p>
+<p>{MEAS} Field positions, widths and the address arithmetic are those of the first controller's RTL, which was simulated at
+RTL and at gate level. The table has no hardware of its own: it is data in the DRAM, and its logic is part of the controller macro.</p>
 <p>{MODEL} In the capacity simulation the table takes 0.3% of the stored bytes for NC-1 and 0.7% for NC-5 in 4 KB mode, and
 2.0% to 3.6% in 512 B mode. A table read on a cache miss is charged one HBM access, taken as 35.0&nbsp;ns.</p>
 <p>{NONE} The design has no path that writes modified table lines back other than eviction, and so no answer yet for
@@ -881,13 +914,15 @@ def mtc_tables():
                  f'{td(n2(r["hit_512b_avg"]) + "%", small="worst " + str(r["hit_512b_worst"]) + "%")}'
                  f'{td(n2(r["table_traffic_pct_512b"]) + "%")}{td("+" + n2(r["added_ns_512b"]) + " ns")}</tr>')
     b = table(th("Cache reach", "share of the working set", n=False) + th("Hit rate, 4 KB mode") + th("Table traffic", "share of pin bytes")
-              + th("Mean added time") + th("Hit rate, 512 B mode") + th("Table traffic", "share of pin bytes") + th("Mean added time"), rows)
+              + th("Mean added time", "unloaded: miss rate × 35 ns") + th("Hit rate, 512 B mode") + th("Table traffic", "share of pin bytes")
+              + th("Mean added time", "unloaded: miss rate × 35 ns"), rows)
     return (fig("Hit rate in the 32-pseudo-channel replay",
                 "Trace replay over 32 pseudo-channels. The working sets of these traces are 274 to 787 MB, so the cache as built "
                 "reaches 59% of the mean working set in 4 KB mode. “Worst” is the lowest of 21 workloads.", a)
             + fig("Hit rate when the working set is far larger than the reach",
                   "The same study with the cache sized as a fraction of each trace's table. The rows at 0.5% and 1% correspond to a "
-                  "stack-sized working set. The traffic and time columns are analytic estimates.", b))
+                  "stack-sized working set. The traffic and time columns are analytic estimates. In the timing simulation at 25% "
+                  "load the table component averages 53.8 ns per read at a 2.6% miss rate, about 2 µs per miss.", b))
 
 
 MTC_PLAIN = r"""
@@ -931,23 +966,24 @@ back to the DRAM with one access of one burst.</p>
 """
 
 MTC_CIRCUIT = r"""
-<p>The comparators, the hit logic and the 192 replacement flip-flops are standard cells inside the controller macro. The two
-arrays are a separate memory block.</p>
-<p>That memory was not generated by a memory compiler. Its area is a model: 0.036&nbsp;µm<sup>2</sup> per bit for a 6T cell,
-multiplied by 1.27 for periphery, which gives 3,417.7&nbsp;µm<sup>2</sup>. It is drawn in the bank as an outline of 75.6 ×
-45.36&nbsp;µm. At 0.45&nbsp;V the model switches to an 8T cell at 0.048&nbsp;µm<sup>2</sup> per bit. The memory has no timing
-model and its energy is an assumed constant.</p>
-<p>The area model is sized for 9.125 KB, 8.0 KB of data plus 1.125 KB of tags. The tag array in the RTL is 64 × 72 bits, which
-is 0.5625 KB, so the RTL needs 8.5625 KB.</p>
+<p>The comparators, the hit logic and the replacement flip-flops are standard cells inside the controller. The arrays are a
+separate memory beside it.</p>
+<p>In the bank now built that memory is a compiled macro of 16 KB with an 8T cell, 7,278.3&nbsp;µm<sup>2</sup>. A 9 KB macro
+of 4,735.6&nbsp;µm<sup>2</sup> was compiled as well. The cell is 0.037908&nbsp;µm<sup>2</sup>, 1.300 times the 6T cell it
+replaced, and the macros pass layout versus schematic. Their margins come from circuit simulation, not from silicon.</p>
+<p>The arrays described under Logic, 64 × 72 bits of tags and 256 × 256 bits of data, are those of the first controller's
+RTL, which needed 8.5625 KB. The first sizing of this memory was an area model of 9.125 KB with a 6T cell.</p>
 """
 
 MTC_NOTES = f"""
-<p>{MODEL} Hit rates come from replaying memory traces through a model of this cache. In the main run the cache as built hits
+<p>{MODEL} Hit rates come from replaying memory traces through a model of the first controller's cache of 256 lines. They were
+not repeated for the 16 KB memory of the controller now built. In the main run the cache as built hits
 97.41% of lookups in 4 KB mode and 90.43% in 512 B mode, and table traffic is 0.087% of pin bytes.</p>
 <p>{MODEL} Those traces have working sets of a few hundred megabytes. When the same study shrinks the cache to 0.5% or 1% of
-the working set, which is the situation of a full stack, the hit rate is 80% to 83%.</p>
+the working set, which is the situation of a full stack, the hit rate is 80% to 83% in 4 KB mode and 78.9% to 82.6% in 512 B
+mode.</p>
 <p>{MODEL} Splitting one cache among the two, three or six controllers used at lower voltage changes the 4 KB hit rate by at
-most 0.51 percentage points at equal total size.</p>
+most 0.36 percentage points at the built total size of 8 KB, and by at most 0.51 at half that size.</p>
 <p>{MEAS} In gate-level simulation of the routed controller for the power run, with ideal codec and memory, a 512 B read takes
 33.6 cycles on a hit and 42.0 on a miss, and a 4 KB read 195.6 and 211.2.</p>
 <p>{NONE} The polarity of the replacement bits is not documented, so no truth table is given.</p>
@@ -988,20 +1024,19 @@ one drains, has been proposed. No state machine for that exists in the RTL.</p>
 """
 
 BUF_CIRCUIT = r"""
-<p>The memory is an area model, 0.036&nbsp;µm<sup>2</sup> per bit for a 6T cell times 1.27 for periphery: 2,996.3&nbsp;µm<sup>2</sup>,
-drawn in the bank as 69.12 × 43.2&nbsp;µm. With the 8T cell assumed at 0.45&nbsp;V it is 3,995.1&nbsp;µm<sup>2</sup>. No memory
-compiler was run, there is no timing model, and the energy per access is an assumed constant.</p>
+<p>The memory is a compiled macro of 256 words × 256 bits with an 8T cell, 3,583.2&nbsp;µm<sup>2</sup>. It replaced a 6T
+version that was first sized as an area model of 2,996.3&nbsp;µm<sup>2</sup>. The macro passes layout versus schematic; its
+margins come from circuit simulation, not from silicon.</p>
 <p>The control logic, the comparator, the multiplexer and the skid register are standard cells inside the placed and routed
 controller.</p>
-<p>In simulation of the routed NC-1 bank with back-annotated timing, the compressed modes pass up to 0.90&nbsp;GHz at
-0.70&nbsp;V. At 1.20&nbsp;GHz the path from the buffer's read data into the controller violates hold by 4 to 15&nbsp;ps.</p>
+<p>In gate-level timing simulation the NC-1 bank now built passes at 0.22&nbsp;GHz at 0.70&nbsp;V, limited by the host path
+through the bank.</p>
 """
 
 BUF_NOTES = f"""
-<p>{MEAS} The behaviour is that of the controller RTL, simulated at RTL and at gate level against a behavioural model of the
-memory.</p>
-<p>{MODEL} The memory itself is an outline with an assumed size and an assumed energy. In the bank it covers about 0.5% of the
-area of NC-1.</p>
+<p>{MEAS} The behaviour described is that of the first controller's RTL, simulated at RTL and at gate level against a
+behavioural model of the memory. The second controller keeps a beat buffer of the same size.</p>
+<p>{MEAS} The memory is a compiled 8T macro. In the routed NC-1 bank it covers 0.43% of the area.</p>
 <p>{NONE} The two-block, alternating use of the buffer is a proposal and is not built.</p>
 """
 
@@ -1046,7 +1081,7 @@ def sizeclass_table():
         loss = f'{s["overhead_pct"]["total"]:.1f}%'
         rows += (f'<tr data-dp="{dp}"><th>{NAME[dp]}</th>{td(xr(log))}{td(xr(s["steady"]))}{td(xr(s["exact_32_channel_footprint"]))}'
                  f'{td(loss)}{td(xr(S5[dp]["steady"]))}{td(xr(S5[dp]["exact_32_channel_footprint"]))}</tr>')
-    head = (th("Design point", n=False) + th("As built", "4 KB, compact at 50%") + th("Size classes", "4 KB, steady state")
+    head = (th("Design point", n=False) + th("Log policy", "4 KB, modelled compaction at 50%") + th("Size classes", "4 KB, steady state")
             + th("Size classes", "4 KB, exact footprint") + th("Size-class loss", "4 KB, steady state") + th("Size classes", "512 B, steady state")
             + th("Size classes", "512 B, exact footprint"))
     return table(head, rows)
@@ -1054,17 +1089,20 @@ def sizeclass_table():
 
 SLAB_EXTRA = (
     fig("From compression ratio to net capacity, 4 KB blocks",
-        "Capacity simulation with the allocator as built and compaction at 50% dead bursts. Harmonic mean over 20 CPU workloads, "
+        "Capacity simulation of the log-structured write policy with a modelled compactor that cleans a slab at 50% dead bursts; "
+        "compaction is not implemented in hardware. Harmonic mean over 20 CPU workloads, "
         "on-chip placement at 0.70 V. Baselines are software compressors on the same pages with the same allocator. Held out "
-        "means the whole workload was excluded from training.", waterfall_table("4kb"))
+        "means the whole workload was excluded from training. Held-out capacities do not use held-out size distributions: each "
+        "workload's distribution of block sizes from the seen case is scaled by one factor to its held-out mean.", waterfall_table("4kb"))
     + fig("The same in 512 B blocks",
           "Rounding to whole bursts costs more when a block is only 16 bursts long, and slab losses cost less.", waterfall_table("512b"))
     + fig("When to compact",
           "Net capacity in 4 KB mode against the share of dead bursts at which a slab is cleaned up, with the extra writes that "
           "the cleaning causes. The RTL raises its request at 50%.", threshold_table())
     + fig("Size classes instead of a log",
-          "The alternative that was simulated and is not in the RTL: 32 slot sizes from 4 to 128 bursts. Steady state leaves out "
-          "partly filled slabs; exact footprint counts them.", sizeclass_table()))
+          "The size-class policy: 32 slot sizes from 4 to 128 bursts for 4 KB blocks and 16 exact sizes of 1 to 16 bursts for "
+          "512 B blocks. It is implemented in the placed and routed first controller; the capacities here are simulated. Steady "
+          "state leaves out partly filled slabs; exact footprint counts them.", sizeclass_table()))
 
 SLAB_PLAIN = r"""
 <p>Compressed blocks have different lengths, and a block's length changes when the host overwrites it. The allocator has to
@@ -1105,27 +1143,35 @@ this policy with a working compactor.</p>
 """
 
 SLAB_NOTES = f"""
-<p>{MEAS} The three write cases and the request at 1,024 dead bursts are in the controller RTL and were exercised in RTL and
-gate-level simulation.</p>
+<p>{MEAS} The three write cases and the request at 1,024 dead bursts are in the first controller's RTL and were exercised in
+RTL and gate-level simulation.</p>
 <p>{MODEL} All capacity figures are from simulation. At the 50% threshold 98.7% of NC-1's overwrites land in place, writes grow
 by a factor of 1.004, and an average workload sees 642.8 compactions. Two workloads end below 1.0× at that setting, at 0.77×
 and 0.87×. Compacting at 15% recovers 2.03× for NC-1 with 1.036× writes.</p>
 <p>{MODEL} With 32 slot sizes NC-1 reaches 2.13× in steady state and 2.04× on the exact footprint of 32 pseudo-channels. On
 the first, smaller traces the same policy read 0.88×, because 32 pseudo-channels times 32 partly filled 64 KB slabs outweighed
 the data. Its write amplification of 1.000 is a constant of that model.</p>
-<p>{NONE} The size-class allocator and the relocation engine are not in the RTL.</p>
+<p>{MEAS} A size-class allocator was added to the controller within its existing outline, after the capacity study found it raises net capacity for NC-1 at 4 KB from 1.68× to 2.13×. It keeps about 256 B of state per channel, uses 32 classes at 4 KB and 16 at 512 B, and stores each block's exact transfer length. It is in the placed and routed first controller, which passes gate-level timing simulation. Compaction exists in the model only. The reports on the second controller do not describe its allocator separately.</p>
 """
 
 
 # ================================================================ Tri-Mode
+def decode_ns(dp, v, key):
+    """Decode time of the latency formula: the roll-up's cycle count over the yield-model lane clock."""
+    return P[dp]["latency_ns"][key] / SWEEP_ROLL[dp][v][0]
+
+
 def trimode_table(dp):
     L = P[dp]["latency_ns"]
     rows = ""
     for v in VOLTS:
-        rows += (f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th>{td(n3(PV["lane_clock_ghz_simulator"][v]))}'
-                 f'{td(n2(L["passthrough_added"][v]))}{td(n1(L["decode_512b"][v]))}{td(n1(L["decode_4kb_one_lane"][v]))}</tr>')
+        if v not in SWEEP_VOLTS:
+            rows += f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th><td colspan="4" class="wrap">{NOT_EVAL}</td></tr>'
+            continue
+        rows += (f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th>{td(n3(SWEEP_ROLL[dp][v][0]))}'
+                 f'{td(n2(CTRL_CLOCK[v][1]))}{td(n1(decode_ns(dp, v, "cycles_512b")))}{td(n1(decode_ns(dp, v, "cycles_4kb_one_lane")))}</tr>')
     c512, c4k = L["cycles_512b"], L["cycles_4kb_one_lane"]
-    head = (th("Supply", n=False) + th("Lane clock", "GHz") + th("Pass-through adds", "ns") + th("Decode 512 B", f"ns, {c512} cycles")
+    head = (th("Supply", n=False) + th("Lane clock", "GHz, yield model") + th("One controller cycle", "ns") + th("Decode 512 B", f"ns, {c512} cycles")
             + th("Decode 4 KB on one lane", f"ns, {c4k:,} cycles"))
     return table(head, rows)
 
@@ -1145,22 +1191,24 @@ def trimode_return_table():
 
 def trimode_extra(g):
     return (
-        subfig("What each mode costs in time: NC-1 at 0.70 V", g["x-tri-mode-time"],
-               "The banking latency model for one read: HBM access, lookup, codec. It assumes a cache hit, 35.0 ns for the HBM access and a "
-               "lane pipeline of 15 cycles. The last row cuts the 4 KB block into eight 512 B pieces decoded on eight lanes at once, which "
+        subfig("What each mode costs in time: NC-1 at 0.70 V, earlier model", g["x-tri-mode-time"],
+               "The earlier bank-level latency model for one read: HBM access, lookup, codec. It was made for the first controller with a "
+               "lane clock of 2.021 GHz, and assumes a cache hit, 35.0 ns for the HBM access and a lane pipeline of 15 cycles. It was not "
+               "redone for the fixed clock. The last row cuts the 4 KB block into eight 512 B pieces decoded on eight lanes at once, which "
                "exists in the model only.")
         + fig("Decode time at each static operating point",
-              "Codec only, from the roll-up's latency model: bytes divided by bytes per clock, plus the pipeline depth, divided by the "
-              "lane clock. This model uses a deeper pipeline than the chart above, so its 512 B figure for NC-1 at 0.70 V is 144.5 ns "
-              "where the chart has 134.1 ns.", per_dp(trimode_table))
+              "Codec only, from a formula: bytes divided by bytes per clock, plus the pipeline depth, divided by the lane clock of the "
+              "yield model. It uses a slower clock and a deeper pipeline than the chart above, so its 512 B figure for NC-1 at 0.70 V is "
+              "167.3 ns where the chart has 134.1 ns. The clocks are modelled; no lane was simulated at them.", per_dp(trimode_table))
         + fig("What each mode returns",
-              "Capacity simulation on the CPU memory corpus, workloads seen in training, allocator as built. Raw ratio is the "
+              "Capacity simulation on the CPU memory corpus, workloads seen in training, with the log-structured write policy and a "
+              "modelled compactor that is not implemented in hardware. Raw ratio is the "
               "compressor alone; net capacity is after burst rounding, the table and slab losses.", trimode_return_table()))
 
 
 TRI_PLAIN = r"""
 <p>The codec predicts each byte from the bytes before it, so a block is decoded strictly in order, one or two bytes per clock.
-The time to decode grows with the block. For <span data-dpname></span> at <span data-vname></span> the latency model gives
+The time to decode grows with the block. For <span data-dpname></span> at <span data-vname></span> the latency formula gives
 <span data-fill="tri-mode.d512.{dp}.{v}"></span> for a 512 B block and <span data-fill="tri-mode.d4k.{dp}.{v}"></span> for a 4 KB
 block on one lane. The HBM access itself is taken as 35&nbsp;ns. An uncompressed read pays none of the decode time.</p>
 <p>Larger blocks give more back. They compress somewhat better, they need one table entry where eight small blocks need
@@ -1169,7 +1217,10 @@ balance differs between a latency-critical structure, a cold data page, and a pr
 as before.</p>
 <p>Tri-Mode gives every request one of three treatments.</p>
 <ul>
-<li><b>Pass-through.</b> The block is stored and read as it is. It costs one controller cycle and returns nothing.</li>
+<li><b>Pass-through.</b> The block is stored and read as it is. In RTL simulation of the first controller it cost one
+controller cycle and returned nothing. One cycle of the present controller is 2.21&nbsp;ns at 0.70&nbsp;V. The host round trip
+through the routed NC-1 bank takes 3.88&nbsp;ns and has no pipeline register, which is why that bank passes timing simulation
+only at 0.22&nbsp;GHz.</li>
 <li><b>512 B blocks.</b> A short decode. Most of the compression ratio is kept, and the table is eight times larger.</li>
 <li><b>4 KB blocks.</b> Eight times the decode on one lane, for the highest ratio and the smallest table.</li>
 </ul>
@@ -1181,9 +1232,9 @@ TRI_MATH = r"""
 <p>The codec part of a read is the number of clock cycles the block needs, divided by the lane clock:</p>
 <div class="eqd">\[ t_\text{decode} = \frac{B/K + D}{f_\text{lane}} \]</div>
 <p>\(B\) is the block size in bytes, \(K\) the bytes coded per clock, \(D\) the pipeline depth in cycles and \(f_\text{lane}\)
-the lane clock. For NC-1 at 0.70&nbsp;V the roll-up uses \(K = 2\), \(D = 36\) and 2.021&nbsp;GHz: \((256 + 36)/2.021 = 144.5\)
-ns for 512 B and \((2048 + 36)/2.021 = 1{,}031\) ns for 4 KB.</p>
-<p>Pass-through adds one controller cycle, \(1/f_\text{ctrl}\), which is 0.83&nbsp;ns at 1.20&nbsp;GHz.</p>
+the lane clock. For NC-1 at 0.70&nbsp;V the formula uses \(K = 2\), \(D = 36\) and the yield-model clock of 1.745&nbsp;GHz: \((256 + 36)/1.745 = 167.3\)
+ns for 512 B and \((2048 + 36)/1.745 = 1{,}194\) ns for 4 KB.</p>
+<p>Pass-through adds one controller cycle, \(1/f_\text{ctrl}\), which is 2.21&nbsp;ns at 0.4535&nbsp;GHz.</p>
 <p>Lowering the supply lowers \(f_\text{lane}\) and stretches every decode in proportion. Adding lanes restores throughput and
 leaves the time for one block unchanged.</p>
 """
@@ -1203,123 +1254,103 @@ see no activity.</p>
 """
 
 TRI_CIRCUIT = r"""
-<p>The multiplexer is combinational and the path it opens runs from one edge of the bank to the other, about 1.25&nbsp;ns
-through repeaters over 2.0&nbsp;mm in the NC-1 bank. Deeper banks lengthen it unless a register is added.</p>
-<p>The clock enable leaves the controller as a signal. The clock gate it would drive is outside the macro.</p>
-<p>Measured on the routed controller at 0.70&nbsp;V and 1.20&nbsp;GHz, pass-through costs 4.35&nbsp;mW, 3.63&nbsp;pJ per cycle,
-which is 0.014&nbsp;pJ per host bit at the full pin rate. With the bank's glue it is 0.036&nbsp;pJ per bit. Over 32
-pseudo-channels at 1,228.8 GB/s that is 0.14&nbsp;W for the controllers alone and 0.73&nbsp;W when the idle lanes are clock-gated
-and still leak 1.46&nbsp;mW each. If the lanes were power-gated down to 2% of their leakage, an assumption, the total would
-be 0.36&nbsp;W.</p>
+<p>The multiplexer is combinational and the path it opens runs from one edge of the bank to the other. In the routed NC-1
+bank the host round trip takes 3.88&nbsp;ns. Deeper banks lengthen it unless a register is added: the NC-2 bank's round trip is
+18.1&nbsp;ns.</p>
+<p>In pass-through the lanes are clock gated. A clock-gated NC-1 lane draws 0.551&nbsp;mW at 0.50&nbsp;V against 11.51&nbsp;mW
+when it codes. On the routed NC-1 top level with no lane switched on, an activity replay at 0.50&nbsp;V and 0.18&nbsp;GHz gives
+0.270&nbsp;W for all 32 pseudo-channels. In the power roll-up at 1 TB/s the NC-1 chip in pass-through draws 2.42 to
+2.51&nbsp;W at 0.70&nbsp;V and 7&nbsp;nm, of which the three controllers per pseudo-channel are 1.21&nbsp;W.</p>
 """
 
 TRI_NOTES = f"""
-<p>{MEAS} Mode selection and pass-through were verified in RTL simulation: one added cycle, and no activity of the clock
-enable, the cache, the buffer or the codec over 76,480 pass-through cycles. Pass-through power is stimulus-based, on the
-routed netlist.</p>
-<p>{MODEL} Decode times are a formula with modelled lane clocks. The pipeline depth is 36 cycles in the roll-up, 15 in the
-banking latency model, and 31 in gate-level simulation of the routed NC-1 lane. For NC-2 and NC-3 the roll-up assumes 55 and
+<p>{MEAS} Mode selection and pass-through were verified in RTL simulation of the first controller: one added cycle, and no
+activity of the clock enable, the cache, the buffer or the codec over 76,480 pass-through cycles. The clock-gating figures are
+from activity replays on routed netlists.</p>
+<p>{MODEL} Decode times are a formula with modelled lane clocks. The system runs on GPU kernels assume shorter decode
+latencies, 14, 22, 30, 34 and 42&nbsp;ns for NC-1 to NC-5, than this formula gives for a 512 B block. The two were not
+reconciled. The pipeline depth is 36 cycles in the formula, 15 in the earlier bank-level latency model, and 31 in gate-level
+simulation of the earlier routed NC-1 lane. For NC-2 and NC-3 the roll-up assumes 55 and
 38 cycles, and the structural lane netlists that were routed show 87 and 97.</p>
 <p>{MODEL} Ratios and capacities come from a software arithmetic coder and a capacity simulation on the CPU memory corpus.
 On workloads held out of training the returns are lower: 1.46× net capacity for NC-1 at 4 KB against 1.77× for software
-zstd&nbsp;−19 on the same pages.</p>
-<p>{MODEL} The default mode when no region matches is 4 KB in the RTL. One results file states 512 B. The RTL is what was
-verified.</p>
+zstd&nbsp;−19 on the same pages. Held-out capacities do not use held-out size distributions: each workload's distribution of
+block sizes from the seen case is scaled by one factor to its held-out mean.</p>
+<p>{MODEL} No policy for choosing among the three modes was evaluated. In the earlier processor-system study with the stack as
+main memory, run with the first controller, the mode was picked for each workload after the runs. With the working set inside the memory, that choice ran 11% faster
+than uncompressed memory for NC-1 in the larger sizing, and the same choice over LZ4 or zstd&nbsp;−3 gave 10%. 512 B was never
+the pick, every fixed compressed mode was slower than uncompressed memory (best 0.94 times), and pass-through cost 1.4%.
+Compression paid when the working set was larger than the memory: 2.20 times for NC-1 at 4 KB with a 72 GB working set.</p>
+<p>{MODEL} The default mode when no region matches is 4 KB in the RTL. One summary of the design states 512 B. The RTL is what
+was verified.</p>
 """
 
 
 # ================================================================ N-way interleaving
-def nway_table():
-    rows = ""
-    a1 = P["nc1"]["area_mm2_per_tbps"]
-    for v in VOLTS:
-        n = PV["n_subcontrollers"][v]
-        s = PV["nway_rtl_sim"][v]
-        infra = PV["ctrl_infra_mm2_32_channels"][v]
-        lanes = f'{PV["lanes_per_subcontroller"]["k2"][v]} or {PV["lanes_per_subcontroller"]["k1"][v]}'
-        share = f"{100 * infra / a1[v]:.1f}% of NC-1"
-        write = n2(s["wr_4kb_tb_per_s"]) + " write"
-        rows += (f'<tr data-vrow="{v}"><th>{VNAMES[v]}</th>{td(n)}{td(n3(PV["ctrl_clock_ghz"][v]))}'
-                 f'{td(PV["ctrl_rate_gb_per_s"][v])}{td(PV["lanes_rate_gb_per_s_per_subcontroller"][v])}{td(lanes)}'
-                 f'{td(PV["dram_banks_per_subcontroller"][v])}{td(n2(infra), small=share)}{td(PV["nway_glue_cells"][v])}'
-                 f'{td(n2(s["passthrough_tb_per_s"]))}{td(n2(s["rd_4kb_tb_per_s"]), small=write)}</tr>')
-    head = (th("Supply", n=False) + th("Controllers", "per pseudo-channel") + th("Controller clock", "GHz") + th("One controller moves", "GB/s")
-            + th("Its lanes ask for", "GB/s") + th("Lanes per controller", "two-byte or one-byte") + th("DRAM banks", "per controller")
-            + th("Controllers and memories", "mm<sup>2</sup>, 32 pseudo-channels") + th("Wrapper glue", "cells, estimate")
-            + th("Pass-through", "TB/s, RTL simulation") + th("4 KB read", "TB/s, RTL simulation"))
-    return table(head, rows)
-
-
 NWAY_EXTRA = fig(
     "The arrangement at each static operating point",
     "One row per supply voltage that was evaluated. The number of controllers is fixed for a chip built for that voltage; "
-    "nothing changes it at run time. Rates in the last two columns are from two-state RTL simulation of the wrapper, where the "
-    "clock frequency is a label.", nway_table())
+    "nothing changes it at run time. The clocks come from the controller netlist before its last repair, divided by the yield "
+    "margin. The areas are modelled: one controller and its five memories, times the count, for 32 pseudo-channels. A "
+    "pseudo-channel needs 31.25 GB/s. The routed banks hold one controller.",
+    ctrl_count_table())
 
 NWAY_PLAIN = r"""
 <p>Lowering the supply saves energy and slows every gate. The lanes cope by multiplying, with more lanes that are each slower.
-The controller cannot do the same by itself, because it moves one 32-byte beat per clock and handles one transaction at a time.
-At 0.70&nbsp;V it is clocked at 1.20&nbsp;GHz and keeps up with the pins. At 0.50&nbsp;V the same macro is good for
-0.342&nbsp;GHz, which is 10.9 GB/s against the 31.25 GB/s that a pseudo-channel must carry.</p>
-<p>Three remedies were considered: keep the controller on a separate 0.70&nbsp;V supply with level shifters towards the lanes,
-add a pipeline stage, or widen its datapath to 512 bits. Each changes the hardened macro or the power grid. The choice made was
-to leave the macro alone and use several per pseudo-channel on the one supply: 2 at 0.55&nbsp;V, 3 at 0.50&nbsp;V, 6 at
-0.45&nbsp;V.</p>
+The controller cannot do the same by itself, because it moves one 32-byte beat per clock. The present controller is clocked at
+0.4535&nbsp;GHz at 0.70&nbsp;V, which is 14.5 GB/s against the 31.25 GB/s that a pseudo-channel must carry. One controller is
+therefore not enough at any supply voltage.</p>
+<p>The design uses several controllers per pseudo-channel on the one supply: 3 at 0.70&nbsp;V, 6 at 0.55&nbsp;V and 8 at
+0.50&nbsp;V. Three other remedies were considered for the first controller: a separate 0.70&nbsp;V supply with level shifters
+towards the lanes, another pipeline stage, or a datapath of 512 bits. Each changes the hardened block or the power grid.</p>
 <p>Each copy owns some of the pseudo-channel's 16 DRAM banks, its own slabs and its own part of the translation table, so two
 copies never touch the same data. A request is steered by a number computed from its block address, and responses are merged
 in turn.</p>
 <p>These are static operating points. A chip is built for one voltage with the number of controllers that voltage needs.
-Nothing switches voltage or controller count at run time.</p>
+Nothing switches voltage, clock or controller count at run time.</p>
 """
 
 NWAY_MATH = r"""
-<p>A request with block address \(a\) goes to controller</p>
-<div class="eqd">\[ s = \big(a[3{:}0] \oplus a[9{:}6]\big) \bmod N \]</div>
 <p>The number of controllers must restore the beat rate:</p>
 <div class="eqd">\[ N \times 32\ \text{B} \times f_\text{ctrl} \ \ge\ 31.25\ \text{GB/s} \]</div>
-<p>With the clocks used, \(2 \times 32 \times 0.540 = 34.6\), \(3 \times 32 \times 0.342 = 32.8\) and
-\(6 \times 32 \times 0.179 = 34.4\) GB/s.</p>
-<p>Every added controller brings its two memories and a canary. One set is 10,749.5 + 3,417.7 + 2,996.3 + 500 =
-17,663.5&nbsp;µm<sup>2</sup>, or 21,196&nbsp;µm<sup>2</sup> with a 20% halo, and 32 sets are 0.678&nbsp;mm<sup>2</sup>:</p>
-<div class="eqd">\[ A_\text{controllers} = N \times 0.678\ \text{mm}^2 \]</div>
-<p>That is 0.68, 1.36 and 2.03&nbsp;mm<sup>2</sup> for \(N\) = 1, 2 and 3. At 0.45&nbsp;V the area model also switches the
-memories to an 8T cell, and \(N = 6\) gives 4.56&nbsp;mm<sup>2</sup>.</p>
+<p>With the clocks used, \(3 \times 32 \times 0.4535 = 43.5\), \(6 \times 32 \times 0.1961 = 37.7\) and
+\(8 \times 32 \times 0.1419 = 36.3\) GB/s.</p>
+<p>The controllers and their memories take 6.72, 12.63 and 16.57&nbsp;mm<sup>2</sup> over 32 pseudo-channels at 7&nbsp;nm for
+\(N\) = 3, 6 and 8, and a projected 2.10, 3.94 and 5.17&nbsp;mm<sup>2</sup> at 3&nbsp;nm.</p>
+<p>In the wrapper written for the first controller, a request with block address \(a\) went to controller</p>
+<div class="eqd">\[ s = \big(a[3{:}0] \oplus a[9{:}6]\big) \bmod N \]</div>
 """
 
 NWAY_LOGIC = r"""
-<p>The wrapper leaves the controller untouched. It adds a demultiplexer that steers each request by the number above, a
-round-robin arbiter that merges the responses, and two offsets per controller: controller \(g\) allocates from slab numbers
-starting at \(g \times 1024\) and keeps its table lines \(g \times 4096\) bursts above the table base.</p>
-<p>The 16 DRAM banks are divided as evenly as the numbers allow: 8 and 8 for two controllers, 6, 5 and 5 for three, and
-3, 3, 3, 3, 2 and 2 for six.</p>
-<p>Each controller has its own translation cache. In the trace replay, dividing a fixed cache budget among the controllers
-changes the 4 KB hit rate by at most 0.51 percentage points.</p>
-<p>The wrapper was simulated as two-state RTL for all four arrangements: 47,844 beats with no data error and no response out of
-order. With the unmodified state machine, 4 KB traffic reaches 0.50 to 0.59 TB/s on writes and 0.67 to 0.78 TB/s on reads.</p>
+<p>The wrapper was written and simulated for the first controller. It leaves the controller untouched. It adds a demultiplexer
+that steers each request by the number above, a round-robin arbiter that merges the responses, and two offsets per controller
+for its slabs and its table lines. It was simulated as two-state RTL for one, two, three and six copies: 47,844 beats with no
+data error and no response out of order.</p>
+<p>The system runs of the present design instantiate three copies of the present controller's RTL per pseudo-channel: six
+instances for two simulated channels in the CPU runs, and eight channels in the GPU runs.</p>
+<p>Each controller has its own translation cache. In the earlier trace replay, dividing a fixed cache budget among the
+controllers changed the 4 KB hit rate by at most 0.36 percentage points at a total size of 8 KB.</p>
 """
 
 NWAY_CIRCUIT = r"""
 <p>Everything stays on one supply rail. There are no level shifters and no second power grid, and the hardened controller
 is reused as it is.</p>
-<p>The clocks below 0.70&nbsp;V are the controller's frequency after Monte Carlo derating at 4.8σ: 0.540, 0.342 and
-0.179&nbsp;GHz. One controller at those clocks moves 17.3, 10.9 and 5.7 GB/s, a little more than the 15.7, 10.7 and 5.5 GB/s
-that its 9, 9 and 8 two-byte lanes produce.</p>
-<p>The single routed controller passes gate-level simulation with back-annotated timing at 0.50&nbsp;V and 0.342&nbsp;GHz. No
-netlist with more than one controller was timed.</p>
-<p>The modelled energy of the controllers at the four operating points is 0.103, 0.064, 0.053 and 0.043&nbsp;pJ/bit.</p>
+<p>The clocks are the controller's typical-corner timing divided by a yield margin of 1.3165, 1.6946 and 2.0154 at 0.70, 0.55
+and 0.50&nbsp;V. They come from the netlist before its last repair. The repaired netlist is 7% to 9% slower, and the counts were
+not recomputed. By the same arithmetic three controllers at 0.70&nbsp;V would still exceed the rate needed with the
+repaired timing, and so would eight at 0.50&nbsp;V, with less headroom.</p>
+<p>Scaled from one controller, three per pseudo-channel draw 1.21&nbsp;W at 0.70&nbsp;V and eight draw 0.69&nbsp;W at
+0.50&nbsp;V, for 32 pseudo-channels with LVT cells at 90&nbsp;°C. That is 0.151 and 0.086&nbsp;pJ/bit.</p>
+<p>No netlist with more than one controller was timed.</p>
 """
 
 NWAY_NOTES = f"""
-<p>{NONE} No layout contains more than one controller. The south row of a bank with two, three or six controllers and their
-memories was never floorplanned. In the drawing only the first controller is solid.</p>
-<p>{MODEL} The area is arithmetic on the measured macro area and the modelled memory areas. The glue counts of 1, 18, 165 and
-197 cells are a generic synthesis estimate.</p>
-<p>{MEAS} The wrapper RTL was simulated functionally. Its clock frequency in that simulation is a label.</p>
+<p>{MEAS} Glue that merges N controllers onto one channel is placed and routed as four macros, for N of 2, 3, 4 and 6, with no rule violations. They were built for the first controller. No glue macro exists for eight, the count the roll-up uses at 0.50&nbsp;V.</p>
+<p>{NONE} No layout contains more than one controller. The south row of a bank with three, six or eight controllers and their memories is not floorplanned. In the drawing only one controller is solid.</p>
+<p>{MODEL} Controller counts, area and power per pseudo-channel are arithmetic on one routed controller and its memories.</p>
+<p>{MEAS} The wrapper RTL of the first controller was simulated functionally. The system runs with three copies of the present controller are co-simulations of its RTL.</p>
 <p>{NONE} How the slower beat streams of N controllers are merged onto pins that still run at
 9.6&nbsp;Gb/s is not designed.</p>
-<p>{MODEL} The stimulus-based power roll-up at 0.50&nbsp;V used one controller with 27 lanes. Its controller share is therefore
-a lower bound for the arrangement with three.</p>
-<p>{MODEL} Two different energy costs were estimated for the rejected level-shifter option, so none is quoted here.</p>
 """
 
 
@@ -1328,128 +1359,82 @@ def per_v(fn):
     return {v: fn(v) for v in VOLTS}
 
 
-def _meas(dp, v):
-    m = (P[dp].get("energy_measured_pj_per_bit") or {}).get(v)
-    if not m:
-        return None
-    return f'{m["cpu_traces"]:.2f} pJ/bit on CPU traces, {m["gpu_traces"]:.2f} GPU, {m["synthetic"]:.2f} synthetic'
-
-
-def _fit(dp, v, key):
-    c = cost(dp, v, "7nm")
-    if key == "chip":
-        return "yes" if c["chip"] else "no, above 30 mm²"
-    if key == "base":
-        return "yes" if c["base"] else "no: " + c["why"]
-    return "yes" if c["io"] else "no, above 400 mm²"
-
-
-def _bank_power(dp, v):
-    if dp != "nc1" or v not in BANK_POWER:
-        return None
-    s = BANK_POWER[v]
-    return f'{s["total"]:,.0f} mW, lanes {100 * s["lanes"] / s["total"]:.1f}%'
-
-
-def _state(lvl, dp):
-    return STATE[(lvl, dp)][1]
-
-
-def _dims(dp, lvl):
-    o = outline(dp, lvl)
-    return f"{um(o[0])} × {um(o[1])} µm" if o else None
-
-
-def _mm2(dp, lvl, nd=2):
-    o = outline(dp, lvl)
-    return f"{o[0] * o[1] / 1e6:,.{nd}f} mm²" if o else None
-
-
 def _share(dp, key):
-    blocks, total = bank_blocks(dp)
-    for t, n, w, h, a, p in blocks:
-        if (key == "lanes" and t not in BLOCK_WORDS) or BANK_KEY.get(t) == key:
-            return pct(p) + "%"
+    parts, total = bank_parts(dp)
+    for k, name, n, size, a, what in parts:
+        if k == key:
+            return pct(100 * a / total) + "%"
     return None
 
 
-SP = C["stimulus_power_by_mode"]
+def _gate(dp):
+    if dp in GATE_BANK:
+        n, b0, b1, ball = GATE_BANK[dp]
+        return f"{b0:.2f} mW with no lane on, {ball:,.2f} mW with all {n}"
+    return None
+
+
 FACTS = {
     "system": {
-        "area": {dp: per_v(lambda v: f'{P[dp]["area_mm2_per_tbps"][v]:,.1f} mm²') for dp in DPS},
-        "phy": {dp: per_v(lambda v: ratio(P[dp]["phy_fraction_pct"][v] / 100)) for dp in DPS},
-        "energy": {dp: per_v(lambda v: f'{P[dp]["energy_pj_per_bit_spice_scaled"][v]:.3f} pJ/bit') for dp in DPS},
-        "meas": {dp: per_v(lambda v: _meas(dp, v)) for dp in DPS},
+        "area": {dp: vv(lambda v: f"{SWEEP_ROLL[dp][v][4]:,.1f} mm²") for dp in DPS},
+        "area3": {dp: vv(lambda v: f"{SWEEP_ROLL[dp][v][5]:,.1f} mm²") for dp in DPS},
+        "phy": {dp: vv(lambda v: ratio(SWEEP_ROLL[dp][v][4] / 16)) for dp in DPS},
+        "lanes": {dp: vv(lambda v: f"{SWEEP_ROLL[dp][v][2]} lanes, {SWEEP_NCTRL[v]} controllers") for dp in DPS},
+        "watts": {dp: vv(lambda v: f"{SWEEP_POWER[dp][v][0]:,.1f} W ({SWEEP_POWER[dp][v][2]:,.1f} W projected to 3 nm)") for dp in DPS},
+        "energy": {dp: vv(lambda v: f"{SWEEP_POWER[dp][v][1]:,.2f} pJ/bit ({SWEEP_POWER[dp][v][3]:,.2f} projected to 3 nm)") for dp in DPS},
         "be": {dp: f'{P[dp]["break_even_pj_per_bit"]:.2f} pJ/bit' for dp in DPS},
         "bpb": {dp: f'{P[dp]["break_even_bpb_used"]:.2f} bpb' for dp in DPS},
-        "watts": {dp: per_v(lambda v: f'{P[dp]["logic_power_w_at_1tbps"][v]:,.1f} W') for dp in DPS},
-        "fit_chip": {dp: per_v(lambda v: _fit(dp, v, "chip")) for dp in DPS},
-        "fit_base": {dp: per_v(lambda v: _fit(dp, v, "base")) for dp in DPS},
-        "fit_io": {dp: per_v(lambda v: _fit(dp, v, "io")) for dp in DPS},
         "cap": {dp: f'{CS["4kb"][dp]["net"]:.2f}× ({CS["4kb"][dp]["unseen_net"]:.2f}× on held-out workloads)' for dp in DPS},
         "pin": {dp: per_v(lambda v: f'{P[dp]["system_sim"]["on_chip"]["pin_bandwidth_x"][v]:.2f}×') for dp in DPS},
         "pin_io": {dp: per_v(lambda v: f'{P[dp]["system_sim"]["io_chiplet"]["pin_bandwidth_x"][v]:.2f}×') for dp in DPS},
     },
     "chip": {
-        "lanes": {dp: per_v(lambda v: str(P[dp]["lanes_per_channel"][v])) for dp in DPS},
-        "total": {dp: per_v(lambda v: f'{P[dp]["lanes_total_32_channels"][v]:,}') for dp in DPS},
-        "n": per_v(lambda v: str(PV["n_subcontrollers"][v])),
-        "clock": per_v(lambda v: f'{PV["lane_clock_ghz_monte_carlo"][v]:.3f} GHz'),
-        "outline": {dp: (lambda o: f"{o[0] / 1000:,.3f} × {o[1] / 1000:,.3f} mm" if o else "none planned at 32 pseudo-channels")(outline(dp, "chip"))
-                    for dp in DPS},
-        "area": {dp: _mm2(dp, "chip") for dp in DPS},
-        "state": {dp: _state("chip", dp) for dp in DPS},
+        "lanes": {dp: vv(lambda v: f"{SWEEP_ROLL[dp][v][2]} ({SWEEP_ROLL[dp][v][3]} without the clamp)") for dp in DPS},
+        "total": {dp: vv(lambda v: f"{32 * SWEEP_ROLL[dp][v][2]:,}") for dp in DPS},
+        "n": vv(lambda v: str(SWEEP_NCTRL[v])),
+        "clock": {dp: vv(lambda v: f"{SWEEP_ROLL[dp][v][0]:.3f} GHz ({SWEEP_ROLL[dp][v][1]:.3f} GHz without the clamp)") for dp in DPS},
+        "area": {dp: vv(lambda v: f"{SWEEP_ROLL[dp][v][4]:,.1f} mm² ({SWEEP_ROLL[dp][v][5]:,.1f} mm² projected to 3 nm)") for dp in DPS},
+        "built": {dp: (lambda t: f"{t[0]:.3f} × {t[1]:.3f} mm, {t[2]:.2f} mm², {t[3]} lanes" if t else "none")(SWEEP_TOP.get(dp)) for dp in DPS},
+        "state": {dp: STATE[("chip", dp)][1] for dp in DPS},
     },
     "bank": {
-        "outline": {dp: _dims(dp, "bank") for dp in DPS},
-        "area": {dp: _mm2(dp, "bank", 3) for dp in DPS},
-        "placed": {dp: {"nc1": "8", "nc2": "8", "nc3": "16, in 4 four-lane tiles", "nc4": "none (16 planned)", "nc5": "none (16 planned)"}[dp] for dp in DPS},
-        "lanes": {dp: per_v(lambda v: str(P[dp]["lanes_per_channel"][v])) for dp in DPS},
-        "n": per_v(lambda v: "1 controller" if PV["n_subcontrollers"][v] == 1 else f'{PV["n_subcontrollers"][v]} controllers'),
+        "outline": {dp: (lambda b: f"{b[0]:,.1f} × {b[1]:,.1f} µm" if b else "no bank built")(SWEEP_BANK.get(dp)) for dp in DPS},
+        "area": {dp: (lambda b: f"{b[2]:.4f} mm²" if b else None)(SWEEP_BANK.get(dp)) for dp in DPS},
+        "placed": {dp: {"nc1": "8", "nc2": "8", "nc3": "16, in 4 four-lane tiles", "nc4": "none", "nc5": "none"}[dp] for dp in DPS},
+        "lanes": {dp: vv(lambda v: str(SWEEP_ROLL[dp][v][2])) for dp in DPS},
+        "n": vv(lambda v: f"{SWEEP_NCTRL[v]} controllers"),
         "lane_share": {dp: _share(dp, "lanes") for dp in DPS},
         "ctrl_share": {dp: _share(dp, "ctrl") for dp in DPS},
-        "power": {dp: per_v(lambda v: _bank_power(dp, v)) for dp in DPS},
-        "state": {dp: _state("bank", dp) for dp in DPS},
+        "gate": {dp: _gate(dp) for dp in DPS},
+        "state": {dp: STATE[("bank", dp)][1] for dp in DPS},
     },
     "tile": tile_facts(),
     "controller": {
-        "macro": "155.52 × 69.12 µm",
-        "cells": f'{C["cells_post_route"]:,} cells, {C["flops"]:,} flip-flops',
-        "fmax": "1.415 GHz",
-        "clock": per_v(lambda v: f'{PV["ctrl_clock_ghz"][v]:.3f} GHz'),
-        "mc": per_v(lambda v: f'{PV["ctrl_fmax_monte_carlo_ghz"][v]:.3f} GHz'),
-        "epc": {v: f'{[r for r in SP[v]["rows"] if r["mode"] == "all_modes"][0]["pj_per_cycle"]:.2f} pJ' for v in ("070", "050")},
-        "pt": per_v(lambda v: f'1 cycle, {P["nc1"]["latency_ns"]["passthrough_added"][v]:.2f} ns'),
-        "cyc": {dp: f'{RTL[dp]["rd_4kb_cycles"]} / {RTL[dp]["wr_4kb_cycles"]} cycles' for dp in DPS},
-        "rate": {dp: f'{RTL[dp]["rd_4kb_gb_s"]:,.1f} / {RTL[dp]["wr_4kb_gb_s"]:,.1f} GB/s' for dp in DPS},
+        "macro": "259.2 × 237.6 µm, 61,585.92 µm²",
+        "cells": "177,449 cells and 18,540 antenna diodes; 15,365 flip-flops",
+        "mem": "five 8T macros, 25,138.3 µm²",
+        "fmax": "0.5534 GHz (0.597 GHz before the last repair)",
+        "clock": vv(lambda v: f"{CTRL_CLOCK[v][0]:.4f} GHz, {CTRL_CLOCK[v][1]:.2f} ns"),
+        "n": vv(lambda v: f"{SWEEP_NCTRL[v]}, moving {SWEEP_NCTRL[v] * 32 * CTRL_CLOCK[v][0]:.1f} GB/s together"),
+        "area": vv(lambda v: f"{SWEEP_CTRL_AREA[v][0]:.2f} mm² ({SWEEP_CTRL_AREA[v][1]:.2f} mm² projected to 3 nm)"),
     },
     "tri-mode": {
-        "d512": {dp: per_v(lambda v: f'{P[dp]["latency_ns"]["decode_512b"][v]:,.1f} ns') for dp in DPS},
-        "d4k": {dp: per_v(lambda v: f'{P[dp]["latency_ns"]["decode_4kb_one_lane"][v]:,.1f} ns') for dp in DPS},
+        "d512": {dp: vv(lambda v: f'{decode_ns(dp, v, "cycles_512b"):,.1f} ns') for dp in DPS},
+        "d4k": {dp: vv(lambda v: f'{decode_ns(dp, v, "cycles_4kb_one_lane"):,.1f} ns') for dp in DPS},
     },
 }
-for _k in ("045", "055"):
-    FACTS["controller"]["epc"][_k] = None
 
 
 def bank_ann():
     out = {}
     for dp in DPS:
-        blocks, total = bank_blocks(dp)
-        area = {}
-        for t, n, w, h, a, p in blocks:
-            area[BANK_KEY.get(t, "lanes")] = pct(p)
-        per = {}
-        for v in VOLTS:
-            boxes = {k: {"area": a} for k, a in area.items()}
-            boxes.setdefault("lanes", {})["lat"] = f'512 B block: {P[dp]["latency_ns"]["decode_512b"][v]:,.1f} ns (model)'
-            boxes.setdefault("ctrl", {})["lat"] = f'pass-through: 1 cycle, {P[dp]["latency_ns"]["passthrough_added"][v]:.2f} ns'
-            if dp == "nc1" and v in BANK_POWER:
-                s = BANK_POWER[v]
-                for k in ("lanes", "ctrl", "glue"):
-                    boxes.setdefault(k, {})["power"] = pct(100 * s[k] / s["total"])
-            per[v] = boxes
-        out[dp] = per
+        parts, total = bank_parts(dp)
+        if not parts:
+            continue
+        boxes = {k: {"area": pct(100 * a / total)} for k, name, n, size, a, what in parts if k != "mem"}
+        for k in ("mtc", "buf", "dbc"):
+            boxes[k] = {"area": pct(100 * MEM_UM2[k] / total)}
+        out[dp] = {"*": boxes}
     return out
 
 
@@ -1458,13 +1443,77 @@ ALIAS = {"placement": "system", "shoreline": "chip", "pc-bank": "bank", "transla
          "mode-resolver": "tri-mode", "nway": "interleave", "allocator": "slab-allocator"}
 
 
+CACHE_PLAIN = r"""
+<p>The first controller treats the HBM stack as main memory and compresses every block that is written. The second controller
+can also run the stack as a <em>cache</em> in front of slower DDR5 or CXL memory. The operating system does not see it.</p>
+<p>The cache compresses nothing on the way in. A 64 B line that misses is fetched from the backing store and stored raw. Only
+when a set of the cache runs out of room is its oldest raw block compressed, in the background, so that the set can hold more
+pages. A set holds eight 4 KB pages raw and up to 64 when they are compressed.</p>
+<p>Each 512 B block keeps one valid bit and one dirty bit per 64 B line. A miss fetches one line, not the whole block, and an
+eviction writes back only the lines that changed. A small filter keeps pages that have missed fewer than K times out of the
+cache and serves them from the backing store directly.</p>
+<p>Compression is not always worth its cost. The stack is divided into 64 MB chunks, and a small circuit decides for each chunk
+whether it runs in this compressed mode or as a plain direct-mapped cache of 64 B lines with the codec lanes clock-gated.</p>
+"""
+
+CACHE_MATH = r"""
+<p>The mode of a chunk is chosen by comparing one cost for each mode, measured on two leader chunks that are held one in each
+mode. The cost is the largest of three terms:</p>
+<div class="eqd">\[ \text{cost} = \max\left( \frac{\bar{t}_{\text{read}}}{\text{overlapping misses}},\;
+\frac{N_{\text{cores}}\,\bar{b}_{\text{HBM}}}{B_{\text{HBM}}},\; \frac{N_{\text{cores}}\,\bar{b}_{\text{backing}}}{B_{\text{backing}}} \right) \]</div>
+<p>The first term is latency, the second is HBM traffic against HBM bandwidth (tag probes included), the third is backing-store
+traffic against its bandwidth. The other chunks move toward the cheaper mode one at a time. The filter threshold K is chosen
+the same way, by set duelling between K = 1 and K = 4.</p>
+<p>In the cycle model of the second controller, on DDR5 with a working set twice the HBM, the compressed-mode organisation with
+the codec off runs at 0.81× of the direct-mapped cache, 1.03× with NC-3, and 1.11× with the mode choice. The RTL gives the
+opposite ordering for the first two, and the two have not been reconciled.</p>
+"""
+
+CACHE_LOGIC = r"""
+<p>Tags live in the HBM itself: 1,024 B per set, made of a 128 B vector of 15-bit hashes and a 16 B descriptor per page. A
+512-entry metadata cache per channel (16 KB of SRAM) answers most lookups in 2 ns; on its miss the controller reads four
+bursts and then one from HBM. Tags and slab tails take 4.0% of the stack.</p>
+<p>A decoded-block cache of two 16 KB banks per channel holds blocks that have already been decoded and takes writes. The
+second controller keeps 32 requests outstanding per channel, compresses victims from a queue of four, and returns the missed
+line before the rest of its block. The first controller served one request at a time, which is why its RTL ran slower than the
+uncompressed cache when every chunk was compressed.</p>
+"""
+
+CACHE_NOTES = f"""
+<p>{MEAS} With the RTL of the second controller compiled into the processor simulation, every design point is 1.24× to 1.25× faster
+than the direct-mapped mode of the same RTL on 21 CPU workloads in front of DDR5, with a working set twice the HBM, and
+1.93× to 1.96× on CXL. These runs use the final controller at 0.4535 GHz, three per channel, and the 1024ths coder's
+ratios. The same cache organisation with its codec switched off is faster: the design points reach 0.87× of it on DDR5 and
+0.91× to 0.92× on CXL, and 0.76× to 0.85× with held-out ratios. Three of the 21 workloads gain from the codec. On RTL the
+gain over the direct-mapped cache therefore comes from the organisation of the cache and not from compression. A scoreboard compared 1,644 beats returned by that RTL with a reference
+memory over nine data paths and found no mismatch; the codec in that test is a bus model.</p>
+<p>{MODEL} The table on this page, the sweeps and the comparison with classical compressors are from a behavioural model
+or a cycle model, which show a gain from compression that the RTL does not. With ratios from models that never saw the workload, NC-3 keeps 1.06× on DDR5 and 1.16×
+on CXL at that size, and every design point is below 1.0× at three times the HBM.</p>
+<p>{MODEL} The traces touch about 4 MB each, and the cache and its structures are scaled down to match. Figures with the mode
+choice from the behavioural model are projected from 32 simulated chunks to 576. The second controller is not laid out yet.</p>
+"""
+
+CACHE_EXTRA = (
+    fig("Speedup over the direct-mapped cache, mode chosen per chunk",
+        "Geometric mean of 21 CPU workloads. Working set as a multiple of the HBM. Behavioural model of the first controller with "
+        "the codec held to the capacity regime; ratios of workloads seen in training.",
+        table("".join([th("Design point and place", n=False), th("DDR5", "1.0×"), th("DDR5", "2.0×"), th("DDR5", "3.0×"),
+               th("CXL", "1.0×"), th("CXL", "2.0×"), th("CXL", "3.0×")]),
+              "".join("<tr>" + td(r[0], n=False) + "".join(td(x) for x in r[1:]) + "</tr>" for r in [
+                  ("NC-1, compute die, 0.70 V", "1.13×", "1.15×", "1.00×", "1.97×", "1.52×", "1.02×"),
+                  ("NC-2, base die, 0.50 V", "1.14×", "1.14×", "1.04×", "1.95×", "1.52×", "1.14×"),
+                  ("NC-3, I/O chiplet, 0.70 V", "1.15×", "1.16×", "1.09×", "2.08×", "1.58×", "1.26×")])))
+)
+
 # ================================================================ nodes
 def nodes():
     g = D.build()
 
     def interleave_stage(dp):
-        k = KB[dp]
-        return "".join(f'<div data-vshow="{v}">{g[f"x-interleave-{v}-k{k}"].svg(mode="explorer")}</div>' for v in VOLTS)
+        return "".join(
+            f'<div data-vshow="{v}">' + (g[f"x-interleave-{v}-{dp}"].svg(mode="explorer") if v in SWEEP_VOLTS else
+                                         f'<div class="notin"><strong>{VNAMES[v]}.</strong> {NOT_EVAL}</div>') + "</div>" for v in VOLTS)
 
     N = []
     N.append(Node(
@@ -1473,16 +1522,14 @@ def nodes():
              "compressed data and how much area and power the codec may spend.",
         plain=SYSTEM_PLAIN, math=SYSTEM_MATH, logic=SYSTEM_LOGIC, notes=SYSTEM_NOTES, diagram=g["x-system"], stage_extra=SYSTEM_EXTRA,
         mono=[("arch-placement", "Where the codec sits"), ("arch-regimes", "Two sizing regimes"), ("arch-hbm3e", "Memory-system evaluation")],
-        facts=[("Area per TB/s at 7 nm", "system.area.{dp}.{v}", "modelled roll-up"),
-               ("Against an assumed 16 mm² PHY", "system.phy.{dp}.{v}", "the limit set for this work is 0.50×"),
-               ("Codec energy, roll-up", "system.energy.{dp}.{v}", "modelled: an estimate without stimulus, times 0.80"),
-               ("Codec energy, measured", "system.meas.{dp}.{v}", "stimulus-based, NC-1 at two voltages only"),
+        facts=[("Area for 1 TB/s at 7 nm", "system.area.{dp}.{v}", "modelled roll-up: fixed clock, boot-time clamp"),
+               ("Area projected to 3 nm", "system.area3.{dp}.{v}", "7 nm × 0.312"),
+               ("Against an assumed 16 mm² PHY", "system.phy.{dp}.{v}", "7 nm area over 16 mm²"),
+               ("Per pseudo-channel", "system.lanes.{dp}.{v}", "modelled; not built with these counts"),
+               ("Power at 1 TB/s, 7 nm", "system.watts.{dp}.{v}", "every lane active, GPU data; roll-up from sampled macros"),
+               ("Codec energy, 7 nm", "system.energy.{dp}.{v}", "the same roll-up"),
                ("Break-even energy", "system.be.{dp}", "at an assumed 4.0 pJ/bit of HBM energy"),
-               ("Logic power at 1 TB/s", "system.watts.{dp}.{v}"),
-               ("Within the compute-die limit", "system.fit_chip.{dp}.{v}"),
-               ("Within the base-die test", "system.fit_base.{dp}.{v}"),
-               ("Within the chiplet range", "system.fit_io.{dp}.{v}"),
-               ("Net capacity, 4 KB blocks", "system.cap.{dp}", "simulated, allocator as built")]))
+               ("Net capacity, 4 KB blocks", "system.cap.{dp}", "earlier capacity simulation: log-structured write policy with a modelled compactor that is not implemented in hardware")]))
 
     N.append(Node(
         "chip", "Thirty-two banks along the HBM shoreline", "uarch", parent="system", crumb="Chip", dp_dependent=True, v_dependent=True,
@@ -1491,32 +1538,32 @@ def nodes():
         plain=CHIP_PLAIN, math=CHIP_MATH, logic=CHIP_LOGIC, notes=CHIP_NOTES,
         diagram={"nc1": g["x-chip"], "nc2": g["x-chip-nc2"], "nc3": g["x-chip-nc3"], "nc4": g["x-chip-nc4"], "nc5": g["x-chip-2"]},
         layout=level_view("chip"), stage_extra=CHIP_EXTRA,
-        mono=[("uarch-shoreline", "Lane tiles and the 32-channel shoreline"), ("signoff-physical", "Physical implementation")],
-        facts=[("Lanes per pseudo-channel", "chip.lanes.{dp}.{v}", "arithmetic for 31.25 GB/s at the lane clock"),
-               ("Lanes on 32 pseudo-channels", "chip.total.{dp}.{v}", "1 TB/s roll-up"),
-               ("Controllers per pseudo-channel", "chip.n.{v}"),
-               ("Lane clock", "chip.clock.{v}", "Monte Carlo of the slowest macro with replica margin (modelled)"),
-               ("Die outline", "chip.outline.{dp}"),
-               ("Die area", "chip.area.{dp}"),
+        mono=[("uarch-shoreline", "Lane tiles and the shoreline of 32 pseudo-channels"), ("signoff-physical", "Physical implementation")],
+        facts=[("Lanes per pseudo-channel", "chip.lanes.{dp}.{v}", "modelled: 31.25 GB/s over the lane's rate"),
+               ("Lanes on 32 pseudo-channels", "chip.total.{dp}.{v}", "modelled"),
+               ("Controllers per pseudo-channel", "chip.n.{v}", "modelled"),
+               ("Lane clock", "chip.clock.{dp}.{v}", "yield model for a fixed clock; no lane was simulated at it"),
+               ("Area for 32 pseudo-channels, 7 nm", "chip.area.{dp}.{v}", "modelled roll-up"),
+               ("Routed top level", "chip.built.{dp}", "7 nm predictive kit"),
                ("Top level", "chip.state.{dp}")]))
 
     N.append(Node(
         "bank", "One pseudo-channel bank", "uarch", parent="chip", crumb="Bank", dp_dependent=True, v_dependent=True,
-        lede="A bank holds everything one pseudo-channel needs. A controller speaks the memory interface, two small memories "
+        lede="A bank holds everything one pseudo-channel needs. A controller speaks the memory interface, its memories "
              "sit beside it, and a row of codec lanes does the coding.",
         plain=BANK_PLAIN, math=BANK_MATH, logic=BANK_LOGIC, circuit=BANK_CIRCUIT, notes=BANK_NOTES,
         diagram={"nc1 nc2": g["x-bank"], "nc3": g["x-bank-quad"], "nc4": g["x-bank-dual"], "nc5": g["x-bank-dual-unbuilt"]},
         layout=level_view("bank"), stage_extra=BANK_EXTRA,
-        mono=[("uarch-shoreline", "Lane tiles and the 32-channel shoreline"), ("signoff-power", "Stimulus-based power"),
+        mono=[("uarch-shoreline", "Lane tiles and the shoreline of 32 pseudo-channels"), ("signoff-power", "Stimulus-based power"),
               ("signoff-bugs", "Bugs caught before silicon")],
-        facts=[("Bank outline", "bank.outline.{dp}"),
-               ("Bank area", "bank.area.{dp}"),
-               ("Lanes placed, for 0.70 V", "bank.placed.{dp}"),
-               ("Lanes in the 1 TB/s roll-up", "bank.lanes.{dp}.{v}", "modelled below 0.70 V"),
-               ("Controllers in the roll-up", "bank.n.{v}"),
+        facts=[("Routed bank", "bank.outline.{dp}"),
+               ("Bank area", "bank.area.{dp}", "7 nm"),
+               ("Lanes in the routed bank", "bank.placed.{dp}"),
+               ("Lanes in the 1 TB/s roll-up", "bank.lanes.{dp}.{v}", "modelled; no bank is built with this count"),
+               ("Controllers in the roll-up", "bank.n.{v}", "the routed bank has one"),
                ("Lanes' share of bank area", "bank.lane_share.{dp}"),
                ("Controller's share of bank area", "bank.ctrl_share.{dp}"),
-               ("Bank power, measured", "bank.power.{dp}.{v}", "4 KB blocks, CPU traces, bank as placed"),
+               ("Bank power at 0.50 V", "bank.gate.{dp}", "activity replay on the routed bank at 0.18 GHz"),
                ("State", "bank.state.{dp}")]))
 
     tile = Node(
@@ -1525,29 +1572,27 @@ def nodes():
              "and a clock tree is built once per group.",
         plain=TILE_PLAIN, logic=TILE_LOGIC, circuit=TILE_CIRCUIT, notes=TILE_NOTES,
         diagram={"nc3": g["x-tile-quad"], "nc4": g["x-tile-dual"]}, layout=level_view("tile"),
-        mono=[("uarch-shoreline", "Lane tiles and the 32-channel shoreline"), ("signoff-physical", "Physical implementation")],
-        facts=[("Tile outline", "tile.outline.{dp}"), ("Lanes in a tile", "tile.lanes.{dp}"),
+        mono=[("uarch-shoreline", "Lane tiles and the shoreline of 32 pseudo-channels"), ("signoff-physical", "Physical implementation")],
+        facts=[("Routed tile", "tile.outline.{dp}"), ("Lanes in a tile", "tile.lanes.{dp}"),
                ("Lanes' share of tile area", "tile.share.{dp}"), ("State", "tile.state.{dp}")])
-    tile.missing = {"diagram": "NC-1 and NC-2 place their eight lanes directly in the bank and have no tile level. The NC-5 tile was "
-                               "not built, because its lane has not closed routing."}
+    tile.missing = {"diagram": "NC-1 and NC-2 place their eight lanes directly in the bank and have no tile level. NC-5 has a routed "
+                               "lane and no tile."}
     N.append(tile)
 
     N.append(Node(
-        "controller", "Pseudo-channel controller", "uarch", parent="bank", crumb="Controller", dp_dependent=True, v_dependent=True,
+        "controller", "The controller", "uarch", parent="bank", crumb="Controller", v_dependent=True,
         lede="The controller makes blocks of unpredictable compressed size look like ordinary fixed-size memory to the host.",
         plain=CTRL_PLAIN, math=CTRL_MATH, logic=CTRL_LOGIC, circuit=CTRL_CIRCUIT, notes=CTRL_NOTES,
         diagram=g["x-controller"], stage_extra=CTRL_EXTRA,
-        mono=[("uarch-controller", "The capacity and bandwidth controller"), ("signoff-verif", "Functional verification"),
-              ("signoff-gls", "Timing-annotated gate-level simulation")],
-        facts=[("Macro outline", "controller.macro", "placed and routed"),
-               ("Routed netlist", "controller.cells"),
-               ("Fmax at 0.70 V", "controller.fmax", "routed parasitics, typical corner"),
-               ("Clock used", "controller.clock.{v}"),
-               ("Fmax after Monte Carlo derating", "controller.mc.{v}", "4.8σ, modelled"),
-               ("Energy per cycle, measured", "controller.epc.{v}", "all modes mixed; 0.70 V and 0.50 V only"),
-               ("Pass-through adds", "controller.pt.{v}"),
-               ("4 KB read / write", "controller.cyc.{dp}", "RTL simulation, ideal codec and memory"),
-               ("Read / write rate", "controller.rate.{dp}", "32 pseudo-channels at 1.20 GHz, RTL simulation")]))
+        mono=[("uarch-rev2", "The second controller"), ("uarch-controller", "The capacity and bandwidth controller"),
+              ("signoff-verif", "Functional verification"), ("signoff-gls", "Timing-annotated gate-level simulation")],
+        facts=[("Block outline", "controller.macro", "placed and routed"),
+               ("Routed netlist", "controller.cells", "after the last repair"),
+               ("Memories", "controller.mem", "per pseudo-channel"),
+               ("Fastest clock at 0.70 V", "controller.fmax", "typical corner, extracted parasitics"),
+               ("Clock used", "controller.clock.{v}", "with yield margin, from the netlist before the last repair"),
+               ("Controllers per pseudo-channel", "controller.n.{v}", "modelled; 31.25 GB/s needed"),
+               ("Controllers and memories, 32 pseudo-channels", "controller.area.{v}", "modelled, 7 nm")]))
 
     N.append(Node(
         "btt", "Block translation table", "uarch", parent="controller", crumb="Translation table",
@@ -1557,7 +1602,7 @@ def nodes():
         mono=[("uarch-controller", "The capacity and bandwidth controller")]))
 
     N.append(Node(
-        "mtc", "Metadata translation cache", "uarch", parent="controller", crumb="Translation cache",
+        "mtc", "Translation cache", "uarch", parent="controller", crumb="Translation cache",
         lede="A small memory beside the controller that keeps recently used lines of the translation table, so that most "
              "requests find their descriptor without touching the DRAM.",
         plain=MTC_PLAIN, math=MTC_MATH, logic=MTC_LOGIC, circuit=MTC_CIRCUIT, notes=MTC_NOTES, diagram=g["x-mtc"],
@@ -1572,10 +1617,17 @@ def nodes():
 
     N.append(Node(
         "slab-allocator", "Slab allocator", "uarch", parent="controller", crumb="Slab allocator", dp_dependent=True,
-        lede="The allocator decides where in the DRAM each compressed block goes. As built it fills 64 KB slabs from front to "
-             "back and overwrites in place when it can.",
+        lede="The allocator decides where in the DRAM each compressed block goes. In the first controller's RTL it fills 64 KB "
+             "slabs from front to back and overwrites in place when it can.",
         plain=SLAB_PLAIN, math=SLAB_MATH, logic=SLAB_LOGIC, notes=SLAB_NOTES, diagram=g["x-slab"], stage_extra=SLAB_EXTRA,
         mono=[("uarch-controller", "The capacity and bandwidth controller"), ("arch-hbm3e", "Memory-system evaluation")]))
+
+    N.append(Node(
+        "hbm-cache", "HBM as a compressed cache", "arch", parent="controller", crumb="Compressed cache",
+        lede="The second controller can run the HBM stack as a cache in front of DDR5 or CXL memory and compress only the "
+             "blocks that would otherwise be evicted.",
+        plain=CACHE_PLAIN, math=CACHE_MATH, logic=CACHE_LOGIC, notes=CACHE_NOTES, diagram=g["x-hbm-cache"], stage_extra=CACHE_EXTRA,
+        mono=[("arch-cache", "HBM as a compressed cache"), ("uarch-rev2", "The second controller")]))
 
     N.append(Node(
         "tri-mode", "Tri-Mode operation", "uarch", parent="controller", crumb="Tri-Mode", dp_dependent=True, v_dependent=True,
@@ -1586,10 +1638,10 @@ def nodes():
         mono=[("uarch-trimode", "Tri-Mode operation"), ("outlook-future", "Future work")]))
 
     N.append(Node(
-        "interleave", "N-way bank interleaving", "uarch", parent="controller", crumb="Interleaving", dp_dependent=True, v_dependent=True,
-        lede="At low supply voltage one controller is too slow for its pseudo-channel. The design uses several copies of the "
-             "same controller on the same supply, each owning a share of the DRAM banks.",
+        "interleave", "N-way interleaving", "uarch", parent="controller", crumb="Interleaving", dp_dependent=True, v_dependent=True,
+        lede="One controller is too slow for its pseudo-channel at every supply voltage. The design uses three, six or eight "
+             "copies of the same controller on the same supply, each owning a share of the DRAM banks.",
         plain=NWAY_PLAIN, math=NWAY_MATH, logic=NWAY_LOGIC, circuit=NWAY_CIRCUIT, notes=NWAY_NOTES, diagram=interleave_stage,
         stage_extra=NWAY_EXTRA,
-        mono=[("uarch-interleave", "Single-rail interleaving at low voltage"), ("cir-variation", "Variation-aware margining")]))
+        mono=[("uarch-interleave", "Single-rail interleaving at low voltage"), ("uarch-rev2", "The second controller")]))
     return N

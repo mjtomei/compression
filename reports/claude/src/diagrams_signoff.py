@@ -7,8 +7,8 @@ BW = 128
 
 
 def flow():
-    d = Dg(920, 396, "The signoff flow as designed: a build chain repeated at each level of the hierarchy, "
-                     "the checks of the flow, and the checks that were not run", min_w=760)
+    d = Dg(920, 396, "The signoff flow: a build chain repeated at each level of the hierarchy, "
+                     "the checks of the flow, and the checks added later or not run", min_w=760)
     # ---- build chain
     d.group(6, 8, 908, 122, "Build, one block at a time, leaf macros first")
     y, h = 52, 62
@@ -38,11 +38,11 @@ def flow():
     d.edge("sta.b", "sdf.t", "delays", lp=(XS[4] + BW / 2 + 6, 144, "start"))
     d.edge("sdf.r", "pwr.l", "VCD", lp=(XS[4] + BW + 12, y2 + h / 2 - 6, "middle"))
     # ---- not run
-    d.group(6, 292, 908, 96, "Not run for any of the five design points")
+    d.group(6, 292, 908, 96, "Added later on the controller and a sample of blocks (solid), and not run (dashed)")
     y3, h3 = 326, 46
-    for x, lab in zip(XS, ("Layout versus schematic", "IR drop", "Electro-migration", "Antenna",
-                           "Scan and memory test", "ESD, pads, PHY analog")):
-        d.box("nr" + str(x), x, y3, BW, h3, lab, cls="ghost", bold=False)
+    for x, (lab, done) in zip(XS, (("Logic equivalence", True), ("Layout versus schematic", True), ("IR drop", True),
+                                   ("Antenna audit", True), ("Scan and memory test", False), ("ESD, pads, PHY analog", False))):
+        d.box("nr" + str(x), x, y3, BW, h3, lab, cls="box2" if done else "ghost", bold=False)
     return d
 
 

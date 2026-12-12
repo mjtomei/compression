@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Circuits group of the explorer: the ternary matrix-vector macro, its compressor tree, the cells at gate and
-transistor level, the 8T bit cell, the power-gate header, the hardened matvec arrays and variation margining.
+transistor level, the 8T bit cell, the power-gate header, the hardened matrix arrays, and the fixed clock with its boot-time clamp.
 
 Every number is from the circuit fact sheets (cells and macros; variation and SPICE), the signoff sheet's
 stimulus-based power table, or src/facts/layout_data.json. Presentation arithmetic (shares, cycle times) is done
@@ -170,11 +170,17 @@ def lib_fact(k, extra=None):
     return {kk: T(vv) for kk, vv in f.items()}
 
 
-# ---------------------------------------------------------------- the two matvec macros
+# ---------------------------------------------------------------- the two matrix-vector macros
 DIE = {W1: 4996.8, HEAD: 3925.3}                       # µm², hardening record
 CELLS = {W1: {"ffq": 1628, "pop7": 768, "fa2": 2547, "inv2": 1395, "all": 13352},
          HEAD: {"ffq": 1154, "pop7": 780, "fa2": 1784, "inv2": 326, "all": 7892}}
-CLK = {"070": 2.021, "055": 0.879, "050": 0.600, "045": 0.348}       # lane clock per static operating point, GHz (roll-up constant)
+FIXED = D.FIXED     # fixed lane clock, lanes and areas per supply and design point, from the yield model (see diagrams_cells.py)
+NOT_EVAL = "not evaluated under the fixed clock"
+
+
+def lclk(dp, v):
+    """Fixed lane clock with the clamp, GHz; None at 0.45 V, which the fixed-clock yield model does not cover."""
+    return FIXED[v][dp][0] if v in FIXED else None
 # Routed macros, typical corner, SLVT: (Fmax GHz ideal clock + uncertainty, Fmax GHz routed clock tree, pJ per cycle at the assumed
 # activity, pJ per cycle on CPU-trace stimulus). None = no data.
 MV = {
@@ -225,8 +231,8 @@ def mv_by_supply():
                  foot="<b>Source</b> static timing on extracted wiring, typical corner, low-threshold (SLVT) cells, 25 °C at 0.70 V and "
                       "55 °C below. The ideal-clock figure adds an uncertainty of 22 ps or 5% of the stage, whichever is larger. The routed-clock "
                       "figure uses the real clock arrival times and no uncertainty allowance, so the two columns are not on the same basis. Trace "
-                      "energies are from gate-level simulation with back-annotated delays at 2.00 GHz (0.70 V) and 0.595 GHz (0.50 V); 0.595 GHz is the "
-                      "0.50 V lane clock of the second Monte Carlo study with the replica at 3.0σ, where the roll-up uses 0.600 GHz. "
+                      "energies are from gate-level simulation with back-annotated delays at 2.00 GHz (0.70 V) and 0.595 GHz (0.50 V). Both are "
+                      "above the fixed lane clock now in force for NC-1, 1.745 GHz and 0.431 GHz. "
                       "* Interpolated between the 0.50 V and 0.40 V results and anomalously slow; treat as suspect. "
                       "0.40 V and 0.34 V are library corners, not selectable operating points.")
 
@@ -285,52 +291,75 @@ def mv_extra():
                   "One row per supply; 0.70, 0.50, 0.40 and 0.34 V are library corners. The row for the supply selected above is "
                   "highlighted. These are static operating points evaluated one at a time.", mv_by_supply())
             + sub("Where the area goes", "The four custom cells against everything else.", mv_area())
-            + sub("Footprints in the lane placement", "The outlines the lane placement uses, with routed cell counts.", foot)
+            + sub("Footprints in the lane placement", "The outlines the earlier lane placement uses, with routed cell counts.", foot)
             + sub("Cells in the routed netlists", "The larger cell families and the total, counted from the routed netlists. A stock "
                   "family groups every drive strength of that cell. Smaller families of AND, OR and compound gates are "
                   "not listed (1,824 cells in the 48 × 96 macro and 1,148 in the head macro), and the clock-tree row counts cells that "
                   "are already included in the rows above it.", census))
 
 
-# ---------------------------------------------------------------- memories (cells fact sheet, section 2B)
-# Lane and controller memory models: implied µm² per bit, assumed pJ per cycle and µW leakage at 0.70 V.
-MEM = {
-    "sram_copy_24kb_6t": ("Direct-copy memory, 24 KB", 0.0451, 4.20, 85.0), "rom_lean_4p75kb": ("Look-up ROM, 4.75 KB", 0.0205, 0.80, 10.0),
-    "sram_copy_36kb_6t": ("Direct-copy memory, 36 KB", 0.0403, 6.2, 120.0), "rom_d1_5p5kb": ("Look-up ROM, 5.5 KB", 0.0236, 0.9, 14.0),
-    "sram_hfv3_72kb_6t": ("Hash and state memory, 72 KB", 0.0396, 11.5, 240.0), "rom_d2_12kb": ("Look-up ROM, 12 KB", 0.0150, 1.4, 20.0),
-    "sram_rec_80kb_6t": ("Hash and state memory, 80 KB", 0.0370, 14.0, 280.0),
-    "sram_copy_72kb_6t": ("Direct-copy memory, 72 KB", 0.0380, 12.0, 240.0), "rom_d3_18kb": ("Look-up ROM, 18 KB", 0.0158, 2.1, 30.0),
-    "sram_rec_112kb_6t": ("Hash and state memory, 112 KB", 0.0366, 20.0, 400.0), "rom_d5_48kb": ("Look-up ROM, 48 KB", 0.0152, 4.8, 60.0),
-    "sram_mtc_9kb_6t": ("Controller: translation cache, 9 KB", 0.0460, 4.20, 45.0),
-    "sram_beatbuf_8kb_6t": ("Controller: beat buffer, 8 KB", 0.0456, 3.50, 35.0),
+# ---------------------------------------------------------------- memories: compiled 8T macros
+# (plain name, width µm, height µm, area µm², area against the 6T macro it replaces, design points whose lane holds it or "ctrl")
+MEM8 = {
+    "copy_24kb": ("Direct-copy memory, 24 KB", 298.08, 34.56, 10301.6, 1.16, "NC-1 lane"),
+    "copy_36kb": ("Direct-copy memory, 36 KB", 288.0, 51.84, 14929.9, 1.25, "NC-2 lane"),
+    "hfv3_72kb": ("Hash and state memory, 72 KB", 288.0, 99.36, 28615.7, 1.23, "NC-3 lane"),
+    "copy_72kb": ("Direct-copy memory, 72 KB", 288.0, 99.36, 28615.7, 1.28, "NC-4 and NC-5 lanes"),
+    "rec_80kb": ("Hash and state memory, 80 KB", 302.4, 103.68, 31352.8, 1.29, "NC-4 lane"),
+    "rec_112kb": ("Hash and state memory, 112 KB", 302.4, 142.56, 43110.1, 1.28, "NC-5 lane"),
+    "mtc_16kb": ("Translation cache, 16 KB", 129.6, 56.16, 7278.3, 1.24, "controller set"),
+    "dbc_16kb": ("Data-block cache bank, 16 KB", 129.6, 54.0, 6998.4, 1.25, "controller set, two copies"),
+    "beatbuf_8kb": ("Beat buffer, 8 KB", 69.12, 51.84, 3583.2, 1.20, "controller set"),
+    "mbpf_512b": ("Small controller memory, 512 B (<code>mbpf_512b</code>)", 10.8, 25.92, 279.9, 1.20, "controller set"),
+    "mtc_9kb": ("Translation cache, 9 KB", 75.6, 62.64, 4735.6, 1.38, "first controller"),
+    "ltag_2kb": ("Tag memory, 2 KB (<code>ltag_2kb</code>)", 19.44, 54.0, 1049.8, 1.25, "bank group"),
 }
+LANE_MEM = {"nc1": ["copy_24kb"], "nc2": ["copy_36kb"], "nc3": ["hfv3_72kb"], "nc4": ["copy_72kb", "rec_80kb"],
+            "nc5": ["copy_72kb", "rec_112kb"]}
 
 
-def mem_models(dp):
-    M = LAYOUT[DPS[dp]["key"]]["macros"]
-    rows = []
-    for t in sorted(M, key=lambda t: (t.startswith("sram_mtc") or t.startswith("sram_beat"), t.startswith("rom"), t)):
-        if t not in MEM:
-            continue
-        nm, dens, e, lk = MEM[t]
-        w, h = M[t]["outline_um"]
-        rows.append([nm, (f"{w:g} × {h:g}", "n"), (n(w * h), "n"), (f"{dens:.4f}", "n"),
-                     (f"{e:g}", "n"), (f"{lk:g}", "n"), "6T array or ROM, assumed"])
-    return table(["Memory model", ("Outline<small>µm</small>", "n"), ("Area<small>µm²</small>", "n"), ("Implied<small>µm² per bit</small>", "n"),
-                  ("Energy<small>pJ per cycle, 0.70 V</small>", "n"), ("Leakage<small>µW, 0.70 V</small>", "n"), "Kind"], rows,
-                 foot="<b>Status</b> outlines with typed-in energy and leakage; never laid out, extracted or simulated. Density is the "
-                      "outline area over the stated capacity, at 8,192 bits per KB. For other supplies the model scales energy with "
-                      "the square of the voltage and leakage with the voltage.")
+def mem_macros():
+    def row(k):
+        nm, w, h, a, r, use = MEM8[k]
+        return [nm, (f"{w:g} × {h:g}", "n"), (n(a, 1), "n"), (f"{r:.2f}×", "n"), use]
+    rows = ["Lane memories"] + [row(k) for k in ("copy_24kb", "copy_36kb", "hfv3_72kb", "copy_72kb", "rec_80kb", "rec_112kb")]
+    rows += ["Bank and controller memories"] + [row(k) for k in ("mtc_16kb", "dbc_16kb", "beatbuf_8kb", "mbpf_512b", "mtc_9kb", "ltag_2kb")]
+    rows.append(["All 12 macros", ("", "n"), ("180,851.1", "n"), ("1.26×", "n"), ""])
+    return table(["Compiled 8T macro", ("Outline<small>µm</small>", "n"), ("Area<small>µm²</small>", "n"),
+                  ("Against the 6T macro<small>it replaces</small>", "n"), "Where it is used"], rows,
+                 foot="<b>Source</b> the compiled macros of the 8T memory build, at 7 nm. The 12 macros total 180,851.1 µm², 1.262 times "
+                      "the 143,304 µm² of the 6T macros they replace. The controller's set of five macros (one translation cache, two "
+                      "data-block cache banks, the beat buffer and the 512 B macro) is 25,138.3 µm² per channel, 0.8044 mm² for 32 "
+                      "channels and 1.24 times its 6T version. The reports give growth per macro and no single figure for a lane's "
+                      "area before and after the change. The layout check of the memory macros reports 13 macros clean with "
+                      "3,697,664 bit cells, and the memory build lists 12; the reports do not explain the thirteenth. The look-up "
+                      "ROMs of the lanes are not part of this build.")
 
 
 def mem_names(dp):
-    M = LAYOUT[DPS[dp]["key"]]["macros"]
-    lane = [MEM[t][0].lower() for t in M if t in MEM and not t.startswith(("sram_mtc", "sram_beat"))]
-    return ", ".join(sorted(lane)) + ": area models"
+    return "; ".join(f"{MEM8[k][0][0].lower() + MEM8[k][0][1:]}, {n(MEM8[k][3], 1)} µm²" for k in LANE_MEM[dp]) + " (compiled 8T macros)"
 
+
+SRAM_MARGIN = table(
+    ["Margin", "Condition", ("Result", "n")],
+    [["Read stability", "0.50 V, 90 °C", ("9.37σ", "n")],
+     ["Read bit line", "", ("11.77σ", "n")],
+     ["Write, with the word-line boost of +120 to 127 mV", "0.50 V, 55 °C", ("6.09σ", "n")],
+     ["Write, with the boost", "0.50 V, 90 °C", ("6.27σ", "n")],
+     ["Write, boost off", "0.70 V, 55 °C", ("5.91σ, 99.29% yield on 4 Mb", "n")],
+     ["6T cell, read", "0.50 V", ("1.38σ", "n")],
+     ["6T cell, write", "0.50 V", ("2.04σ", "n")],
+     ["Speed", "0.50 V", ("at least 1.41 GHz", "n")],
+     ["Speed", "0.70 V", ("at least 4.26 GHz", "n")],
+     ["Leakage, the controller's five macros", "0.70 V, 90 °C", ("348.93 µW per channel", "n")],
+     ["Leakage, the controller's five macros", "0.50 V, 90 °C", ("119.87 µW per channel", "n")]],
+    style="max-width:46rem",
+    foot="<b>Source</b> SPICE importance sampling with 120,000 trials on the custom cell. These are simulations of a cell drawn for "
+         "this work in a predictive 7 nm kit. It is not a foundry cell and no silicon exists. The memory build's summary quotes 6.09σ "
+         "as the smallest margin; its own write margin at 0.70 V and 55 °C with the boost off is 5.91σ.")
 
 SRAM_BANKS = table(
-    ["Hardened bank, older chip", "Organisation", ("Size<small>µm</small>", "n"), ("µm² per kbit", "n"), ("Access<small>ps, 0.70 V</small>", "n"),
+    ["Hardened bank, older chip, older 8T cell", "Organisation", ("Size<small>µm</small>", "n"), ("µm² per kbit", "n"), ("Access<small>ps, 0.70 V</small>", "n"),
      ("Read / write<small>pJ, 0.70 V</small>", "n"), ("Access<small>ns, 0.45 V</small>", "n")],
     [["Hash table, 8 heads", "8 × 4,096 × 16 b = 512 kbit", ("318.816 × 349.92", "n"), ("217.89", "n"), ("529.03", "n"), ("1.464 / 0.997", "n"), ("11.85", "n")],
      ["Convolution and recurrent state", "6,144 × 64 b = 384 kbit", ("317.952 × 263.52", "n"), ("218.19", "n"), ("539.04", "n"), ("0.629 / 0.378", "n"), ("11.98", "n")],
@@ -349,8 +378,9 @@ SRAM_MC = table(
      ["0.30 V", ("55%", "n"), ("35.2%", "n"), ("65%", "n"), ("3.7%", "n")]],
     style="max-width:44rem",
     foot="<b>Source</b> cell-level Monte Carlo, 40 samples per point, low-threshold (LVT) devices. Read disturb is the largest bump on the "
-         "storage node during a read as a share of the supply, not a failure rate. The 6T cell is a schematic used for this comparison; "
-         "no 6T layout exists in the library.")
+         "storage node during a read as a share of the supply, not a failure rate. Both cells here are those of the older chip's "
+         "library: the 8T cell of 0.160 µm² and a 6T schematic. The compact 8T cell now in the codec memories has the margins "
+         "of the table above.")
 
 # ---------------------------------------------------------------- power gating (cells fact sheet, sections 1.10 and 2C)
 PG_CELL = table(
@@ -374,114 +404,161 @@ PG_TILE = table(
          "share of the tile's load, and not an extracted power grid. A later summary restates the last row as 0.84 to 1.63% droop with a "
          "1,550 to 1,850× leakage reduction; the two versions were not reconciled.")
 
-# ---------------------------------------------------------------- variation (variation fact sheet)
-# NC-1 lane clock by policy, GHz: minimum over the ExactNorm, softmax, coder and head macros of the Monte Carlo, all as they stood
-# before the clock-tree repair. Tuple: nominal, fixed clock at 4.8 sigma, replica at 4.8 sigma local, 3.0 sigma local, 2.5 sigma local.
-# None of the four macros can be row-clamped, so the replica at 4.8 sigma is the figure the plan supports for them.
-VAR = {"0.70 V": (2.177, 1.472, 1.914, 2.002, 2.027), "0.62 V": (1.484, 0.910, 1.293, 1.359, 1.378), "0.55 V": (0.964, 0.576, 0.824, 0.871, 0.885),
-       "0.50 V": (0.676, 0.348, 0.556, 0.595, 0.606), "0.45 V": (0.413, 0.162, 0.308, 0.345, 0.354)}
+# ---------------------------------------------------------------- variation: fixed clock and boot-time clamp
 VKEY = {"0.70 V": "070", "0.55 V": "055", "0.50 V": "050", "0.45 V": "045"}
+NCS = ("nc1", "nc2", "nc3", "nc4", "nc5")
+# Share of matrix rows clamped on the chip at the 99.95th percentile, average over the chip, percent.
+CLAMP_PCT = {"070": (3.1, 3.9, 3.1, 2.7, 2.1), "055": (3.1, 3.9, 3.1, 3.5, 3.4), "050": (2.1, 1.6, 1.0, 1.2, 1.8)}
+# Bits per byte, 512 B blocks, 1024ths coder, models fine-tuned for clamping: (no rows clamped, chip at the 99.95th percentile).
+BPB = {
+    "CPU corpus, workloads seen in training": ((3.7419, 3.7553), (3.4279, 3.4354), (2.8867, 2.9183), (2.5854, 2.6082), (2.4060, 2.4367)),
+    "CPU corpus, held out (estimate)": ((4.5005, 4.5002), (4.4400, 4.4375), (3.9774, 3.9729), (3.9414, 3.9493), (3.9990, 3.9952)),
+    "GPU corpus, workloads seen in training": ((5.9095, 5.9166), (5.7461, 5.7591), (5.3462, 5.3659), (5.2019, 5.2173), (5.1103, 5.1222)),
+    "GPU corpus, held out (estimate)": ((6.3879, 6.3856), (6.3660, 6.3963), (5.9370, 5.9451), (5.9286, 5.9443), (5.9921, 5.9997)),
+}
 
 
-def var_policy():
+def sgn(x, d=4):
+    return ("+" if x >= 0 else "−") + f"{abs(x):.{d}f}"
+
+
+def var_clock(dp):
     rows = []
-    for vlab, (nom, s48, r48, r30, r25) in VAR.items():
-        attrs = f'data-vrow="{VKEY[vlab]}"' if vlab in VKEY else ""
-        rows.append((attrs, [vlab, (f"{nom:.3f}", "n"), (f"{s48:.3f}", "n"), (f"{r48:.3f}", "n"), (f"{100 * (1 - s48 / r48):.1f}%", "n"),
-                             (f"{r30:.3f}", "n"), (f"{r25:.3f}", "n"), (f"{100 * (1 - s48 / r30):.1f}%", "n")]))
-    return table(["Supply", ("Nominal<small>GHz, no margin; below 0.70 V<br>scaled from the 0.70 V clock</small>", "n"),
-                  ("Fixed clock<small>GHz, 4.8σ of<br>all variation</small>", "n"), ("Replica<small>GHz, 4.8σ local</small>", "n"),
-                  ("Fewer lanes<small>replica at 4.8σ<br>against the fixed clock</small>", "n"),
-                  ("3.0σ local<small>GHz, what clamping would allow;<br>none of the four can be clamped</small>", "n"),
-                  ("2.5σ local<small>GHz, on the<br>same terms</small>", "n"),
-                  ("Fewer lanes<small>at 3.0σ, a relief<br>these macros lack</small>", "n")], rows,
-                 foot="<b>Source</b> SPICE Monte Carlo on one critical path in each of the ExactNorm, softmax, entropy-coder and head macros, as "
-                      "they stood before the clock-tree repair; the lane clock is the slowest of the four at each supply, and the lane savings "
-                      "are frequency ratios against the fixed clock. The four macros cannot be clamped, so the replica at 4.8σ is the policy "
-                      "the plan allows them. 0.62 V is not a selectable operating point."
-                      '</p><p class="hint">'
-                      "<b>3.0σ and 2.5σ columns</b> A reduced guardband is what clamping would allow a block whose rows can be clamped. The "
-                      "one such block, the 48 × 96 matvec macro, is not in this Monte Carlo. These columns are shown as the Monte Carlo report "
-                      "gives them. They apply the reduced guardband to blocks that the plan does not allow to be clamped and are not a result "
-                      "the plan supports."
-                      '</p><p class="hint">'
-                      "<b>Scaled clocks</b> The clocks at 0.62, 0.55, 0.50 and 0.45 V are not timing results at those supplies. Each is the "
-                      "macro's 0.70 V static-timing period multiplied by the SPICE delay ratio of one critical path, and no timing library "
-                      "exists at 0.62 or 0.55 V. Where libraries exist the two methods disagree: at 0.50 V, library timing of the same four "
-                      "macros gives 0.954 GHz for the slowest against 0.676 GHz here, and at 0.45 V 0.742 GHz, itself interpolated, against "
-                      "0.413 GHz. The difference is unresolved."
-                      '</p><p class="hint">'
-                      "<b>Clock repair</b> All clocks here were computed before the clock-tree repair of the normaliser, the head and the "
-                      "48 × 96 macro, from nominal clocks of 2.340 GHz for the normaliser and 2.565 GHz for the head. The repaired normaliser "
-                      "reaches 1.930 GHz at 0.70 V with an ideal clock and the uncertainty allowance, or 2.025 GHz with its routed clock tree "
-                      "and no allowance. Both are below the 2.177 GHz nominal of this table, and the first is below the 2.00 GHz codec clock "
-                      "before any margin for variation. The Monte Carlo was not repeated on the repaired macros, so no row of this table "
-                      "describes the lane as built. Applying the same derates to 1.930 GHz would give about 1.21 GHz for the fixed clock, "
-                      "1.61 GHz for the replica at 4.8σ and 1.72 GHz at 3.0σ, at 0.70 V; that is arithmetic and not a result."
-                      '</p><p class="hint">'
-                      "<b>Roll-up</b> The lane clock used throughout the roll-up and the system models, 2.021, 0.879, 0.600 and 0.348 GHz, is "
-                      "the 3.0σ column of this table to within 1%.")
+    for v in VOLTS:
+        if v not in FIXED:
+            rows.append((f'data-vrow="{v}"', [VNAMES[v], (NOT_EVAL, "", 6)]))
+            continue
+        f, nom, fnc, ln, lnc, a7, a3, a3nc, save = FIXED[v][dp]
+        rows.append((f'data-vrow="{v}"', [VNAMES[v], (f"{f:.3f}", "n"), (f"{fnc:.3f}", "n"), (f"{nom:.3f}", "n"), (f"{ln} / {lnc}", "n"),
+                                           (f"{n(a3, 1)} / {n(a3nc, 1)}", "n"), (save, "n")]))
+    return table(["Supply", ("Lane clock<small>GHz, with the clamp</small>", "n"), ("Lane clock<small>GHz, no clamp</small>", "n"),
+                  ("Typical corner<small>GHz, arithmetic</small>", "n"), ("Lanes per channel<small>with / without the clamp</small>", "n"),
+                  ("Chip, projected 3 nm<small>mm², with / without</small>", "n"), ("Area saved<small>by the clamp</small>", "n")], rows,
+                 foot="<b>Source</b> the yield model, for 99.95% of chips of 32 channels at 1 TB/s. Both clocks meet the same yield "
+                      "target; the clock without the clamp needs an effective margin of 5.19 to 5.82σ on the matrix rows. Areas "
+                      "are roll-ups, lanes plus controllers and their memories, and the 3 nm figures are the 7 nm roll-up times "
+                      "0.312. No block is built with these lane counts. The typical-corner clock is the clock with the clamp "
+                      "times the model's variation factor and is arithmetic done here; the reports print only the clocks with "
+                      "margin. At 0.55 V and 0.50 V the NC-1 clock is set by the softmax macro at 4.8σ, and in every other row "
+                      "by the matrix rows.")
 
 
-VAR_AREA = table(
-    ["Supply", ("Fixed clock, 4.8σ<small>mm² per TB/s</small>", "n"), ("Replica, 4.8σ local<small>mm² per TB/s</small>", "n"),
-     ("Replica alone<small>against the fixed clock</small>", "n"), ("3.0σ local<small>mm² per TB/s</small>", "n"),
-     ("3.0σ on top<small>head rows are<br>not clamped</small>", "n"), ("Both", "n")],
-    [('data-vrow="070"', ["0.70 V", ("10.61", "n"), ("9.13", "n"), ("−13.9%", "n"), ("8.51", "n"), ("−6.8%", "n"), ("−19.7%", "n")]),
-     ["0.62 V", ("14.65", "n"), ("12.34", "n"), ("−15.8%", "n"), ("11.45", "n"), ("−7.2%", "n"), ("−21.8%", "n")],
-     ('data-vrow="055"', ["0.55 V", ("23.27", "n"), ("17.44", "n"), ("−25.1%", "n"), ("16.18", "n"), ("−7.2%", "n"), ("−30.5%", "n")]),
-     ('data-vrow="050"', ["0.50 V", ("not in this table", "n"), ("", "n"), ("", "n"), ("", "n"), ("", "n"), ("", "n")]),
-     ('data-vrow="045"', ["0.45 V", ("77.86", "n"), ("51.9", "n"), ("−33.3%", "n"), ("45.11", "n"), ("−13.1%", "n"), ("−42.1%", "n")])],
-    foot="<b>Scope</b> an earlier roll-up for NC-1 built on the first-generation macros: codec lanes only, with no controller, no I/O and no "
-         "replica area, and one head macro's delay ratio applied to the whole lane. It is the only table that attaches an area per TB/s to "
-         "each policy. The percentages are frequency ratios; no bank or chip was placed and routed under two policies. The gain labelled "
-         "3.0σ on top is the 3.0σ ratio of that one first-generation head macro applied to the whole lane. Head rows are not clamped, so "
-         "the three columns on the right show what clamping would allow a block whose rows can be clamped, and not a saving this lane has "
-         "been shown to have.")
+def var_fraction():
+    rows = [(f'data-vrow="{v}"', [VNAMES[v]] + [(f"{x:.1f}%", "n") for x in CLAMP_PCT[v]]) for v in CLAMP_PCT]
+    rows.append(('data-vrow="045"', ["0.45 V", (NOT_EVAL, "", 5)]))
+    return table(["Supply"] + [(f"NC-{i}", "n") for i in range(1, 6)], rows, style="max-width:40rem",
+                 foot="<b>Reading</b> share of matrix rows clamped, averaged over the chip, on the chip at the 99.95th percentile of "
+                      "the yield model. A second model of the same date, which trades compression against area and yield, gives "
+                      "2.27% for NC-5 at 0.50 V where this table gives 1.8%, with 5.21% in the worst lane.")
 
-VAR_COST = table(
-    ["Design point", ("Clampable rows", "n"), ("1.2% of rows clamped<small>mean (worst map), bpb</small>", "n"),
-     ("4.0% of rows clamped<small>mean (worst map), bpb</small>", "n"), ("1.2%, no fine-tuning<small>mean, bpb</small>", "n")],
-    [('data-dp="nc1"', ["NC-1", ("96", "n"), ("+0.0018 (+0.0059)", "n"), ("+0.0068 (+0.0287)", "n"), ("+0.0029", "n")]),
-     ('data-dp="nc2"', ["NC-2, 12 KB copy variant", ("384", "n"), ("+0.0029 (+0.0103)", "n"), ("+0.0087 (+0.0222)", "n"), ("+0.0051", "n")]),
-     ('data-dp="nc3"', ["NC-3", ("–", "n"), ("not measured", "n"), ("not measured", "n"), ("–", "n")]),
-     ('data-dp="nc4"', ["NC-4", ("1,778", "n"), ("+0.0062 (+0.0249)", "n"), ("+0.0354 (+0.0565)", "n"), ("+0.0112", "n")]),
-     ('data-dp="nc5"', ["NC-5", ("–", "n"), ("not measured", "n"), ("not measured", "n"), ("–", "n")])],
-    foot="<b>Source</b> software model with an exact arithmetic coder on eight 4 KB blocks from each file of the early 29-file general "
-         "corpus; 10 random permanent row maps per case; change in bits per byte against the same model with no rows clamped, on the same "
-         "blocks. The NC-2 measurement used the variant "
-         "with a 12 KB copy memory; the 6 KB design was not tested separately. Some maps score below the unclamped model, so the 1.2% "
-         "figures are at the noise level of the map draw.")
 
-VAR_YIELD = table(
-    ["Local guardband", "Tracking of the die-wide shift", ("All 220 lanes of the model, 44,000 rows<small>rows clamped</small>", "n"),
-     ("Worst single lane, 200 rows<small>rows clamped</small>", "n")],
-    [["3.0σ", "ideal replica", ("86 (0.20%)", "n"), ("5 (2.50%)", "n")],
-     ["3.0σ", "residual correlation 0.05", ("455 (1.03%)", "n"), ("8 (4.00%)", "n")],
-     ["2.5σ", "ideal replica", ("329 (0.75%)", "n"), ("9 (4.50%)", "n")],
-     ["2.5σ", "residual correlation 0.05", ("1,583 (3.60%)", "n"), ("16 (8.00%)", "n")],
-     ["3.0σ", "none, fixed clock", ("39.9% to 74.9% of rows, by macro", "n"), ("–", "n")]],
-    style="max-width:54rem",
-    foot="<b>Reading</b> the number of clamped rows that 99.95% of dies stay within, for the model's 220 lanes of 200 rows; the NC-1 chip "
-         "as placed has 256 lanes. The model counts 200 rows per lane, while the fine-tuning treats only the 96 hidden-layer rows of NC-1 "
-         "as clampable. The 200 rows per lane appear to be the 96 hidden-layer rows plus the 104 rows of the two heads, and head rows "
-         "cannot be clamped. These counts take the failure probability of a row from the fitted distribution, 0.135% at 3.0σ, and give "
-         "every row the statistics of its macro's one critical path; the observed tails are heavier, so the counts are probably too low.")
+VAR_DIES = table(
+    ["Chip", ("Rows clamped", "n"), ("CPU corpus, seen<small>bits per byte against no clamp</small>", "n"),
+     ("GPU corpus, seen<small>bits per byte against no clamp</small>", "n")],
+    [["Nominal, median and 95th percentile", ("0%", "n"), ("0", "n"), ("0", "n")],
+     ["99.95th percentile, chip average", ("1.0 to 3.9%", "n"), ("+0.0075 to +0.0316", "n"), ("+0.0071 to +0.0197", "n")],
+     ["99.95th percentile, worst single lane", ("7.8 to 11.5%", "n"), ("", "n"), ("", "n")],
+     ["99.99th percentile, chip average", ("about 10%", "n"), ("+0.013 to +0.100", "n"), ("+0.028 to +0.089", "n")],
+     ["Hot spot: 8 to 14 neighbouring rows", ("8.6 to 13.0%", "n"), ("+0.034 to +0.139", "n"), ("+0.013 to +0.086", "n")],
+     ["Chip at 4.0σ", ("26 to 29%", "n"), ("+0.094 to +0.558", "n"), ("+0.093 to +0.390", "n")],
+     ["Chip at 4.8σ", ("77%", "n"), ("NC-1: +0.619", "n"), ("", "n")]],
+    style="max-width:52rem",
+    foot="<b>Source</b> bit-exact software model of the hardware arithmetic, 512 B blocks, 1024ths coder, models fine-tuned for "
+         "clamping; ranges are over the five design points. The worst single lane on the 99.95th-percentile chip clamps 11.46, "
+         "10.16, 9.38, 8.59 and 7.81% of its rows for NC-1 to NC-5. The clamped rows are those of the yield model at the 0.55 V "
+         "operating point (clock period 612 ps, guardband +35 ps), reused for all three supplies. Every case decodes without "
+         "loss. An empty cell means the value is not quoted here.")
+
+
+def var_cost():
+    short = {"CPU corpus, workloads seen in training": "CPU, seen", "CPU corpus, held out (estimate)": "CPU, held out<small>estimate</small>",
+             "GPU corpus, workloads seen in training": "GPU, seen", "GPU corpus, held out (estimate)": "GPU, held out<small>estimate</small>"}
+    head = ["Design point"] + [(short[k], "n") for k in BPB]
+    rows = []
+    for i, dp in enumerate(NCS):
+        rows.append((f'data-dp="{dp}"', [f"NC-{i + 1}"] + [(f"{BPB[k][i][0]:.4f} → {BPB[k][i][1]:.4f}<small>{sgn(BPB[k][i][1] - BPB[k][i][0])}</small>", "n")
+                                                       for k in BPB]))
+    return table(head, rows,
+                 foot="<b>Source</b> bits per byte on 512 B blocks, with no rows clamped and then on the chip at the 99.95th percentile, "
+                      "from the bit-exact software model of the hardware arithmetic with the 1024ths "
+                      "coder and models fine-tuned for clamping. The differences are subtractions done here. The held-out rows are "
+                      "estimates and not direct measurements: the floating-point result with each workload held out, plus the "
+                      "coder's cost measured on one fold that holds out 5 CPU and 4 GPU workloads. Their differences are within "
+                      "±0.03 and of both signs. On held-out CPU data NC-5 is worse than NC-3 and NC-4. Encoding then decoding "
+                      "776,752 blocks of 512 B gave no mismatch. A further 1,247,232 blocks were round-tripped with randomly "
+                      "chosen clamped rows, on NC-1, NC-4 and NC-5 only and with five seeds; real slow rows are not random, "
+                      "because they follow the fan-in and the placement of a row.")
+
+
+VAR_SPICE = table(
+    ["Supply", "Self-test guardband", "Supply droop in use", ("Escapes<small>importance samples</small>", "n"), "Status"],
+    [('data-vrow="070"', ["0.70 V", "none", "−15 mV", ("250 of 1,000", "n"), "simulated; shows the guardband is needed"]),
+     ('data-vrow="070"', ["0.70 V", "+20 ps", "−15 mV", ("0 of 2,000 (below 2.40 × 10⁻⁶)", "n"), "simulated"]),
+     ('data-vrow="055"', ["0.55 V", "none", "−15 mV", ("285 of 1,000", "n"), "simulated"]),
+     ('data-vrow="055"', ["0.55 V", "+35 ps", "−5 mV", ("0 of 2,000 (below 1.06 × 10⁻⁶)", "n"), "simulated"]),
+     ('data-vrow="055"', ["0.55 V", "+80 ps", "−15 mV", ("0 of 2,000", "n"), "simulated"]),
+     ('data-vrow="050"', ["0.50 V", "none", "−15 mV", ("314 of 1,000", "n"), "simulated"]),
+     ('data-vrow="050"', ["0.50 V", "+65 ps", "−5 mV", ("1 of 2,000 (4.80 × 10⁻⁵)", "n"), "simulated; one escape"]),
+     ('data-vrow="050"', ["0.50 V", "+80 ps", "−5 mV", ("no run shown", "n"), "the value the yield model uses; a recommendation"]),
+     ('data-vrow="050"', ["0.50 V", "+165 ps", "−15 mV", ("0 of 2,000", "n"), "simulated"]),
+     ('data-vrow="045"', ["0.45 V", (NOT_EVAL, "", 4)])],
+    foot="<b>Source</b> SPICE on one extracted matrix row with the self-test comparator and clamp latch, 266 to 272 FinFETs, "
+         "27,910 transients in all. The self-test runs at the nominal supply with the clock shortened by the guardband; an escape "
+         "is a row that passes the test and then fails in use under the droop. The 30 deterministic runs over six corners "
+         "(three supplies at 55 and 90 °C) all pass, and a clamped row's output stays within 2 mV of zero. The row-to-row "
+         "spread fitted from these runs is 0.0614, 0.1056 and 0.1410 in the logarithm of delay at 0.70, 0.55 and 0.50 V. The "
+         "yield model's figure of no escape in 42,624 rows is a result of that sampled model. It is not a SPICE or gate-level "
+         "result.")
+
+VAR_PILOT = table(
+    ["", ("Matrix macro without the clamp", "n"), ("Pilot macro with self-test and clamp", "n")],
+    [["Outline", ("66.49 × 70.69 µm", "n"), ("71.82 × 71.82 µm", "n")],
+     ["Cells", ("12,037", "n"), ("15,756", "n")],
+     ["Standard-cell area", ("2,935.2 µm²", "n"), ("3,335.8 µm² (+400.6 µm²)", "n")],
+     ["Fastest clock, 0.70 V, typical corner", ("2.354 GHz", "n"), ("2.792 GHz", "n")],
+     ["Fastest clock, 0.50 V, typical corner", ("1.178 GHz", "n"), ("1.211 GHz", "n")],
+     ["Energy per cycle, 0.70 V, assumed activity 0.25", ("11.95 pJ", "n"), ("13.53 pJ (+1.58 pJ)", "n")],
+     ["Leakage, 0.70 V", ("196.2 µW", "n"), ("242.7 µW", "n")],
+     ["Design-rule violations", ("0", "n"), ("0", "n")]],
+    style="max-width:50rem",
+    foot="<b>Source</b> the two placed and routed macros, both carrying the trained first-layer weights of NC-1 (96 rows of 48 "
+         "inputs); static timing on extracted wiring. The pilot adds 96 clamp latches, 384 AND gates, 96 four-bit reference "
+         "latches and 4 self-test pins, and tests all 96 rows in about 192 clock cycles. The added cells are 2.03% of the "
+         "area of the NC-1 lane's macros and 0.62% of the routed lane. The power roll-up puts the clamp at +0.55 pJ per cycle "
+         "at 0.70 V and 0.14 to 0.26 W for NC-1. The pilot is the only macro with the clamp; no routed lane, bank or top "
+         "contains it.")
+
+VAR_ONEMACRO = table(
+    ["Rows clamped in the pilot macro's matrix", ("Share of 96 rows", "n"), ("29-file corpus, 4 KB<small>bits per byte</small>", "n"),
+     ("GPU corpus<small>bits per byte</small>", "n")],
+    [["No rows", ("0%", "n"), ("3.9831", "n"), ("6.6320", "n")],
+     ["The slowest row", ("1.04%", "n"), ("3.9878 (+0.0047)", "n"), ("6.6298 (−0.0022)", "n")],
+     ["The two slowest rows", ("2.08%", "n"), ("3.9881 (+0.0050)", "n"), ("6.6302 (−0.0018)", "n")],
+     ["The four slowest rows", ("4.17%", "n"), ("3.9879 (+0.0048)", "n"), ("6.6296 (−0.0024)", "n")]],
+    style="max-width:50rem",
+    foot="<b>Source</b> an earlier test on NC-1 with a software arithmetic coder, clamping the rows that static timing of the "
+         "routed pilot macro ranks slowest. The source labels the first corpus CPU29, which we read as the early 29-file general "
+         "corpus; it is not the 21-workload CPU memory corpus of the other tables.")
 
 
 def var_extra():
-    def chart(v):
-        g = G["x-variation-margin" if v == "070" else f"x-variation-margin-{v}"]
-        return f'<div class="canvas">{g.svg(mode="explorer")}</div>'
-    return (sub("Clock period under each policy", "NC-1 lane, slowest of the four macros analysed, as they stood before the clock-tree "
-                "repair; shorter is faster. The chart follows the supply voltage selected above. The dashed line marks the nominal "
-                "period. The dashed bar applies a 3.0σ local guardband, which clamping would allow a block whose rows can be clamped; "
-                "the four macros analysed cannot be clamped, and the one clampable macro has no Monte Carlo.", by_v(chart))
-            + sub("Lane clock by policy and supply", "The row for the selected supply is highlighted. The replica at 4.8σ of local "
-                  "variation is the policy the plan supports for these macros.", var_policy())
-            + sub("What the saving is a saving of", "", VAR_AREA)
-            + sub("How many rows would be clamped", "", VAR_YIELD)
-            + sub("Compression cost of clamped rows", "The row for the selected design point is highlighted.", VAR_COST))
+    def chart(dp):
+        def one(v):
+            if v not in FIXED:
+                return f'<div class="notin"><strong>0.45 V</strong> was {NOT_EVAL}.</div>'
+            key = "x-variation-margin" if (dp, v) == ("nc1", "070") else f"x-variation-margin-{dp}-{v}"
+            return f'<div class="canvas">{G[key].svg(mode="explorer")}</div>'
+        return by_v(one)
+    return (sub("Clock period with and without the clamp", "For the design point and supply selected above; shorter is faster. The "
+                "dashed line marks the typical corner with no margin.", per_dp(chart))
+            + sub("Fixed lane clock, lanes and area by supply", "For the selected design point. The row for the selected supply is "
+                  "highlighted. These are static operating points evaluated one at a time.", per_dp(var_clock))
+            + sub("How many rows are clamped", "", var_fraction())
+            + sub("Slower chips and what they cost", "", VAR_DIES)
+            + sub("Compression with and without clamped rows", "The row for the selected design point is highlighted.", var_cost())
+            + sub("Does a row that passes the self-test stay fast enough", "", VAR_SPICE)
+            + sub("The pilot macro", "", VAR_PILOT)
+            + sub("Clamping the slowest rows of the pilot macro", "", VAR_ONEMACRO))
 
 
 # ---------------------------------------------------------------- hardened arrays
@@ -523,7 +600,7 @@ def nodes():
 
     # ------------------------------------------------------------ ternary matrix-vector macro
     mv = Node(
-        "ternary-matvec", "Ternary matrix-vector macro", "cir", parent="lane", crumb="Ternary matvec",
+        "ternary-matvec", "Ternary matrix-vector macro", "cir", parent="lane", crumb="Matrix macro",
         lede=P("One layer of the network as a block of adders. The ternary weights are fixed in the layout, so each output is a sum of "
                "selected input bits, and the macro holds no multiplier and no weight memory."),
         plain=P(r"""
@@ -593,45 +670,48 @@ CPU-trace stimulus at 0.70 V.</p>"""),
         notes=P(r"""
 <p>{{meas}} Both macros are placed and routed in the ASAP7 7 nm predictive kit with no design-rule violations. Cell counts are from the
 routed netlists. Stage delays, clock frequencies and the activity-based energies are from static timing analysis on extracted wiring at
-the typical corner, at 25 °C for 0.70 V and 55 °C below. No slow-corner timing exists for any codec macro. After the clock tree was
-rebuilt, gate-level simulation with back-annotated
+the typical corner, at 25 °C for 0.70 V and 55 °C below. After the clock tree was rebuilt, gate-level simulation with back-annotated
 delays ran 80 vectors at 2.00 GHz at the typical and the fast corner with no setup or hold violation and no mismatch against the
 reference model. The first version of the macro had failed that test with 11,425 hold violations, caused by 82 ps of skew in a hand-built
 clock tree and by register-to-register paths with no logic between them. The trace-driven energies are from the same kind of simulation
 with recorded activations as stimulus.</p>
+<p>{{meas}} A macro of this structure now exists for every slice of every matrix of the five models trained on the GPU corpus, each with
+its own trained weights fixed in the wiring: 587 macros across NC-1 to NC-5, 412 of them for NC-5. Gate-level simulation checked them
+bit for bit against the weight files, directly on 27 of 27 macros for NC-1 to NC-3 and on 42 of 42 in the six worst tiles of NC-5. The
+NC-1 first-layer macro with trained weights has timing at five corners: 2.495 GHz at the typical corner, 1.786 GHz at the slow corner
+at 0.63 V and 0.854 GHz at the slow corner at 0.50 V. Its routed netlist is proven equivalent to its RTL on 8,429 compare points, its
+layout matches its schematic, and its supply drop at 0.70 V is reported as 4.60% and 3.89%. Its antenna check is not clean: nets
+above the ratio limit went from 1,919 to 948. A variant of the same macro carries the boot-time self-test and clamp; it is the pilot
+described under [[variation|variation]].</p>
 <p>{{model}} No library corner exists at 0.55 V, so the macro has no timing or energy at that supply. The 0.45 V values are interpolated
 between the 0.50 V and 0.40 V results and fall close to the 0.40 V values for a reason that was not established; treat them as suspect.
-The lane clock and the latency in the annotations are the constants of the roll-up and of the system models for each static operating
-point, 2.021, 0.879, 0.600 and 0.348 GHz, the same for every design point. These constants are, to within 1%, the clock of the slowest
-codec macro under replica margining at 3.0σ of local variation in the second Monte Carlo study, which gives 2.002, 0.871, 0.595 and
-0.345 GHz. They presume the replica, which is not built, and a guardband that the plan does not allow the limiting blocks; the
-[[variation|variation]] node gives the figures the plan supports. They were set before the clock-tree repair. The repaired normaliser
-reaches 1.930 GHz at 0.70 V with an ideal clock and the uncertainty allowance, below the 2.00 GHz of the simulations and trace
-energies quoted here, and no lane has been simulated with the repaired macros. The 0.595 GHz of the 0.50 V simulations is the Monte
-Carlo figure, where the roll-up uses 0.600 GHz.</p>
+The lane clock and the latency in the annotations are the fixed clock of the selected design point at 0.70, 0.55 and 0.50 V, set by a
+yield model for 99.95% of chips with the boot-time clamp; 0.45 V was not evaluated under the fixed clock. For NC-1 that clock is 1.745,
+0.786 and 0.431 GHz. The simulations and trace energies quoted here ran at 2.00 GHz and 0.595 GHz, above those clocks. An earlier
+scheme set the clock from a per-channel replica and gave 2.021, 0.879, 0.600 and 0.348 GHz; it is no longer the design.</p>
 <p>The per-stage adder counts on the diagram were obtained by replaying the generator's reduction on the hardened weights; they sum to
 the routed totals. An area annotation is a cell count times the measured cell footprint over the die. The 1,395 custom inverters, 1.2% of the die,
 are not assigned to a stage; another 587 stock inverters in the tree are counted with the standard cells. The final-adder stage and
 the clock tree are standard cells whose area was not reported separately. The
 power annotation is the clock network's share of the macro's energy on CPU-trace stimulus in the NC-1 lane, and exists at 0.70 V and
 0.50 V only.</p>
-<p>Every design point's layout tiles this NC-1 macro, with NC-1's weights, as an area and timing stand-in for its own matrices. Only the
-first of the two trained output heads was hardened, and the lane places it twice. In the routed NC-1 lane the wiring between macros
-packs bit fields to exercise area and timing, and each macro was checked bit-exactly against its own reference model; that is not the
-same as the lane computing the trained network end to end. Three footprints exist for the 48 × 96 macro: 70.688 × 70.688 µm from
-hardening, which the area figures here use; 65.075 × 70.688 µm reported after the clock-tree repair; and 66.624 × 70.848 µm
-in the lane placement, which the footprint table shows. The head macro differs in the same way, 62.652 against 62.784 µm square.
-The differences are unresolved. No silicon exists.</p>"""),
+<p>The counts, shares and footprints on this page describe the 48 × 96 macro as first hardened and the earlier lane layouts, which
+tile that macro as an area and timing stand-in for each design point's own matrices, with the first of the two output heads placed
+twice. In that earlier NC-1 lane the wiring between macros packs bit fields to exercise area and timing, and each macro was checked
+bit-exactly against its own reference model; that is not the same as the lane computing the trained network end to end. Three
+footprints exist for the 48 × 96 macro: 70.688 × 70.688 µm from hardening, which the area figures here use; 65.075 × 70.688 µm
+reported after the clock-tree repair; and 66.624 × 70.848 µm in the lane placement, which the footprint table shows. The head macro
+differs in the same way, 62.652 against 62.784 µm square. The differences are unresolved. No silicon exists.</p>"""),
         diagram=G["x-ternary-matvec"],
         mono=[("cir-macros", "Hardened macros"), ("uarch-bitpar", "Bit-parallel versus bit-serial"), ("cir-ntv", "Near-threshold operating points")],
-        facts=[("Copies in one lane", "ternary-matvec.inst.{dp}"),
-               ("Share of the lane outline", "ternary-matvec.share.{dp}", "footprints used in the lane placement"),
+        facts=[("Copies in one lane", "ternary-matvec.inst.{dp}", "earlier lane layout"),
+               ("Share of the lane outline", "ternary-matvec.share.{dp}", "footprints used in the earlier lane placement"),
                ("Fastest clock, 48 × 96 macro", "ternary-matvec.fmax.{v}", "typical corner, ideal clock plus uncertainty"),
                ("With the routed clock tree", "ternary-matvec.fprop.{v}", "real clock arrival times, no uncertainty allowance"),
                ("Energy per cycle, activity 0.25", "ternary-matvec.e.{v}"),
                ("Energy per cycle, CPU traces", "ternary-matvec.etrace.{v}", "activations of the NC-1 model"),
-               ("Lane clock in the roll-up", "ternary-matvec.clk.{v}", "modelled constant: replica-margined Monte Carlo clock, set before the clock repair"),
-               ("Four stages at the lane clock", "ternary-matvec.lat.{v}", "at the roll-up's constant")],
+               ("Fixed lane clock", "ternary-matvec.clk.{dp}.{v}", "modelled: yield model for 99.95% of chips, with the boot-time clamp"),
+               ("Four stages at the lane clock", "ternary-matvec.lat.{dp}.{v}", "at the fixed lane clock")],
         dp_dependent=True, v_dependent=True, stage_extra=mv_extra())
     N.append(mv)
 
@@ -931,13 +1011,13 @@ against 26.7 ps clock-to-output at 0.70 V) for 19% less area per bit (0.153 agai
 <p>{{model}} The library gives a hold time of −5.2 ps at 0.70 V and exactly −10.0 ps at every lower supply. The uniform value looks
 like the lower bound of the search and should not be read as a measurement. The comparison of energy with the stock cell is SPICE
 before layout at an activity of 0.25.</p>
-<p>Two alternatives were built and set aside. On a first-generation 64 × 128 matvec, built both ways from the same netlist, two-phase
+<p>Two alternatives were built and set aside. On a first-generation 64 × 128 matrix-vector macro, built both ways from the same netlist, two-phase
 latches were 9.6% smaller and 13.7% lower in energy but ran at 1.43 GHz against 1.97 GHz and needed 50 to 80 ps per cycle of
 non-overlap. In Monte Carlo that latch macro showed 1.17 to 1.31 times the local delay spread of a first-generation 48 × 96 flip-flop
 macro, a different matrix. The Monte Carlo report lists the same latch macro at 2.56 GHz, and the two clock figures are not
 reconciled. The final macros were not built with latches. Pulsed latches failed at the low-voltage corners. In Monte Carlo at the fast
 corner a flop-to-flop path with no logic survives 15 ps of clock skew and fails at 40 ps unless one slow buffer is inserted. The
-normaliser, softmax and entropy-coder macros were generated with such buffers. The two matvec macros were not, failed timing
+normaliser, softmax and entropy-coder macros were generated with such buffers. The two matrix-vector macros were not, failed timing
 simulation, and received 19 and 26 in the clock-tree repair.</p>"""),
         diagram=G["x-cell-flop"], mono=[("cir-cells", "Custom cells for a ternary datapath"), ("cir-spice", "Transistor-level transient validation")],
         facts=[("Transistors", "cell-flop.tx"), ("Footprint", "cell-flop.fp"), ("In the 48 × 96 macro", "cell-flop.use"),
@@ -955,7 +1035,7 @@ simulation, and received 19 and 26 in the clock-tree repair.</p>"""),
     # ------------------------------------------------------------ inverter
     N.append(Node(
         "cell-inverter", "Inverter", "cir", parent="ternary-matvec",
-        lede=P("Turns a 1 into a 0 and a 0 into a 1 with two transistors. In the matvec, inverters supply the inverted input bits for "
+        lede=P("Turns a 1 into a 0 and a 0 into a 1 with two transistors. In the matrix-vector macro, inverters supply the inverted input bits for "
                "weights of −1 and restore polarity inside the tree."),
         plain=P(r"""
 <p>The inverter is the simplest CMOS gate and the place to learn how to read the transistor schematics in this explorer. It has one pMOS
@@ -992,7 +1072,7 @@ flavours are indicative.</p>"""),
     N.append(Node(
         "cell-ppgen", "Partial-product generator", "cir", parent="ternary-matvec", crumb="Partial-product cell",
         lede=P("Forms one bit of a partial product for a radix-4 Booth multiplier in 16 transistors. It was built for the multipliers of the "
-               "older chip. The ternary matvec has no multiplier and does not use it."),
+               "older chip. The ternary matrix-vector macro has no multiplier and does not use it."),
         plain=P(r"""
 <p>Multiplying two binary numbers means adding shifted copies of one of them. Booth's radix-4 method reads the multiplier two bits at a
 time and asks, for each pair, for one of five multiples of the other number X: 0, +X, +2X, −X or −2X. That halves the number of rows to
@@ -1002,7 +1082,7 @@ next lower bit XM1, which is the same as doubling X. NEG inverts the result for 
 selected value is 0.</p>
 <p>With ONE = 1, TWO = 0, NEG = 1 and XI = 1 the selected bit is 1 and the output is its inverse, 0. The extra 1 that turns an inverted
 number into its negative is added elsewhere in the multiplier.</p>
-<p>The cell sits under the matvec in this explorer as a contrast. A datapath with general weights would need a cell like this for every
+<p>The cell sits under the matrix-vector macro in this explorer as a contrast. A datapath with general weights would need a cell like this for every
 bit of every product. With ternary weights the same choice is a wire to the true bit, a wire to the inverted bit, or nothing.</p>"""),
         math=P(r"""
 <div class="eqd">\[ PP = \big( \text{ONE} \cdot X_i + \text{TWO} \cdot X_{i-1} \big) \oplus \text{NEG} \]</div>
@@ -1018,7 +1098,7 @@ inverter of 2 with 2-fin devices drives PP. The inverse of NEG is supplied from 
 In the timing library the delay from XI to PP is 49.8 ps at 0.70 V and 98.2 ps at 0.50 V.</p>
 <p>Against synthesised Booth logic it was estimated, from transistor counts, to shrink a 12-bit squarer from 25.0 to 12.71 µm² and a
 12 × 12 multiplier from 50.0 to 23.91 µm².</p>
-<p>No routed macro of the codec contains this cell. The matvec macros scale by shifting. The 96 small multipliers in the
+<p>No routed macro of the codec contains this cell. The matrix-vector macros scale by shifting. The 96 small multipliers in the
 [[exactnorm|ExactNorm]] block are synthesised from standard cells.</p>"""),
         notes=P(r"""
 <p>{{meas}} Laid out, design-rule clean and schematic-matched; SPICE on the extracted layout. {{model}} The area gains for the squarer
@@ -1034,8 +1114,8 @@ and the multiplier are estimates from transistor counts, not layouts. {{none}} N
     N.append(Node(
         "cell-sram8t", "8T SRAM bit cell", "cir", parent="state-memory", crumb="8T bit cell",
         lede=P("A static memory cell of eight transistors. Six store and write the bit, and two more read it without touching the stored "
-               "value. The cell was built and characterised for the older chip; the memories in the placed codec lanes are area models and "
-               "not arrays of this cell."),
+               "value. A compact version of this cell replaces the six-transistor cell in every memory of the codec lanes and of the "
+               "controller."),
         plain=P(r"""
 <p>A static RAM cell stores one bit in a loop of two inverters. Each inverter drives the other, so the loop has two stable states, Q = 1
 with QB = 0 or the reverse, and holds either for as long as power is on.</p>
@@ -1043,55 +1123,61 @@ with QB = 0 or the reverse, and holds either for as long as power is on.</p>
 and its inverse. The bit lines are driven hard enough to flip the loop.</p>
 <p>The common six-transistor cell reads through the same two access transistors. That briefly connects the storage nodes to the bit
 lines and disturbs them. This cell adds a separate read path. The stored value drives the gate of one transistor, and a second
-transistor, switched by the read word line RWL, connects it to a read bit line RBL. The read bit line is charged high beforehand. If the
-cell holds 0 it is pulled low, and if the cell holds 1 it stays high. The storage loop only drives a gate, so a read cannot upset it.</p>"""),
+transistor, switched by the read word line RWL, connects it to a read bit line RBL. The read bit line is charged high beforehand and
+is pulled low or left high according to the stored value. The storage loop only drives a gate, so a read cannot upset it.</p>
+<p>The codec memories were first laid out with a six-transistor cell. At 0.50 V that cell's margins were too small: 1.38σ for a read
+and 2.04σ for a write. The memories were rebuilt with the eight-transistor cell, which costs 1.3 times the cell area and reaches 9.37σ
+for a read and, with a boosted word line, 6.09σ for a write at the same supply.</p>"""),
         logic=tt(["Operation", "WWL", "RWL", "Bit lines", "Result"],
                  [("Hold", 0, 0, "any", "Q unchanged"), ("Write 1", 1, 0, "BL = 1, BLB = 0", "Q = 1"), ("Write 0", 1, 0, "BL = 0, BLB = 1", "Q = 0"),
-                  ("Read", 0, 1, "RBL charged high", "RBL stays high if Q = 1, falls if Q = 0")])
+                  ("Read", 0, 1, "RBL charged high", "RBL stays high or falls with the stored value")])
         + P(r"""
-<p>Reading and writing use different word lines and different bit lines, so the two ports can be sized and timed separately.</p>"""),
+<p>Reading and writing use different word lines and different bit lines, so the two ports can be sized and timed separately. At low
+supply the write word line is boosted above the supply by a capacitor, by 120 to 127 mV at 0.50 V, so that the access transistors can
+overpower the loop. At 0.70 V the boost is off.</p>"""),
         circuit=P(r"""
-<p>The schematic is drawn from the cell generator's netlist. Six nMOS and two pMOS devices fit one 0.594 × 0.27 µm cell, 0.160 µm² per
-bit. The four transistors of the loop are 1-fin. The two write-access devices and the two devices of the read stack are 2-fin. The
-read stack is gated by QB, so it conducts when the cell holds 0.</p>
-<p>At 0.70 V a read leaves RBL at 0.668 V for a stored 1 and pulls it to 0 V for a stored 0 in 41.0 ps, for 0.21 fJ; a write takes
-0.05 fJ. At 0.40 V with LVT devices the read takes 536 ps.</p>
-<p>The reason for the extra two transistors is margin at low voltage. In a 40-sample Monte Carlo at 0.45 V and at 0.40 V both cells
-worked in every sample, but a read moved the storage node of the six-transistor cell by 30.4% and 31.1% of the supply and that of this
-cell by 0.0%. At 0.34 V the six-transistor cell worked in 90% of samples and this cell in 97.5%. The gain in yield appears at 0.34 V and
-below.</p>
-<p>Banks of this cell were laid out for the older chip: 2,368 kbit in 0.517 mm², about 218 µm² per kbit with periphery, with 0.53 ns
-access at 0.70 V. Because the memory devices are RVT, access slows about 88 times between 0.70 V and 0.40 V. In array Monte Carlo the
-cell reads correctly in every sample at 0.45 V, and the via-programmed ROM beside it, at 98.0 to 99.0%, sets the floor for a single
-supply rail at 0.45 V.</p>
-<p>None of this is in the codec lanes. The five hardened macros contain no memory, and the lane and controller memories are outlines
-sized as six-transistor arrays, 0.037 to 0.051 µm² per bit with periphery. That is 4.2 to 6.0 times denser than the hardened banks of
-this cell, and the library holds no six-transistor cell. The early roll-up switches its density assumption to this cell at 0.45 V. In
-the 40-sample Monte Carlo above, the six-transistor cell still worked in every sample at 0.45 V and 0.40 V, with a read disturb of about
-30% of the supply, and the gain in yield appears only at 0.34 V.</p>"""),
+<p>The cell in the codec memories is 0.108 × 0.351 µm, 0.037908 µm² per bit: two poly pitches wide and 13 fins tall. That is 1.300 times
+the 0.02916 µm² of the six-transistor cell it replaces, and the same width, so a memory keeps its column pitch. The six devices of the
+storage loop and the write access are regular-threshold (RVT), and the two devices of the read stack are low-threshold (LVT). It is a
+custom cell drawn for this work and checked against a design-rule deck of 48 rules. It is not a foundry cell.</p>
+<p>The margins come from SPICE importance sampling with 120,000 trials. At 0.50 V and 90 °C read stability is 9.37σ and the read bit
+line 11.77σ. Writing at 0.50 V with the boost reaches 6.09σ at 55 °C and 6.27σ at 90 °C. At 0.70 V and 55 °C with the boost off the
+write margin is 5.91σ, which is 99.29% yield on 4 Mb and the smallest margin in the table. The memories run at 1.41 GHz or more at
+0.50 V and 4.26 GHz or more at 0.70 V, above every lane clock.</p>
+<p>Twelve memory macros were compiled from the cell: six for the lanes and six for the bank and controller. They total 180,851.1 µm²,
+1.262 times the six-transistor macros they replace. The lane macros are wide and short to match the lane tile: the 24 KB direct-copy
+memory of NC-1 is 298.08 × 34.56 µm, 1.16 times its six-transistor version. The controller's five macros take 25,138.3 µm² per
+channel, 1.24 times the six-transistor set, and leak 348.93 µW per channel at 0.70 V and 90 °C and 119.87 µW at 0.50 V. The routed lane
+tiles and the controller memory set hold these macros.</p>
+<p>The schematic above is drawn from the netlist of an older library cell with the same eight-device arrangement: 0.594 × 0.27 µm,
+0.160 µm² per bit, built for the older language-model chip, with its read stack gated by QB. The compact cell gates its read stack
+from Q. The older cell's banks and its 40-sample comparison with a six-transistor schematic are kept in the tables below as history.</p>"""),
         notes=P(r"""
-<p>{{meas}} The cell and the banks of the older chip are laid out, design-rule clean and schematic-matched, with SPICE and Monte Carlo on
-extracted layout. The first library copy of the cell had off-track metal straps and a short between a bit line and a storage node; both
-were found during chip-level physical verification and fixed in a replacement layout.</p>
-<p>{{model}} Every memory in the placed lanes and banks of the codec is an outline with typed-in energy and leakage. None was laid out,
-extracted or simulated. The only low-voltage evidence on six-transistor cells is the 40-sample Monte Carlo quoted here
-and one schematic-level array simulation.</p>
-<p>{{none}} No array of this cell is placed in any codec lane, bank or chip.</p>"""),
+<p>{{meas}} The compact cell and the twelve compiled macros are laid out. The macros match their schematics; the check reports 13
+macros clean with 3,697,664 bit cells, where the memory build lists 12. The cell passes its 48-rule deck. Macro areas and outlines are
+from the compiled layouts.</p>
+<p>{{model}} Every margin, speed and leakage figure is SPICE on a custom cell in a predictive 7 nm kit, by importance sampling. No
+silicon exists. The memory build's summary gives 6.09σ as the smallest margin, and its own 0.70 V write margin with the boost off is
+5.91σ. The reports give the growth of each macro and no single figure for the growth of a lane.</p>
+<p>The explorer's navigation marks this cell as a library cell that is not used in the placed blocks. That describes the older cell
+of the schematic. The compiled macros of the compact cell are in the routed lane tiles and in the controller memory set. The Layout
+tabs of the lane and bank pages draw the earlier layouts, whose memories are six-transistor outlines.</p>"""),
         diagram=G["x-cell-sram8t"], mono=[("cir-sram", "Memories"), ("cir-ntv", "Near-threshold operating points")],
-        facts=[("Transistors", "cell-sram8t.tx"), ("Cell area", "cell-sram8t.fp"), ("In a hardened bank, with periphery", "cell-sram8t.bank"),
+        facts=[("Transistors", "cell-sram8t.tx"), ("Cell area", "cell-sram8t.fp"), ("Against the 6T cell", "cell-sram8t.bank"),
                ("Memories in this design point's lane", "cell-sram8t.mem.{dp}"),
-               ("Read delay", "cell-sram8t.d.{v}", "characterised timing library")],
+               ("Speed", "cell-sram8t.d.{v}", "SPICE, compiled macros"),
+               ("Write margin", "cell-sram8t.wm.{v}", "SPICE importance sampling")],
         dp_dependent=True, v_dependent=True,
-        stage_extra=(sub("Six transistors against eight at low voltage", "", SRAM_MC)
-                     + sub("Where the cell is used: hardened banks of the older chip", "", SRAM_BANKS)
-                     + sub("What the codec lanes hold instead", "Memory models of the selected design point's lane and of the controller.",
-                           per_dp(mem_models)))))
+        stage_extra=(sub("Margins of the compact cell", "", SRAM_MARGIN)
+                     + sub("The twelve compiled macros", "", mem_macros())
+                     + sub("Earlier comparison: six transistors against eight at low voltage", "", SRAM_MC)
+                     + sub("The older cell: hardened banks of the older chip", "", SRAM_BANKS))))
 
     # ------------------------------------------------------------ power-gate header
     N.append(Node(
         "cell-power-gate", "Power-gate header", "cir", parent="lane", crumb="Power gate",
         lede=P("A row of pMOS switches between the supply and a block's local supply rail. Turning them off cuts the block's leakage while "
-               "it has no work. The cell exists in the library, and no placed block of the codec uses it."),
+               "it has no work. The cell exists in the library, and no placed block of the codec uses it; idle lanes are clock-gated instead."),
         plain=P(r"""
 <p>Transistors leak a small current even when they are not switching. In a pipeline that sits idle most of the time, that leakage can
 exceed the energy spent on useful work. A power gate removes it by disconnecting the idle block from the supply.</p>
@@ -1115,18 +1201,20 @@ reduction from 211.5 to 19.6 times. An RVT header whose gate is driven to −0.2
 <p>With the revised headers, sized at 410 per µW of a block's leakage and taking 1.2 to 1.97% of each macro, the break-even idle time
 at 55 °C is 182.7 ns for LVT headers on LVT logic at 0.40 V. Gating then pays only when the block is busy less than 14.8% of the
 time. For the overdriven RVT header on SLVT logic the break-even is 28.4 ns.</p>
-<p>In the codec no placed block instantiates the header. The five compute macros have no enable, no clock gate and no power gate. Their
-only control pin is the clock, and the entropy coder adds a reset, a mode pin and a stream number. In each routed lane the enable signal reaches
-only the chip-enable pins of the lane's memory models: two in the NC-1, NC-2 and NC-3 lanes and three in the NC-4 lane. The NC-5 lane
-is not routed. An idle [[lane|lane]] in the placed design is therefore neither clock-gated nor
-power-gated.</p>"""),
+<p>In the codec no placed block instantiates the header. The five compute macros have no enable and no power gate. Their
+only control pin is the clock, and the entropy coder adds a reset, a mode pin and a stream number. An idle [[lane|lane]] is clock-gated
+instead. Lane tiles with a clock gate are built for every design point except NC-2. On the routed NC-1 lane at 0.50 V, gating cuts
+power from 11.51 mW to 0.551 mW, 95.2% less. For NC-3, NC-4 and NC-5 a gated lane draws 2.336, 8.449 and 34.002 mW against 72.59,
+256.37 and 964.45 mW when active. What remains in a gated lane is mostly leakage, which a power gate would remove and a clock gate
+does not.</p>"""),
         notes=P(r"""
 <p>{{meas}} The header is laid out and design-rule clean, and the cell-level numbers are SPICE on the extracted layout.</p>
 <p>{{model}} The tile-level droop and break-even figures belong to the older language-model chip. They come from a lumped model, one
 extracted header with its share of a tile's load, and not from an extracted power grid. The system-level energy models of the codec
 quote a 130.1-fold leakage reduction, which is the RVT header at 0.40 V with an LVT load.</p>
 <p>{{none}} No header, sleep control or virtual rail exists in any placed block of the codec, and the codec macros use SLVT devices,
-for which only the overdriven option kept the droop under 1% in the model.</p>"""),
+for which only the overdriven option kept the droop under 1% in the model. The clock-gating figures are activity-based power on
+routed lane netlists at 0.50 V.</p>"""),
         diagram=G["x-cell-power-gate"], mono=[("cir-ntv", "Near-threshold operating points"), ("cir-cells", "Custom cells for a ternary datapath")],
         facts=[("Transistors", "cell-power-gate.tx"), ("Footprint", "cell-power-gate.fp"), ("In placed codec blocks", "cell-power-gate.use"),
                ("Leakage of the gated load falls by", "cell-power-gate.cut.{v}", "extracted cell, 160-fin LVT load"),
@@ -1137,8 +1225,8 @@ for which only the overdriven option kept the droop under 1% in the model.</p>""
 
     # ------------------------------------------------------------ hardened arrays
     tile = Node(
-        "matvec-tile", "12-macro matvec tile", "cir", parent="lane", crumb="12× tile",
-        lede=P("Twelve copies of the 48 × 96 matvec macro placed and routed as one block, so that a lane that needs 84 of them can be "
+        "matvec-tile", "12-macro matrix tile", "cir", parent="lane", crumb="12× tile",
+        lede=P("Twelve copies of the 48 × 96 matrix-vector macro placed and routed as one block, so that a lane that needs 84 of them can be "
                "assembled from seven tiles."),
         plain=P(r"""
 <p>NC-4 needs far more matrix capacity per lane than NC-1, and its lane layout holds 84 copies of the 48 × 96 macro. Twelve were first
@@ -1156,40 +1244,49 @@ other logic.</p>"""),
 rest is routing channel. Routed wire length is 409.5 mm with 66.82 pF of wire capacitance, and the tile holds 55.3 thousand ternary
 weights.</p>
 <p>The first routed version distributed the clock without a balanced tree, and its longest clock wire had 294.9 ps of delay. A rebuilt
-clock tree, with every pin kept in place, cut that to 28.35 ps in the layout record or 53.50 ps in the simulation audit; the two
-records measure differently and disagree. After the repair the clock skew inside the tile is 3.0 ps at 0.70 V and 2.00 GHz.</p>"""),
+clock tree, with every pin kept in place, cut that to 28.35 ps as reported by the layout run, or 53.50 ps as extracted for timing
+simulation; the two were measured differently and disagree. After the repair the clock skew inside the tile is 3.0 ps at 0.70 V and 2.00 GHz.</p>"""),
         notes=P(r"""
-<p>{{meas}} Placed and routed with no design-rule violations; the geometry is from the placement script and matches the closed run.
-Before the clock repair, gate-level simulation with back-annotated delays and the real macro netlists, 142,512 annotated cells, ran at
-0.50 V and 0.595 GHz with no setup or hold violation in 25 cycles. That run set the delays of the macros' internal clock buffers to
-zero, and its outputs did not toggle, so it is not a timing pass: with those delays left in, the matrix macro as it then stood fails
-at that corner. After the repair the simulation annotates only the tile's own 1,141 cells, with the macros as behavioural
-stubs, and passes at three corners with 32 output toggles. Overclocked on purpose to 1.85 GHz with 0.50 V delays, it reports 921 setup
-and 170 hold violations, which shows the checks are live.</p>
-<p>{{model}} The latency annotation is pipeline depth times the roll-up's lane clock. It describes this stand-in chain and not NC-4's
-datapath, whose lane depth is not available. Every macro in the tile carries NC-1's weights. The NC-4 lane built from seven tiles
-passed timing simulation at 1.20 GHz only, and the NC-5 lane is not routed.</p>"""),
-        diagram={"nc4 nc5": G["x-matvec-tile"]}, layout=fixed_status([TILE], TILE_STATUS, "Matvec"),
+<p>{{meas}} Placed and routed with no design-rule violations; the geometry shown is the placement that was routed.
+Before the clock repair, one gate-level simulation of the tile used the macro netlists: 25 cycles at 0.50 V and 0.595 GHz with no setup
+or hold violation. It is weak evidence. Delays were annotated on the twelve macros only, 142,512 cells, with the delays of each macro's
+internal clock buffers set to zero, a diagnostic setting. The tile's own wiring, including its unbalanced clock, carried no annotated
+delay, and the outputs never toggled. With its real delays the same macro netlist, simulated alone at that corner, failed with 1,330
+hold and 56 setup violations. Overclocked on purpose to 1.85 GHz, the same set-up reported 921 setup and 170 hold violations and unknown
+outputs in all 25 cycles, which shows the checks were live. After the repair the simulation annotates only the tile's own 1,141 cells,
+with the macros as behavioural stubs, and passes at three corners with 32, 32 and 29 output toggles; it has no overclocked run.</p>
+<p>{{model}} The latency annotation is pipeline depth times the fixed lane clock of the selected design point, which comes from the
+yield model; 0.45 V was not evaluated under the fixed clock. It describes this stand-in chain and not NC-4's datapath, whose lane depth
+is not available. Every macro in the tile as placed carries NC-1's weights.</p>
+<p>The tile belongs to the earlier lane layouts, which the Layout tab draws. Macros with each design point's own trained weights have
+since been built, and the lanes were rebuilt with them: the NC-4 lane tile is 340.4 × 2,963.5 µm and the NC-5 lane tile 708.1 ×
+3,628.8 µm, both placed and routed. In timing simulation the rebuilt NC-4 lane passes at 1.00 GHz with a clean clock and fails with
+clock and input noise applied, and the NC-5 lane passes at 0.50 GHz at 0.70 V. Both are below the fixed lane clocks of 1.427 and
+1.432 GHz. The layout data of this explorer does not record how the rebuilt lanes group their matrix macros.</p>"""),
+        diagram={"nc4 nc5": G["x-matvec-tile"]}, layout=fixed_status([TILE], TILE_STATUS, "Matrix macro"),
         mono=[("cir-macros", "Hardened macros"), ("signoff-physical", "Physical implementation")],
         facts=[("Tiles in one lane", "matvec-tile.n.{dp}"), ("Outline", "matvec-tile.size"), ("Covered by the 12 macros", "matvec-tile.fill"),
                ("Routed wire length", "matvec-tile.wl"), ("Clock skew after the repair", "matvec-tile.skew"),
-               ("Chain depth", "matvec-tile.depth"), ("Chain at the lane clock", "matvec-tile.lat.{v}", "modelled lane clock")],
+               ("Chain depth", "matvec-tile.depth"), ("Chain at the lane clock", "matvec-tile.lat.{dp}.{v}", "modelled: fixed lane clock from the yield model")],
         dp_dependent=True, v_dependent=True)
     tile.missing = {
-        "diagram": "NC-1, NC-2 and NC-3 place their 48 × 96 matvec macros directly in the lane: 1, 12 and 16 copies. The 12-macro tile is "
-                   "used by NC-4 and NC-5, whose lanes need 84 and 288.",
-        "layout": "NC-1, NC-2 and NC-3 place their 48 × 96 matvec macros directly in the lane. The 12-macro tile is used by NC-4 and NC-5."}
+        "diagram": "In the earlier lane layouts NC-1, NC-2 and NC-3 place their 48 × 96 matrix-vector macros directly in the lane: 1, 12 "
+                   "and 16 copies. The 12-macro tile is used by NC-4 and NC-5, whose lanes hold 84 and 288.",
+        "layout": "In the earlier lane layouts NC-1, NC-2 and NC-3 place their 48 × 96 matrix-vector macros directly in the lane. The "
+                  "12-macro tile is used by NC-4 and NC-5."}
     N.append(tile)
 
     stack = Node(
-        "matvec-stack", "48-macro matvec stack", "cir", parent="lane", crumb="48× stack",
-        lede=P("Four 12-macro tiles stacked and routed as one block of 48 matvec macros. NC-5 places six of these in each lane."),
+        "matvec-stack", "48-macro matrix stack", "cir", parent="lane", crumb="48× stack",
+        lede=P("Four 12-macro tiles stacked and routed as one block of 48 matrix-vector macros. The earlier NC-5 lane layout places six "
+               "of these in each lane."),
         plain=P(r"""
 <p>NC-5's lane layout holds 288 copies of the 48 × 96 macro. They are assembled in two steps: twelve macros make a
 [[matvec-tile|tile]], four tiles make this stack, and the lane places six stacks.</p>
 <p>The four tiles are chained in the same way as the macros inside a tile, output to input, which makes a pipeline of 192 stages. The
 stack is a way to measure the area, wiring and clock distribution of that much matrix logic. It does not compute NC-5's matrices, and
-every macro in it carries NC-1's weights.</p>"""),
+every macro in it carries NC-1's weights. Macros with NC-5's own trained weights have since been built, 412 of them, and the NC-5
+lane was rebuilt with them as a tile of 708.1 × 3,628.8 µm.</p>"""),
         logic=P(r"""
 <p>The stack has the same ports as a tile: a clock, 192 input bits and 192 output bits. Its own logic is ten clock buffers. Everything
 else is inside the four tiles.</p>"""),
@@ -1197,21 +1294,25 @@ else is inside the four tiles.</p>"""),
 <p>The stack is 333.5 × 1,019.5 µm and the four tiles cover 92.2% of it, at a vertical pitch of 250.56 µm. Top-level routing adds
 32.9 mm of wire and 5.26 pF, and the stack holds 221.2 thousand ternary weights.</p>
 <p>As first routed, the longest clock wire had 629.6 ps of delay and a hold failure of 537 ps was flagged. The repair added the tree
-of ten buffers with all pins kept in place and cut the clock wire delay to 44.67 ps in the layout record, or 32.79 ps in the simulation
-audit. After the repair the skew between tiles is 63 to 66 ps at the three corners simulated, and the stack passes at 0.70 V and
-2.00 GHz with 111.12 ps of slack.</p>"""),
+of ten buffers with all pins kept in place and cut the clock wire delay to 44.67 ps as reported by the layout run, or 32.79 ps as
+extracted for timing simulation. After the repair the skew between tiles is 63 to 66 ps at the three corners simulated. That simulation
+annotates only the ten buffers, with the tiles as stubs. Static timing of the stack, with the tiles as timing abstracts and 100 ps
+assumed at every port, gives +111.12 ps of setup slack and −229.36 ps of hold slack at 0.70 V and 2.00 GHz (−263.90 ps at 0.50 V,
+−213.64 ps at the fast corner). The negative hold figure means the inputs must stay valid long after the clock edge at the stack's pin,
+because the clock reaches the tiles 272 to 335 ps later. The earlier lane that would have had to guarantee this was not routed.</p>"""),
         notes=P(r"""
-<p>{{meas}} Placed and routed with no design-rule violations; the geometry is from the placement script and matches the closed run.
+<p>{{meas}} Placed and routed with no design-rule violations; the geometry shown is the placement that was routed.
 After the clock repair, timing simulation annotates only the stack's own ten cells, with the tiles as behavioural stubs.</p>
-<p>{{model}} The latency annotation is pipeline depth, four tiles of 48 stages, times the roll-up's lane clock. It describes the
-stand-in chain and not NC-5's datapath.</p>
-<p>{{none}} The NC-5 lane that would hold six stacks is placed and its routing did not close, so nothing above this block is routed for
-NC-5.</p>"""),
+<p>{{model}} The latency annotation is pipeline depth, four tiles of 48 stages, times the fixed lane clock of NC-5 from the yield
+model; 0.45 V was not evaluated under the fixed clock. It describes the stand-in chain and not NC-5's datapath.</p>
+<p>{{none}} The earlier NC-5 lane that would hold six stacks was placed and its routing did not close. The NC-5 lane has since been
+rebuilt from macros with trained weights and is placed and routed; it passes timing simulation at 0.50 GHz at 0.70 V with a clean
+clock, below its fixed lane clock of 1.432 GHz. No NC-5 bank or chip is built.</p>"""),
         diagram={"nc5": G["x-matvec-stack"]}, layout=fixed_status([STACK], STACK_STATUS, "12-macro tile"),
         mono=[("cir-macros", "Hardened macros"), ("signoff-physical", "Physical implementation")],
         facts=[("Stacks in one lane", "matvec-stack.n.{dp}"), ("Outline", "matvec-stack.size"), ("Covered by the 4 tiles", "matvec-stack.fill"),
                ("Top-level wire length", "matvec-stack.wl"), ("Clock skew after the repair", "matvec-stack.skew"),
-               ("Chain depth", "matvec-stack.depth"), ("Chain at the lane clock", "matvec-stack.lat.{v}", "modelled lane clock")],
+               ("Chain depth", "matvec-stack.depth"), ("Chain at the lane clock", "matvec-stack.lat.{dp}.{v}", "modelled: fixed lane clock from the yield model")],
         dp_dependent=True, v_dependent=True)
     stack.missing = {
         "diagram": "Only NC-5 uses the 48-macro stack. NC-4 places seven 12-macro tiles directly in its lane, and NC-1 to NC-3 place single "
@@ -1222,91 +1323,102 @@ NC-5.</p>"""),
 
     # ------------------------------------------------------------ variation margining
     N.append(Node(
-        "variation", "Variation-aware margining", "cir", parent="bank", crumb="Variation",
-        lede=P("A plan for running each die at a clock set by its own speed and switching off the few matrix rows that are too slow. The "
-               "statistics and the compression cost were evaluated; the circuits that would carry it out are not built."),
+        "variation", "Variation: fixed clock and boot-time clamp", "cir", parent="bank", crumb="Variation",
+        lede=P("Every chip runs from one fixed supply and one clock. The clock is set fast enough that a few matrix rows on a slow "
+               "chip miss it; a self-test at boot finds those rows and clamps them to zero. The clock periods come from a yield model, "
+               "and the self-test and clamp are built as one pilot macro."),
         plain=P(r"""
-<p>No two transistors leave the factory alike. Some dies are faster or slower as a whole, and inside one die the individual transistors
-scatter around that die's average. A clock period has to cover the slowest path that matters, so the usual practice is to add margin for
-both effects at once, sized for a few failures per billion paths. At low supply voltage the scatter grows, and that margin becomes most
-of the clock period.</p>
-<p>The scheme evaluated here separates the two effects. A replica circuit on each die would measure how fast that die is, and the clock
-reference would follow it. The die-wide part of the variation then needs no margin. What remains is the scatter inside the die, which is
-smaller.</p>
-<p>The second step accepts a few failures on purpose. With less margin for local scatter, a small fraction of matrix rows will be too slow
-on a given die. A self-test at power-up would find them and force their outputs to zero from then on. The predictor loses a little
-accuracy and nothing breaks, because compression and decompression run on the same lanes with the same rows switched off and so compute
-the same probabilities. The model is fine-tuned in advance with random rows removed, which keeps the loss small.</p>"""),
+<p>No two transistors leave the factory alike. Some chips are faster or slower as a whole, and inside one chip the individual
+transistors scatter around that chip's average. A clock period has to cover the slowest path that matters. Covering every path of
+every chip costs a long clock period, and at low supply voltage, where the scatter grows, the margin becomes most of the period. A
+slower lane clock means more lanes for the same throughput, and so more area.</p>
+<p>The design uses one fixed supply voltage and one synchronous clock for every chip. Nothing on the chip measures its speed and
+nothing adjusts the supply or the clock. The saving comes from one property of the predictor: a matrix row whose output is forced to
+zero costs a little compression and breaks nothing. Compression and decompression run on the same lanes with the same rows switched
+off, so they compute the same probabilities and the data is recovered exactly.</p>
+<p>So the clock is set with full margin for the chip-to-chip part of variation and a smaller margin for the row-to-row part. On most
+chips every row meets it. On a slow chip a few percent of rows do not. At every boot a self-test times each row against the clock
+plus a guardband and sets a clamp latch for each row that is too slow. That row's output is zero from then on. The models were
+fine-tuned with rows clamped so that the loss stays small.</p>
+<p>Only matrix rows can be clamped. The softmax, the entropy coder, the normaliser and the controller have to be right on every chip,
+and they are timed with the full margin.</p>"""),
         math=P(r"""
-<p>Path delay is modelled as lognormal. Paired Monte Carlo trials split the variance of its logarithm into a die-wide part and a local
-part, \(\sigma^2 = \sigma_g^2 + \sigma_\ell^2\). The die-wide share \(\rho = \sigma_g^2/\sigma^2\) is between 0.55 and 0.93 for the macros
-analysed. For a guardband of \(k\) standard deviations the clock period is the nominal period times a derate that grows as
-\(e^{k\sigma}\) under a fixed clock and as \(e^{k\sigma_\ell}\) when the die-wide part is tracked. For the ExactNorm macro at 0.45 V,
-\(\sigma = 0.188\) and \(\sigma_\ell = 0.050\), and the derates are 2.547 for a fixed clock at 4.8σ and 1.196 for a replica at 3.0σ.</p>
-<p>With perfect tracking a row fails when its own local deviation exceeds \(k\), with probability \(p_0 = \Phi(-k)\): 0.135% at
-\(k = 3.0\), 0.621% at 2.5 and 2.275% at 2.0. If a fraction \(\rho_r\) of the die-wide shift is left untracked, a die at die-wide
-deviation \(Z_g\) has</p>
-<div class="eqd">\[ p(Z_g) = \Phi\!\left( \frac{\sqrt{\rho_r}\, Z_g - k}{\sqrt{1 - \rho_r}} \right), \]</div>
-<p>and its number of clamped rows is binomial in the number of rows. Integrating over \(Z_g\) gives the share of dies that stay within a
-given number of clamped rows.</p>
-<p>The budget set for this work is that clamping may multiply the failure rate of the assembled HBM system by at most 1.01. With an
-assumed package failure rate of 5 to 10%, for which no source is cited, this became the requirement that 99.95% of dies stay within the
-clamped-row fraction at which compression was measured.</p>
-<p>Area follows from frequency. The number of lanes needed for 1 TB/s is inversely proportional to the lane clock, so the saving of one
-policy over another is \(1 - f_{\text{fixed}} / f_{\text{replica}}\).</p>"""),
+<p>The target is that 99.95% of chips meet timing in every lane of all 32 channels. Path delay is modelled as lognormal with a
+chip-wide part and a row-to-row part. The row-to-row spread in the logarithm of delay is 0.0614 at 0.70 V, 0.1056 at 0.55 V and
+0.1410 at 0.50 V.</p>
+<p>For the matrix rows the clock period covers the chip-wide part at 3.2905σ, which is the 99.95% point, and the row-to-row part at
+2.0σ. A row beyond 2.0σ on a slow chip is clamped. On a chip at the edge of the chip-wide margin a row is clamped with probability
+\(\Phi(-2.0) = 2.275\%\), and on a typical chip far less often, because the chip-wide margin is unused there. Logic that
+cannot be clamped is timed at 4.8σ. Meeting the same yield without the clamp needs an effective margin of 5.19 to 5.82σ on the matrix
+rows, because every one of many thousands of rows must pass.</p>
+<p>The self-test compares each row's result at one clock period with its result at two periods. To leave room for supply droop in
+use, the test clock is shortened by a guardband: 20 ps at 0.70 V, 35 ps at 0.55 V and 80 ps at 0.50 V.</p>
+<p>Area follows from frequency. The number of lanes needed for 1 TB/s is inversely proportional to the lane clock, rounded up to
+whole lanes per channel. For NC-1 at 0.70 V the clock is 1.745 GHz with the clamp and 1.599 GHz without, which is 9 lanes per channel
+against 10.</p>"""),
         logic=P(r"""
-<p>The diagram separates the plan from what exists. The plan needs five pieces of hardware: a replica delay line with a converter that
-turns its delay into a code, a clock or supply reference that follows the code, a boot self-test, one mask latch per matrix row, and a
-gate that forces a masked row to zero. One piece of glue exists. The routed pseudo-channel [[controller|controller]] has an 8-bit input
-for the delay code, a one-pole filter on it and an alert flag for codes above a threshold. The filtered value drives nothing, and in
-simulation the code is supplied by the test bench.</p>
-<p>Only rows of the hidden-layer matrices can be clamped. The output head, the normaliser, the softmax, the entropy coder, the
-controller and the memories have to be correct on every die and keep full margin in this plan.</p>
-<p>A row that passes the boot test and fails later, through temperature, supply droop or ageing, would corrupt data without notice,
-because the two directions would no longer agree. The proposal is to run the boot test with the supply lowered by 30 mV. That margin was
-never evaluated.</p>"""),
+<p>The diagram shows the scheme and what is built. The pilot macro is the first-layer matrix of NC-1 with its trained weights, 96 rows
+of 48 inputs, plus the self-test and clamp. Each row gains one clamp latch, four AND gates on the four bits of its output, and a
+four-bit reference latch. The macro gains four pins: a reset, a strobe that captures the reference, a strobe that compares, and a
+flag that reports whether any row failed.</p>
+<p>The test needs no stored answers. With the clock at two periods per step, each row's settled result is captured in its reference
+latch. The same input transition is then applied at one period per step, and the result is compared with the reference. A row that
+differs sets its clamp latch, and the AND gates hold its output at zero until the next reset. All 96 rows are tested in parallel in
+about 192 clock cycles.</p>
+<p>A row slower than two clock periods would miss both captures and pass by mistake. One extra OR gate per row, which checks that the
+reference did change, removes that case. The reports describe this gate as an enhancement and do not say whether the hardened pilot
+macro contains it.</p>
+<p>The clamp is not in any routed lane, bank or top. Those hold matrix macros without it, and the lane areas do not include its
+cells.</p>"""),
         circuit=P(r"""
-<p>The Monte Carlo ran in SPICE on the critical paths of four of the five routed leaf macros (ExactNorm, softmax, coder and head) and of the
-controller, with their extracted wiring, as they stood before their clock trees were repaired: 200 samples and 60 importance
-samples per corner, with a die-to-die threshold sigma of 15 mV and a local sigma of 28 mV divided by the square root of the fin count.
-Guardbands beyond the sampled range are lognormal extrapolations.</p>
-<p>For the NC-1 lane, taking the slowest of the four macros analysed, the clock under a fixed clock with 4.8σ of all variation, under a
-replica with 4.8σ of local variation, and under a replica with 3.0σ and clamping is 1.472, 1.914 and 2.002 GHz at 0.70 V; 0.576, 0.824
-and 0.871 GHz at 0.55 V; 0.348, 0.556 and 0.595 GHz at 0.50 V; and 0.162, 0.308 and 0.345 GHz at 0.45 V. The last policy needs 26.5%,
-33.9%, 41.5% and 53.0% fewer lanes than the first. Most of that comes from removing the die-wide term, and clamping adds the smaller
-part.</p>
-<p>With ideal tracking and a 3.0σ guardband, 99.95% of dies clamp at most 86 of the 44,000 rows of a 220-lane NC-1 chip, 0.20%, and at
-most 5 of the 200 rows of the worst lane. With 5% of the die-wide shift left untracked the figures are 455 rows and 8 rows. With no
-tracking at all, 40 to 75% of rows would be clamped at 3.0σ, so the reduced guardband is usable only together with the replica.</p>
-<p>The compression cost was measured in software on the early 29-file general corpus with 4 KB blocks. After fault-aware fine-tuning,
-clamping 1.2% of rows costs +0.0018 bits per byte on NC-1, +0.0029 on NC-2 in its variant with a 12 KB copy memory, and +0.0062 on
-NC-4. At 4.0% of rows the costs are +0.0068, +0.0087 and +0.0354. The fractions 1.2% and 4.0% were taken from an earlier Monte Carlo of
-the older chip as the 99.95% points for 3.0σ and 2.5σ. The later analysis of the codec macros gives smaller chip-wide fractions and a
-larger fraction in the worst single lane, 2.5 to 4.0% at 3.0σ.</p>"""),
+<p>The pilot macro is 71.82 × 71.82 µm with 15,756 cells and no design-rule violations: 96 clamp latches, 384 AND gates and 96
+four-bit reference latches on top of the matrix. It adds 400.6 µm² of cells to the matrix macro without the clamp, which is 2.03% of
+the area of the NC-1 lane's macros and 0.62% of the routed lane, and 1.58 pJ per cycle at 0.70 V. It closes timing at 2.792 GHz at
+0.70 V and 1.211 GHz at 0.50 V at the typical corner.</p>
+<p>The fixed lane clocks from the yield model are in the table below. With the clamp, NC-1 runs at 1.745, 0.786 and 0.431 GHz at 0.70,
+0.55 and 0.50 V, and needs 9, 20 and 37 lanes per channel. Without the clamp the same yield needs 10, 24 and 45 lanes. Across the
+five design points the clamp saves 5.6 to 7.4% of chip area at 0.70 V, 11.9 to 15.0% at 0.55 V and 14.9 to 24.6% at 0.50 V. These
+are savings in a modelled roll-up; no chip was built both ways.</p>
+<p>On the chip at the 99.95th percentile, 1.0 to 3.9% of rows are clamped, depending on design point and supply. Chips at the
+nominal point, the median and the 95th percentile clamp no rows. With the 1024ths coder on 512 B blocks, the 99.95th-percentile chip
+costs +0.0075 to +0.0316 bits per byte on CPU workloads seen in training and +0.0071 to +0.0197 on GPU workloads. On the
+99.99th-percentile chip about 10% of rows are clamped and the cost is +0.013 to +0.100 bits per byte on CPU workloads.</p>
+<p>The margin choice is a trade. A model of that trade finds that a row-to-row margin of 1.0σ in place of 2.0σ clamps 15.87% of rows
+and costs +0.18 bits per byte on CPU data.</p>"""),
         notes=P(r"""
-<p>{{meas}} Three things were carried out: Monte Carlo delay distributions on routed critical paths; the compression cost of clamped rows
-in the software model; and a register-transfer simulation in which a behavioural codec applies the same row-mask signature when
-encoding and decoding, with 5 of 384 rows masked on 32 channels and no mismatch, and in which a deliberate one-bit difference between
-the two masks is detected on 128 of 128 beats.</p>
-<p>{{model}} The replica is represented by removing the die-wide term from the paired trials after the fact, with an assumed residual of
-0 or 5%. The lane frequencies by policy are the minimum over the ExactNorm, softmax, coder and head macros. The 48 × 96 matvec macro is
-not in that Monte Carlo, and the ExactNorm path predates its clock-tree repair. The area percentages are frequency ratios. No bank or
-chip was placed and routed under two policies, so no saving in routed area exists. NC-3 has no clamp measurement, and the NC-5 values
-used in the roll-up are interpolations.</p>
-<p>{{none}} There is no replica delay line, converter, regulator or clock control, and no boot self-test, mask latch or row gate, in any
-macro's RTL or layout. The replica appears in the bank layout as an empty outline of 21.6 × 23.76 µm with typed-in energy figures. The
-estimated cost of the clamp logic, about 0.4% of matrix area, is not in the area model. The statement that clamping causes no silent
-data corruption rests on the behavioural simulation above, which does not exercise the real datapath, a real timing failure or a real
-self-test.</p>
-<p>The supply voltages are static operating points evaluated one at a time. No voltage or frequency scaling loop was implemented.</p>"""),
+<p>{{meas}} The pilot macro is placed and routed. Gate-level simulation of its routed netlist with back-annotated delays ran the boot
+test at three corners, with three checks at each, and passed 9 of 9: a clean run clamps nothing; a row slowed on purpose is clamped and
+no other row is; and a timing violation that appears with the row unclamped is gone with it clamped. Each run slowed the same single
+row, the slowest row of the macro, so no run exercised several rows clamping at once.</p>
+<p>{{meas}} SPICE covers one extracted matrix row with its comparator and clamp latch, 27,910 transients. With guardbands of 20 ps at
+0.70 V and 35 ps at 0.55 V no row escaped in 2,000 importance samples. At 0.50 V the guardband that was simulated under the same
+droop is 65 ps, and it let 1 row in 2,000 escape. The 80 ps used by the yield model at 0.50 V is a recommendation; no run of it is
+shown. Under a harsher droop of 15 mV, 80 ps at 0.55 V and 165 ps at 0.50 V gave no escape in 2,000.</p>
+<p>{{model}} The clock periods, lane counts, areas, clamp fractions and the figure of no escape in 42,624 rows come from the yield
+model, which samples rows from fitted distributions. They are not SPICE or gate-level results. Timing simulation of the routed lanes
+reaches 1.00 GHz for NC-1 to NC-4 and 0.50 GHz for NC-5 at 0.70 V, below the fixed lane clocks of 1.43 to 1.75 GHz. The compression
+costs are from a bit-exact software model of the hardware arithmetic. They use the clamped rows of the 0.55 V operating point for all
+three supplies, although the clamp fractions differ by supply. A larger sweep clamped randomly chosen rows; real slow rows follow a
+row's fan-in and placement. Fine-tuning for clamping does not help every model. On the fold with held-out workloads it gains up to
+0.112 bits per byte on the 99.95th-percentile chip (NC-5, CPU) and loses 0.017 (NC-2, CPU) and 0.021 (NC-1, GPU).</p>
+<p>Two reports of the same date disagree on NC-1 at 0.50 V: 37 lanes per channel and 32.7 mm² projected at 3 nm in the yield table used
+here, against 34 lanes and 26.29 mm², or 28.44 mm² with the softmax limit, in the trade-off model. The trade-off model still assumes
+the first controller. They also differ on the clamp fraction of NC-5 at 0.50 V, 1.8% against 2.27%.</p>
+<p>{{none}} No routed lane, bank or 32-channel top contains the self-test or the clamp. The built NC-1 bank and top have 8 lanes per
+channel, where the yield model has 9 at 0.70 V. All yield numbers are models on a predictive 7 nm kit, all 3 nm numbers are
+projections, and no silicon exists. 0.45 V was not evaluated under the fixed clock.</p>
+<p>An earlier scheme set each channel's clock from a replica delay line and reported its code to the controller. It is no longer the
+design. The reports do not say that the replica's placeholder outline was removed from the built bank and top. The supply voltages
+are static operating points evaluated one at a time, and no voltage or frequency scaling loop exists.</p>"""),
         diagram=G["x-variation"],
         mono=[("cir-variation", "Variation-aware margining"), ("cir-spice", "Transistor-level transient validation"),
               ("cir-ntv", "Near-threshold operating points")],
-        facts=[("Lane clock, fixed clock at 4.8σ", "variation.sync.{v}", "NC-1 macros, Monte Carlo"),
-               ("Lane clock, replica at 3.0σ with clamp", "variation.rep.{v}"),
-               ("Fewer lanes for the same throughput", "variation.save.{v}", "a frequency ratio"),
-               ("Rows clamped at 3.0σ, 99.95% of dies", "variation.rows"),
-               ("Compression cost at 1.2% of rows", "variation.cost.{dp}", "early 29-file corpus, 4 KB blocks"),
+        facts=[("Fixed lane clock, with the clamp", "variation.sync.{dp}.{v}", "yield model, 99.95% of chips"),
+               ("Fixed lane clock, no clamp", "variation.rep.{dp}.{v}", "same yield target"),
+               ("Chip area saved by the clamp", "variation.save.{dp}.{v}", "modelled roll-up"),
+               ("Rows clamped, 99.95th-percentile chip", "variation.rows.{dp}.{v}", "chip average"),
+               ("Compression cost of clamping", "variation.cost.{dp}", "CPU corpus, seen, 512 B, 99.95th-percentile chip"),
+               ("Self-test guardband", "variation.gb.{v}"),
                ("Hardware that exists", "variation.hw")],
         dp_dependent=True, v_dependent=True, stage_extra=var_extra()))
     return N
@@ -1326,8 +1438,8 @@ def _mv_facts():
         "fprop": {"070": T("2.417 GHz"), "050": T("1.366 GHz")},
         "e": {"070": T("12.22 pJ"), "055": "no library corner at 0.55 V", "050": T("5.42 pJ"), "045": T("4.36 pJ, interpolated")},
         "etrace": {"070": T("13.27 pJ at 2.00 GHz"), "050": T("6.45 pJ at 0.595 GHz")},
-        "clk": {v: T(f"{CLK[v]:.3f} GHz") for v in VOLTS},
-        "lat": {v: T(f"{4 / CLK[v]:.2f} ns") for v in VOLTS},
+        "clk": {dp: {v: T(f"{lclk(dp, v):.3f} GHz") if lclk(dp, v) else NOT_EVAL for v in VOLTS} for dp in DPS},
+        "lat": {dp: {v: T(f"{4 / lclk(dp, v):.2f} ns") if lclk(dp, v) else NOT_EVAL for v in VOLTS} for dp in DPS},
     }
 
 
@@ -1339,9 +1451,9 @@ def _tile_facts():
         ns = S.get(STACK, {}).get("n", 0)
         out["tile"]["n"][dp] = (f"{nt}, inside {ns} stacks of 4" if ns else str(nt)) if nt else "none: single macros are placed"
         out["stack"]["n"][dp] = str(ns) if ns else "none"
-    for v in VOLTS:
-        out["tile"]["lat"][v] = T(f"{48 / CLK[v]:.1f} ns")
-        out["stack"]["lat"][v] = T(f"{192 / CLK[v]:.1f} ns")
+    for dp in DPS:
+        out["tile"]["lat"][dp] = {v: T(f"{48 / lclk(dp, v):.1f} ns") if lclk(dp, v) else NOT_EVAL for v in VOLTS}
+        out["stack"]["lat"][dp] = {v: T(f"{192 / lclk(dp, v):.1f} ns") if lclk(dp, v) else NOT_EVAL for v in VOLTS}
     return out
 
 
@@ -1366,8 +1478,13 @@ FACTS = {
     "cell-inverter": {"tx": "2", "fp": T("0.162 × 0.27 µm, 0.044 µm²"), "use": "1,395 cells, 1.2% of the die", "d": lib_fact("inv2"),
                       "lk": T("2.9 nW at 0.70 V and 25 °C, SLVT devices")},
     "cell-ppgen": {"tx": "16", "fp": T("0.648 × 0.27 µm, 0.175 µm²"), "use": "not used", "d": lib_fact("ppgen")},
-    "cell-sram8t": {"tx": "8: six nMOS and two pMOS", "fp": T("0.594 × 0.27 µm, 0.160 µm² per bit"), "bank": T("about 0.218 µm² per bit"),
-                    "mem": {dp: mem_names(dp) for dp in DPS}, "d": lib_fact("sram")},
+    "cell-sram8t": {"tx": "8: six RVT for storage and write, two LVT for read", "fp": T("0.108 × 0.351 µm, 0.037908 µm² per bit"),
+                    "bank": T("1.300 times its 0.02916 µm²"),
+                    "mem": {dp: T(mem_names(dp)) for dp in DPS},
+                    "d": {"070": T("at least 4.26 GHz"), "055": "not in the reports", "050": T("at least 1.41 GHz"),
+                          "045": "not in the reports"},
+                    "wm": {"070": T("5.91σ at 55 °C, boost off"), "055": "not in the reports",
+                           "050": T("6.09σ at 55 °C, 6.27σ at 90 °C, with the boost"), "045": "not in the reports"}},
     "cell-power-gate": {"tx": "8 pMOS fingers, 16 fins", "fp": T("0.54 × 0.27 µm, 0.146 µm²"), "use": "none",
                         "cut": {"070": "142.6×", "055": "not characterised; 130.1× at 0.40 V", "050": "not characterised; 130.1× at 0.40 V",
                                 "045": "not characterised; 130.1× at 0.40 V"},
@@ -1379,13 +1496,17 @@ FACTS = {
                      "wl": T("32.9 mm"), "skew": T("63 to 66 ps between tiles"), "depth": "192 pipeline stages",
                      "lat": _TF["stack"]["lat"]},
     "variation": {
-        "sync": {VKEY[k]: T(f"{v[1]:.3f} GHz") for k, v in VAR.items() if k in VKEY},
-        "rep": {VKEY[k]: T(f"{v[3]:.3f} GHz") for k, v in VAR.items() if k in VKEY},
-        "save": {VKEY[k]: f"{100 * (1 - v[1] / v[3]):.1f}%" for k, v in VAR.items() if k in VKEY},
-        "rows": "0.20% chip-wide with ideal tracking; up to 2.5% in the worst lane",
-        "cost": {"nc1": "+0.0018 bits per byte", "nc2": "+0.0029 bits per byte, 12 KB copy variant", "nc3": "not measured",
-                 "nc4": "+0.0062 bits per byte", "nc5": "not measured"},
-        "hw": "the controller's code input, filter and alert flag",
+        "sync": {dp: {v: T(f"{FIXED[v][dp][0]:.3f} GHz, {FIXED[v][dp][3]} lanes per channel") if v in FIXED else NOT_EVAL for v in VOLTS}
+                 for dp in DPS},
+        "rep": {dp: {v: T(f"{FIXED[v][dp][2]:.3f} GHz, {FIXED[v][dp][4]} lanes per channel") if v in FIXED else NOT_EVAL for v in VOLTS}
+                for dp in DPS},
+        "save": {dp: {v: FIXED[v][dp][8] if v in FIXED else NOT_EVAL for v in VOLTS} for dp in DPS},
+        "rows": {dp: {v: f"{CLAMP_PCT[v][i]:.1f}%" if v in CLAMP_PCT else NOT_EVAL for v in VOLTS} for i, dp in enumerate(NCS)},
+        "cost": {dp: sgn(BPB["CPU corpus, workloads seen in training"][i][1] - BPB["CPU corpus, workloads seen in training"][i][0])
+                 + " bits per byte" for i, dp in enumerate(NCS)},
+        "gb": {"070": T("+20 ps, simulated"), "055": T("+35 ps, simulated"),
+               "050": T("+80 ps recommended; +65 ps simulated, with 1 escape in 2,000"), "045": NOT_EVAL},
+        "hw": "one pilot macro with self-test and clamp; not in any routed lane",
     },
 }
 
@@ -1403,7 +1524,7 @@ def _mv_ann():
         for v in VOLTS:
             e = {}
             for k in ("s1", "s2", "s3", "s4"):
-                e[k] = {"lat": f"1 cycle · {1 / CLK[v]:.2f}{NB}ns"}
+                e[k] = {"lat": f"1 cycle · {1 / lclk(dp, v):.2f}{NB}ns"} if lclk(dp, v) else {}
             for k in ("r1", "r2", "r3", "r4"):
                 e[k] = {"lat": NB}
             e["clk"] = {}
@@ -1421,8 +1542,10 @@ def _mv_ann():
 def _array_ann():
     tile, stack = {}, {}
     for dp in ("nc4", "nc5"):
-        tile[dp] = {v: {f"m{i}": {"area": round(_TG[1], 1), "lat": f"4 stages · {4 / CLK[v]:.2f}{NB}ns"} for i in range(12)} for v in VOLTS}
-    stack["nc5"] = {v: {f"t{k}": {"area": round(_SG[1], 1), "lat": f"48 stages · {48 / CLK[v]:.1f}{NB}ns"} for k in range(4)} for v in VOLTS}
+        tile[dp] = {v: {f"m{i}": dict({"area": round(_TG[1], 1)}, **({"lat": f"4 stages · {4 / lclk(dp, v):.2f}{NB}ns"} if lclk(dp, v) else {}))
+                        for i in range(12)} for v in VOLTS}
+    stack["nc5"] = {v: {f"t{k}": dict({"area": round(_SG[1], 1)}, **({"lat": f"48 stages · {48 / lclk('nc5', v):.1f}{NB}ns"} if lclk("nc5", v) else {}))
+                        for k in range(4)} for v in VOLTS}
     return tile, stack
 
 

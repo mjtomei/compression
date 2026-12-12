@@ -54,18 +54,26 @@ def u(s):
 
 
 # ---------------------------------------------------------------- sourced constants
-# Lane clock the roll-up assumes for all five design points, GHz (model constant of the memory-system simulator).
-# A second series, 2.002 / 0.871 / 0.595 / 0.345 GHz, comes from the variation analysis (second Monte Carlo study, replica at
-# 3.0 sigma); the lane counts were sized on it. Both predate the repair of the ExactNorm clock tree, after which that macro
-# reaches 1.930 GHz at 0.70 V (ideal clock, with the flow's allowance for clock uncertainty) or 2.025 GHz (propagated clock,
-# no allowance).
-CLK = {"070": 2.021, "055": 0.879, "050": 0.600, "045": 0.348}
+# Lane clock under the fixed supply and one synchronous clock, GHz, per design point: the yield model's clock at which
+# 99.95% of chips meet timing when slow matrix rows are clamped by the boot-time self-test (modelled). 0.45 V was not
+# evaluated under the fixed clock, so it has no entry. The earlier roll-up used 2.021 / 0.879 / 0.600 / 0.348 GHz for all
+# five design points; that series assumed an adaptive scheme which is no longer part of the design.
+YCLK = {
+    "nc1": {"070": 1.745, "055": 0.786, "050": 0.431}, "nc2": {"070": 1.438, "055": 0.667, "050": 0.385},
+    "nc3": {"070": 1.511, "055": 0.701, "050": 0.405}, "nc4": {"070": 1.427, "055": 0.662, "050": 0.383},
+    "nc5": {"070": 1.432, "055": 0.664, "050": 0.384},
+}
+NO_045 = "not evaluated under the fixed clock"
+# Lanes per pseudo-channel at that clock, with the clamp and (second number) without it; same model.
+LANES_FIXED = {"nc1": ((9, 10), (20, 24), (37, 45)), "nc2": ((11, 12), (24, 28), (41, 54)), "nc3": ((21, 23), (45, 54), (78, 103)),
+               "nc4": ((22, 24), (48, 58), (82, 111)), "nc5": ((22, 24), (48, 58), (82, 112))}
 # Pipeline stages of the hardened leaf macros (design facts).
 STAGES = {"p_mv": 4, "p_en": 6, "p_hd": 4, "p_sm": 10, "p_ec": 7}
 # Share of NC-1 lane energy per cycle, percent, stimulus-based on routed macros with back-annotated delays
 # (each macro simulated alone for 80 cycles of vectors computed in software from the general-corpus NC-1 weights on excerpts
 # of six CPU-memory workloads, an approximation of the trained network); SRAM and ROM are assumed constants, wires are
-# computed from extracted capacitance. Exists at 0.70 V, 2.00 GHz and at 0.50 V, 0.595 GHz only.
+# computed from extracted capacitance. Exists at 0.70 V, 2.00 GHz and at 0.50 V, 0.595 GHz only. These runs used the first
+# NC-1 macros and the clocks of the earlier roll-up.
 POWER_NC1 = {
     "070": {"p_mv": "20.9", "p_en": "16.0", "p_hd": "19.5", "p_sm": "22.7", "p_ec": "8.1", "p_cp": "6.7", "p_rom": "1.3", "p_glue": "4.8"},
     "050": {"p_mv": "21.2", "p_en": "15.7", "p_hd": "20.1", "p_sm": "21.8", "p_ec": "8.1", "p_cp": "6.8", "p_rom": "1.3", "p_glue": "4.9"},
@@ -88,7 +96,7 @@ VCD_CLK = {"070": "2.00", "050": "0.595"}
 # What the stimulus of those runs is (note under the stimulus-based energy of each macro).
 STIM_NOTE = ("vectors computed in software from the general-corpus NC-1 model on excerpts of six CPU-memory workloads, 80 cycles; "
              "run at 0.70 V and 0.50 V only")
-# Assumed energy per cycle and leakage of the memory outlines at 0.70 V (constants of the placement scripts).
+# Assumed energy per cycle and leakage of the memory outlines of the earlier placement at 0.70 V.
 MEM = {
     "sram_copy_24kb_6t": ("Copy tables, 24 KB", "4.2 pJ", "85 µW"), "rom_lean_4p75kb": ("ROM, 4.75 KB", "0.8 pJ", "10 µW"),
     "sram_copy_36kb_6t": ("Copy tables, 36 KB", "6.2 pJ", "120 µW"), "rom_d1_5p5kb": ("ROM, 5.5 KB", "0.9 pJ", "14 µW"),
@@ -133,8 +141,8 @@ def build_ann():
             boxes = {}
             for b, pct in area.items():
                 e = {"area": f"{pct:.1f}"}
-                if b in STAGES and v != "*":
-                    e["lat"] = f"{STAGES[b] / CLK[v]:.2f} ns"
+                if b in STAGES and v in YCLK[dp]:
+                    e["lat"] = f"{STAGES[b] / YCLK[dp][v]:.2f} ns"
                 if dp == "nc1" and v in POWER_NC1:
                     e["power"] = POWER_NC1[v][b]
                 boxes[b] = e
@@ -161,23 +169,38 @@ def _macro_facts(key):
         "fmax": {v: u(f"{m['fmax'][v]}~GHz" + (" (interpolated)" if v == "045" else "")) for v in m["fmax"]},
         "e": {v: u(f"{m['e'][v]}~pJ" + (" (interpolated)" if v == "045" else "")) for v in m["e"]},
         "vcd": {v: u(f"{m['vcd'][v]}~pJ at {VCD_CLK[v]}~GHz") for v in m["vcd"]},
-        "lat": {v: u(f"{n / CLK[v]:.2f}~ns ({n} stages at {CLK[v]:.3f}~GHz)") for v in VOLTS},
+        "lat": {dp: {v: (u(f"{n / YCLK[dp][v]:.2f}~ns ({n} stages at {YCLK[dp][v]:.3f}~GHz)") if v in YCLK[dp] else NO_045)
+                     for v in VOLTS} for dp in ALL},
         "share": _area_fact(m["box"]),
     }
     return f
 
 
-def _lanes(k1):
-    n = (16, 36, 54, 96) if k1 else (8, 18, 27, 48)
-    return dict(zip(VOLTS, (str(x) for x in n)))
+def _lanes(dp):
+    out = {v: f"{a} with the clamp, {b} without" for v, (a, b) in zip(VOLTS, LANES_FIXED[dp])}
+    out["045"] = NO_045
+    return out
 
 
-def _decode(cycles, ns):
-    return {v: u(f"{t:,.1f}~ns ({cycles:,} cycles)") for v, t in zip(VOLTS, ns)}
+def _clock(dp):
+    return {v: (u(f"{YCLK[dp][v]:.3f}~GHz") if v in YCLK[dp] else NO_045) for v in VOLTS}
+
+
+def _decode(dp, cycles):
+    """Cycles of one block (steps plus the assumed pipeline depth) divided by the modelled lane clock."""
+    return {v: (u(f"{cycles / YCLK[dp][v]:,.1f}~ns ({cycles:,} cycles)") if v in YCLK[dp] else NO_045) for v in VOLTS}
 
 
 def _pj(vals):
-    return {v: u(f"{x:g}~pJ per bit") for v, x in zip(VOLTS, vals)}
+    out = {v: u(f"{x:g}~pJ per bit") for v, x in zip(VOLTS, vals)}
+    out["045"] = NO_045
+    return out
+
+
+def _w(vals):
+    out = {v: u(f"{x:,.2f}~W") for v, x in zip(VOLTS, vals)}
+    out["045"] = NO_045
+    return out
 
 
 FACTS = {
@@ -185,29 +208,47 @@ FACTS = {
         "k": by_dp(["2 (K = 2)", "2 (K = 2)", "1 (K = 1)", "1 (K = 1)", "1 (K = 1)"]),
         "params": by_dp(["14,592", "76,800", "105,612", "427,356", "1,861,632"]),
         "cap": by_dp(["14,592 (100%)", "75,264 (98.0%)", "83,712 (79.3%)", "407,040 (95.2%)", "1,367,040 (73.4%)"]),
-        "placed": by_dp(["1 matvec, 1 ExactNorm, 2 heads, 4 softmax, 4 coders; 2 memory outlines",
-                         "12 matvec, 3 ExactNorm, 4 heads, 4 softmax, 4 coders; 2 memory outlines",
-                         "16 matvec, 2 ExactNorm, 2 heads, 2 softmax, 2 coders; 2 memory outlines",
-                         "84 matvec in 7 tiles, 3 ExactNorm, 4 heads, 2 softmax, 2 coders; 3 memory outlines",
-                         "288 matvec in 6 tiles, 3 ExactNorm, 8 heads, 2 softmax, 2 coders; 3 memory outlines"]),
-        "outline": by_dp([u("324 × 198.72~µm; placed and routed, 0 DRC"), u("324 × 501.12~µm; placed and routed, 0 DRC"),
-                          u("324 × 561.6~µm; placed and routed, 0 DRC"), u("340.416 × 2,229.12~µm; placed and routed, 0 DRC"),
-                          u("701.568 × 3,456~µm; placed; detailed routing unfinished (first iteration 30% done, 2,636 violations)")]),
-        "depth": by_dp(["31 cycles (4 + 6 + 4 + 10 + 7)", "87 cycles, stand-in chain", "97 cycles, stand-in chain", None, None], default=None),
+        "placed": by_dp(["1 matrix-vector macro, 1 ExactNorm, 2 heads, 4 softmax, 4 coders; 2 memory outlines",
+                         "12 matrix-vector macros, 3 ExactNorm, 4 heads, 4 softmax, 4 coders; 2 memory outlines",
+                         "16 matrix-vector macros, 2 ExactNorm, 2 heads, 2 softmax, 2 coders; 2 memory outlines",
+                         "84 matrix-vector macros in 7 matrix tiles, 3 ExactNorm, 4 heads, 2 softmax, 2 coders; 3 memory outlines",
+                         "288 matrix-vector macros in 6 matrix stacks, 3 ExactNorm, 8 heads, 2 softmax, 2 coders; 3 memory outlines"]),
+        "outline": by_dp([u("324.0 × 207.4~µm, 0.0672~mm²; routed with no design-rule violations; lane clock gate"),
+                          u("324.0 × 570.2~µm, 0.1848~mm²; routed with no design-rule violations; no lane clock gate"),
+                          u("324.0 × 898.6~µm, 0.2911~mm²; routed with no design-rule violations; lane clock gate"),
+                          u("340.4 × 2,963.5~µm, 1.0088~mm²; routed with no design-rule violations; lane clock gate"),
+                          u("708.1 × 3,628.8~µm, 2.5695~mm²; routed with no design-rule violations; lane clock gate")]),
+        "rollup_area": by_dp([u("0.0746~mm² in the roll-up; the routed tile is 0.90 of that"),
+                              u("0.1766~mm² in the roll-up; the routed tile is 1.05 times that"),
+                              u("0.2551~mm² in the roll-up; the routed tile is 1.14 times that"),
+                              u("0.7825~mm² in the roll-up; the routed tile is 1.29 times that"),
+                              u("2.3054~mm² in the roll-up; the routed tile is 1.11 times that")]),
+        "sim": by_dp([u("1.00~GHz at 0.70~V and 0.342~GHz at 0.50~V, also with clock and input noise; fails at 2.80~GHz"),
+                      u("1.00~GHz at 0.70~V and 0.342~GHz at 0.50~V, also with clock and input noise; fails at 2.80~GHz"),
+                      u("1.00~GHz at 0.70~V and 0.342~GHz at 0.50~V, also with clock and input noise; fails at 2.80~GHz"),
+                      u("1.00~GHz at 0.70~V and 0.342~GHz at 0.50~V with a clean clock; with clock and input noise 0.5~GHz at 0.70~V "
+                        "and 0.3~GHz at 0.50~V; fails at 1.80~GHz"),
+                      u("0.50~GHz at 0.70~V and 0.342~GHz at 0.50~V with a clean clock; with clock and input noise 0.275~GHz at "
+                        "0.70~V and 0.25~GHz at 0.50~V; fails at 1.80~GHz")]),
+        "p050": by_dp([u("32.0~pJ per cycle and 11.51~mW active; 0.551~mW with the lane clock gated"), None,
+                       u("205.4~pJ per cycle and 72.59~mW active; 2.336~mW with the lane clock gated"),
+                       u("724.9~pJ per cycle and 256.37~mW active; 8.449~mW with the lane clock gated"),
+                       u("2,720.6~pJ per cycle and 964.45~mW active; 34.002~mW with the lane clock gated")], default=None),
+        "depth": by_dp(["31 cycles (4 + 6 + 4 + 10 + 7)", "87 cycles, chain of stand-in macros", "97 cycles, chain of stand-in macros", None, None], default=None),
         "depth_model": by_dp(["36 cycles", "55 cycles", "38 cycles", "38 cycles", "40 cycles"]),
         "streams": by_dp(["16", "6", "not specified", "8", "8"]),
-        "clock": {v: u(f"{CLK[v]:.3f}~GHz") for v in VOLTS},
-        "lanes": {"nc1": _lanes(False), "nc2": _lanes(False), "nc3": _lanes(True), "nc4": _lanes(True), "nc5": _lanes(True)},
-        "d512": {"nc1": _decode(292, (144.5, 332.2, 486.7, 839.1)), "nc2": _decode(311, (153.9, 353.8, 518.3, 893.7)),
-                 "nc3": _decode(550, (272.1, 625.7, 916.7, 1580.5)), "nc4": _decode(550, (272.1, 625.7, 916.7, 1580.5)),
-                 "nc5": _decode(552, (273.1, 628.0, 920.0, 1586.2))},
-        "d4k": {"nc1": _decode(2084, (1031.2, 2370.9, 3473.3, 5988.5)), "nc2": _decode(2103, (1040.6, 2392.5, 3505.0, 6043.1)),
-                "nc3": _decode(4134, (2045.5, 4703.1, 6890.0, 11879.3)), "nc4": _decode(4134, (2045.5, 4703.1, 6890.0, 11879.3)),
-                "nc5": _decode(4136, (2046.5, 4705.3, 6893.3, 11885.1))},
+        "clock": {dp: _clock(dp) for dp in ALL},
+        "lanes": {dp: _lanes(dp) for dp in ALL},
+        "d512": {"nc1": _decode("nc1", 292), "nc2": _decode("nc2", 311), "nc3": _decode("nc3", 550), "nc4": _decode("nc4", 550),
+                 "nc5": _decode("nc5", 552)},
+        "d4k": {"nc1": _decode("nc1", 2084), "nc2": _decode("nc2", 2103), "nc3": _decode("nc3", 4134), "nc4": _decode("nc4", 4134),
+                "nc5": _decode("nc5", 4136)},
         "e_meas": {"nc1": {"070": u("3.96~pJ per bit with vectors from CPU-memory workloads, 4.46 with vectors from GPU-memory workloads (2.00~GHz)"),
                            "050": u("1.90~pJ per bit with vectors from CPU-memory workloads, 2.12 with vectors from GPU-memory workloads (0.595~GHz)")}},
-        "e_model": {"nc1": _pj((4.625, 2.578, 2.031, 1.656)), "nc2": _pj((11.2, 6.219, 4.906, 4.0)), "nc3": _pj((28.5, 15.875, 12.5, 10.2)),
-                    "nc4": _pj((104.0, 57.93, 45.625, 37.225)), "nc5": _pj((347.0, 193.3, 154.0, 124.2))},
+        "e_model": {"nc1": _pj((5.13, 3.09, 2.64)), "nc2": _pj((19.12, 11.59, 9.79)), "nc3": _pj((63.22, 37.17, 30.50)),
+                    "nc4": _pj((214.06, 131.29, 110.16)), "nc5": _pj((793.77, 483.18, 402.81))},
+        "w_model": {"nc1": _w((41.29, 24.87, 21.58)), "nc2": _w((154.86, 95.03, 79.22)), "nc3": _w((513.64, 300.29, 246.69)),
+                    "nc4": _w((1720.39, 1068.15, 884.49)), "nc5": _w((6402.25, 3945.31, 3245.32))},
     },
     "embedding": {
         "taps": by_dp(["8, at distances 1, 2, 3, 4, 6, 8, 12 and 16"] * 2 + ["6, at distances 1, 2, 3, 4, 8 and 16"] * 3),
@@ -232,7 +273,7 @@ FACTS = {
         "state": by_dp(["78 values", "162 values", "384 values"], HASH),
         "mats": by_dp(["3 of 78 × 78: 18,252 weights", "3 of 162 × 162: 78,732 weights", "3 of 384 × 384: 442,368 weights"], HASH),
         "horizon": by_dp(["1.5 to 512 bytes, spaced logarithmically"] * 3, HASH),
-        "macro": by_dp(["none for the blend; the matrices map onto matvec macros"] * 3, HASH),
+        "macro": by_dp(["none for the blend; the matrices map onto matrix-vector macros"] * 3, HASH),
     },
     "hash-attention": {
         "heads": by_dp(["8"] * 3, HASH),
@@ -251,8 +292,9 @@ FACTS = {
         "rec": by_dp(["78 state values and 650 delay-line values", "162 state values and 1,350 delay-line values",
                       "384 state values and 3,200 delay-line values"], HASH),
         "hist": by_dp(["32 bytes"] * 3, HASH),
-        "placed": by_dp([u("one 72~KB outline for hash and copy tables"), u("80~KB state outline and 72~KB copy outline"),
-                         u("112~KB state outline and 72~KB copy outline")], HASH),
+        "placed": by_dp([u("one 72~KB memory for hash and copy tables, 28,615.7~µm²"),
+                         u("80~KB state memory, 31,352.8~µm², and 72~KB copy memory, 28,615.7~µm²"),
+                         u("112~KB state memory, 43,110.1~µm², and 72~KB copy memory, 28,615.7~µm²")], HASH),
         "streams": by_dp(["not specified", "8", "8"], HASH),
     },
     "ffn": {
@@ -278,6 +320,8 @@ FACTS = {
         "placed": by_dp(["1", "3", "2", "3", "3"]),
         "area": u("hardened in a die of 65.227 × 65.227~µm (4,254.6~µm²); placed in the lanes with a footprint of 65.28 × 65.28~µm "
                   "(4,261~µm²); 24,711 cells"),
+        "p7": u("7 stages, 71.82 × 71.82~µm (5,158~µm²), 24,483 cells; 2.689~GHz at 0.70~V and 1.202~GHz at 0.50~V in static timing; "
+                "1.962~GHz at 0.70~V at 4.8σ, against 1.408~GHz for the six-stage macro"),
     }),
     "direct-copy": {
         "ng": by_dp(["2 and 4 bytes", "2, 3, 4 and 6 bytes", "2, 3, 4 and 6 bytes", "2, 3, 4 and 6 bytes", "2, 3, 4 and 6 bytes"]),
@@ -288,12 +332,14 @@ FACTS = {
                         u("17,408~B (8,192 entries)")]),
         "hit_cpu": by_dp(["59.2%", "61.9%", "66.9%", "68.0%", "68.0%"]),
         "hit_gpu": by_dp(["26.4%", "29.8%", "36.7%", "39.7%", "39.7%"]),
-        "placed": by_dp([u("24~KB, 164.16 × 54~µm, for 16 streams"), u("36~KB, 220.32 × 54~µm, for 6 streams"),
-                         u("inside the 72~KB outline shared with the hash tables"), u("72~KB, 216 × 103.68~µm, for 8 streams of 9~KB"),
-                         u("72~KB, 216 × 103.68~µm, for 8 streams of 9~KB")]),
+        "placed": by_dp([u("24~KB, 298.08 × 34.56~µm (10,301.6~µm²), for 16 streams"), u("36~KB, 14,929.9~µm², for 6 streams"),
+                         u("inside the 72~KB memory shared with the hash tables (28,615.7~µm²)"),
+                         u("72~KB, 28,615.7~µm², for 8 streams of 9~KB"), u("72~KB, 28,615.7~µm², for 8 streams of 9~KB")]),
     },
     "nibble-softmax": dict(_macro_facts("nibble-softmax"), **{
-        "used": by_dp(["two 16-way softmaxes per byte, in software"] * 2 + ["one 256-way softmax, in software"] * 3),
+        "used": by_dp(["two 16-way softmaxes per byte, in floating point"] * 2 + ["one 256-way softmax, in floating point"] * 3),
+        "m1024": u("11 stages, 64.26 × 64.26~µm (4,129~µm²), 19,633 cells; 16 frequencies of 10 bits that add to 1,024; "
+                   "2.760~GHz at 0.70~V and 1.441~GHz at 0.50~V in static timing"),
         "placed": by_dp(["4", "4", "2", "2", "2"]),
         "area": u("hardened in a die of 42.77 × 42.77~µm (1,829.3~µm²); placed in the lanes with a footprint of 40.704 × 39.744~µm "
                   "(1,618~µm²); 8,655 cells"),
@@ -301,6 +347,8 @@ FACTS = {
     }),
     "entropy-coder": dict(_macro_facts("entropy-coder"), **{
         "used": "software binary arithmetic coder",
+        "m1024": u("8 stages, 37.80 × 37.80~µm (1,429~µm²), 5,292 cells; 16 states of 16 bits; 2.736~GHz at 0.70~V and "
+                   "1.320~GHz at 0.50~V in static timing"),
         "placed": by_dp(["4", "4", "2", "2", "2"]),
         "area": u("hardened in a die of 28.606 × 28.606~µm (818.3~µm²); placed in the lanes with a footprint of 27.648 × 24.96~µm "
                   "(690~µm²); 3,185 cells"),
@@ -343,76 +391,82 @@ def fig(title, note, dg):
 
 CODING_LEAN = ("Output coding", "two 16-way softmaxes per byte and a binary arithmetic coder, both in software",
                "4 nibble softmax macros and 4 range-ANS coder macros",
-               "Hardened, and checked against their own RTL. No reported number uses them.")
+               "The 64ths versions. Their cost in bits was measured with a bit-exact software model. The 1024ths versions are "
+               "standalone macros.")
 CODING_HASH = ("Output coding", "one 256-way softmax and a binary arithmetic coder, both in software",
                "2 nibble softmax macros and 2 range-ANS coder macros",
-               "A different output format. No reported number uses a two-nibble head or this coder at this size.")
-ABSENT_LEAN = ("History register, candidate logic, hi→lo addition", "needed by the codec", "not in the tile netlist", "Not built.")
+               "A different output format: each byte is coded as two nibbles. Its cost in bits was measured with a bit-exact "
+               "software model. The 1024ths versions are standalone macros.")
+ABSENT_LEAN = ("History register, candidate logic, hi→lo addition", "needed by the codec", "not in the tile netlist",
+               "Not laid out. For NC-1 this logic exists in the test bench of the round-trip simulation.")
 ABSENT_HASH = ("History register, convolution, MinGRU blend, hash addressing, candidate logic, 256-way softmax", "needed by the codec",
-               "not in the tile netlist", "Not built.")
-STAND_IN = ("Stand-in by area and timing: copies of the NC-1 macro, carrying the weights of the NC-1 configuration trained on the "
-            "general file corpus.")
+               "not in the tile netlist", "Not laid out.")
+STAND_IN = ("As first routed, copies of one NC-1 macro stood in by area and timing. The current tile holds macros generated from "
+            "this design point's own trained weights.")
 PLACED = {
     "nc1": [
-        ("Hidden layer", "96 × 48 ternary matrix, 4,608 weights", "1 matvec macro, 48 inputs × 96 outputs, 4,608 weights",
-         "Weights of the NC-1 configuration trained on the general file corpus with fault-tolerant fine-tuning (4.19 bits per byte on "
-         "the 29-file benchmark), hard-wired at the trained size. They are not the weights of the models trained on the CPU-memory or "
-         "GPU-memory corpora."),
+        ("Hidden layer", "96 × 48 ternary matrix, 4,608 weights", "1 matrix-vector macro, 48 inputs × 96 outputs, 4,608 weights",
+         "As first routed, the weights of a model trained on the general file corpus. The current tile holds the hidden layer of the "
+         "model trained on the GPU-memory corpus (1,632 non-zero weights). No macro carries the weights of the CPU-corpus model."),
         ("Output head", "104 × 96 ternary matrix, 9,984 weights", "2 head macros, 96 inputs × 52 outputs, 9,984 weights in all",
-         "Each macro holds rows 0 to 51 of the same model's head, the first byte's half. Rows 52 to 103, for the second byte, are not in silicon."),
+         "As first routed, both macros held rows 0 to 51, the first byte's half. The current tile holds rows 0 to 51 in one macro "
+         "and rows 52 to 103 in the other."),
         ("ExactNorm", "2 instances: 48 and 96 channels", "1 macro, 96 channels", "The norm on the 48 embedding values is not placed."),
         CODING_LEAN,
-        ("Copy tables", "1,536 B per stream", "24 KB outline, for 16 streams", "Area model."),
+        ("Copy tables", "1,536 B per stream", "24 KB outline, for 16 streams", "Earlier an outline with an assumed size. The current tile holds a compiled 8T memory macro of 10,301.6 µm²."),
         ("Byte table and hi→lo tables", "9,734 values in floating point", "4.75 KB outline: 4 bits per value",
-         "Area model. Tables rounded to 4 bits were not evaluated."),
+         "ROM outline. Tables rounded to 4 bits cost 0.016 to 0.038 bits per byte on 512 B blocks of the CPU corpus (NC-1 and NC-2)."),
         ABSENT_LEAN],
     "nc2": [
-        ("Two hidden layers", "192 × 96 and 192 × 192 ternary matrices, 55,296 weights", "12 matvec macros, 48 × 96, 55,296 weights in all",
+        ("Two hidden layers", "192 × 96 and 192 × 192 ternary matrices, 55,296 weights", "12 matrix-vector macros, 48 × 96, 55,296 weights in all",
          STAND_IN + " The weight count matches."),
         ("Output head", "112 × 192 ternary matrix, 21,504 weights", "4 head macros, 96 × 52, 19,968 weights in all",
          "Stand-in. The count is that of an earlier variant with 104 head outputs."),
         ("ExactNorm", "3 instances: 96, 192 and 192 channels", "3 macros, 96 channels each", "Stand-in by count. Two of the trained norms are twice as wide."),
         CODING_LEAN,
-        ("Copy tables", "6,144 B per stream", "36 KB outline, for 6 streams", "Area model."),
+        ("Copy tables", "6,144 B per stream", "36 KB outline, for 6 streams", "Earlier an outline with an assumed size. The current tile holds a compiled 8T memory macro of 14,929.9 µm²."),
         ("Byte table and hi→lo tables", "11,276 values in floating point", "5.5 KB outline: 4 bits per value",
-         "Area model. Tables rounded to 4 bits were not evaluated."),
+         "ROM outline. Tables rounded to 4 bits cost 0.016 to 0.038 bits per byte on 512 B blocks of the CPU corpus (NC-1 and NC-2)."),
         ABSENT_LEAN],
     "nc3": [
-        ("Eight ternary matrices before the head", "83,148 weights", "16 matvec macros, 48 × 96, 73,728 weights in all", STAND_IN + " 89% of the weight count."),
+        ("Eight ternary matrices before the head", "83,148 weights", "16 matrix-vector macros, 48 × 96, 73,728 weights in all", STAND_IN + " The stand-ins had 89% of the weight count."),
         ("Output head", "288 × 78 ternary matrix, 22,464 weights", "2 head macros, 96 × 52, 9,984 weights in all", "Stand-in. 44% of the weight count."),
         ("ExactNorm", "5 instances: four of 78 channels, one of 256", "2 macros, 96 channels each", "Stand-in."),
         CODING_HASH,
-        ("Hash tables and copy tables", "4,096 B + 8,704 B per stream", "one 72 KB outline", "Area model. The number of streams is not given."),
+        ("Hash tables and copy tables", "4,096 B + 8,704 B per stream", "one 72 KB outline", "Earlier an outline with an assumed size. The current tile holds a compiled 8T memory macro of 28,615.7 µm². The number of streams is not given."),
         ("Recurrent state", "78 state values and 650 delay-line values per stream", "not itemised", "Where it is counted is not specified."),
         ("Six embedding tables", "160,212 values in floating point", "12 KB outline",
-         "Area model. At 4 bits per value the tables need 80,106 B. How they fit is not specified."),
+         "ROM outline. At 4 bits per value the tables need 80,106 B. The bit-exact evaluation used 8-bit tables for this design point. "
+         "How they fit is not specified."),
         ABSENT_HASH],
     "nc4": [
-        ("Eight ternary matrices before the head", "380,700 weights", "84 matvec macros in seven 12-macro tiles, 387,072 weights in all",
-         STAND_IN + " 102% of the weight count."),
+        ("Eight ternary matrices before the head", "380,700 weights", "84 matrix-vector macros in seven 12-macro matrix tiles, 387,072 weights in all",
+         STAND_IN + " The stand-ins had 102% of the weight count."),
         ("Output head", "288 × 162 ternary matrix, 46,656 weights", "4 head macros, 96 × 52, 19,968 weights in all", "Stand-in. 43% of the weight count."),
         ("ExactNorm", "5 instances: four of 162 channels, one of 768", "3 macros, 96 channels each", "Stand-in."),
         CODING_HASH,
-        ("Hash tables", "8,192 B per stream", "64 KB of the 80 KB state outline", "Area model. Matches 8 streams."),
-        ("Recurrent state", "162 state values and 1,350 delay-line values per stream", "16 KB of the 80 KB state outline", "Area model."),
+        ("Hash tables", "8,192 B per stream", "64 KB of the 80 KB state outline", "Earlier an outline with an assumed size. The current tile holds a compiled 8T memory macro of 31,352.8 µm². Matches 8 streams."),
+        ("Recurrent state", "162 state values and 1,350 delay-line values per stream", "16 KB of the 80 KB state outline", "In the same memory."),
         ("Copy tables", "17,408 B per stream", "72 KB outline: 8 streams of 9 KB",
-         "Area model sized for 2 ways. The trained 4-way tables need 136 KB for 8 streams."),
+         "Compiled 8T memory macro of 28,615.7 µm² in the current tile, sized for 2 ways. The trained 4-way tables need 136 KB for 8 streams."),
         ("Six embedding tables", "332,748 values in floating point", "18 KB outline",
-         "Area model. At 4 bits per value the tables need 166,374 B. How they fit is not specified."),
+         "ROM outline. At 4 bits per value the tables need 166,374 B. The bit-exact evaluation used 8-bit tables for this design point. "
+         "How they fit is not specified."),
         ABSENT_HASH],
     "nc5": [
-        ("Eight ternary matrices before the head", "1,751,040 weights", "288 matvec macros in six 48-macro tiles, 1,327,104 weights in all",
-         STAND_IN + " 76% of the weight count."),
+        ("Eight ternary matrices before the head", "1,751,040 weights", "288 matrix-vector macros in six 48-macro matrix stacks, 1,327,104 weights in all",
+         STAND_IN + " The stand-ins had 76% of the weight count."),
         ("Output head", "288 × 384 ternary matrix, 110,592 weights", "8 head macros, 96 × 52, 39,936 weights in all", "Stand-in. 36% of the weight count."),
         ("ExactNorm", "5 instances: four of 384 channels, one of 1,536", "3 macros, 96 channels each", "Stand-in."),
         CODING_HASH,
         ("Hash tables", "16,384 B per stream", "64 KB of the 112 KB state outline",
-         "Area model sized for 9-bit keys. The trained 10-bit keys need 128 KB for 8 streams."),
-        ("Recurrent state", "384 state values and 3,200 delay-line values per stream", "48 KB of the 112 KB state outline", "Area model."),
+         "Compiled 8T memory macro of 43,110.1 µm² in the current tile, sized for 9-bit keys. The trained 10-bit keys need 128 KB for 8 streams."),
+        ("Recurrent state", "384 state values and 3,200 delay-line values per stream", "48 KB of the 112 KB state outline", "In the same memory."),
         ("Copy tables", "17,408 B per stream", "72 KB outline: 8 streams of 9 KB",
-         "Area model sized for 2 ways. The trained 4-way tables need 136 KB for 8 streams."),
+         "Compiled 8T memory macro of 28,615.7 µm² in the current tile, sized for 2 ways. The trained 4-way tables need 136 KB for 8 streams."),
         ("Six embedding tables", "788,736 values in floating point", "48 KB outline",
-         "Area model. At 4 bits per value the tables need 394,368 B. How they fit is not specified."),
+         "ROM outline. At 4 bits per value the tables need 394,368 B. The bit-exact evaluation used 8-bit tables for this design point. "
+         "How they fit is not specified."),
         ABSENT_HASH],
 }
 
@@ -420,13 +474,18 @@ PLACED = {
 def placed_table():
     out = ""
     for dp in ALL:
-        t = table(["Block", "Trained network, as evaluated", "Placed in the lane tile", "Relation"], [list(r) for r in PLACED[dp]],
+        t = table(["Block", "Trained network, as evaluated", "Placed in the lane tile as first routed", "Relation, and what the current tile holds"],
+                  [list(r) for r in PLACED[dp]],
                   widths=["17%", "26%", "27%", "30%"])
         out += f'<div class="variant" data-dp="{dp}">{t}</div>'
     return section("What is placed, against what was trained",
-                   "The upper part of the diagram is the network whose compression was measured in software. The strip below it is what the "
-                   "lane tile holds. This table sets the two side by side for the selected design point. For NC-1 the hard-wired weights are those "
-                   "of the model trained on the general file corpus, not of the models measured on memory pages.", out)
+                   "The upper part of the diagram is the network whose compression was measured in software. The strip below it is "
+                   "what the lane tile held when it was first routed, and the Layout tab draws that earlier placement. This table sets "
+                   "the two side by side for the selected design point and says what has changed. Since then every 48 × 96 and "
+                   "96 × 52 slice of every matrix of the five GPU-corpus models has been built as its own macro (587 macros in all, 412 "
+                   "of them for NC-5), the memories have been built as compiled 8T macros, and all five lane tiles have been routed "
+                   "again with them. The current tiles are larger than the earlier ones: their sizes are in the facts beside the "
+                   "diagram. They hold the 64ths softmax and coder and the six-stage normaliser.", out)
 
 
 def hash_sizes():
@@ -493,19 +552,24 @@ def block_layout(prefixes, memory=False):
         t = types[0]
         n = sum(1 for i in insts if i["type"] == t)
         name = DPS[dp]["name"]
-        what_is = f"{MEM[t][0]} (area model)" if t in MEM else long_name(t)
+        what_is = f"{MEM[t][0]} (outline of the earlier placement)" if t in MEM else long_name(t)
         svg = layout_svg(lane, resolve, f"{name} lane placement. Outlined: {what_is}", max_h=420, selected=t)
         what = "outline" if memory else "macro"
-        out = (f'<p class="hint"><b>Where it sits</b> The {name} lane tile with the {n} {what}{"s" if n > 1 else ""} of this block edged in copper. '
+        out = (f'<p class="hint"><b>Where it sits</b> The {name} lane tile in its earlier placement, with the {n} {what}{"s" if n > 1 else ""} '
+               'of this block edged in copper. The current routed tile is larger and holds 8T memories; its placement is not drawn. '
                'Every other block opens its own page.</p>'
                f'<div class="canvas lay">{svg}</div>{provenance(lane)}')
         if memory:
             rows, _ = mem_rows(dp, prefixes)
             if rows:
-                out += table(["Memory outline", "Size", "Area", "Share of the lane outline", "Assumed energy per cycle at 0.70 V",
-                              "Assumed leakage at 0.70 V"], rows)
-                out += ('<p class="prov"><b>Area model</b> A rectangle with an assumed size, energy and leakage. '
-                        'Nothing was laid out, extracted or simulated for it.</p>')
+                out += table(["Outline in the earlier placement", "Size", "Area", "Share of that lane outline",
+                              "Assumed energy per cycle at 0.70 V", "Assumed leakage at 0.70 V"], rows)
+                if "rom" in prefixes:
+                    out += ('<p class="prov"><b>Outline</b> A rectangle with an assumed size, energy and leakage, as first placed.</p>')
+                else:
+                    out += ('<p class="prov"><b>Earlier outline</b> A rectangle with an assumed size, energy and leakage, as first placed. '
+                            'The memory has since been built as a compiled 8T macro of a different size, given in the text beside '
+                            'this view.</p>')
         else:
             out += (footprint_table(dp, [t]) or "") + cell_types(dp, t)
         return out
@@ -595,114 +659,136 @@ of the convolution. [[go state-memory|Hash and state memory]] adds them up.</p>[
 <p>Every hardened block is pipelined: registers cut it into stages of one clock period each. A ternary matrix macro has 4 stages, ExactNorm
 6, the head 4, the nibble softmax 10 and the coder 7, which is the 31-cycle depth of the routed NC-1 tile. Compression only flows forward,
 so depth delays the output and nothing else. Decompression has two loops: the decoded byte returns to the history, and the coder's state
-returns to the coder. The area model interleaves independent streams in one lane (16 in NC-1, 6 in NC-2, 8 in NC-4 and NC-5), each with its
+returns to the coder. The lane sizing interleaves independent streams in one lane (16 in NC-1, 6 in NC-2, 8 in NC-4 and NC-5), each with its
 own tables, so that a stream's next step can start after its previous byte has left the pipeline. How a 31-stage
 pipeline fits a 16-stream interleave has not been worked out, and every compression number was measured on blocks coded one after another in software.</p>
 """),
     circuit=T(r"""
-<p>A lane tile is built from five leaf macros hardened in a 7&nbsp;nm predictive process kit (ASAP7) and placed and routed with no
-design-rule violations: the ternary matrix-vector macro (48 inputs × 96 outputs), the head macro (96 × 52), ExactNorm, the nibble softmax
-and the coder. The SRAMs and the ROM are area models, rectangles with an assumed size and an assumed energy per access. Nothing was laid
-out or simulated for them, and they are drawn dashed.</p>
-[[only nc1]]<p>The NC-1 tile is 324 × 198.72&nbsp;µm and holds 12 leaf macros and 2 memory outlines. Its routing has 346.1&nbsp;mm of wire
-with 53.77&nbsp;pF of capacitance. Static timing at 0.70&nbsp;V and 2.00&nbsp;GHz gives 64&nbsp;ps of setup slack and −98&nbsp;ps of hold slack, with nominal port delays and no interface constraints.</p>[[/only]]
-[[only nc2]]<p>The NC-2 tile is 324 × 501.12&nbsp;µm and holds 27 leaf macros and 2 memory outlines. Its routing has 952.9&nbsp;mm of wire
-with 157.75&nbsp;pF of capacitance.</p>[[/only]]
-[[only nc3]]<p>The NC-3 tile is 324 × 561.6&nbsp;µm and holds 24 leaf macros and 2 memory outlines. Its routing has 1,013.1&nbsp;mm of wire
-with 168.53&nbsp;pF of capacitance.</p>[[/only]]
-[[only nc4]]<p>The NC-4 lane is 340.416 × 2,229.12&nbsp;µm. Seven [[go matvec-tile|12-macro tiles]] hold 84 matvec macros, and 11 other
-leaf macros and 3 memory outlines sit beside them. The top level has 1,299.9&nbsp;mm of wire with 216.02&nbsp;pF of capacitance. After its
-clock tree was rebuilt, a timing-annotated simulation of the lane's own 8,108 cells, with the macros as stubs, passes at 1.20&nbsp;GHz, below the 2.0&nbsp;GHz that the roll-up assumes.</p>[[/only]]
-[[only nc5]]<p>The NC-5 lane is planned at 701.568 × 3,456&nbsp;µm with six [[go matvec-stack|48-macro tiles]] (288 matvec macros), 15 other
-leaf macros and 3 memory outlines. The 48-macro tile is routed with no design-rule violations at 333.5 × 1,019.5&nbsp;µm. The lane is
-placed. Its detailed routing had not finished when this was written: the first iteration was 30% done with 2,636 violations.</p>[[/only]]
-<p>The supply voltage sets the clock. The roll-up uses one lane clock for all five design points, [[f lane.clock.{v}]] at the selected
-supply (2.021, 0.879, 0.600 and 0.348&nbsp;GHz at 0.70, 0.55, 0.50 and 0.45&nbsp;V; constants of the memory-system simulator). The lane
-counts were sized on a second, slightly lower series from the variation analysis, 2.002, 0.871, 0.595 and 0.345&nbsp;GHz, which is the one
-that [[go variation|Variation margining]] derives. The stimulus-based power runs use 2.00 and 0.595&nbsp;GHz. These are static operating
-points. At a lower supply a lane is slower, more lanes are needed for the same throughput, and each bit costs less energy.</p>
-<p>Both series were fixed before the clock tree of the ExactNorm macro was repaired, and neither was derived again. After the repair that
-macro reaches 1.930&nbsp;GHz at 0.70&nbsp;V in static timing with an ideal clock and the flow's allowance for clock uncertainty, or
-2.025&nbsp;GHz with a propagated clock and no allowance. The roll-up's 2.021&nbsp;GHz, the 2.002&nbsp;GHz of the variation analysis and the
-2.00&nbsp;GHz of the stimulus runs are all above the 1.930&nbsp;GHz that it meets under that allowance. At 1.930&nbsp;GHz the lanes of one
-pseudo-channel at 0.70&nbsp;V (8 lanes of two bytes per step, or 16 lanes of one byte) would carry 30.9&nbsp;GB/s, against the
-31.25&nbsp;GB/s they are sized for, and 32 pseudo-channels 988&nbsp;GB/s. At 2.00&nbsp;GHz the figure is 32.0&nbsp;GB/s per
-pseudo-channel.</p>
-[[only nc1]]<p>Stimulus-based power exists for the macros of this lane, and the lane figure is their sum. At 0.70&nbsp;V and 2.00&nbsp;GHz it is 63.3&nbsp;pJ per cycle with input vectors derived from six CPU-memory workloads,
-which is 3.96&nbsp;pJ per bit and 126.7&nbsp;mW. At 0.50&nbsp;V and 0.595&nbsp;GHz it is 30.4&nbsp;pJ per cycle, 1.90&nbsp;pJ per bit and
-18.1&nbsp;mW. The clock networks inside the 12 macros take 38.8% of the lane's energy at 0.70&nbsp;V. The 2.00&nbsp;GHz clock is one that
-the normaliser, after the repair of its clock tree, misses by the flow's own allowance for clock uncertainty (1.93&nbsp;GHz). The
-figure covers the 12 placed macros, two assumed memory energies and a wire term. It leaves out the blocks that the codec needs and the
-tile lacks: the history register, the candidate logic, the copy hash, tag compare and vote adders, the hi→lo addition and the norm on
-the 48 embedding values. Both placed head macros hold the rows of the first byte.</p>[[/only]]
-[[only nc2 nc3 nc4 nc5]]<p>No stimulus-based power exists for this design point. Its energy in the roll-up is a modelled constant. It starts
-from static estimates of the macros and applies an assumed saving for zero activations and, for NC-3 to NC-5, for chunk gating, which no
-placed lane contains.</p>[[/only]]
+<p>A lane tile is built from leaf macros hardened in a 7&nbsp;nm predictive process kit (ASAP7): ternary matrix-vector macros and head
+macros generated from the trained weights, ExactNorm, the nibble softmax and the coder, with compiled 8T memories for the tables. All
+five lane tiles are placed and routed with no design-rule violations. No silicon exists.</p>
+[[only nc1]]<p>The NC-1 tile is 324.0 × 207.4&nbsp;µm (0.0672&nbsp;mm²) and has a clock gate for the whole lane. It holds 12 leaf
+macros with 98,607 cells, a 24&nbsp;KB copy memory and a ROM. The tile as first routed was 324 × 198.72&nbsp;µm with memory outlines,
+and the Layout tab draws that earlier placement.</p>[[/only]]
+[[only nc2]]<p>The NC-2 tile is 324.0 × 570.2&nbsp;µm (0.1848&nbsp;mm²). It has no lane clock gate; a gated NC-2 lane was not built.
+The tile as first routed was 324 × 501.12&nbsp;µm with memory outlines, and the Layout tab draws that earlier placement.</p>[[/only]]
+[[only nc3]]<p>The NC-3 tile is 324.0 × 898.6&nbsp;µm (0.2911&nbsp;mm²) and has a clock gate for the whole lane. A tile of four
+lanes is also built, 337.0 × 3,637.4&nbsp;µm (1.2257&nbsp;mm²). The tile as first routed was 324 × 561.6&nbsp;µm with a memory
+outline, and the Layout tab draws that earlier placement.</p>[[/only]]
+[[only nc4]]<p>The NC-4 lane is 340.4 × 2,963.5&nbsp;µm (1.0088&nbsp;mm²) and has a clock gate for the whole lane. Its matrices are
+laid out as [[go matvec-tile|12-macro matrix tiles]]. A tile of two lanes is also built, 708.1 × 2,989.4&nbsp;µm (2.1168&nbsp;mm²).
+The lane as first routed was 340.416 × 2,229.12&nbsp;µm, and the Layout tab draws that earlier placement.</p>[[/only]]
+[[only nc5]]<p>The NC-5 lane is 708.1 × 3,628.8&nbsp;µm (2.5695&nbsp;mm²) and has a clock gate for the whole lane. Its matrices are
+laid out as [[go matvec-stack|48-macro matrix stacks]]. It is 2.06 times as wide as one pseudo-channel (343.872&nbsp;µm), and no
+multi-lane tile or bank was built for it. The Layout tab draws an earlier placement of 701.568 × 3,456&nbsp;µm, which was not routed.</p>[[/only]]
+<p>Every chip runs from one fixed supply and one synchronous clock. No loop adjusts the supply, and no on-chip monitor sets the clock.
+The lane clock is fixed by a yield model so that 99.95% of chips meet timing: [[f lane.clock.{dp}.{v}]] for this design point at the
+selected supply. The model covers chip-to-chip variation at 3.29σ and the variation between rows inside the matrix macros at 2.0σ. A row
+slower than that is to be found by a [[go variation|boot-time self-test]] and clamped to zero. The softmax, the coder and the other logic
+that cannot be clamped are timed at 4.8σ. The supplies are static operating points. At a lower supply a lane is slower and more lanes
+are needed for the same throughput. 0.45&nbsp;V was not evaluated under the fixed clock.</p>
+[[only nc1]]<p>At 0.70&nbsp;V the NC-1 clock is limited by the matrix rows. At 0.55 and 0.50&nbsp;V it is limited by the softmax macro
+at 4.8σ.</p>[[/only]]
+<p>This clock is modelled, and three things it assumes are not in the routed lanes. The clamp exists as one pilot macro. The lane
+clocks at 0.70&nbsp;V (1.427 to 1.745&nbsp;GHz over the five design points) need the [[go exactnorm|re-pipelined normaliser]], which
+reaches 1.962&nbsp;GHz at 4.8σ; the six-stage normaliser in the routed lanes reaches 1.408&nbsp;GHz. The compression figures quoted
+for the design need the [[go entropy-coder|1024ths coder]]; the routed lanes hold the 64ths coder. The timing simulations of the
+routed lanes ran below the modelled clock.</p>
+<p>The roll-up to 1&nbsp;TB/s uses a lane area of [[f lane.rollup_area.{dp}]]. For NC-3, NC-4 and NC-5 the routed tiles are 11% to
+29% larger than the roll-up assumes, and the difference is not reconciled.</p>
+[[only nc1]]<p>Two kinds of power figure exist for this lane. On the routed lane with the clock gate, simulation with back-annotated
+delays at 0.50&nbsp;V and 0.342&nbsp;GHz gives 32.0&nbsp;pJ per cycle and 11.51&nbsp;mW while the lane runs, and 0.551&nbsp;mW with its
+clock gated, 95.2% less. An earlier figure is a sum over the first NC-1 macros, each simulated alone: 63.3&nbsp;pJ per cycle at
+0.70&nbsp;V and 2.00&nbsp;GHz with input vectors derived from six CPU-memory workloads, which is 3.96&nbsp;pJ per bit and
+126.7&nbsp;mW, and 30.4&nbsp;pJ per cycle at 0.50&nbsp;V and 0.595&nbsp;GHz. The clock networks inside the 12 macros took 38.8% of
+that sum at 0.70&nbsp;V. Its clocks are those of the earlier roll-up, and it leaves out the logic that the codec needs and the tile
+lacks: the history register, the candidate logic, the copy hash, tag compare and vote adders, and the hi→lo addition.</p>[[/only]]
+[[only nc2]]<p>No power figure from a routed NC-2 lane exists. Its energy in the roll-up is scaled from activity replays on a sample
+of its macros.</p>[[/only]]
+[[only nc3 nc4 nc5]]<p>On the routed lane, simulation with back-annotated delays at 0.50&nbsp;V and 0.342&nbsp;GHz gives
+[[f lane.p050.{dp}]]. The energy in the roll-up is scaled from activity replays on a sample of two to four of this design point's
+macros.</p>[[/only]]
 """),
     notes=T(r"""
-<p>[[meas]] <b>Compression.</b> Every bits-per-byte figure comes from the trained network evaluated in software, with floating-point tables
-and a software binary arithmetic coder. No compression number was produced by the placed hardware or by a bit-exact model of it.</p>
-<p>[[model]] <b>How the placed lane relates to the trained network.</b> The lanes are tilings of the five generic leaf macros.</p>
-[[only nc1]]<p>In NC-1 the tiling has the trained dimensions and carries real trained weights, those of the NC-1 configuration trained on
-the general file corpus. The models behind the CPU-memory and GPU-memory results have the same shape and different weights, and no macro
-was generated from them. The matvec macro is the 96 × 48 hidden layer of the general-corpus model, each weight realised as a wire or as
-nothing. The head macro holds rows 0 to 51 of that model's 104-row head and is placed twice, so the rows that serve the second
-byte of each pair are not in silicon. The placed macros have room for 14,592 weights, which equals the parameter count.</p>[[/only]]
-[[only nc2 nc3 nc4 nc5]]<p>In this design point the tiling stands in for the network by area and timing. The lane reuses the NC-1 48 × 96
-macro with the weights of the NC-1 configuration trained on the general file corpus, and no macro was generated from this model's own
-matrices. The placed macros have room for [[f lane.cap.{dp}]]
-of the [[f lane.params.{dp}]] trained weights. The difference is not accounted for.</p>[[/only]]
-<p>The tile netlists are structural chains. Each macro's output feeds the next macro so that placement, routing, extraction and gate-level
-simulation have a connected design to work on. They are not the codec datapath. The table under the diagram lists, block by block, what
-was trained, what is placed and what is absent.</p>
-<p>[[meas]] <b>Verification.</b> Three of the five leaf macros (matvec, head and ExactNorm) failed their first timing simulations at
-0.70&nbsp;V and 2.00&nbsp;GHz, on 80, 72 and 79 of 80 test vectors, because of hold violations. After their clock trees were rebuilt, all
-five macros match their own RTL description bit for bit on 80 test vectors (100 for the coder) in simulation with back-annotated delays.
-Lane tiles were simulated with real macros only before that repair. Those runs check that unknown values clear after reset, that outputs
-toggle and that no timing check fires, over 25 to 30 cycles, and they do not compare outputs with a reference. At 0.70&nbsp;V and
-2.00&nbsp;GHz they recorded 47 setup and 1,120 hold violations for NC-1, 389 and 4,472 for NC-2 and 359 and 4,382 for NC-3. They were clean
-only at 0.50&nbsp;V and 0.595&nbsp;GHz, and the NC-1 run at that corner had the delays of the macros' internal clock buffers set to zero, a
-diagnostic setting, so it is not a timing pass. Since the repair the lane simulations cover a lane's own cells with the macros as stubs,
-and no lane has been simulated with the repaired macros. [[none]] The codec was not simulated at gate level
-above the leaf macros: no lane, bank or chip simulation compresses and decompresses data, and bank-level simulations replace the lane with
-an XOR stand-in.</p>
-<p><b>The annotations.</b> [[meas]] Area is the summed placement footprint of a block's instances divided by the lane outline, and
-"Channels, glue" is the remainder. It does not change with voltage. A second accounting uses the die that each macro was hardened in and
-gives different shares: 7.8% against 7.3% for the NC-1 matvec macro, 11.4% against 10.1% for the four softmax macros and 5.1% against 4.3%
-for the four coders; the two were not reconciled.
-For NC-5 the shares come from a placement that was not routed.
-[[meas]] Power is a share of the NC-1 lane's energy per cycle at 0.70&nbsp;V and 2.00&nbsp;GHz or at 0.50&nbsp;V and 0.595&nbsp;GHz, and
-exists nowhere else. The total adds 12 macro energies, an assumed constant for the SRAM and ROM (8.0%) and a wire term computed from
-extracted capacitance (4.8%). Each macro energy comes from simulating that routed macro alone, with back-annotated delays, for 80 clock
-cycles of input vectors. The vectors were computed in software from the weights of the NC-1 configuration trained on the general file
-corpus, on 32 bytes from each of six CPU-memory workloads. That computation approximates the trained network: four of the eight context
-bytes are read at distances 8, 16, 32 and 64 where the network uses 6, 8, 12 and 16, the ternary threshold and scale are taken per matrix
-and not per row, and the candidate votes are left out. It is not a simulation of the lane netlist and not a measurement over the
-CPU-memory corpus. [[model]] Latency is a block's pipeline stage count divided by the
-roll-up's lane clock at the selected voltage (the simulator constants, 2.021&nbsp;GHz at 0.70&nbsp;V), for one instance. On the matvec tiles of NC-4 and NC-5 it is for one macro inside the tile.
-The memory outlines carry no access time.</p>
-<p>[[model]] <b>Depth and decode time.</b> The routed NC-1 tile is 31 cycles deep. The routed NC-2 and NC-3 chains are 87 and 97 cycles
-deep, which is a property of the stand-in chain. The system model assumes 36, 55, 38, 38 and 40 cycles for NC-1 to NC-5. The decode times
-in the table add the block's steps to that assumed depth and divide by the same simulator clock; they leave out the controller and the memory
-access. None of these is a measured end-to-end latency.</p>
+<p>[[meas]] <b>Compression.</b> The reference bits-per-byte figures come from the trained network evaluated in software, with
+floating-point tables and a software binary arithmetic coder. A second evaluation is bit-exact to the hardware arithmetic: integer
+tables, the integer softmax and the range-ANS coder with probabilities in 64ths, 256ths or 1024ths. It encoded and decoded 27,658,998
+blocks (25.18&nbsp;GB) with no mismatch. The [[go entropy-coder|coder page]] gives the cost of each coder. Both evaluations are
+software. The routed lanes hold the 64ths coder.</p>
+<p>[[model]] <b>How the routed lane relates to the codec.</b> A lane tile is an integration tile. The macros and memories are placed,
+clocked and wired so that placement, routing, extraction and timing simulation have a connected design. The logic that joins them
+into the codec is not laid out: the history register, the candidate logic, the copy hash, tag compare and vote adders and the hi→lo
+addition. The table under the diagram lists, block by block, what was trained, what was first placed and what the tile holds now.</p>
+[[only nc1]]<p>The NC-1 macros carry the weights of the model trained on the GPU-memory corpus: the 96 × 48 hidden layer and both
+halves of the 104-row head. The model behind the CPU-memory results has the same shape and different weights, and no macro was
+generated from it. The tile as first routed carried the weights of a model trained on the general file corpus and only the first
+half of the head.</p>[[/only]]
+[[only nc2 nc3 nc4 nc5]]<p>The current tile holds macros generated from this design point's GPU-corpus weights. The model behind the
+CPU-memory results has the same shape and different weights, and no macro was generated from it. The tile as first routed reused one
+NC-1 macro as a stand-in, with room for [[f lane.cap.{dp}]] of the [[f lane.params.{dp}]] trained weights.</p>[[/only]]
+<p>Across the five design points 587 weight-carrying macros were built. Gate-level simulation of the routed macros matched the
+weight files directly in 27 of 27 checks on NC-1 to NC-3 and in 42 of 42 checks on six NC-5 matrix tiles.</p>
+<p>[[meas]] <b>Timing simulation.</b> All runs use routed netlists with delays back-annotated from extraction.</p>
+[[only nc1]]<p>An encode-then-decode round trip was simulated for NC-1. Six 512&nbsp;B pages went through the 12 routed macros, the
+8T copy memory and a ROM model, and every one of the 24,576 bits came back at 0.70&nbsp;V and 1.00&nbsp;GHz. The decoder had no
+access to the original page. One page also passed at 0.50&nbsp;V and 0.342&nbsp;GHz, at the fast corner and with clock and input
+noise. The simulation fails at 2.80&nbsp;GHz. The logic that joins the macros in this simulation is test-bench RTL, and the coder is
+the 64ths one.</p>[[/only]]
+<p>The routed lane tile of this design point passes at [[f lane.sim.{dp}]]. These runs start from unknown register values, check
+that no timing check fires and compare the outputs across corners. They do not compare the outputs with a reference model.</p>
+[[only nc4 nc5]]<p>For this design point the outputs do not agree across corners. The clock skew measured inside the built lane is
+641.4&nbsp;ps for NC-4 and 1,848.9&nbsp;ps for NC-5. The NC-5 figure is longer than the 698&nbsp;ps period of its modelled
+1.432&nbsp;GHz clock.</p>[[/only]]
+<p>[[none]] No lane was simulated at its modelled clock, and no lane, bank or chip was built with the 1024ths coder, the
+re-pipelined normaliser or the clamp. Those four blocks were simulated alone: the re-pipelined macros and the clamp pilot pass at
+2.40&nbsp;GHz at 0.70&nbsp;V and 1.00&nbsp;GHz at 0.50&nbsp;V, and the 1024ths macros at 2.40&nbsp;GHz and 1.15 to 1.20&nbsp;GHz.</p>
+[[only nc1]]<p>[[meas]] <b>Other checks on the NC-1 lane.</b> The routed netlist is formally equivalent to its RTL. Static timing of
+the lane gives 3.958, 3.455 and 3.083&nbsp;GHz at the typical 0.70&nbsp;V, slow 0.63&nbsp;V and slow 0.50&nbsp;V corners. The
+lane's top level passes layout-versus-schematic (481 instances), and its supply drop is 3.60% at 0.70&nbsp;V and 2.17% at
+0.50&nbsp;V. An antenna check leaves 2,171 nets above the ratio limit, down from 2,252, so it is not clean.</p>[[/only]]
+[[only nc3]]<p>[[meas]] <b>Other checks on the NC-3 lane.</b> The routed netlist is formally equivalent to its RTL. Static timing of
+the lane gives 1.056, 0.967 and 0.753&nbsp;GHz at the typical 0.70&nbsp;V, slow 0.63&nbsp;V and slow 0.50&nbsp;V corners. The
+first is below the 1.511&nbsp;GHz of the modelled lane clock, and the two were not reconciled. The lane's top level passes
+layout-versus-schematic (2,649 instances), and its supply drop is 3.83% at 0.70&nbsp;V and 2.26% at 0.50&nbsp;V. An antenna check
+leaves 7,997 nets above the ratio limit, down from 8,793, so it is not clean.</p>[[/only]]
+[[only nc2 nc4 nc5]]<p>[[none]] No formal equivalence, layout-versus-schematic, antenna or voltage-drop result is reported for this
+lane.</p>[[/only]]
+<p><b>The annotations.</b> [[meas]] Area is the summed placement footprint of a block's instances divided by the lane outline, in
+the earlier placement that the Layout tab draws, and "Channels, glue" is the remainder. It does not change with voltage. The
+current tiles are larger and hold 8T memories, and their shares were not extracted.
+[[meas]] Power is a share of the earlier NC-1 sum at 0.70&nbsp;V and 2.00&nbsp;GHz or at 0.50&nbsp;V and 0.595&nbsp;GHz, and exists
+nowhere else. That sum adds 12 macro energies, an assumed constant for the memories (8.0%) and a wire term computed from extracted
+capacitance (4.8%). Each macro energy comes from simulating a first NC-1 macro alone for 80 clock cycles. The vectors were computed
+in software from the general-corpus weights on 32 bytes from each of six CPU-memory workloads, and that computation approximates
+the trained network. [[model]] Latency is a block's pipeline stage count divided by the modelled lane clock of this design point at
+the selected voltage, for one instance. On the matrix tiles of NC-4 and NC-5 it is for one macro inside the tile. The memories
+carry no latency here.</p>
+<p>[[model]] <b>Depth and decode time.</b> The NC-1 tile is 31 cycles deep. With the re-pipelined normaliser and the 1024ths softmax
+and coder it would be 34 (4 + 7 + 4 + 11 + 8). The system model assumes 36, 55, 38, 38 and 40 cycles for NC-1 to NC-5. The decode
+times in the table add the block's steps to that assumed depth and divide by the modelled lane clock; they leave out the controller
+and the memory access. None of these is a measured end-to-end latency.</p>
+<p>[[model]] <b>Power at 1&nbsp;TB/s.</b> The chip-level figure in the table is a roll-up at 7&nbsp;nm with all lanes active on
+GPU data, at 90&nbsp;°C: lane power from activity replays on a sample of macros, scaled by macro counts, with wiring taken from
+older bank and chip layouts. It includes the controllers.</p>
 """),
     facts=[("Bytes predicted per step", "lane.k.{dp}"),
            ("Ternary weights in the trained network", "lane.params.{dp}"),
-           ("Weight capacity of the placed macros", "lane.cap.{dp}", "share of the trained weight count"),
-           ("Placed in the lane tile", "lane.placed.{dp}"),
-           ("Lane outline and status", "lane.outline.{dp}"),
-           ("Streams interleaved per lane", "lane.streams.{dp}", "assumption of the area model"),
-           ("Pipeline depth of the routed tile", "lane.depth.{dp}"),
+           ("Routed lane tile", "lane.outline.{dp}", "7 nm predictive kit; no silicon"),
+           ("Lane area used by the roll-up", "lane.rollup_area.{dp}", "roll-up chip area less the controllers, divided by the lane count"),
+           ("In the tile as first routed", "lane.placed.{dp}", "the current tile holds macros with this design point's own weights and compiled 8T memories"),
+           ("Weight capacity of the macros as first routed", "lane.cap.{dp}", "share of the trained weight count"),
+           ("Streams interleaved per lane", "lane.streams.{dp}", "assumption of the lane sizing"),
+           ("Pipeline depth of the tile as first routed", "lane.depth.{dp}"),
            ("Pipeline depth assumed by the system model", "lane.depth_model.{dp}"),
-           ("Lane clock", "lane.clock.{v}", "simulator constant, the same for all five design points; the variation analysis gives 2.002 / 0.871 / "
-            "0.595 / 0.345 GHz, and the repaired ExactNorm macro meets 1.930 GHz at 0.70 V under the flow's allowance for clock uncertainty"),
-           ("Lanes per pseudo-channel", "lane.lanes.{dp}.{v}", "model, sized on 2.002 / 0.871 / 0.595 / 0.345 GHz; nothing below 0.70 V was placed"),
-           ("Decode time, 512 B block", "lane.d512.{dp}.{v}", "model; codec only; at the simulator's lane clock"),
-           ("Decode time, 4 KB block in one lane", "lane.d4k.{dp}.{v}", "model; codec only; at the simulator's lane clock"),
-           ("Lane energy, stimulus-based", "lane.e_meas.{dp}.{v}", "sum of 12 separate macro simulations (80 cycles each) with assumed memory and wire terms; 0.70 V and 0.50 V only"),
-           ("Lane energy constant of the roll-up", "lane.e_model.{dp}.{v}", "model; static macro energies reduced by an assumed saving for zero activations and, for NC-3 to NC-5, for chunk gating, which no placed "
-            "lane contains. With uniform activity and no gating the same model gives 4.72, 15.3, 33.7, 149 and 485 pJ per bit at 0.70 V for "
-            "NC-1 to NC-5")],
+           ("Lane clock", "lane.clock.{dp}.{v}", "modelled: fixed supply, one synchronous clock, 99.95% of chips, slow matrix rows clamped at boot"),
+           ("Timing simulation of the routed lane passes at", "lane.sim.{dp}", "below the modelled lane clock"),
+           ("Lanes per pseudo-channel", "lane.lanes.{dp}.{v}", "modelled; no bank was built with these counts, and the routed NC-1 bank holds 8"),
+           ("Decode time, 512 B block", "lane.d512.{dp}.{v}", "model; codec only; cycles ÷ the modelled lane clock"),
+           ("Decode time, 4 KB block in one lane", "lane.d4k.{dp}.{v}", "model; codec only; cycles ÷ the modelled lane clock"),
+           ("Routed lane at 0.50 V and 0.342 GHz", "lane.p050.{dp}", "simulated on the routed netlist; includes leakage"),
+           ("Lane energy, earlier stimulus sum", "lane.e_meas.{dp}.{v}", "sum of 12 separate simulations of the first NC-1 macros (80 cycles each) with assumed memory and wire terms; 0.70 V and 0.50 V only"),
+           ("Chip power at 1 TB/s, 7 nm", "lane.w_model.{dp}.{v}", "modelled roll-up; all lanes active; GPU data; includes the controllers"),
+           ("Chip energy at 1 TB/s, 7 nm", "lane.e_model.{dp}.{v}", "the same roll-up, per bit")],
 )
 
 # ================================================================ embedding
@@ -751,22 +837,26 @@ Multiplying by the constants 131, 17, 37, 13 and 3 reduces to shifts and adds, t
 are 8-bit subtractors, and "mod 512" or "mod 256" keeps the low 9 or 8 bits. Adding the six rows takes five additions per element.</p>[[/only]]
 """),
     circuit=T(r"""
-<p>The ROM in the lane tile is an area model, a rectangle with an assumed read energy: 0.8&nbsp;pJ per cycle at 0.70&nbsp;V for the NC-1
-outline and 4.8&nbsp;pJ for the NC-5 outline. No ROM was laid out for the lanes. The assumed density, 0.015 to 0.024&nbsp;µm² per bit, is in
-line with the via-programmed ROM that was hardened for an earlier chip (0.0196&nbsp;µm² per bit).</p>
+<p>The ROM in the lane tile is an outline with an assumed read energy: 0.8&nbsp;pJ per cycle at 0.70&nbsp;V for the NC-1
+outline and 4.8&nbsp;pJ for the NC-5 outline. The assumed density, 0.015 to 0.024&nbsp;µm² per bit, is in
+line with the via-programmed ROM that was hardened for an earlier chip (0.0196&nbsp;µm² per bit). In the timing simulations the ROM is
+a behavioural model with a read delay. The lane's other memories were rebuilt as compiled 8T macros; no layout check of a lane ROM
+is reported.</p>
 """),
     notes=T(r"""
-<p>[[meas]] The tables are 32-bit floating point in training and in every evaluation. [[model]] The ROM sizes assume 4 bits per value, and
-no compression number was measured with tables rounded to 4 bits.</p>
+<p>[[meas]] The tables are 32-bit floating point in training and in the reference evaluation. The bit-exact evaluation of the
+hardware arithmetic uses integer tables: 4 bits per value for NC-1 and NC-2, 8 bits for NC-3, NC-4 and NC-5. With the same
+arithmetic coder, 4-bit tables cost 0.016 to 0.038 bits per byte on 512&nbsp;B blocks of the CPU corpus and 0.011 to 0.022 on the
+GPU corpus (workloads seen in training). 8-bit tables cost at most 0.0005. [[model]] The ROM sizes assume 4 bits per value.</p>
 [[only nc1 nc2]]<p>The ROM outline of this design point matches the table sizes at 4 bits per value.</p>[[/only]]
-[[only nc3 nc4 nc5]]<p>[[none]] At 4 bits per value the six tables of NC-3, NC-4 and NC-5 would need 80,106, 166,374 and 394,368 bytes.
-The ROM outlines in the lanes are 12, 18 and 48&nbsp;KB. How the hashed pair, triple and difference tables would be realised
-in hardware is not specified, and the gap is unexplained.</p>[[/only]]
+[[only nc3 nc4 nc5]]<p>[[none]] At 4 bits per value the six tables of NC-3, NC-4 and NC-5 would need 80,106, 166,374 and 394,368 bytes,
+and the evaluation used 8 bits per value. The ROM outlines in the lanes are 12, 18 and 48&nbsp;KB. How the hashed pair, triple and
+difference tables would be realised in hardware is not specified, and the gap is unexplained.</p>[[/only]]
 """),
     facts=[("Context bytes read", "embedding.taps.{dp}"), ("Tables", "embedding.tables.{dp}"), ("Vector produced", "embedding.out.{dp}"),
-           ("Table values", "embedding.vals.{dp}", "floating point in every evaluation"),
+           ("Table values", "embedding.vals.{dp}", "floating point in the reference evaluation"),
            ("Size at 4 bits per value", "embedding.b4.{dp}"),
-           ("ROM outline in the lane", "embedding.rom.{dp}", "area model")],
+           ("ROM outline in the lane", "embedding.rom.{dp}", "outline of the earlier placement, with an assumed energy")],
 )
 
 # ================================================================ causal convolution
@@ -844,9 +934,9 @@ block. The sigmoid and the softplus are functions of one number each. No hardwar
 or for the number format of the state.</p>
 """),
     circuit=T(r"""
-<p>The three matrices would map onto [[go ternary-matvec|ternary matrix-vector macros]]. In the placed lanes they are part of what the
-stand-in matvec macros account for by area. No macro implements the blend, and no MinGRU was simulated at gate level. The state belongs
-to the state outline described under [[go state-memory|hash and state memory]].</p>
+<p>The three matrices would map onto [[go ternary-matvec|ternary matrix-vector macros]]. The current lanes hold macros generated from every matrix of
+the GPU-corpus model, these three among them. No macro implements the blend, and no MinGRU was simulated at gate level as a block. The
+state belongs to the state memory described under [[go state-memory|hash and state memory]].</p>
 """),
     notes=T(r"""
 <p>[[meas]] The block is evaluated in software as trained. [[none]] No hardware form of the blend exists.</p>
@@ -928,8 +1018,10 @@ and one read port per head, which is what an [[go cell-sram8t|8T SRAM cell]] pro
 for an earlier language-model chip (8 × 4,096 slots × 16 bits, 318.8 × 349.9&nbsp;µm, 529&nbsp;ps access at 0.70&nbsp;V, 1.46&nbsp;pJ per
 read and 1.00&nbsp;pJ per write). Giving each head its own address cost 0.27% more area than sharing one address port in turn, and takes
 1 cycle where sharing takes 8.</p>
-<p>In the lanes of this codec the tables are part of an SRAM area model, described under [[go state-memory|hash and state memory]]. No hash
-table was laid out for these lanes, and the lane tiles contain no hash addressing logic.</p>
+<p>In the lanes of this codec the tables sit in a compiled 8T memory macro, described under [[go state-memory|hash and state memory]].
+The current NC-3, NC-4 and NC-5 lanes also hold a hash-table control macro of 5,798, 8,511 and 11,664 cells. Alone, it passes timing
+simulation at 2.00&nbsp;GHz at 0.70&nbsp;V and at 0.595&nbsp;GHz at 0.50&nbsp;V. How much of the addressing and read-out path it
+covers is not documented here.</p>
 """),
     notes=T(r"""
 <p>[[meas]] Every reported number uses the exact table: integer addresses from the sign bits, one table per head, cleared per block. The
@@ -938,9 +1030,9 @@ collisions and overwrites of a table this small are therefore inside the measure
 4&nbsp;KB blocks, 512 slots per head). It improved 2.2434 to 2.2207 bits per byte, raised the number of slots in use from 371.8 to 410.1 of
 512, and removed one projection matrix. The figures are means over four held-out files (source code, a high-resolution image, prose and a database) from single short
 runs. They are not comparable with the 29-file benchmark or with the memory-page corpora.</p>
-<p>[[model]] The memory that holds the tables in the lanes is an area model. For NC-5 that model sets aside 64&nbsp;KB for hash tables, which
-corresponds to 9-bit keys for 8 streams; the trained model uses 10-bit keys and would need 128&nbsp;KB. [[none]] No hash table, key register
-or read-out path was built or simulated at gate level for this codec.</p>
+<p>[[model]] The memory that holds the tables in the lanes is sized by assumption. For NC-5 it sets aside 64&nbsp;KB for hash tables, which
+corresponds to 9-bit keys for 8 streams; the trained model uses 10-bit keys and would need 128&nbsp;KB. [[none]] No simulation at gate
+level writes and reads a hash table as the codec would and compares the result with the software model.</p>
 """),
     facts=[("Heads", "hash-attention.heads.{dp}"), ("Key width per head", "hash-attention.kb.{dp}"), ("Slots per head", "hash-attention.slots.{dp}"),
            ("Value stored in a slot", "hash-attention.val.{dp}"), ("Table storage per stream", "hash-attention.bytes.{dp}"),
@@ -957,7 +1049,9 @@ STATEMEM = dict(
 [[go hash-attention|hash attention]] and the copy tables of [[go direct-copy|direct copy]]. Part of it is plain registers: the MinGRU
 state, the past inputs of the convolution and the last 32 bytes. All of it is cleared at the start of every block.</p>
 <p>The hash table is the unusual one. In every step each head writes one slot and reads another, so the memory needs a write port and a
-separate read port. An ordinary 6T SRAM cell has one port for both. An 8T cell adds two transistors that form a read port of its own.</p>
+separate read port. An ordinary 6T SRAM cell has one port for both. An 8T cell adds two transistors that form a read port of its own.
+All lane memories are now built from an [[go cell-sram8t|8T cell]], which also keeps its read and write margins at 0.50&nbsp;V where
+the 6T cell does not.</p>
 <p><b>Example</b> for NC-3. One stream keeps 8 heads × 256 slots × 16 bits = 4,096 bytes of hash tables and 4 tables × 256 sets × 4 ways ×
 17 bits = 8,704 bytes of copy tables, together 12.5&nbsp;KB, plus 78 state values, 650 past inputs and 32 bytes of history.</p>
 """),
@@ -975,24 +1069,27 @@ have independent addresses.</p>
 [[f state-memory.rec.{dp}]] and a history of 32 bytes. The evaluation code clears the tables in software, and no hardware clear was designed for this codec.</p>
 """),
     circuit=T(r"""
-[[only nc3]]<p>The NC-3 lane places one 72&nbsp;KB outline (216 × 108&nbsp;µm, 11.5&nbsp;pJ per cycle assumed at 0.70&nbsp;V) for the hash
-tables and the copy tables.</p>[[/only]]
-[[only nc4]]<p>The NC-4 lane places an 80&nbsp;KB state outline (224.64 × 108&nbsp;µm, 14.0&nbsp;pJ per cycle assumed at 0.70&nbsp;V), counted
-as 64&nbsp;KB of hash tables and 16&nbsp;KB of convolution and MinGRU state, and a 72&nbsp;KB copy outline (216 × 103.68&nbsp;µm,
-12.0&nbsp;pJ).</p>[[/only]]
-[[only nc5]]<p>The NC-5 lane places a 112&nbsp;KB state outline (288 × 116.64&nbsp;µm, 20.0&nbsp;pJ per cycle assumed at 0.70&nbsp;V), counted
-as 64&nbsp;KB of hash tables and 48&nbsp;KB of convolution and MinGRU state, and a 72&nbsp;KB copy outline (216 × 103.68&nbsp;µm,
-12.0&nbsp;pJ).</p>[[/only]]
-<p>These outlines are area models labelled 6T, rectangles with an assumed size and energy. Their assumed density,
-0.037 to 0.040&nbsp;µm² per bit with periphery, is 5.5 to 6.0 times denser than the 8T banks hardened for the earlier chip
-(0.217 to 0.219&nbsp;µm² per bit). Those banks used the [[go cell-sram8t|8T bit cell]] of 0.594 × 0.27&nbsp;µm.</p>
-<p>The outlines carry no access time, and the modelled lane clock comes from the logic macros alone. For scale, the hardened 8T hash bank
-of the earlier chip reads in 529&nbsp;ps at 0.70&nbsp;V and in 11.85&nbsp;ns at 0.45&nbsp;V. Both are longer than one period of the
-roll-up's lane clock at the same supply (495&nbsp;ps and 2.87&nbsp;ns), so that bank would not answer within one lane cycle.</p>
+[[only nc3]]<p>The NC-3 lane holds one 72&nbsp;KB memory for the hash tables and the copy tables, a compiled 8T macro of
+28,615.7&nbsp;µm². The earlier placement, which the Layout tab draws, had a 216 × 108&nbsp;µm outline in its place.</p>[[/only]]
+[[only nc4]]<p>The NC-4 lane holds an 80&nbsp;KB state memory of 31,352.8&nbsp;µm², counted as 64&nbsp;KB of hash tables and
+16&nbsp;KB of convolution and MinGRU state, and a 72&nbsp;KB copy memory of 28,615.7&nbsp;µm². Both are compiled 8T macros. The
+earlier placement, which the Layout tab draws, had outlines of 224.64 × 108&nbsp;µm and 216 × 103.68&nbsp;µm in their place.</p>[[/only]]
+[[only nc5]]<p>The NC-5 lane holds a 112&nbsp;KB state memory of 43,110.1&nbsp;µm², counted as 64&nbsp;KB of hash tables and
+48&nbsp;KB of convolution and MinGRU state, and a 72&nbsp;KB copy memory of 28,615.7&nbsp;µm². Both are compiled 8T macros. The
+earlier placement, which the Layout tab draws, had outlines of 288 × 116.64&nbsp;µm and 216 × 103.68&nbsp;µm in their place.</p>[[/only]]
+<p>The macros are compiled from a custom [[go cell-sram8t|8T bit cell]] of 0.108 × 0.351&nbsp;µm, 0.0379&nbsp;µm², which is 1.300
+times the 6T cell of 0.0292&nbsp;µm² used before. The twelve macros of the codec total 180,851&nbsp;µm², 1.262 times their 6T
+versions. At low supply a capacitor raises the word line during a write.</p>
+<p>In circuit simulation the memories run at 1.41&nbsp;GHz or more at 0.50&nbsp;V and at 4.26&nbsp;GHz or more at 0.70&nbsp;V, above
+every modelled lane clock.</p>
 """),
     notes=T(r"""
-<p>[[model]] Every memory area and energy in the lanes is an assumption. Nothing was laid out, extracted or simulated for these outlines,
-and no 6T cell exists in the cell library of this work.</p>
+<p>[[meas]] The memory macros are layouts, and all 13 compiled macros pass layout-versus-schematic. The routed lane tiles hold
+them. No figure for the area of a whole lane before and after the change of cell exists.</p>
+<p>[[model]] The margins are circuit simulation with importance sampling (120,000 trials) on a custom cell, not silicon and not a
+foundry cell. Read stability is 9.37σ at 0.50&nbsp;V and 90&nbsp;°C. Write margin is 6.09σ at 0.50&nbsp;V and 55&nbsp;°C with the
+word line raised by 120 to 127&nbsp;mV, and 5.91σ at 0.70&nbsp;V and 55&nbsp;°C with the boost off, which is 99.29% yield on 4&nbsp;Mb.
+The 6T cell at 0.50&nbsp;V has 1.38σ of read margin and 2.04σ of write margin.</p>
 [[only nc3]]<p>The 72&nbsp;KB outline of NC-3 compares with 12.5&nbsp;KB of hash and copy tables per stream. The
 number of streams it is meant to serve is not specified.</p>[[/only]]
 [[only nc4]]<p>For NC-4 the 64&nbsp;KB of hash tables matches 8 streams of 8,192 bytes. The 72&nbsp;KB copy outline is 8 streams of 9&nbsp;KB,
@@ -1000,13 +1097,11 @@ the size of a 2-way table; the trained 4-way tables need 17,408 bytes per stream
 [[only nc5]]<p>For NC-5 the 64&nbsp;KB of hash tables corresponds to 9-bit keys; the trained 10-bit keys need 16,384 bytes per stream,
 128&nbsp;KB for 8 streams. The 72&nbsp;KB copy outline is 8 streams of 9&nbsp;KB, the size of a 2-way table; the trained 4-way tables need
 136&nbsp;KB.</p>[[/only]]
-<p>[[meas]] The 8T cell was chosen for the earlier chip on margin. In a 40-sample cell Monte Carlo at 0.40&nbsp;V a read moved the storage
-node of a 6T cell by 31.1% of the supply and that of the 8T cell by 0.0%. Both cells yielded 100% at that voltage.</p>
 """),
     facts=[("Hash tables per stream", "state-memory.hash.{dp}"), ("Copy tables per stream", "state-memory.copy.{dp}"),
            ("Recurrent state per stream", "state-memory.rec.{dp}"), ("History per stream", "state-memory.hist.{dp}"),
-           ("Placed in the lane", "state-memory.placed.{dp}", "area models"),
-           ("Streams per lane", "state-memory.streams.{dp}", "assumption of the area model")],
+           ("In the lane", "state-memory.placed.{dp}", "compiled 8T macros"),
+           ("Streams per lane", "state-memory.streams.{dp}", "assumption of the lane sizing")],
 )
 
 # ================================================================ feed-forward layers and head
@@ -1089,7 +1184,7 @@ multiplications.</p>[[/only]]
 <p>The hardened hidden-layer macro takes 48 values of 4 bits and gives 96 values of 4 bits in 4 pipeline stages. Its last stage holds the
 non-linearity: the sum is clamped to the range 0 to 7 and squared by a look-up table that also divides by four (0, 1, 2, 3, 4, 5, 6, 7 →
 0, 0, 1, 2, 4, 6, 9, 12). The head macro takes 96 values of 3 bits and gives 52 signed values of 6 bits, also in 4 stages, and ends with a
-clamp. [[go ternary-matvec|The matvec macro's page]] shows the adder trees.</p>
+clamp. [[go ternary-matvec|The matrix-vector macro's page]] shows the adder trees.</p>
 """),
     circuit=T(r"""
 <p>Two macros realise these layers, both placed and routed with no design-rule violations. Static timing here uses an ideal clock, and
@@ -1104,16 +1199,21 @@ energy by 39.1% against the same macro driven by random vectors that toggle a qu
 The estimate in the table assumed 0.05 for the head (4.84&nbsp;pJ), and the stimulus figure is 27% above that one.</p>
 <p>Each macro has two sizes in the table. The die is the one it was hardened in, the footprint is what the lanes place, and the lane area
 shares use the footprint. The two sizes were not reconciled.</p>
-<p>The NC-1 lane places one hidden-layer macro and two head macros. The other four lanes place copies of the same two macros as stand-ins,
-as the [[go lane|lane page]] explains. The [[go matvec-tile|12-macro tile]] and the [[go matvec-stack|48-macro stack]] are the units that
-NC-4 and NC-5 are tiled from.</p>
+<p>The NC-1 lane places one hidden-layer macro and two head macros. As first routed, the other four lanes placed copies of the same two
+macros as stand-ins. The current lanes hold macros generated from each design point's own weights, as the [[go lane|lane page]]
+explains. The [[go matvec-tile|12-macro matrix tile]] and the [[go matvec-stack|48-macro matrix stack]] are the units that NC-4 and
+NC-5 are tiled from. The figures in the table above are for the first two macros and the clocks of the earlier roll-up.</p>
 """),
     notes=T(r"""
 <p>[[meas]] The trained matrices have 64.6 to 65.4% zero weights. The share of hidden values that are exactly zero was measured on 4&nbsp;KB
 pages of both corpora and is in the table below.</p>
-<p>[[meas]] The two macros carry the weights of the NC-1 configuration trained on the general file corpus. After their clock trees were
-rebuilt they match their RTL description bit for bit on 80 test vectors in simulation with back-annotated delays. [[none]] No compression number uses the integer arithmetic of the macros. The reported numbers come from the
-software model, which applies the ternary weights and the 15-level quantiser in floating-point arithmetic.</p>
+<p>[[meas]] The first two macros carried the weights of the NC-1 configuration trained on the general file corpus. After their clock trees were
+rebuilt they matched their RTL description bit for bit on 80 test vectors in simulation with back-annotated delays. The current macros
+carry the weights of the GPU-corpus models, and gate-level simulation of the routed macros matched the weight files in 27 of 27 checks
+on NC-1 to NC-3 and in 42 of 42 on six NC-5 matrix tiles. In the NC-1 round-trip simulation six 512&nbsp;B pages pass through the
+routed macros and decode without error. [[none]] It is not established that a corpus-wide compression number uses the integer
+arithmetic of the matrix macros. The reference numbers come from the software model, which applies the ternary weights and the
+15-level quantiser in floating-point arithmetic.</p>
 <p>[[meas]] ReLU² replaced an earlier gated non-linearity (SwiGLU) in a sweep on a predecessor network of about 6.7&nbsp;million weights
 (1,500 training steps, 4&nbsp;KB blocks). With a hidden layer 1.5 times as wide it cost 0.012 bits per byte (2.2434 → 2.2556), removed a
 look-up table and a multiplication per value, and raised the share of hidden values at exactly zero from 83.1% to 96.5%. The figures are means over four held-out files (source code, a high-resolution image, prose and a database) from single short
@@ -1173,11 +1273,12 @@ port with one bit per chunk, and the logic that detects an all-zero chunk is out
     notes=T(r"""
 <p>[[meas]] The share of all-zero chunks was measured in software on 4&nbsp;KB pages of both corpora and is in the table below. An earlier
 study on the 29-file general benchmark gave 48.6% for NC-4 and 66.0% for NC-5.</p>
-<p>[[model]] The lane energy constants of the roll-up (28.5, 104 and 347&nbsp;pJ per bit at 0.70&nbsp;V for NC-3, NC-4 and NC-5) are stated to
-include ReLU² sparsity and chunk gating. Without gating and with uniform activity the same model gives 33.7, 149 and 485&nbsp;pJ per bit.
-No per-block data exists for the saving.</p>
-<p>[[none]] No placed lane contains chunk gating. The stand-in macros in the lanes have no enable input, and the logic that would detect
-all-zero chunks was not built.</p>
+<p>[[model]] The lane energy constants of the earlier roll-up (28.5, 104 and 347&nbsp;pJ per bit at 0.70&nbsp;V for NC-3, NC-4 and NC-5) were
+stated to include ReLU² sparsity and chunk gating. Without gating and with uniform activity the same model gave 33.7, 149 and 485&nbsp;pJ per bit.
+No per-block data exists for the saving. The current roll-up, scaled from activity replays on sampled macros with all lanes active on
+GPU data, gives 63.2, 214 and 794&nbsp;pJ per bit for the whole chip at 0.70&nbsp;V and 7&nbsp;nm.</p>
+<p>[[none]] No routed lane contains chunk gating. The matrix macros in the lanes have no enable input, and the logic that would detect
+all-zero chunks was not built. The clock gate that the routed lanes do have stops a whole lane.</p>
 """),
     facts=[("Chunks of 32 hidden values", "zero-skip.chunks.{dp}"),
            ("All-zero chunks, CPU-memory corpus", "zero-skip.cz_cpu.{dp}", "measured, 4 KB pages"),
@@ -1229,6 +1330,8 @@ Since \(g / 2^{k} \approx 4/\sqrt{S}\), the macro computes \(y_i \approx 4\,x_i/
 </ol>
 <p>The 96 inputs travel through registers alongside the sum, so that each meets its own gain in stage 4. The placed macro has six stages.
 Where the sixth register cut lies is not known, so the sixth stage is not placed in the diagram.</p>
+<p>A re-pipelined version has seven stages. It splits the multiplication across two stages and uses a carry-save step in the sum.
+It exists as a standalone macro and is not in any routed lane.</p>
 """),
     circuit=T(r"""
 <p>The macro was hardened in a square die of 65.2&nbsp;µm on a side (4,254.6&nbsp;µm²), with 24,711 cells, placed and routed with no
@@ -1236,18 +1339,21 @@ design-rule violations. The lanes place it with a footprint of 65.28 × 65.28&nb
 footprint. The two sizes were not reconciled.
 1,440 of the cells are hold buffers, needed because the inputs pass through a register at every stage. The registers are 879 instances of
 the 4-bit [[go cell-flop|flip-flop cell]], and the arithmetic is built from the kit's standard cells.</p>
-<p>After the repair of its clock tree ExactNorm is the slowest of the five leaf macros at 0.70&nbsp;V: 1.930&nbsp;GHz in static timing with
-an ideal clock and the flow's allowance for clock uncertainty, 2.025&nbsp;GHz with the clock tree's own delays included and no allowance,
-which leaves 6&nbsp;ps at 2.00&nbsp;GHz. Before the repair it reached 2.340&nbsp;GHz. The lane clocks of the roll-up (2.021&nbsp;GHz at
-0.70&nbsp;V and the lower-voltage values) and those of the variation analysis (2.002&nbsp;GHz at 0.70&nbsp;V) were fixed before the repair
-and were not derived again. At 0.70&nbsp;V both, and the 2.00&nbsp;GHz of the stimulus runs, are above the 1.930&nbsp;GHz that the repaired
-macro meets under that allowance. At 1.930&nbsp;GHz eight NC-1 lanes carry 30.9&nbsp;GB/s per pseudo-channel, against the
-31.25&nbsp;GB/s they are sized for. At 2.00&nbsp;GHz they carry 32.0&nbsp;GB/s.</p>
-<p>In the stimulus runs, whose input vectors were computed in software from the general-corpus NC-1 model on excerpts of six
-CPU-memory workloads, it uses 10.15&nbsp;pJ per cycle at 0.70&nbsp;V and
+<p>The six-stage macro is the slowest of the five leaf macros at 0.70&nbsp;V: 1.930&nbsp;GHz in static timing at the typical corner,
+with an ideal clock and the flow's allowance for clock uncertainty. The normaliser cannot be clamped, so under the fixed clock it is
+timed at 4.8σ, where it reaches 1.408&nbsp;GHz at 0.70&nbsp;V and 0.369&nbsp;GHz at 0.50&nbsp;V. That is below every modelled lane clock
+at 0.70&nbsp;V (1.427 to 1.745&nbsp;GHz).</p>
+<p>The re-pipelined normaliser removes that limit. It was hardened as a standalone macro of 71.82 × 71.82&nbsp;µm (5,158&nbsp;µm²)
+with 24,483 cells and no design-rule violations. Static timing gives 2.689&nbsp;GHz at 0.70&nbsp;V and 1.202&nbsp;GHz at
+0.50&nbsp;V, and at 4.8σ it reaches 1.962&nbsp;GHz at 0.70&nbsp;V and 0.514&nbsp;GHz at 0.50&nbsp;V. In timing simulation of the
+routed macro alone it passes at 2.40&nbsp;GHz at 0.70&nbsp;V and at 1.00&nbsp;GHz at 0.50&nbsp;V, and fails at 3.80&nbsp;GHz. Its
+static energy estimate is 11.48&nbsp;pJ per cycle at 0.70&nbsp;V, against 10.40 for the six-stage macro. The modelled lane clocks
+assume this version. The routed lanes hold the six-stage macro.</p>
+<p>In the earlier stimulus runs, whose input vectors were computed in software from the general-corpus NC-1 model on excerpts of six
+CPU-memory workloads and whose clocks are those of the earlier roll-up, the six-stage macro uses 10.15&nbsp;pJ per cycle at 0.70&nbsp;V and
 2.00&nbsp;GHz, which is 16.0% of the lane, and 4.78&nbsp;pJ at 0.50&nbsp;V and 0.595&nbsp;GHz. Its clock network takes 29.3% of its energy at
 0.70&nbsp;V. Glitches, transitions that settle before the next clock edge and carry no information, take 17.5%.</p>
-<p>At the selected supply one pass through the macro takes [[f exactnorm.lat.{v}]].</p>
+<p>At the selected supply one pass through the six-stage macro takes [[f exactnorm.lat.{dp}.{v}]].</p>
 """),
     notes=T(r"""
 <p>[[meas]] After its clock tree was rebuilt the macro matches its RTL description bit for bit on 80 test vectors in simulation with
@@ -1258,13 +1364,15 @@ On the NC-1 configuration, with the same 14,592 weights and the same copy cache,
 shift-only norm. In a two-layer model the share of zero outputs of the second layer fell from 94.5% with the shift-only norm (no copy cache) to 90% with
 the exact norm (with the copy cache), on the same 29-file benchmark. The two runs differ in more than the norm.
 [[model]] In the analytic model of that time the exact norm raised the energy from 75.1 to 81.3&nbsp;pJ per byte.</p>
-<p>[[none]] The macro has no per-channel gain, and where the trained gains go in hardware is not specified. No compression number
-uses the macro's 5-bit gain or its integer rounding. The macro has 96 channels. The trained norms have between 48 and 1,536 channels, and
+<p>[[meas]] In the NC-1 round-trip simulation six 512&nbsp;B pages pass through the routed six-stage macro and decode without error.
+[[none]] The macro has no per-channel gain, and where the trained gains go in hardware is not specified. It is not established that
+any corpus-wide compression number uses the macro's 5-bit gain or its integer rounding. The macro has 96 channels. The trained norms have between 48 and 1,536 channels, and
 no macro of another width was built.</p>
 """),
     facts=[("Norms in the trained network", "exactnorm.inst.{dp}"), ("Macros placed in the lane", "exactnorm.placed.{dp}", "96 channels each"),
            ("Share of lane area", "exactnorm.share.{dp}", "placement footprints"), ("Macro", "exactnorm.area"),
-           ("Time through the macro", "exactnorm.lat.{v}", "model: stages ÷ the roll-up's lane clock, which was fixed before the clock-tree repair"),
+           ("Time through the macro", "exactnorm.lat.{dp}.{v}", "model: 6 stages ÷ the modelled lane clock of this design point"),
+           ("Re-pipelined version", "exactnorm.p7", "standalone macro; not in any routed lane"),
            ("Fastest clock, static timing", "exactnorm.fmax.{v}",
             "after the clock-tree repair; ideal clock with the flow's allowance for clock uncertainty; no 0.55 V corner exists"),
            ("Energy per cycle, static estimate", "exactnorm.e.{v}", "assumed switching activity 0.25"),
@@ -1333,12 +1441,14 @@ previous step read and the other to the set addressed by the context one byte ea
 <p>The hash needs no multiplier. The tables are cleared at the start of every block.</p>
 """),
     circuit=T(r"""
-<p>The copy tables are an SRAM area model in every lane, a rectangle with an assumed energy per cycle. For the selected design point it
-is [[f direct-copy.placed.{dp}]]. In the NC-1 lane this outline covers 13.8% of the tile, more than any logic block.</p>
+<p>The copy tables sit in a memory compiled from the [[go cell-sram8t|8T cell]]. For the selected design point it
+is [[f direct-copy.placed.{dp}]]. In the NC-1 lane the macro is about 15% of the routed tile, more than any logic block, and 1.16
+times the 6T version it replaced. The Layout tab draws the earlier placement, where an outline of 164.16 × 54&nbsp;µm stood in its
+place for NC-1.</p>
 <p>The hash, the tag comparators, the move-to-front logic and the vote adders are not in the tile netlists. The local candidates need a
 32-byte history register, four subtractors and wiring, which are not in the tile netlists either.</p>
-<p>A copy bank was hardened for the earlier language-model chip from [[go cell-sram8t|8T cells]]: four tables of 4,096 entries
-of 36 bits, 479.1 × 263.5&nbsp;µm, 560&nbsp;ps access at 0.70&nbsp;V. No such bank was built for this codec.</p>
+[[only nc1]]<p>For NC-1 that logic exists as test-bench RTL in the round-trip simulation, where the decoder updates the copy memory
+as it recovers each byte.</p>[[/only]]
 """),
     notes=T(r"""
 <p>[[meas]] The copy cache is part of every reported compression number, evaluated in software exactly as specified: integer hashes, tags,
@@ -1346,15 +1456,15 @@ ways and the clear at each block start. The hit rates in the table are the share
 <p>[[meas]] On the 29-file general benchmark (4&nbsp;KB blocks; not comparable with the memory-page corpora) the one-layer two-byte model
 scored 4.954 bits per byte without a copy cache and 4.335 with the 1,536-byte cache of NC-1. For the two-layer model, growing the cache from
 1.5 to 6 and 12&nbsp;KB per stream gave 4.169, 3.938 and 3.852 bits per byte. The gain is concentrated in repetitive text and logs.</p>
-<p>[[model]] The SRAM outlines are assumptions. Those of NC-4 and NC-5 hold 9&nbsp;KB per stream, the size of a 2-way table, and the trained
+<p>[[model]] The memory sizes are assumptions. Those of NC-4 and NC-5 hold 9&nbsp;KB per stream, the size of a 2-way table, and the trained
 4-way tables need 17,408 bytes per stream.</p>
-<p>[[none]] No hash, compare or vote logic was built for this codec.</p>
+<p>[[none]] No hash, compare or vote logic was laid out for this codec.</p>
 """),
     facts=[("n-gram lengths", "direct-copy.ng.{dp}"), ("Each table", "direct-copy.shape.{dp}"), ("An entry holds", "direct-copy.entry.{dp}"),
            ("Candidates per byte", "direct-copy.cand.{dp}"), ("Storage per stream", "direct-copy.bytes.{dp}"),
            ("Bytes with a copy hit, CPU-memory corpus", "direct-copy.hit_cpu.{dp}", "measured, 4 KB pages"),
            ("Bytes with a copy hit, GPU-memory corpus", "direct-copy.hit_gpu.{dp}", "measured, 4 KB pages"),
-           ("Memory outline in the lane", "direct-copy.placed.{dp}", "area model")],
+           ("Memory in the lane", "direct-copy.placed.{dp}", "compiled 8T macro")],
 )
 
 # ================================================================ nibble softmax
@@ -1376,8 +1486,11 @@ and 8, and the remaining thirteen are far lower. The power table gives the weigh
 first receives 1, and the other 48 are shared out in proportion to the weights, which gives 35, 9 and 4. The frequencies are 36, 10, 5
 and thirteen 1s, which add to 64. The top value gets 36/64 = 0.56. An exact softmax of the same scores would give it 0.73, and the
 difference went to the thirteen values that hold the minimum of 1.</p>
-[[only nc3 nc4 nc5]]<p>NC-3, NC-4 and NC-5 were trained and measured with a single 256-way softmax, shown in the diagram. Their lanes place
-two nibble softmax macros, which no reported number uses.</p>[[/only]]
+<p>Sixty-four is coarse. The largest frequency the macro can give is 49, so the most certain prediction still costs
+log<sub>2</sub>(64/49) = 0.39 bits per nibble. A second version of the macro gives frequencies that add to 1,024. Its largest
+frequency is 1,009, and the same prediction costs 0.02 bits.</p>
+[[only nc3 nc4 nc5]]<p>NC-3, NC-4 and NC-5 were trained with a single 256-way softmax, shown in the diagram. Their lanes place
+two nibble softmax macros, and the hardware codes each byte as two nibbles.</p>[[/only]]
 """),
     math=T(r"""
 <p>The softmax of logits \(z\), and the split of a byte into its high nibble h and low nibble l:</p>
@@ -1412,34 +1525,47 @@ by a 7-bit reciprocal. With \(s = \sum_j w_j\), \(q\) the position of the leadin
 </ol>
 [[only nc1 nc2]]<p>A lane that codes two bytes per step needs four of these, a high and a low nibble for each byte. The hi→lo table has
 256 rows of 16 values for each of the two bytes and is part of the lane's ROM.</p>[[/only]]
+<p>The 1024ths version has eleven stages. Its power table has 44 entries and its reciprocal table 32. Every value first receives 1
+and the other 1,008 are shared out, so the 16 frequencies add to exactly 1,024. The product of weight and reciprocal is kept in
+carry-save form for one stage, and the running sums are formed in three stages.</p>
 """),
     circuit=T(r"""
 <p>The macro was hardened in a square die of 42.8&nbsp;µm on a side (1,829.3&nbsp;µm²), with 8,655 cells, placed and routed with no
 design-rule violations. The lanes place it with a footprint of 40.704 × 39.744&nbsp;µm (1,618&nbsp;µm²), and the lane area shares use
 that footprint. The two sizes were not reconciled.
-In static timing with an ideal clock it reaches 2.216&nbsp;GHz at 0.70&nbsp;V and 0.966&nbsp;GHz at 0.50&nbsp;V.</p>
-<p>In the stimulus runs, whose input vectors were computed in software from the general-corpus NC-1 model on excerpts of six
-CPU-memory workloads, each macro uses 3.60&nbsp;pJ per cycle at 0.70&nbsp;V and 2.00&nbsp;GHz. The softmax inputs in those runs are head
+In static timing with an ideal clock it reaches 2.216&nbsp;GHz at 0.70&nbsp;V and 0.966&nbsp;GHz at 0.50&nbsp;V. This is the
+ten-stage 64ths macro, and it is the one in the routed lanes.</p>
+<p>Two later versions exist as standalone macros and are in no routed lane. The softmax cannot be clamped, so under the fixed clock
+it is timed at 4.8σ. A re-pipelined 64ths macro with eleven stages (45.36 × 45.36&nbsp;µm, 8,722 cells) raises the 4.8σ clock at
+0.70&nbsp;V from 1.641 to 2.040&nbsp;GHz. The 1024ths macro, also eleven stages, is 64.26 × 64.26&nbsp;µm (4,129&nbsp;µm², twice the
+area) with 19,633 cells and no design-rule violations. Static timing gives 2.760&nbsp;GHz at 0.70&nbsp;V and 1.441&nbsp;GHz at
+0.50&nbsp;V, and 2.043&nbsp;GHz at 4.8σ at 0.70&nbsp;V. In timing simulation of the routed macro alone it matches a software reference
+on 64 vectors at 2.40&nbsp;GHz at 0.70&nbsp;V and at 1.20&nbsp;GHz at 0.50&nbsp;V, and fails at 3.80&nbsp;GHz. Its static energy
+estimate is 8.39&nbsp;pJ per cycle at 0.70&nbsp;V, against 4.20 for the eleven-stage 64ths macro. At 0.55 and 0.50&nbsp;V the softmax
+at 4.8σ, not the matrix rows, sets the NC-1 lane clock.</p>
+<p>In the earlier stimulus runs, whose input vectors were computed in software from the general-corpus NC-1 model on excerpts of six
+CPU-memory workloads and whose clocks are those of the earlier roll-up, each ten-stage macro uses 3.60&nbsp;pJ per cycle at 0.70&nbsp;V and 2.00&nbsp;GHz. The softmax inputs in those runs are head
 outputs without the candidate votes or the hi→lo correction. The four of the NC-1 lane together use
 14.4&nbsp;pJ, which is 22.7% of the lane and its largest share. At 0.50&nbsp;V and 0.595&nbsp;GHz each uses 1.66&nbsp;pJ. The clock network
 takes 39.7% of the macro's energy at 0.70&nbsp;V and glitches take 17.7%.</p>
-<p>At the selected supply one pass through the macro takes [[f nibble-softmax.lat.{v}]], the longest of the five leaf macros.</p>
+<p>At the selected supply one pass through the ten-stage macro takes [[f nibble-softmax.lat.{dp}.{v}]], the longest of the five leaf macros.</p>
 """),
     notes=T(r"""
-<p>[[meas]] Every reported compression number uses a softmax computed in software in floating point and a software binary arithmetic coder.
+<p>[[meas]] The reference compression numbers use a softmax computed in software in floating point and a software binary arithmetic coder.
 NC-1 and NC-2 use two 16-way softmaxes per byte, and NC-3, NC-4 and NC-5 use one 256-way softmax.</p>
-<p>[[meas]] The macro matches its RTL description bit for bit on 80 test vectors in simulation with back-annotated delays.</p>
-<p>[[none]] No compression number uses the macro's integer frequencies, so what the 6-bit frequencies cost in bits per byte on real data
-was not measured. One bound follows from the format by arithmetic. The largest frequency the macro can output is 49 of 64, so a nibble
-costs at least log<sub>2</sub>(64/49) = 0.39 bits and a byte at least 0.77 bits, however sure the predictor is. The software coder has no
-such floor.</p>
-[[only nc3 nc4 nc5]]<p>[[none]] No model with hash attention was trained with a two-nibble head, so the compression of this design point
-with the placed output stage is unknown.</p>[[/only]]
+<p>[[meas]] The ten-stage macro matches its RTL description bit for bit on 80 test vectors in simulation with back-annotated delays.</p>
+<p>[[meas]] What the integer frequencies cost was measured with a software model that is bit-exact to the hardware arithmetic, on
+all five design points. With 64ths a byte costs at least 0.7705 bits, however sure the predictor is, and the measured cost on
+512&nbsp;B blocks of the CPU corpus is 0.33 to 0.56 bits per byte over the arithmetic coder with the same integer tables. With
+1024ths the cost falls to 0.04 to 0.05. The table on the [[go entropy-coder|coder page]] has every figure.</p>
+<p>[[none]] The 1024ths softmax is in no routed lane, bank or chip. Every compression figure that uses it describes hardware that is
+specified and hardened as a macro, and not integrated.</p>
 """),
-    facts=[("In the reported numbers", "nibble-softmax.used.{dp}"), ("Macros placed in the lane", "nibble-softmax.placed.{dp}"),
+    facts=[("In the reference numbers", "nibble-softmax.used.{dp}"), ("Macros placed in the lane", "nibble-softmax.placed.{dp}", "64ths, 10 stages"),
            ("Share of lane area", "nibble-softmax.share.{dp}", "placement footprints"), ("Macro", "nibble-softmax.area"),
            ("Output", "nibble-softmax.out"),
-           ("Time through the macro", "nibble-softmax.lat.{v}", "model: stages ÷ the roll-up's lane clock"),
+           ("Time through the macro", "nibble-softmax.lat.{dp}.{v}", "model: 10 stages ÷ the modelled lane clock of this design point"),
+           ("1024ths version", "nibble-softmax.m1024", "standalone macro; not in any routed lane"),
            ("Fastest clock, static timing", "nibble-softmax.fmax.{v}", "ideal clock; no 0.55 V corner exists"),
            ("Energy per cycle, static estimate", "nibble-softmax.e.{v}", "assumed switching activity 0.25"),
            ("Energy per cycle, with stimulus", "nibble-softmax.vcd.{v}", STIM_NOTE)],
@@ -1447,13 +1573,13 @@ with the placed output stage is unknown.</p>[[/only]]
 
 # ================================================================ entropy coder
 CODER = dict(
-    lede="The entropy coder writes each symbol in a number of bits that matches its probability. Every reported size comes from an "
-         "arithmetic coder in software, and the lanes place a hardened coder of a different kind.",
+    lede="The entropy coder writes each symbol in a number of bits that matches its probability. The reference sizes come from an "
+         "arithmetic coder in software. The lanes place a hardened range-ANS coder in 64ths, and a 1024ths version exists as a macro.",
     plain=T(r"""
 <p>An entropy coder turns probabilities into bits. A symbol that the predictor gave probability p costs about log<sub>2</sub>(1/p) bits,
 which can be a fraction of a bit. Fractions are possible because the coder does not write each symbol separately. It keeps a state that
 many symbols share and writes bits only when the state fills up.</p>
-<p>The reported numbers use a <b>binary arithmetic coder</b> in software. It keeps an interval of numbers. Each yes-or-no decision splits
+<p>The reference numbers use a <b>binary arithmetic coder</b> in software. It keeps an interval of numbers. Each yes-or-no decision splits
 the interval in proportion to the two probabilities and keeps the part that belongs to what happened. A likely outcome shrinks the interval
 a little and costs little. At the end the coder writes enough bits to name one number inside the interval. A byte is coded as eight such
 decisions, top bit first.</p>
@@ -1465,6 +1591,9 @@ and 36 to 45. Start at x = 1,000. Coding A gives (1,000 div 36) × 64 + (1,000 m
 large (1,756 ≥ 10 × 64), so its low 6 bits, the value 28, are written and x becomes 27. Then x = (27 div 10) × 64 + (27 mod 10) + 36 = 171.
 The decoder starts at 171. 171 mod 64 = 43 lies in B's slots, so the symbol is B and x = 10 × 2 + 43 − 36 = 27. That is below 64, so it
 reads 6 bits back: x = 27 × 64 + 28 = 1,756. 1,756 mod 64 = 28 lies in A's slots, so the symbol is A and x = 36 × 27 + 28 = 1,000.</p>
+<p>The <b>1024ths coder</b> is the same scheme with finer probabilities. Frequencies are out of 1,024, the state is 16 bits (1,024 to
+65,535), and a step writes or reads zero, one or two 6-bit groups. It was built because 64ths cost a third to a half of a bit per
+byte on real data, as the table under the diagram shows.</p>
 """),
     math=T(r"""
 <p>The software coder asks eight questions per byte. With \(S\) the set of byte values that agree with the bits coded so far and
@@ -1500,37 +1629,89 @@ until 16 cycles later and the seven-cycle loop causes no conflict. The states ar
     circuit=T(r"""
 <p>The macro is the smallest of the five. It was hardened in a square die of 28.6&nbsp;µm on a side (818.3&nbsp;µm²), with 3,185 cells,
 placed and routed with no design-rule violations. The lanes place it with a footprint of 27.648 × 24.96&nbsp;µm (690&nbsp;µm²), and the
-lane area shares use that footprint. The two sizes were not reconciled. In static timing with an ideal clock it reaches 2.177&nbsp;GHz at 0.70&nbsp;V and 0.954&nbsp;GHz at 0.50&nbsp;V.</p>
-<p>In the stimulus runs, whose input vectors were computed in software from the general-corpus NC-1 model on excerpts of six
-CPU-memory workloads, each macro uses 1.28&nbsp;pJ per cycle at 0.70&nbsp;V and 2.00&nbsp;GHz. The coder's inputs in those runs come from a
+lane area shares use that footprint. The two sizes were not reconciled. In static timing with an ideal clock it reaches 2.177&nbsp;GHz at 0.70&nbsp;V and 0.954&nbsp;GHz at 0.50&nbsp;V.
+This is the seven-stage 64ths macro, and it is the one in the routed lanes.</p>
+<p>Two later versions exist as standalone macros and are in no routed lane. The coder cannot be clamped, so under the fixed clock
+it is timed at 4.8σ. A re-pipelined 64ths macro with eight stages (34.02 × 34.02&nbsp;µm, 3,197 cells) raises the 4.8σ clock at
+0.70&nbsp;V from 1.629 to 2.021&nbsp;GHz. The 1024ths coder, also eight stages, is 37.80 × 37.80&nbsp;µm (1,429&nbsp;µm²) with 5,292
+cells and no design-rule violations. Static timing gives 2.736&nbsp;GHz at 0.70&nbsp;V and 1.320&nbsp;GHz at 0.50&nbsp;V, and
+2.048&nbsp;GHz at 4.8σ at 0.70&nbsp;V. In timing simulation of the routed macro alone, 256 encode steps and 256 decode steps over
+16 streams return every state to its start, at 2.40&nbsp;GHz at 0.70&nbsp;V and at 1.15&nbsp;GHz at 0.50&nbsp;V; it fails at
+3.80&nbsp;GHz.</p>
+<p>One 1024ths softmax and one 1024ths coder together take 2,343&nbsp;µm² more than the eleven-stage and eight-stage 64ths pair
+(5,558 against 3,215&nbsp;µm²), and 5.01&nbsp;pJ more per nibble at 0.70&nbsp;V (1.83&nbsp;pJ at 0.50&nbsp;V) by static estimate.
+The source states this as about 3.5% of the NC-1 lane tile and as 10.26&nbsp;W at 0.70&nbsp;V and 3.74&nbsp;W at 0.50&nbsp;V over a
+whole chip at 1,024&nbsp;GB/s. The area figure counts one softmax and one coder per lane; an NC-1 or NC-2 lane holds four of each
+and the other lanes two. The routed lane areas do not include it, and whether the 1&nbsp;TB/s power roll-up includes the energy is
+not stated.</p>
+<p>In the earlier stimulus runs, whose input vectors were computed in software from the general-corpus NC-1 model on excerpts of six
+CPU-memory workloads and whose clocks are those of the earlier roll-up, each seven-stage macro uses 1.28&nbsp;pJ per cycle at 0.70&nbsp;V and 2.00&nbsp;GHz. The coder's inputs in those runs come from a
 software softmax of those vectors. The four of the NC-1 lane use
 5.11&nbsp;pJ together, 8.1% of the lane. At 0.50&nbsp;V and 0.595&nbsp;GHz each uses 0.61&nbsp;pJ. The clock network takes 54.1% of the
 macro's energy at 0.70&nbsp;V, because most of the macro is registers, and glitches take 8.0%.</p>
-<p>At the selected supply one pass through the macro takes [[f entropy-coder.lat.{v}]].</p>
+<p>At the selected supply one pass through the seven-stage macro takes [[f entropy-coder.lat.{dp}.{v}]].</p>
 <p>The data path is not a table-based ANS coder. Table-based ANS looks the next state up in a
 table. This data path computes it with a division, which is the range variant of ANS.</p>
 """),
     notes=T(r"""
-<p>[[meas]] Every reported size is the output of the software binary arithmetic coder, whose decoder reproduces the input exactly. The
+<p>[[meas]] The reference sizes are the output of the software binary arithmetic coder, whose decoder reproduces the input exactly. The
 size of a block is the smaller of the coder's output and the raw block, plus a header.</p>
-<p>[[none]] No compression number was produced with the hardened coder. Its 6-bit frequencies and 12-bit state are coarser than the
-software coder's 28-bit probabilities, and the cost of that on real data was not measured.</p>
-<p>[[meas]] The macro matches its RTL description bit for bit on 100 test vectors in simulation with back-annotated delays. A simulation
-of the NC-1 tile that starts from unknown register values found that the coder's state output register had no reset. The tile's stand-in
-wiring feeds that output back to the first macro, so the unknown values never cleared. The NC-1 tile now forces the fed-back value to zero during
-reset; the macro itself was not changed. With that fix one timing simulation, at 0.50&nbsp;V and 0.595&nbsp;GHz, shows no unknown values
-over 30 cycles. It used the macros as they stood before their clock trees were rebuilt, with the delays of their clock buffers set to
-zero, and it does not check the outputs. No simulation of the fixed tile exists at 0.70&nbsp;V.</p>
-<p>[[none]] No simulation at lane level or above compresses data and decompresses it again through this coder.</p>
+<p>[[meas]] The cost of the hardware coder was measured with a software model that is bit-exact to the hardware arithmetic: integer
+tables, the integer softmax and the range-ANS step, with probabilities in 64ths, 256ths or 1024ths. It encoded and decoded
+27,658,998 blocks (25.18&nbsp;GB) on all five design points with no mismatch. The table under the diagram gives the results. The
+64ths coder has a floor of 0.7705 bits per byte. On workloads held out of training the sizes are estimates, built from the
+floating-point result and the coder's cost measured on one fold.</p>
+<p>[[meas]] The seven-stage macro matches its RTL description bit for bit on 100 test vectors in simulation with back-annotated
+delays. In the NC-1 round-trip simulation, four of these routed macros encode six 512&nbsp;B pages and decode them again without
+error, at 0.70&nbsp;V and 1.00&nbsp;GHz. That simulation is the only one above macro level that compresses and decompresses data,
+and it uses the 64ths coder.</p>
+<p>[[none]] The 1024ths coder is in no routed lane, bank or chip. Every compression figure that uses it describes hardware that is
+specified and hardened as a macro, and not integrated.</p>
 """),
-    facts=[("In the reported numbers", "entropy-coder.used"), ("Macros placed in the lane", "entropy-coder.placed.{dp}"),
+    facts=[("In the reference numbers", "entropy-coder.used"), ("Macros placed in the lane", "entropy-coder.placed.{dp}", "64ths, 7 stages"),
            ("Share of lane area", "entropy-coder.share.{dp}", "placement footprints"), ("Macro", "entropy-coder.area"),
            ("State", "entropy-coder.state"),
-           ("Time through the macro", "entropy-coder.lat.{v}", "model: stages ÷ the roll-up's lane clock"),
+           ("Time through the macro", "entropy-coder.lat.{dp}.{v}", "model: 7 stages ÷ the modelled lane clock of this design point"),
+           ("1024ths version", "entropy-coder.m1024", "standalone macro; not in any routed lane"),
            ("Fastest clock, static timing", "entropy-coder.fmax.{v}", "ideal clock; no 0.55 V corner exists"),
            ("Energy per cycle, static estimate", "entropy-coder.e.{v}", "assumed switching activity 0.25"),
            ("Energy per cycle, with stimulus", "entropy-coder.vcd.{v}", STIM_NOTE)],
 )
+
+# Bits per byte with each coder, from the bit-exact software model of the hardware arithmetic (no rows clamped, original models,
+# workloads seen in training). Columns: floating point + arithmetic coder, integer tables + arithmetic coder, 64ths, 256ths, 1024ths.
+LADDER = {
+    "CPU-memory corpus, 512 B blocks": [("3.6849", "3.7226", "4.0558 (1.97×)", "3.8019 (2.10×)", "3.7639 (2.13×)"),
+                                        ("3.3968", "3.4125", "3.7986 (2.11×)", "3.4903 (2.29×)", "3.4493 (2.32×)"),
+                                        ("2.8836", "2.8839", "3.3635 (2.38×)", "2.9938 (2.67×)", "2.9333 (2.73×)"),
+                                        ("2.5800", "2.5805", "3.1116 (2.57×)", "2.7003 (2.96×)", "2.6326 (3.04×)"),
+                                        ("2.3997", "2.3999", "2.9595 (2.70×)", "2.5285 (3.16×)", "2.4546 (3.26×)")],
+    "GPU-memory corpus, 512 B blocks": [("5.8758", "5.8978", "6.1511 (1.30×)", "5.9468", "5.9348 (1.35×)"),
+                                        ("5.7248", "5.7356", "6.0129 (1.33×)", "5.7989", "5.7765 (1.38×)"),
+                                        ("5.3299", "5.3301", "5.7019 (1.40×)", "5.4076", "5.3761 (1.49×)"),
+                                        ("5.1847", "5.1847", "5.5785 (1.43×)", "5.2691", "5.2327 (1.53×)"),
+                                        ("5.0922", "5.0922", "5.4997 (1.45×)", "5.1787", "5.1412 (1.56×)")],
+    "CPU-memory corpus, 4 KB blocks": [("3.5372", "3.5713", "3.9028 (2.05×)", "3.6377", "3.5893 (2.23×)"),
+                                       ("3.2315", "3.2449", "3.6298", "3.3105", "3.2583 (2.46×)"),
+                                       ("2.7499", "2.7502", "3.2283", "2.8511", "2.7781 (2.88×)"),
+                                       ("2.4568", "2.4573", "2.9862", "2.5676", "2.4875 (3.22×)"),
+                                       ("2.2913", "2.2917", "2.8454", "2.4093", "2.3237 (3.44×)")],
+}
+
+
+def coder_ladder():
+    head = ["Design point", "Floating point, arithmetic coder", "Integer tables, arithmetic coder", "64ths coder (in the routed lanes)",
+            "256ths coder", "1024ths coder (standalone macros)"]
+    out = ""
+    for title, rows in LADDER.items():
+        t = table(head, [[DPS[dp]["name"]] + list(r) for dp, r in zip(ALL, rows)], row_dp=list(ALL))
+        out += f'<p class="hint" style="margin-top:.9rem"><b>{title}</b></p>{t}'
+    return section("What each coder costs in bits per byte",
+                   "Bits per byte from a software model that is bit-exact to the hardware arithmetic, on workloads seen in training, with "
+                   "no rows clamped. The ratio in brackets is 8 divided by the bits per byte, with no reserve for metadata. The routed lanes "
+                   "hold the 64ths coder. The 1024ths softmax and coder exist as standalone macros and are in no routed lane. Click a row to "
+                   "select that design point.", out)
+
 
 # ================================================================ nodes
 G = D.build()
@@ -1601,7 +1782,7 @@ def nodes():
     n.missing = {"diagram": "NC-1 and NC-2 were trained without the chunk penalty and have no zero-skip. Select NC-3, NC-4 or NC-5 above to see it."}
     N.append(n)
 
-    N.append(Node("exactnorm", "ExactNorm", "cir", parent="lane", dp_dependent=True, v_dependent=True, diagram=D.exactnorm(),
+    N.append(Node("exactnorm", "Normaliser (ExactNorm)", "cir", parent="lane", dp_dependent=True, v_dependent=True, diagram=D.exactnorm(),
                   layout=block_layout(("blk_exactnorm",)), mono=mono("cir-macros", "ml-layer", "signoff-power"), **EXACTNORM))
 
     n = Node("direct-copy", "Direct copy", "ml", parent="lane", dp_dependent=True, diagram=D.direct_copy,
@@ -1619,5 +1800,5 @@ def nodes():
                   layout=block_layout(("blk_nibble_softmax",)), mono=mono("ml-coding", "cir-macros", "signoff-power"), **NIBBLE))
 
     N.append(Node("entropy-coder", "Entropy coder", "cir", parent="lane", dp_dependent=True, v_dependent=True, diagram=D.entropy_coder(),
-                  layout=block_layout(("blk_tans",)), mono=mono("ml-coding", "cir-macros", "signoff-bugs"), **CODER))
+                  stage_extra=coder_ladder(), layout=block_layout(("blk_tans",)), mono=mono("ml-coding", "cir-macros", "signoff-bugs"), **CODER))
     return N

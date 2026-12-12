@@ -735,6 +735,109 @@
   ],
   "foot": "Added bits per byte on the CPU corpus, 4&nbsp;KB pages, for models trained on all workloads with fault masks in the last 40% of training. Each value is the change from the same model with no clamped rows on the same 32 pages per workload, so adding it to a headline bpb does not give a measured number. Averaged over the ten maps, the fraction of rows actually clamped was 0.96 to 1.35% and 3.96 to 4.09%. Two of the ten 1.2% maps of NC-1 clamp no row, so its mean at 1.2% averages eight faulty maps and two fault-free ones."
  },
+ "clamp": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Rows clamped",
+    "sub": "0.70 V",
+    "num": true
+   },
+   {
+    "label": "Rows clamped",
+    "sub": "0.55 V",
+    "num": true
+   },
+   {
+    "label": "Rows clamped",
+    "sub": "0.50 V",
+    "num": true
+   },
+   {
+    "label": "CPU corpus",
+    "sub": "bpb, nominal die → 99.95th-percentile die",
+    "num": true
+   },
+   {
+    "label": "Cost",
+    "sub": "bpb",
+    "num": true
+   },
+   {
+    "label": "GPU corpus",
+    "sub": "bpb, nominal die → 99.95th-percentile die",
+    "num": true
+   },
+   {
+    "label": "Cost",
+    "sub": "bpb",
+    "num": true
+   }
+  ],
+  "rows": [
+   [
+    "NC-1",
+    "3.1%",
+    "3.1%",
+    "2.1%",
+    "3.7419 → 3.7553",
+    "+0.0134",
+    "5.9095 → 5.9166",
+    "+0.0071"
+   ],
+   [
+    "NC-2",
+    "3.9%",
+    "3.9%",
+    "1.6%",
+    "3.4279 → 3.4354",
+    "+0.0075",
+    "5.7461 → 5.7591",
+    "+0.0130"
+   ],
+   [
+    "NC-3",
+    "3.1%",
+    "3.1%",
+    "1.0%",
+    "2.8867 → 2.9183",
+    "+0.0316",
+    "5.3462 → 5.3659",
+    "+0.0197"
+   ],
+   [
+    "NC-4",
+    "2.7%",
+    "3.5%",
+    "1.2%",
+    "2.5854 → 2.6082",
+    "+0.0228",
+    "5.2019 → 5.2173",
+    "+0.0154"
+   ],
+   [
+    "NC-5",
+    "2.1%",
+    "3.4%",
+    "1.8%",
+    "2.4060 → 2.4367",
+    "+0.0307",
+    "5.1103 → 5.1222",
+    "+0.0119"
+   ]
+  ],
+  "ours": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "foot": "Fractions of the rows that can be clamped, from the yield model, on the die at the 99.95th percentile; a nominal die clamps none. Sizes are from the bit-exact software model of the coder, before the reserve for metadata, with every block decoded back to its input. The clamp masks were drawn for 0.55 V and used at every supply. On held-out workloads the differences are within 0.03 bpb and of both signs."
+ },
  "hygiene": {
   "type": "dumbbell",
   "fmt": "{:.2f}",
@@ -1557,5 +1660,142 @@
    }
   ],
   "note": "On the same two workloads zstd&nbsp;−3 needs 2.86&nbsp;bpb and LZ4 4.03&nbsp;bpb. NC-1 to NC-3 are held out one workload at a time and NC-4 and NC-5 in five folds."
+ },
+ "hwcoder": {
+  "type": "table",
+  "columns": [
+   {
+    "label": "Design point"
+   },
+   {
+    "label": "Software coder",
+    "sub": "floating-point tables",
+    "num": true
+   },
+   {
+    "label": "Software coder",
+    "sub": "integer tables",
+    "num": true
+   },
+   {
+    "label": "Hardware coder",
+    "sub": "64ths, as routed",
+    "num": true
+   },
+   {
+    "label": "Hardware coder",
+    "sub": "256ths",
+    "num": true
+   },
+   {
+    "label": "Hardware coder",
+    "sub": "1024ths",
+    "num": true
+   },
+   {
+    "label": "Ratio",
+    "sub": "64ths → 1024ths",
+    "num": true
+   }
+  ],
+  "rows": [
+   {
+    "group": "CPU corpus, seen workloads, 512 B blocks (bpb)"
+   },
+   [
+    "NC-1",
+    "3.685",
+    "3.723",
+    "4.056",
+    "3.802",
+    "3.764",
+    "1.97× → 2.13×"
+   ],
+   [
+    "NC-2",
+    "3.397",
+    "3.413",
+    "3.799",
+    "3.490",
+    "3.449",
+    "2.11× → 2.32×"
+   ],
+   [
+    "NC-3",
+    "2.884",
+    "2.884",
+    "3.364",
+    "2.994",
+    "2.933",
+    "2.38× → 2.73×"
+   ],
+   [
+    "NC-4",
+    "2.580",
+    "2.581",
+    "3.112",
+    "2.700",
+    "2.633",
+    "2.57× → 3.04×"
+   ],
+   [
+    "NC-5",
+    "2.400",
+    "2.400",
+    "2.960",
+    "2.529",
+    "2.455",
+    "2.70× → 3.26×"
+   ],
+   {
+    "group": "GPU corpus, seen workloads, 512 B blocks (bpb)"
+   },
+   [
+    "NC-1",
+    "5.876",
+    "5.898",
+    "6.151",
+    "5.947",
+    "5.935",
+    "1.30× → 1.35×"
+   ],
+   [
+    "NC-2",
+    "5.725",
+    "5.736",
+    "6.013",
+    "5.799",
+    "5.777",
+    "1.33× → 1.38×"
+   ],
+   [
+    "NC-3",
+    "5.330",
+    "5.330",
+    "5.702",
+    "5.408",
+    "5.376",
+    "1.40× → 1.49×"
+   ],
+   [
+    "NC-4",
+    "5.185",
+    "5.185",
+    "5.579",
+    "5.269",
+    "5.233",
+    "1.43× → 1.53×"
+   ],
+   [
+    "NC-5",
+    "5.092",
+    "5.092",
+    "5.500",
+    "5.179",
+    "5.141",
+    "1.45× → 1.56×"
+   ]
+  ],
+  "foot": "Bits per byte from a bit-exact software model of the lane's coder, every block encoded and decoded back to its input (27.7 million blocks, no mismatch). Means exclude the cryptography workload (CPU) and one adversarial workload (GPU). Ratios are 8 divided by bpb, before any metadata. The routed lanes contain the 64ths coder; the 1024ths softmax and coder are laid out as standalone blocks."
  }
 }

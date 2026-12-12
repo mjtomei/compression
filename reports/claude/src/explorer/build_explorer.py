@@ -71,7 +71,7 @@ def missing_notice(node, have, what):
             f'{node.missing.get(what, "This block is not part of that design point, or no data exists for it.")}</div></div>')
 
 
-LIBRARY_ONLY = {"cell-compressor-42", "cell-ppgen", "cell-sram8t", "cell-power-gate"}
+LIBRARY_ONLY = {"cell-compressor-42", "cell-ppgen", "cell-power-gate"}
 _COVERED = {}
 
 
@@ -146,9 +146,25 @@ def pane_html(n):
         first = False
     if n.mono:
         monos = n.mono if isinstance(n.mono, list) else [(n.mono, None)]
+        monos = [(i, MONO_HEADS.get(i, lab)) for i, lab in monos]  # link text is the monograph's own heading
         links = " · ".join(f'<a href="index.html#{i}" data-mono="{i}">{lab or "Read this in the monograph"}</a>' for i, lab in monos)
         parts.append(f'<p class="more">{links}</p>')
     return f'<div class="pane" data-node="{n.id}" hidden>{"".join(parts)}</div>'
+
+
+def _mono_heads():
+    """Heading text of every monograph section, so explorer links carry the outline's names."""
+    import html as _h
+    import re as _re
+    from pathlib import Path as _P
+    out = {}
+    for f in sorted((_P(__file__).resolve().parent.parent / "chapters").glob("*.html")):
+        for m in _re.finditer(r'<h([2-4])[^>]*\bid="([^"]+)"[^>]*>(.*?)</h\1>', f.read_text(), _re.S):
+            out[m.group(2)] = _h.unescape(_re.sub(r"<[^>]+>", "", m.group(3))).replace("\xa0", " ").strip()
+    return out
+
+
+MONO_HEADS = _mono_heads()
 
 
 def build(DIST, diagrams, ctx, out_name="explorer.html", write_anchors=True):
