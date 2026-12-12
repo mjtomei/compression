@@ -2847,9 +2847,10 @@ uncompressed cache when every chunk was compressed.</p>
 <p><span class="badge meas">measured</span> With the RTL of the second controller compiled into the processor simulation, every design point is 1.24× to 1.25× faster
 than the direct-mapped mode of the same RTL on 21 CPU workloads in front of DDR5, with a working set twice the HBM, and
 1.93× to 1.96× on CXL. These runs use the final controller at 0.4535 GHz, three per channel, and the 1024ths coder's
-ratios. The same cache organisation with its codec switched off is faster: the design points reach 0.87× of it on DDR5 and
-0.91× to 0.92× on CXL, and 0.76× to 0.85× with held-out ratios. Three of the 21 workloads gain from the codec. On RTL the
-gain over the direct-mapped cache therefore comes from the organisation of the cache and not from compression. A scoreboard compared 1,644 beats returned by that RTL with a reference
+ratios. These runs compress every chunk; the mode choice was not on. The same cache organisation with its codec switched off is
+faster: the design points reach 0.87× of it on DDR5 and 0.91× to 0.92× on CXL. With the mode choice on, run only on an
+earlier RTL for NC-3, the result is 0.88× of the codec-off organisation on DDR5 and 1.01× on CXL. The mode choice selects
+between the compressed mode and the direct-mapped mode and cannot select the codec-off organisation. A scoreboard compared 1,644 beats returned by that RTL with a reference
 memory over nine data paths and found no mismatch; the codec in that test is a bus model.</p>
 <p><span class="badge model">modelled</span> The table on this page, the sweeps and the comparison with classical compressors are from a behavioural model
 or a cycle model, which show a gain from compression that the RTL does not. With ratios from models that never saw the workload, NC-3 keeps 1.06× on DDR5 and 1.16×

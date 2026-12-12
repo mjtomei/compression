@@ -1097,9 +1097,9 @@
   ],
   "rows": [
    [
-    "Static operating points from 0.70 to 0.45&nbsp;V",
-    "Four supplies in the first roll-ups, with a timing monitor on each die",
-    "Three fixed supplies, 0.70, 0.55 and 0.50&nbsp;V, with one clock for every chip. The current roll-up has no 0.45&nbsp;V point."
+    "Static operating points from 0.70 to 0.50&nbsp;V",
+    "Current roll-up",
+    "Three fixed supplies, 0.70, 0.55 and 0.50&nbsp;V, with one clock for every chip. Earlier roll-ups had a 0.45&nbsp;V point and a timing monitor on each die."
    ],
    [
     "Every design point taken through a full pre-silicon ASIC signoff flow",
@@ -1107,19 +1107,19 @@
     "The leaf level is closed for all five and lane tiles are routed for all five. Banks exist for NC-1 to NC-3 and a top level for NC-1. No lane or bank passes timing simulation at the clock of its roll-up ({ref:signoff-ledger})."
    ],
    [
-    "20.35&nbsp;mm<sup>2</sup> per TB/s at 7&nbsp;nm; 6.35&nbsp;mm<sup>2</sup> at 3&nbsp;nm, 39.7% of a PHY",
-    "32 copies of the first routed NC-1 bank, with the first controller and a lane clock near 2.0&nbsp;GHz",
-    "Not supported. The routed NC-1 top is 27.98&nbsp;mm<sup>2</sup> with 8 lanes and one controller per channel, and carries 0.89&nbsp;TB/s at the fixed clock. The roll-up for 1&nbsp;TB/s is 28.2&nbsp;mm<sup>2</sup> at 7&nbsp;nm, 1.76 times a PHY, and a projected 8.8&nbsp;mm<sup>2</sup> at 3&nbsp;nm, 55% of one."
+    "28.2&nbsp;mm<sup>2</sup> per TB/s at 7&nbsp;nm; 8.8&nbsp;mm<sup>2</sup> projected at 3&nbsp;nm, 55% of a PHY",
+    "Roll-up for NC-1 at 0.70&nbsp;V: 9 lanes and three controllers per channel",
+    "A roll-up, not a routed chip. The routed NC-1 top is 27.98&nbsp;mm<sup>2</sup> with 8 lanes and one controller per channel, and carries 0.89&nbsp;TB/s at the fixed clock. The controller clock behind the roll-up predates its last layout change."
    ],
    [
-    "2.25–3.44× on CPU memory; 1.38–1.60× on GPU memory",
-    "Software arithmetic coder, 4&nbsp;KB blocks, workloads seen in training",
-    "These remain the software coder's figures. The controller now built handles 512&nbsp;B blocks. With the hardware coder as specified: 2.13–3.26× and 1.35–1.56×; with the clamp and a metadata reserve, 2.05–3.15× and 1.30–1.50×. With the coder in the routed lanes: 1.97–2.70× and 1.30–1.45×. Held out, estimated: 1.71–1.94× and 1.20–1.29×."
+    "2.13–3.26× on CPU memory; 1.35–1.56× on GPU memory",
+    "Bit-exact software model of the hardware coder as specified (1024ths), 512&nbsp;B blocks, workloads seen in training",
+    "That coder is laid out as standalone blocks and is not yet in a routed lane. With the clamp and a metadata reserve: 2.05–3.15× and 1.30–1.50×. With the coder in the routed lanes (64ths): 1.97–2.70× and 1.30–1.45×. Held out, estimated: 1.71–1.94× and 1.20–1.29×. The software coder at 4&nbsp;KB gave 2.25–3.44× and 1.38–1.60×."
    ],
    [
     "Beating zstd&nbsp;−19",
-    "4&nbsp;KB, seen workloads (2.26× on CPU memory, 1.33× on GPU memory)",
-    "At 512&nbsp;B zstd&nbsp;−19 reaches 1.80× and 1.18×. All five stay ahead on seen workloads with either hardware coder. On held-out CPU memory NC-1 and NC-2 are level with it and NC-3 to NC-5 ahead."
+    "512&nbsp;B, seen workloads (zstd&nbsp;−19 at 1.80× on CPU memory, 1.18× on GPU memory)",
+    "All five are ahead on seen workloads with either hardware coder. On held-out CPU memory NC-1 and NC-2 are level with it and NC-3 to NC-5 ahead. The hardware baselines were modelled at 4&nbsp;KB only."
    ],
    [
     "1.70–1.94× effective bandwidth; 25% less memory energy at 0.55&nbsp;V; 38% capacity-normalised",
@@ -1129,7 +1129,7 @@
    [
     "1.11× instructions per cycle; 2.46× with spill to CXL",
     "Trace-driven CPU model with the codec as constants; best mode chosen per workload after the run; NC-4 for the CXL figure",
-    "Not run again. With the controller's RTL in the loop as a compressed cache: 1.24–1.25× (DDR5) and 1.93–1.96× (CXL) over a direct-mapped cache, and 0.87× and 0.91–0.92× of the same cache with its codec off. The gain is from the cache organisation."
+    "Not run again. With the controller's RTL in the loop as a compressed cache: 1.24–1.25× (DDR5) and 1.93–1.96× (CXL) over a direct-mapped cache, and 0.87× and 0.91–0.92× of the same cache with its codec off, with every chunk compressed. With the mode choice on (earlier RTL, NC-3): 0.88× and 1.01×."
    ],
    [
     "GPU count halved for 70B serving (−24.4% energy) and training (−13.1%); 405B fits; batch doubled",
