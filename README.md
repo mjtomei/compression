@@ -1,4 +1,15 @@
-# HashFormerV3 — Hardware–Software Co-Design for `O(1)` Neural Compression & Hard-Coded Silicon
+# Inline Neural Memory Compression for HBM (`HashFormerV3`)
+
+> **Main Reviewed Writing (Start Here):**
+> - **Full Monograph (HTML):** [**`reports/claude/dist/index.html`**](reports/claude/dist/index.html) — *Inline Neural Memory Compression for HBM* (our primary reviewed technical report covering ML/codec design, 7 nm ASAP7 circuits & custom cells, microarchitecture, full-system CPU/GPU/CXL architecture evaluation, methodology, and physical signoff).
+> - **Interactive Architecture & Silicon Explorer (HTML):** [**`reports/claude/dist/explorer.html`**](reports/claude/dist/explorer.html) — *HBM Codec Explorer*.
+> - **Open Items & Signoff Audit:** [`reports/claude/WEAKNESSES.md`](reports/claude/WEAKNESSES.md) · **Source & Builder:** [`reports/claude/build.py`](reports/claude/build.py) (`reports/claude/src/`) · **Third-Party Licenses:** [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+>
+> *Tip:* GitHub does not render standalone HTML files directly in the blob viewer—clone the repo and open `reports/claude/dist/index.html` (or serve via `python3 -m http.server --directory reports/claude/dist`) in a browser.
+
+---
+
+## Earlier Research Notes — HashFormerV3 Hardware–Software Co-Design & Hard-Coded Silicon
 
 **Goal:** Co-design zero-multiplier **`W1.58` Ternary × `A4` (`INT4`, `[-7,+7]`) + `ReLU²`** `O(1)`-per-byte neural compressors (`HashFormerV3`) that beat `zstd -19` (+ 112 KB dicts) on cold 4 KB blocks (`24.5–145 KB` SRAM, `0.38–4.14 MB` ROM) — and scale the same datapath into a **Unified Parameterized `E`-Weight Hard-Coded Silicon** stack (`E = 1` min-energy unrolled local/HBM engine; `E = 4–16` shared-compressor muxed dense/MoE dual-reticle & 300 mm waferscale LLM, superseding the separate Tier 2 Via Mask-ROM design).
 
