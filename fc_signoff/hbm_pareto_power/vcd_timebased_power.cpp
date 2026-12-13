@@ -356,6 +356,7 @@ struct LibCell {
     bool is_icg = false;
     bool is_macro = false; // SRAM / ROM / AVFS / hierarchical macro cell
     bool is_buf_or_inv = false;
+    uint8_t vt_class = 0;  // 0=other/macro/phys, 1=LVT (_L), 2=SLVT (_SL), 3=RVT (_R)
     int16_t ce_pin_idx = -1;
     bool ce_active_low = false;
     double default_leakage_pw = 0.0;
@@ -388,6 +389,18 @@ struct LibCell {
             bus_map[buses[i].name] = i;
         }
         is_buf_or_inv = (!is_seq && !is_macro && n_in == 1 && n_out == 1);
+        vt_class = 0;
+        bool is_phys_only = (name.rfind("TAPCELL", 0) == 0 || name.rfind("FILLER", 0) == 0 ||
+                             name.rfind("DECAP", 0) == 0 || name.rfind("ANT_DIODE", 0) == 0);
+        if (!is_macro && !is_phys_only) {
+            auto ends_with = [&](const char* suf) {
+                size_t sl = std::strlen(suf);
+                return name.size() > sl && name.compare(name.size() - sl, sl, suf) == 0;
+            };
+            if (ends_with("_ASAP7_75t_L")) vt_class = 1;
+            else if (ends_with("_ASAP7_75t_SL")) vt_class = 2;
+            else if (ends_with("_ASAP7_75t_R")) vt_class = 3;
+        }
         for (auto& lk : leakage_entries) {
             if (lk.has_when) {
                 WhenParser wp{lk.when_str, 0, pin_map, {}};
@@ -547,6 +560,7 @@ public:
     std::unordered_map<std::string, BusType> bus_types;
     std::vector<std::string> warnings;
     std::string vt_override; // "", "SLVT", "LVT", "RVT"
+    bool strict_vt = false;  // When true (Rev-3 MIXED_LVT_SLVT), forbid silent _SL/_L/_R auto-aliasing
     double cap_unit_to_ff = 1.0;
     double leak_unit_to_pw = 1.0;
     double energy_unit_to_fj = 1.0;
@@ -704,8 +718,8 @@ public:
         }
         auto it = cells.find(name);
         if (it != cells.end()) return it->second.get();
-        // Auto-alias _ASAP7_75t_SL <-> _ASAP7_75t_R / _ASAP7_75t_L (0.50V native sub-Vt lib compatibility)
-        if (is_asap7) {
+        // Auto-alias _ASAP7_75t_SL <-> _ASAP7_75t_R / _ASAP7_75t_L (disabled when --strict-vt is set)
+        if (is_asap7 && !strict_vt) {
             for (const auto& suf : vt_sufs) {
                 auto it2 = cells.find(base_asap7 + suf);
                 if (it2 != cells.end()) return it2->second.get();
@@ -1551,6 +1565,9 @@ public:
     double tend_ps = 1e18;
     double bin_ps = 50.0;
     double stdcell_leak_scale = 1.0; // Applies ONLY to !is_macro (preserves exact native 55C/90C BSIM4 SRAM leakage)
+    double stdcell_leak_scale_lvt = 1.0;
+    double stdcell_leak_scale_slvt = 1.0;
+    double stdcell_leak_scale_rvt = 1.0;
     bool sram_ce_gating = true;      // CE-gated SRAM/ROM array energy on clk rise
     std::string vcd_root_strip; // auto-detected prefix before "dut."
 
@@ -1577,6 +1594,9 @@ public:
     double tot_e_macro_dyn_fj = 0.0;
     double tot_e_leak_fj = 0.0;
     double tot_e_macro_leak_fj = 0.0;
+    double tot_e_lvt_leak_fj = 0.0;
+    double tot_e_slvt_leak_fj = 0.0;
+    double tot_e_rvt_leak_fj = 0.0;
     double tot_e_glitch_fj = 0.0;
     uint64_t tot_transitions = 0;
     uint64_t tot_clk_transitions = 0;
@@ -1635,6 +1655,14 @@ public:
         cyc_touched_nets.clear();
     }
 
+    inline double leak_scale_for(const LibCell* lib) const {
+        if (!lib || lib->is_macro) return 1.0;
+        if (lib->vt_class == 1) return stdcell_leak_scale_lvt;
+        if (lib->vt_class == 2) return stdcell_leak_scale_slvt;
+        if (lib->vt_class == 3) return stdcell_leak_scale_rvt;
+        return stdcell_leak_scale;
+    }
+
     inline void integrate_cell_leak(CellInst& c, double t_now_ps) {
         if (!c.in_filter) {
             c.last_leak_t_ps = t_now_ps;
@@ -1644,11 +1672,14 @@ public:
         double t1 = std::min(t_now_ps, tend_ps);
         if (t1 > t0) {
             double dt_ps = t1 - t0;
-            double scale = c.lib->is_macro ? 1.0 : stdcell_leak_scale;
+            double scale = leak_scale_for(c.lib);
             double eff_leak_pw = c.cur_leak_pw * scale;
             double e_fj = eff_leak_pw * dt_ps * 1e-9; // 1 pW * 1 ps = 1e-9 fJ
             tot_e_leak_fj += e_fj;
             if (c.lib->is_macro) tot_e_macro_leak_fj += e_fj;
+            else if (c.lib->vt_class == 1) tot_e_lvt_leak_fj += e_fj;
+            else if (c.lib->vt_class == 2) tot_e_slvt_leak_fj += e_fj;
+            else if (c.lib->vt_class == 3) tot_e_rvt_leak_fj += e_fj;
             // Attribute leakage across spanned cycles
             int32_t c0 = (int32_t)std::floor((t0 - tstart_ps) / tclk_ps);
             int32_t c1 = (int32_t)std::floor((t1 - 1e-9 - tstart_ps) / tclk_ps);
@@ -2121,9 +2152,13 @@ int main(int argc, char** argv) {
     double default_slew_ps = 20.0;
     double output_load_ff = 12.0;
     double stdcell_leak_scale = 1.0;
+    double stdcell_leak_scale_lvt = -1.0;
+    double stdcell_leak_scale_slvt = -1.0;
+    double stdcell_leak_scale_rvt = -1.0;
     bool sram_ce_gating = true;
     bool validate_libs = false;
     bool validate_design = false;
+    bool strict_vt = false;
     std::string vt_override;
     std::vector<std::string> libs;
     std::vector<ScopeSpec> scopes;
@@ -2147,6 +2182,10 @@ int main(int argc, char** argv) {
         else if (a == "--default-slew-ps") default_slew_ps = std::stod(next_val());
         else if (a == "--output-load-ff") output_load_ff = std::stod(next_val());
         else if (a == "--stdcell-leak-scale") stdcell_leak_scale = std::stod(next_val());
+        else if (a == "--stdcell-leak-scale-lvt") stdcell_leak_scale_lvt = std::stod(next_val());
+        else if (a == "--stdcell-leak-scale-slvt") stdcell_leak_scale_slvt = std::stod(next_val());
+        else if (a == "--stdcell-leak-scale-rvt") stdcell_leak_scale_rvt = std::stod(next_val());
+        else if (a == "--strict-vt") strict_vt = true;
         else if (a == "--no-sram-ce-gating") sram_ce_gating = false;
         else if (a == "--validate-libs") validate_libs = true;
         else if (a == "--validate-design") validate_design = true;
@@ -2187,10 +2226,15 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    if (stdcell_leak_scale_lvt < 0.0) stdcell_leak_scale_lvt = stdcell_leak_scale;
+    if (stdcell_leak_scale_slvt < 0.0) stdcell_leak_scale_slvt = stdcell_leak_scale;
+    if (stdcell_leak_scale_rvt < 0.0) stdcell_leak_scale_rvt = stdcell_leak_scale;
+
     Design design;
     design.default_slew_ps = default_slew_ps;
     design.output_load_ff = output_load_ff;
     design.lib_db.vt_override = vt_override;
+    design.lib_db.strict_vt = strict_vt;
 
     for (const auto& lp : libs) {
         if (!design.lib_db.load_lib(lp)) return 2;
@@ -2281,17 +2325,34 @@ int main(int argc, char** argv) {
 
     if (validate_design) {
         uint64_t n_cells_tot = 0, n_macro_cells = 0, n_seq_cells = 0, n_nets_tot = 0;
+        uint64_t n_lvt_cells = 0, n_slvt_cells = 0, n_rvt_cells = 0;
         double tot_wire_pf = 0.0, tot_net_pf = 0.0, tot_leak_uw = 0.0, macro_leak_uw = 0.0;
+        double lvt_leak_uw = 0.0, slvt_leak_uw = 0.0, rvt_leak_uw = 0.0;
         for (const auto& c : design.cells) {
             if (!c.in_filter) continue;
             ++n_cells_tot;
             if (c.lib->is_macro) ++n_macro_cells;
             if (c.lib->is_seq) ++n_seq_cells;
-            double scale = c.lib->is_macro ? 1.0 : stdcell_leak_scale;
+            double scale = c.lib->is_macro ? 1.0 :
+                           (c.lib->vt_class == 1 ? stdcell_leak_scale_lvt :
+                            c.lib->vt_class == 2 ? stdcell_leak_scale_slvt :
+                            c.lib->vt_class == 3 ? stdcell_leak_scale_rvt : stdcell_leak_scale);
             double luw = c.cur_leak_pw * scale * 1e-6;
             tot_leak_uw += luw;
             if (c.lib->is_macro) macro_leak_uw += luw;
+            else if (c.lib->vt_class == 1) { ++n_lvt_cells; lvt_leak_uw += luw; }
+            else if (c.lib->vt_class == 2) { ++n_slvt_cells; slvt_leak_uw += luw; }
+            else if (c.lib->vt_class == 3) { ++n_rvt_cells; rvt_leak_uw += luw; }
         }
+        uint64_t n_vt_std = n_lvt_cells + n_slvt_cells + n_rvt_cells;
+        double lvt_pct = (n_vt_std > 0) ? (100.0 * (double)n_lvt_cells / (double)n_vt_std) : 0.0;
+        double slvt_pct = (n_vt_std > 0) ? (100.0 * (double)n_slvt_cells / (double)n_vt_std) : 0.0;
+        double rvt_pct = (n_vt_std > 0) ? (100.0 * (double)n_rvt_cells / (double)n_vt_std) : 0.0;
+        std::string power_vt_str = !vt_override.empty() ? vt_override :
+                                   (n_lvt_cells > 0 && n_slvt_cells > 0) ? "MIXED_LVT_SLVT" :
+                                   (n_slvt_cells > 0 && n_lvt_cells == 0) ? "SLVT" :
+                                   (n_lvt_cells > 0 && n_slvt_cells == 0) ? "LVT" :
+                                   (n_rvt_cells > 0) ? "RVT" : "UNKNOWN";
         for (const auto& n : design.nets) {
             if (!n.in_filter || n.full_name.rfind("__CONST", 0) == 0) continue;
             ++n_nets_tot;
@@ -2304,6 +2365,15 @@ int main(int argc, char** argv) {
            << "  \"cells_total\": " << n_cells_tot << ",\n"
            << "  \"cells_seq\": " << n_seq_cells << ",\n"
            << "  \"cells_macro\": " << n_macro_cells << ",\n"
+           << "  \"lvt_cell_count\": " << n_lvt_cells << ",\n"
+           << "  \"slvt_cell_count\": " << n_slvt_cells << ",\n"
+           << "  \"rvt_cell_count\": " << n_rvt_cells << ",\n"
+           << "  \"lvt_cell_pct\": " << lvt_pct << ",\n"
+           << "  \"slvt_cell_pct\": " << slvt_pct << ",\n"
+           << "  \"rvt_cell_pct\": " << rvt_pct << ",\n"
+           << "  \"power_vt\": \"" << power_vt_str << "\",\n"
+           << "  \"synthetic_vt_remap\": " << (!vt_override.empty() ? "true" : "false") << ",\n"
+           << "  \"strict_vt\": " << (strict_vt ? "true" : "false") << ",\n"
            << "  \"nets_total\": " << n_nets_tot << ",\n"
            << "  \"spef_nets_loaded\": " << design.spef_nets_loaded << ",\n"
            << "  \"spef_nets_matched\": " << design.spef_nets_matched << ",\n"
@@ -2312,10 +2382,14 @@ int main(int argc, char** argv) {
            << "  \"lib_warnings\": " << design.lib_db.warnings.size() << ",\n"
            << "  \"vt_override\": \"" << vt_override << "\",\n"
            << "  \"stdcell_leak_scale\": " << stdcell_leak_scale << ",\n"
+           << "  \"stdcell_leak_scale_lvt\": " << stdcell_leak_scale_lvt << ",\n"
+           << "  \"stdcell_leak_scale_slvt\": " << stdcell_leak_scale_slvt << ",\n"
            << "  \"total_wire_cap_pf\": " << tot_wire_pf << ",\n"
            << "  \"total_net_cap_pf\": " << tot_net_pf << ",\n"
            << "  \"default_leak_uw\": " << tot_leak_uw << ",\n"
-           << "  \"macro_leak_uw\": " << macro_leak_uw << "\n"
+           << "  \"macro_leak_uw\": " << macro_leak_uw << ",\n"
+           << "  \"lvt_leak_uw\": " << lvt_leak_uw << ",\n"
+           << "  \"slvt_leak_uw\": " << slvt_leak_uw << "\n"
            << "}\n";
         if (!out_json.empty()) {
             std::ofstream jf(out_json);
@@ -2333,6 +2407,9 @@ int main(int argc, char** argv) {
     eng.tend_ps = tend_ps;
     eng.bin_ps = bin_ps;
     eng.stdcell_leak_scale = stdcell_leak_scale;
+    eng.stdcell_leak_scale_lvt = stdcell_leak_scale_lvt;
+    eng.stdcell_leak_scale_slvt = stdcell_leak_scale_slvt;
+    eng.stdcell_leak_scale_rvt = stdcell_leak_scale_rvt;
     eng.sram_ce_gating = sram_ce_gating;
     eng.init_bins();
 
@@ -2355,6 +2432,8 @@ int main(int argc, char** argv) {
     double p_macro_dyn_mw = eng.tot_e_macro_dyn_fj / window_ps;
     double p_leak_mw = eng.tot_e_leak_fj / window_ps;
     double p_macro_leak_uw = (eng.tot_e_macro_leak_fj / window_ps) * 1000.0;
+    double p_lvt_leak_uw = (eng.tot_e_lvt_leak_fj / window_ps) * 1000.0;
+    double p_slvt_leak_uw = (eng.tot_e_slvt_leak_fj / window_ps) * 1000.0;
     double p_glitch_mw = eng.tot_e_glitch_fj / window_ps;
 
     double e_tot_pj_cyc = (tot_e_fj / 1000.0) / n_cycles_eff;
@@ -2406,10 +2485,28 @@ int main(int argc, char** argv) {
         prev_ma = ma;
     }
 
-    // Count active filtered cells, nets, total wire/pin cap, and effective toggle alpha
+    // Count active filtered cells, nets, total wire/pin cap, VT breakdown, and effective toggle alpha
     uint64_t n_cells_active = 0, n_nets_active = 0, n_nets_nonclk = 0, n_nets_bound = 0;
+    uint64_t n_lvt_active = 0, n_slvt_active = 0, n_rvt_active = 0;
     double total_wire_cap_pf = 0.0, total_net_cap_pf = 0.0;
-    for (const auto& c : design.cells) if (c.in_filter) ++n_cells_active;
+    for (const auto& c : design.cells) {
+        if (!c.in_filter) continue;
+        ++n_cells_active;
+        if (c.lib && !c.lib->is_macro) {
+            if (c.lib->vt_class == 1) ++n_lvt_active;
+            else if (c.lib->vt_class == 2) ++n_slvt_active;
+            else if (c.lib->vt_class == 3) ++n_rvt_active;
+        }
+    }
+    uint64_t n_vt_std_active = n_lvt_active + n_slvt_active + n_rvt_active;
+    double lvt_cell_pct = (n_vt_std_active > 0) ? (100.0 * (double)n_lvt_active / (double)n_vt_std_active) : 0.0;
+    double slvt_cell_pct = (n_vt_std_active > 0) ? (100.0 * (double)n_slvt_active / (double)n_vt_std_active) : 0.0;
+    double rvt_cell_pct = (n_vt_std_active > 0) ? (100.0 * (double)n_rvt_active / (double)n_vt_std_active) : 0.0;
+    std::string power_vt_str = !vt_override.empty() ? vt_override :
+                               (n_lvt_active > 0 && n_slvt_active > 0) ? "MIXED_LVT_SLVT" :
+                               (n_slvt_active > 0 && n_lvt_active == 0) ? "SLVT" :
+                               (n_lvt_active > 0 && n_slvt_active == 0) ? "LVT" :
+                               (n_rvt_active > 0) ? "RVT" : "UNKNOWN";
     for (const auto& n : design.nets) {
         if (!n.in_filter || n.full_name.rfind("__CONST", 0) == 0) continue;
         ++n_nets_active;
@@ -2490,6 +2587,17 @@ int main(int argc, char** argv) {
        << "  \"p_leak_mw\": " << p_leak_mw << ",\n"
        << "  \"p_leak_uw\": " << (p_leak_mw * 1000.0) << ",\n"
        << "  \"p_macro_leak_uw\": " << p_macro_leak_uw << ",\n"
+       << "  \"p_lvt_leak_uw\": " << p_lvt_leak_uw << ",\n"
+       << "  \"p_slvt_leak_uw\": " << p_slvt_leak_uw << ",\n"
+       << "  \"lvt_cell_count\": " << n_lvt_active << ",\n"
+       << "  \"slvt_cell_count\": " << n_slvt_active << ",\n"
+       << "  \"rvt_cell_count\": " << n_rvt_active << ",\n"
+       << "  \"lvt_cell_pct\": " << lvt_cell_pct << ",\n"
+       << "  \"slvt_cell_pct\": " << slvt_cell_pct << ",\n"
+       << "  \"rvt_cell_pct\": " << rvt_cell_pct << ",\n"
+       << "  \"power_vt\": \"" << power_vt_str << "\",\n"
+       << "  \"synthetic_vt_remap\": " << (!vt_override.empty() ? "true" : "false") << ",\n"
+       << "  \"strict_vt\": " << (strict_vt ? "true" : "false") << ",\n"
        << "  \"p_glitch_mw\": " << p_glitch_mw << ",\n"
        << "  \"i_dd_avg_ma\": " << (p_tot_mw / vdd) << ",\n"
        << "  \"i_dd_peak_cyc_ma\": " << (peak_cyc_mw / vdd) << ",\n"
@@ -2514,6 +2622,8 @@ int main(int argc, char** argv) {
        << "  \"sram_active_accesses\": " << eng.sram_active_accesses << ",\n"
        << "  \"sram_idle_clk_edges\": " << eng.sram_idle_clk_edges << ",\n"
        << "  \"stdcell_leak_scale\": " << stdcell_leak_scale << ",\n"
+       << "  \"stdcell_leak_scale_lvt\": " << stdcell_leak_scale_lvt << ",\n"
+       << "  \"stdcell_leak_scale_slvt\": " << stdcell_leak_scale_slvt << ",\n"
        << "  \"vt_override\": \"" << vt_override << "\",\n"
        << "  \"lib_warnings\": " << design.lib_db.warnings.size() << ",\n"
        << "  \"e_glitch_intra_pj_per_cyc\": " << e_glitch_pj_cyc << ",\n"

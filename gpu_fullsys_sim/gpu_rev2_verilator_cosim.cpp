@@ -70,6 +70,9 @@ struct Rev2RtlApi {
   void (*reset_stats)(void *) = nullptr;
   int (*trace_start)(void *, const char *, uint32_t) = nullptr;
   int (*trace_stop)(void *) = nullptr;
+  // Optional Rev-3 ABI extensions (REV3_RTL_COSIM_ABI.h, 100% backwards-compatible with Rev-2 .so!)
+  void (*rev3_set_codec_latencies)(void *, uint16_t, uint16_t) = nullptr;
+  uint32_t (*rev3_get_max_active_cslots)(void *) = nullptr;
 
   template <typename Fn>
   bool load_sym(const char *name, Fn &out, bool required = true) {
@@ -112,6 +115,8 @@ struct Rev2RtlApi {
     ok &= load_sym("dc_rev2_reset_stats", reset_stats);
     ok &= load_sym("dc_rev2_trace_start", trace_start);
     ok &= load_sym("dc_rev2_trace_stop", trace_stop);
+    load_sym("dc_rev3_set_codec_latencies", rev3_set_codec_latencies, false);
+    load_sym("dc_rev3_get_max_active_cslots", rev3_get_max_active_cslots, false);
     return ok;
   }
 
@@ -237,6 +242,7 @@ struct AccelSimRev2Ctx {
   std::vector<uint8_t> pc_votes_comp;
   double cr_512b = 1.4802;
   uint16_t codec_dec_cyc = 30;
+  uint16_t codec_enc_cyc = 0; // 0 => equal to codec_dec_cyc; >0 => independent Rev-3 silicon-derived enc_cyc!
   uint16_t hbm_lat_cyc = 28;
   double ucie_ns = 4.0;
   double f_ctrl_ghz = 1.00;
@@ -675,6 +681,7 @@ struct DriverOpts {
   double regime2_mult = 2.5;
   double cr_512b = 1.4802;
   uint16_t codec_dec_cyc = 30;
+  uint16_t codec_enc_cyc = 0; // 0 => equal to codec_dec_cyc; >0 => independent Rev-3 silicon-derived enc_cyc!
   uint16_t hbm_lat_cyc = 28;
   double ucie_ns = 4.0;
   double f_ctrl_ghz = 1.00;
@@ -781,6 +788,7 @@ int main(int argc, char **argv) {
       else if (k == "--regime2-mult") opt.regime2_mult = std::max(1.0, std::atof(v.c_str()));
       else if (k == "--cr-512b") opt.cr_512b = std::atof(v.c_str());
       else if (k == "--codec-dec-cyc") opt.codec_dec_cyc = static_cast<uint16_t>(std::max(1, std::atoi(v.c_str())));
+      else if (k == "--codec-enc-cyc") opt.codec_enc_cyc = static_cast<uint16_t>(std::max(0, std::atoi(v.c_str())));
       else if (k == "--hbm-lat-cyc") opt.hbm_lat_cyc = static_cast<uint16_t>(std::max(1, std::atoi(v.c_str())));
       else if (k == "--ucie-ns") opt.ucie_ns = std::atof(v.c_str());
       else if (k == "--f-ctrl-ghz") opt.f_ctrl_ghz = std::max(0.05, std::atof(v.c_str()));
@@ -895,6 +903,10 @@ int main(int argc, char **argv) {
     }
     api.reset(pcs[i].rtl, /*cfg_gpu_flat_mode=*/1u, opt.default_mode, /*prefill=*/0u);
     api.set_ctrl_cfgs(pcs[i].rtl, 0u, 0u, 0u, opt.hbm_bw_inv_q8, opt.bk_bw_inv_q8);
+    if (api.rev3_set_codec_latencies) {
+      const uint16_t eff_enc_cyc = (opt.codec_enc_cyc > 0) ? opt.codec_enc_cyc : opt.codec_dec_cyc;
+      api.rev3_set_codec_latencies(pcs[i].rtl, eff_enc_cyc, opt.codec_dec_cyc);
+    }
     if (is_stage2_dump && opt.stage2_force_pt && api.set_gpu_pt_override) {
       api.set_gpu_pt_override(pcs[i].rtl, 1u);
     } else if (!is_stage2_dump && opt.stack_quorum > 0 && opt.default_mode == 0 && api.set_gpu_pt_override) {
@@ -1113,11 +1125,14 @@ int main(int argc, char **argv) {
   uint64_t total_cwf = 0, total_codec_ops = 0, total_mshr_coal = 0, total_lat_cyc = 0, total_bp_cyc = 0;
   uint64_t total_codec_q_stall_ops = 0;
   double sum_codec_q_stall_ns = 0.0, max_codec_q_stall_ns = 0.0, max_codec_tail_ns = 0.0;
-  uint32_t hw_n_mshr = 0, hw_n_vbq = 0;
+  uint32_t hw_n_mshr = 0, hw_n_vbq = 0, rev3_max_active_cslots = 0;
 
   for (uint32_t i = 0; i < n_pcs; ++i) {
     Rev2RtlStats st{};
     api.get_stats(pcs[i].rtl, &st);
+    if (api.rev3_get_max_active_cslots) {
+      rev3_max_active_cslots = std::max(rev3_max_active_cslots, api.rev3_get_max_active_cslots(pcs[i].rtl));
+    }
     // Spread any dirty DBC writeback encodes evenly over the active codec span & run exact per-PC token bucket!
     if (st.dirty_dbc_hbm_wbs > 0) {
       double t_lo = pcs[i].pc_codec_arr_ns.empty() ? 0.0 : *std::min_element(pcs[i].pc_codec_arr_ns.begin(), pcs[i].pc_codec_arr_ns.end());
@@ -1296,7 +1311,7 @@ int main(int argc, char **argv) {
       "\"peak_dem_100ns_gbs\":%.2f,\"peak_dem_250ns_gbs\":%.2f,\"peak_dem_500ns_gbs\":%.2f,\"peak_dem_1000ns_gbs\":%.2f,"
       "\"peak_del_250ns_gbs\":%.2f,\"peak_del_1000ns_gbs\":%.2f,"
       "\"codec_q_stall_ops\":%llu,\"codec_q_stall_pct\":%.2f,\"avg_codec_q_stall_ns\":%.2f,\"max_codec_q_stall_ns\":%.2f,\"max_codec_tail_ns\":%.2f,"
-      "\"rtl_timeouts\":%llu}\n",
+      "\"rev3_max_active_cslots\":%u,\"rtl_timeouts\":%llu}\n",
       opt.rtl_so.c_str(), n_pcs, static_cast<unsigned>(opt.default_mode), opt.regime,
       hw_n_mshr, hw_n_vbq, opt.stage2_win_name.c_str(),
       static_cast<unsigned long long>(sim_ctrl_cyc),
@@ -1328,6 +1343,7 @@ int main(int argc, char **argv) {
       peak_del_250ns_gbs, peak_del_1000ns_gbs,
       static_cast<unsigned long long>(total_codec_q_stall_ops), codec_q_stall_pct,
       avg_codec_q_stall_ns, max_codec_q_stall_ns, max_codec_tail_ns,
+      rev3_max_active_cslots,
       static_cast<unsigned long long>(agg.rtl_timeouts));
   return 0;
 }

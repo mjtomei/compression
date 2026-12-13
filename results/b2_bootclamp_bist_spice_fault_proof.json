@@ -1,5 +1,5 @@
 {
-  "schema_version": "b2_bootclamp_bist_spice_fault_proof_v2.1_highn_closed",
+  "schema_version": "b2_bootclamp_bist_spice_fault_proof_v2.1_rev3_s9_gb80ps_zero_escape",
   "purpose": "Foundry-Grade High-N Real ngspice-42 BSIM4 Transistor-Level Proof of Self-Contained Dual-Speed FT_BootClamp BIST (Closes B2 + B6 in Real SPICE, 27,910 Real BSIM4 Transients across 6-PVT deterministic + High-N N_crude=2,000 + N_IS=2,000 tail-fault & voltage-scaled guardband escape closure under real -5 mV PSM & harsh -15 mV Mission-Mode IR Droop!).",
   "meta": {
     "host": "legion-wsl (0% load on windows-wsl, zero GPU)",
@@ -24,6 +24,13 @@
         "0.55V": "+80 ps (14.8%)",
         "0.50V": "+165 ps (19.1%)"
       }
+    },
+    "rev3_s9_050v_gb80ps_total_trials": 8000,
+    "rev3_s9_050v_gb80ps_total_escapes": 0,
+    "locked_voltage_scaled_guardbands_ps": {
+      "070v": 20.0,
+      "055v": 35.0,
+      "050v": 80.0
     }
   },
   "waveforms_generated": [
@@ -1794,148 +1801,6 @@
       },
       "wall_sec": 140.8
     },
-    "SLVT_0500_55C__psm_5mV_gb65ps": {
-      "corner": "SLVT_0500_55C",
-      "tag": "psm_5mV_gb65ps",
-      "vdd": 0.5,
-      "temp_c": 55.0,
-      "tclk_ps": 866.0,
-      "guardband_ps": 65.0,
-      "guardband_pct_of_tclk": 7.51,
-      "mission_ir_droop_mv": 5.0,
-      "crude_2000": {
-        "n_trials": 2000,
-        "n_clamped": 9,
-        "natural_clamp_rate_pct": 0.45,
-        "n_escapes": 0,
-        "n_steady_clamp_leaks": 0
-      },
-      "is_2000": {
-        "n_trials": 2000,
-        "n_clamped": 1152,
-        "clamp_rate_raw_pct": 57.6,
-        "n_escapes": 1,
-        "n_clamp_leaks": 4,
-        "p_escape_unbiased": 4.801932414459948e-05,
-        "se_p_escape": 4.8019324144599476e-05,
-        "ess_escape": 1.0,
-        "p_escape_95_upper_bound": 0.00014213719946801445,
-        "sigma_escape_margin_95_lb": 3.629,
-        "n_boundary_zone_trials_0p85_1p20": 1107,
-        "delay_activation_bins": [
-          {
-            "ratio_lo": 0.5,
-            "ratio_hi": 0.65,
-            "n": 38,
-            "n_clamped": 0,
-            "n_escapes": 0,
-            "clamp_rate_pct": 0.0,
-            "clamp_rate_ci95_half_pct": 0.0
-          },
-          {
-            "ratio_lo": 0.65,
-            "ratio_hi": 0.75,
-            "n": 232,
-            "n_clamped": 0,
-            "n_escapes": 1,
-            "clamp_rate_pct": 0.0,
-            "clamp_rate_ci95_half_pct": 0.0
-          },
-          {
-            "ratio_lo": 0.75,
-            "ratio_hi": 0.82,
-            "n": 325,
-            "n_clamped": 0,
-            "n_escapes": 0,
-            "clamp_rate_pct": 0.0,
-            "clamp_rate_ci95_half_pct": 0.0
-          },
-          {
-            "ratio_lo": 0.82,
-            "ratio_hi": 0.88,
-            "n": 330,
-            "n_clamped": 82,
-            "n_escapes": 0,
-            "clamp_rate_pct": 24.85,
-            "clamp_rate_ci95_half_pct": 4.66
-          },
-          {
-            "ratio_lo": 0.88,
-            "ratio_hi": 0.92,
-            "n": 186,
-            "n_clamped": 184,
-            "n_escapes": 0,
-            "clamp_rate_pct": 98.92,
-            "clamp_rate_ci95_half_pct": 1.48
-          },
-          {
-            "ratio_lo": 0.92,
-            "ratio_hi": 0.96,
-            "n": 199,
-            "n_clamped": 199,
-            "n_escapes": 0,
-            "clamp_rate_pct": 100.0,
-            "clamp_rate_ci95_half_pct": 0.0
-          },
-          {
-            "ratio_lo": 0.96,
-            "ratio_hi": 1.0,
-            "n": 166,
-            "n_clamped": 166,
-            "n_escapes": 0,
-            "clamp_rate_pct": 100.0,
-            "clamp_rate_ci95_half_pct": 0.0
-          },
-          {
-            "ratio_lo": 1.0,
-            "ratio_hi": 1.05,
-            "n": 135,
-            "n_clamped": 135,
-            "n_escapes": 0,
-            "clamp_rate_pct": 100.0,
-            "clamp_rate_ci95_half_pct": 0.0
-          },
-          {
-            "ratio_lo": 1.05,
-            "ratio_hi": 1.15,
-            "n": 214,
-            "n_clamped": 214,
-            "n_escapes": 0,
-            "clamp_rate_pct": 100.0,
-            "clamp_rate_ci95_half_pct": 0.0
-          },
-          {
-            "ratio_lo": 1.15,
-            "ratio_hi": 1.3,
-            "n": 131,
-            "n_clamped": 131,
-            "n_escapes": 0,
-            "clamp_rate_pct": 100.0,
-            "clamp_rate_ci95_half_pct": 0.0
-          },
-          {
-            "ratio_lo": 1.3,
-            "ratio_hi": 1.6,
-            "n": 36,
-            "n_clamped": 35,
-            "n_escapes": 0,
-            "clamp_rate_pct": 97.22,
-            "clamp_rate_ci95_half_pct": 5.37
-          },
-          {
-            "ratio_lo": 1.6,
-            "ratio_hi": 2.5,
-            "n": 6,
-            "n_clamped": 6,
-            "n_escapes": 0,
-            "clamp_rate_pct": 100.0,
-            "clamp_rate_ci95_half_pct": 0.0
-          }
-        ],
-        "n_steady_clamp_leaks": 0
-      },
-      "wall_sec": 317.6
-    },
     "SLVT_0500_55C__harsh_15mV_gb165ps": {
       "corner": "SLVT_0500_55C",
       "tag": "harsh_15mV_gb165ps",
@@ -2079,6 +1944,466 @@
         "n_steady_clamp_leaks": 0
       },
       "wall_sec": 161.0
+    },
+    "SLVT_0500_55C__psm_5mV_gb80ps": {
+      "corner": "SLVT_0500_55C",
+      "tag": "psm_5mV_gb80ps",
+      "description": "Direct replacement of old +65ps (1-escape) run at locked +80.0ps guardband (T_clk=866ps, -5mV PSM droop, hardened OR2)",
+      "vdd": 0.5,
+      "temp_c": 55.0,
+      "tclk_ps": 866.0,
+      "t_bist_ps": 786.0,
+      "guardband_ps": 80.0,
+      "guardband_pct_of_tclk": 9.24,
+      "mission_ir_droop_mv": 5.0,
+      "n_fets_hardened": 272,
+      "crude_2000": {
+        "n_trials": 2000,
+        "n_clamped": 6,
+        "natural_clamp_rate_pct": 0.3,
+        "n_escapes": 0,
+        "n_steady_clamp_leaks": 0
+      },
+      "is_2000": {
+        "n_trials": 2000,
+        "n_clamped": 1244,
+        "clamp_rate_raw_pct": 62.2,
+        "n_escapes": 0,
+        "n_clamp_leaks": 1,
+        "p_escape_unbiased": 0.0,
+        "se_p_escape": 0.0,
+        "ess_escape": 0.0,
+        "p_escape_95_upper_bound": 1.2038487445901817e-06,
+        "sigma_escape_margin_95_lb": 4.716,
+        "n_boundary_zone_trials_0p85_1p20": 1133,
+        "delay_activation_bins": [
+          {
+            "ratio_lo": 0.5,
+            "ratio_hi": 0.65,
+            "n": 51,
+            "n_clamped": 0,
+            "n_escapes": 0,
+            "clamp_rate_pct": 0.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.65,
+            "ratio_hi": 0.75,
+            "n": 228,
+            "n_clamped": 0,
+            "n_escapes": 0,
+            "clamp_rate_pct": 0.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.75,
+            "ratio_hi": 0.82,
+            "n": 316,
+            "n_clamped": 6,
+            "n_escapes": 0,
+            "clamp_rate_pct": 1.9,
+            "clamp_rate_ci95_half_pct": 1.5
+          },
+          {
+            "ratio_lo": 0.82,
+            "ratio_hi": 0.88,
+            "n": 325,
+            "n_clamped": 159,
+            "n_escapes": 0,
+            "clamp_rate_pct": 48.92,
+            "clamp_rate_ci95_half_pct": 5.43
+          },
+          {
+            "ratio_lo": 0.88,
+            "ratio_hi": 0.92,
+            "n": 240,
+            "n_clamped": 240,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.92,
+            "ratio_hi": 0.96,
+            "n": 190,
+            "n_clamped": 190,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.96,
+            "ratio_hi": 1.0,
+            "n": 149,
+            "n_clamped": 149,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.0,
+            "ratio_hi": 1.05,
+            "n": 151,
+            "n_clamped": 151,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.05,
+            "ratio_hi": 1.15,
+            "n": 186,
+            "n_clamped": 186,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.15,
+            "ratio_hi": 1.3,
+            "n": 109,
+            "n_clamped": 109,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.3,
+            "ratio_hi": 1.6,
+            "n": 46,
+            "n_clamped": 46,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.6,
+            "ratio_hi": 2.5,
+            "n": 4,
+            "n_clamped": 4,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 2.5,
+            "ratio_hi": 9.99,
+            "n": 2,
+            "n_clamped": 1,
+            "n_escapes": 0,
+            "clamp_rate_pct": 50.0,
+            "clamp_rate_ci95_half_pct": 69.3
+          }
+        ],
+        "n_steady_clamp_leaks": 0,
+        "is_shift_mu_np": 2.45
+      },
+      "total_trials": 4000,
+      "total_escapes": 0,
+      "wall_sec": 235.9
+    },
+    "SLVT_0500_55C__global_safe_psm_5mV_gb80ps": {
+      "corner": "SLVT_0500_55C",
+      "tag": "global_safe_psm_5mV_gb80ps",
+      "description": "Locked Option 1 Global-Safe 0.50V operating point (T_clk_gs=1,050ps, gb=+80.0ps, -5mV PSM droop, hardened OR2)",
+      "vdd": 0.5,
+      "temp_c": 55.0,
+      "tclk_ps": 1050.0,
+      "t_bist_ps": 970.0,
+      "guardband_ps": 80.0,
+      "guardband_pct_of_tclk": 7.62,
+      "mission_ir_droop_mv": 5.0,
+      "n_fets_hardened": 272,
+      "crude_2000": {
+        "n_trials": 2000,
+        "n_clamped": 0,
+        "natural_clamp_rate_pct": 0.0,
+        "n_escapes": 0,
+        "n_steady_clamp_leaks": 0
+      },
+      "is_2000": {
+        "n_trials": 2000,
+        "n_clamped": 807,
+        "clamp_rate_raw_pct": 40.35,
+        "n_escapes": 0,
+        "n_clamp_leaks": 2,
+        "p_escape_unbiased": 0.0,
+        "se_p_escape": 0.0,
+        "ess_escape": 0.0,
+        "p_escape_95_upper_bound": 1.2190962517691394e-08,
+        "sigma_escape_margin_95_lb": 5.578,
+        "n_boundary_zone_trials_0p85_1p20": 824,
+        "delay_activation_bins": [
+          {
+            "ratio_lo": 0.5,
+            "ratio_hi": 0.65,
+            "n": 142,
+            "n_clamped": 0,
+            "n_escapes": 0,
+            "clamp_rate_pct": 0.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.65,
+            "ratio_hi": 0.75,
+            "n": 407,
+            "n_clamped": 0,
+            "n_escapes": 0,
+            "clamp_rate_pct": 0.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.75,
+            "ratio_hi": 0.82,
+            "n": 422,
+            "n_clamped": 3,
+            "n_escapes": 0,
+            "clamp_rate_pct": 0.71,
+            "clamp_rate_ci95_half_pct": 0.8
+          },
+          {
+            "ratio_lo": 0.82,
+            "ratio_hi": 0.88,
+            "n": 296,
+            "n_clamped": 75,
+            "n_escapes": 0,
+            "clamp_rate_pct": 25.34,
+            "clamp_rate_ci95_half_pct": 4.96
+          },
+          {
+            "ratio_lo": 0.88,
+            "ratio_hi": 0.92,
+            "n": 181,
+            "n_clamped": 179,
+            "n_escapes": 0,
+            "clamp_rate_pct": 98.9,
+            "clamp_rate_ci95_half_pct": 1.52
+          },
+          {
+            "ratio_lo": 0.92,
+            "ratio_hi": 0.96,
+            "n": 136,
+            "n_clamped": 136,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.96,
+            "ratio_hi": 1.0,
+            "n": 108,
+            "n_clamped": 108,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.0,
+            "ratio_hi": 1.05,
+            "n": 110,
+            "n_clamped": 110,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.05,
+            "ratio_hi": 1.15,
+            "n": 113,
+            "n_clamped": 112,
+            "n_escapes": 0,
+            "clamp_rate_pct": 99.12,
+            "clamp_rate_ci95_half_pct": 1.73
+          },
+          {
+            "ratio_lo": 1.15,
+            "ratio_hi": 1.3,
+            "n": 60,
+            "n_clamped": 59,
+            "n_escapes": 0,
+            "clamp_rate_pct": 98.33,
+            "clamp_rate_ci95_half_pct": 3.24
+          },
+          {
+            "ratio_lo": 1.3,
+            "ratio_hi": 1.6,
+            "n": 19,
+            "n_clamped": 19,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.6,
+            "ratio_hi": 2.5,
+            "n": 3,
+            "n_clamped": 3,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 2.5,
+            "ratio_hi": 9.99,
+            "n": 3,
+            "n_clamped": 3,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          }
+        ],
+        "n_steady_clamp_leaks": 1,
+        "is_shift_mu_np": 3.0
+      },
+      "total_trials": 4000,
+      "total_escapes": 0,
+      "wall_sec": 285.4
+    }
+  },
+  "historical_superseded_050v_gb65ps_note": {
+    "status": "SUPERSEDED_BY_REV3_S9_GB80PS_ZERO_ESCAPE",
+    "reason": "Old +65 ps run had 1/2,000 IS escape; Rev-3 S9 locked +80.0 ps guardband verified at LITERAL 0/8,000 escapes (0/4,000 @ 866 ps + 0/4,000 @ 1,050 ps Global-Safe).",
+    "superseded_record": {
+      "corner": "SLVT_0500_55C",
+      "tag": "psm_5mV_gb65ps",
+      "vdd": 0.5,
+      "temp_c": 55.0,
+      "tclk_ps": 866.0,
+      "guardband_ps": 65.0,
+      "guardband_pct_of_tclk": 7.51,
+      "mission_ir_droop_mv": 5.0,
+      "crude_2000": {
+        "n_trials": 2000,
+        "n_clamped": 9,
+        "natural_clamp_rate_pct": 0.45,
+        "n_escapes": 0,
+        "n_steady_clamp_leaks": 0
+      },
+      "is_2000": {
+        "n_trials": 2000,
+        "n_clamped": 1152,
+        "clamp_rate_raw_pct": 57.6,
+        "n_escapes": 1,
+        "n_clamp_leaks": 4,
+        "p_escape_unbiased": 4.801932414459948e-05,
+        "se_p_escape": 4.8019324144599476e-05,
+        "ess_escape": 1.0,
+        "p_escape_95_upper_bound": 0.00014213719946801445,
+        "sigma_escape_margin_95_lb": 3.629,
+        "n_boundary_zone_trials_0p85_1p20": 1107,
+        "delay_activation_bins": [
+          {
+            "ratio_lo": 0.5,
+            "ratio_hi": 0.65,
+            "n": 38,
+            "n_clamped": 0,
+            "n_escapes": 0,
+            "clamp_rate_pct": 0.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.65,
+            "ratio_hi": 0.75,
+            "n": 232,
+            "n_clamped": 0,
+            "n_escapes": 1,
+            "clamp_rate_pct": 0.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.75,
+            "ratio_hi": 0.82,
+            "n": 325,
+            "n_clamped": 0,
+            "n_escapes": 0,
+            "clamp_rate_pct": 0.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.82,
+            "ratio_hi": 0.88,
+            "n": 330,
+            "n_clamped": 82,
+            "n_escapes": 0,
+            "clamp_rate_pct": 24.85,
+            "clamp_rate_ci95_half_pct": 4.66
+          },
+          {
+            "ratio_lo": 0.88,
+            "ratio_hi": 0.92,
+            "n": 186,
+            "n_clamped": 184,
+            "n_escapes": 0,
+            "clamp_rate_pct": 98.92,
+            "clamp_rate_ci95_half_pct": 1.48
+          },
+          {
+            "ratio_lo": 0.92,
+            "ratio_hi": 0.96,
+            "n": 199,
+            "n_clamped": 199,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 0.96,
+            "ratio_hi": 1.0,
+            "n": 166,
+            "n_clamped": 166,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.0,
+            "ratio_hi": 1.05,
+            "n": 135,
+            "n_clamped": 135,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.05,
+            "ratio_hi": 1.15,
+            "n": 214,
+            "n_clamped": 214,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.15,
+            "ratio_hi": 1.3,
+            "n": 131,
+            "n_clamped": 131,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          },
+          {
+            "ratio_lo": 1.3,
+            "ratio_hi": 1.6,
+            "n": 36,
+            "n_clamped": 35,
+            "n_escapes": 0,
+            "clamp_rate_pct": 97.22,
+            "clamp_rate_ci95_half_pct": 5.37
+          },
+          {
+            "ratio_lo": 1.6,
+            "ratio_hi": 2.5,
+            "n": 6,
+            "n_clamped": 6,
+            "n_escapes": 0,
+            "clamp_rate_pct": 100.0,
+            "clamp_rate_ci95_half_pct": 0.0
+          }
+        ],
+        "n_steady_clamp_leaks": 0
+      },
+      "wall_sec": 317.6
     }
   }
 }

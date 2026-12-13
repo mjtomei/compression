@@ -16,6 +16,7 @@ This repository contains original research code, RTL, physical-design drivers, s
   - Derived behavioral / SDF-annotated simulation cell wrappers generated from the above models:
     - `fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v`
     - `fc_signoff/hbm_pareto_test/netlists/asap7_slvt_behav.v`
+    - `fc_signoff/hbm_pareto_test/netlists/asap7_lvt_slvt_behav.v`
     - `fc_signoff/hbm_pareto_test/netlists/asap7_behav.v`
     - `fc_signoff/hbm_pareto_test/whole_bank_verilator/asap7_slvt_bist.v`
     - `fc_signoff/fullchip/tile_factory/asap7_mini_behav.v`

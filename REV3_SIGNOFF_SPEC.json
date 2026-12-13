@@ -1,0 +1,294 @@
+{
+  "schema_version": "rev3_signoff_spec_v1.0",
+  "approved_date": "2026-12-13",
+  "owner": "Coordinator (%35) + Matt",
+  "controller_spec_md": "hbm_sys_sim/dram_cache_lazy/REV3_CONTROLLER_MICROARCH_SPEC.md",
+  "global_invariants": {
+    "avfs_enabled": false,
+    "dft_required": false,
+    "vt_consistency_required": true,
+    "vt_policy_note": "MATT LOCKED REAL PHYSICAL MULTI-VT (MIXED_LVT_SLVT): Post-route dual-corner (0.70V AND 0.50V) slack-guided VT swap directly in the routed .odb/.def/.v/.gds keeping non-critical cells with >=25-35% 0.50V setup headroom as _ASAP7_75t_L (LVT), while keeping timing-critical paths PLUS clkbuf_*/clkload_* CTS, u_bclamp_*, and u_bist_* 100% _ASAP7_75t_SL (footprint-identical, 0 DRC change, preserving %52 BSIM4 +20/+35/+80ps 0/8000 escape proof verbatim). OpenSTA (%51), SDF-GLS (%55), and VCD Power (%57) MUST all load BOTH LVT and SLVT .libs simultaneously on the EXACT SAME physical netlist (timing_vt == power_vt == MIXED_LVT_SLVT; zero synthetic _SL->_L remapping!).",
+    "allow_underclocked_gls_pass": false,
+    "max_direct_def_ir_drop_pct": 5.0,
+    "max_tritonroute_drc": 0,
+    "max_klayout_beol_drc": 0,
+    "max_lvs_shorts": 0,
+    "require_formal_lec": true,
+    "banned_cell_regexes": [
+      "DFFASRHQN",
+      "HB[0-9]+xp",
+      "blk_avfs_canary",
+      "blk_nibble_softmax_p10_u60",
+      "blk_tans4b_p7_u60",
+      "blk_exactnorm_96_p6_u60",
+      "sram_.*_6t\\b",
+      "(NAND|NOR|AND|OR)(4|5|6)x|(AOI|OAI)(222|32|33|2211|311)x"
+    ],
+    "mandatory_macro_modules_in_lanes": {
+      "coder_softmax": "blk_nibble_softmax_p11_m1024",
+      "coder_tans": "blk_tans4b_p8_m1024",
+      "normalizer": "blk_exactnorm_96_p7_u60",
+      "icg_cell": "ICGx4_ASAP7_75t_SL",
+      "sram_suffix": "_8t"
+    },
+    "mandatory_bootclamp_in_lanes": true,
+    "mandatory_zero_avfs_everywhere": true
+  },
+  "blocks": {
+    "pc_hbm3e_ctrl_rev3": {
+      "owner": "%50",
+      "tier": "controller",
+      "allowed_vts": ["MIXED_LVT_SLVT", "SLVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "max_die_area_um2": 62000.0,
+      "required_ports": [
+        "codec_out_slot",
+        "cfg_quorum_ovr",
+        "cfg_quorum_mode",
+        "cfg_is_leader_pc",
+        "stat_local_vote"
+      ],
+      "required_features": [
+        "N_VBQ=4",
+        "vbq_occ_c<3_dirty_dbc_reserve",
+        "N_CSLOT=8",
+        "DC_Q4_UNCOMP_2b10",
+        "live_12b_mshr_cycle_age",
+        "global_stack_quorum_4pin"
+      ],
+      "clocks_ghz": {
+        "070v_tt_sta_min": 1.320,
+        "070v_4p8s_sync_min": 1.000,
+        "070v_gls_min": 1.000,
+        "050v_tt_sta_min": 0.660,
+        "050v_4p8s_sync_min": 0.500,
+        "050v_gls_min": 0.500
+      },
+      "nsub_target": {
+        "070v": 1,
+        "050v": 2
+      },
+      "min_antenna_clean_pct": 99.5,
+      "min_ff_hold_slack_ps": 0.0
+    },
+    "u0_k2_1l_lane_tile_rev3_icg": {
+      "owner": "%49",
+      "tier": "lane",
+      "codec": "U0",
+      "allowed_vts": ["MIXED_LVT_SLVT", "LVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "require_m1024_coder": true,
+      "require_repiped_norm": true,
+      "require_bootclamp": true,
+      "require_8t_sram": true,
+      "require_per_lane_icg": true,
+      "clocks_ghz": {
+        "070v_4p8s_sync_min": 1.500,
+        "070v_gls_min": 1.500,
+        "050v_4p8s_sync_min": 0.342,
+        "050v_gls_min": 0.342
+      },
+      "min_icg_dyn_cut_factor": 10000.0
+    },
+    "d2_dense_1l_bitpar_lane_tile_rev3_icg": {
+      "owner": "%49",
+      "tier": "lane",
+      "codec": "D2",
+      "allowed_vts": ["MIXED_LVT_SLVT", "LVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "require_m1024_coder": true,
+      "require_repiped_norm": true,
+      "require_bootclamp": true,
+      "require_8t_sram": true,
+      "require_per_lane_icg": true,
+      "clocks_ghz": {
+        "070v_4p8s_sync_min": 1.400,
+        "070v_gls_min": 1.400,
+        "050v_4p8s_sync_min": 0.342,
+        "050v_gls_min": 0.342
+      },
+      "min_icg_dyn_cut_factor": 50000.0
+    },
+    "d3_dense_1l_bitpar_lane_tile_rev3_icg": {
+      "owner": "%49",
+      "tier": "lane",
+      "codec": "D3",
+      "allowed_vts": ["MIXED_LVT_SLVT", "LVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "require_m1024_coder": true,
+      "require_repiped_norm": true,
+      "require_bootclamp": true,
+      "require_8t_sram": true,
+      "require_per_lane_icg": true,
+      "clocks_ghz": {
+        "070v_4p8s_sync_min": 1.300,
+        "070v_gls_min": 1.300,
+        "050v_4p8s_sync_min": 0.342,
+        "050v_gls_min": 0.342
+      },
+      "min_icg_dyn_cut_factor": 100000.0
+    },
+    "d5_dense_1l_bitpar_lane_tile_rev3_icg": {
+      "owner": "%49",
+      "tier": "lane",
+      "codec": "D5",
+      "allowed_vts": ["MIXED_LVT_SLVT", "LVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "require_m1024_coder": true,
+      "require_repiped_norm": true,
+      "require_bootclamp": true,
+      "require_8t_sram": true,
+      "require_per_lane_icg": true,
+      "clocks_ghz": {
+        "070v_4p8s_sync_min": 1.000,
+        "070v_gls_min": 1.000,
+        "050v_4p8s_sync_min": 0.342,
+        "050v_gls_min": 0.342
+      },
+      "min_icg_dyn_cut_factor": 500000.0
+    },
+    "d2_quad_4lane_tile_rev3_icg": {
+      "owner": "%49",
+      "tier": "multi_lane",
+      "codec": "D2",
+      "allowed_vts": ["MIXED_LVT_SLVT", "LVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "lane_module": "d2_dense_1l_bitpar_lane_tile_rev3_icg",
+      "num_lanes": 4,
+      "clocks_ghz": {
+        "070v_gls_min": 1.400,
+        "050v_gls_min": 0.342
+      },
+      "max_proportional_scaling_err_pct": 1.0
+    },
+    "d3_dual_2lane_tile_rev3_icg": {
+      "owner": "%49",
+      "tier": "multi_lane",
+      "codec": "D3",
+      "allowed_vts": ["MIXED_LVT_SLVT", "LVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "lane_module": "d3_dense_1l_bitpar_lane_tile_rev3_icg",
+      "num_lanes": 2,
+      "clocks_ghz": {
+        "070v_gls_min": 1.300,
+        "050v_gls_min": 0.342
+      },
+      "max_proportional_scaling_err_pct": 1.0
+    },
+    "pc_bank_u0_rev3_icg": {
+      "owner": "%49",
+      "tier": "bank",
+      "codec": "U0",
+      "allowed_vts": ["MIXED_LVT_SLVT", "LVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "controller_module": "pc_hbm3e_ctrl_rev3",
+      "lane_module": "u0_k2_1l_lane_tile_rev3_icg",
+      "require_registered_bank_io": true,
+      "clocks_ghz": {
+        "070v_gls_min": 1.000,
+        "050v_gls_min": 0.342
+      },
+      "max_proportional_scaling_err_pct": 1.0
+    },
+    "pc_bank_d2_bp_rev3_icg": {
+      "owner": "%49",
+      "tier": "bank",
+      "codec": "D2",
+      "allowed_vts": ["MIXED_LVT_SLVT", "LVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "controller_module": "pc_hbm3e_ctrl_rev3",
+      "lane_module": "d2_dense_1l_bitpar_lane_tile_rev3_icg",
+      "require_registered_bank_io": true,
+      "clocks_ghz": {
+        "070v_gls_min": 1.000,
+        "050v_gls_min": 0.342
+      },
+      "max_proportional_scaling_err_pct": 1.0
+    },
+    "hbm3e_u0_1tbs_rev3_icg": {
+      "owner": "%49",
+      "tier": "top_32pc",
+      "codec": "U0",
+      "allowed_vts": ["MIXED_LVT_SLVT", "LVT"],
+      "timing_vt": "MIXED_LVT_SLVT",
+      "power_vt": "MIXED_LVT_SLVT",
+      "bank_module": "pc_bank_u0_rev3_icg",
+      "num_pcs": 32,
+      "require_global_quorum_spine": true,
+      "clocks_ghz": {
+        "070v_gls_min": 1.000,
+        "050v_gls_min": 0.342
+      }
+    }
+  },
+  "circuit_spice_gates": {
+    "bootclamp_050v_guardband_ps": 80.0,
+    "bootclamp_max_escapes": 0,
+    "require_per_supply_clamp_maps": [
+      "070v",
+      "055v",
+      "050v"
+    ]
+  },
+  "architecture_perf_gates": {
+    "cpu_21wl_vs_uncomp_q4_ddr5_geomean_min": 1.000,
+    "cpu_21wl_vs_uncomp_q4_cxl3_geomean_min": 1.050,
+    "cpu_max_single_wl_regression_vs_uncomp_q4": 0.970,
+    "gpu_16wl_max_single_wl_regression_vs_pt": 0.950,
+    "require_silicon_derived_decode_latency": true,
+    "require_routed_tile_area_in_rollups": true,
+    "require_matching_vt_power_and_timing": true
+  },
+  "hero_architectures": {
+    "arch1_gpu_onchip_070v": {
+      "codec": "U0",
+      "vdd": "0.70V",
+      "controller": "pc_hbm3e_ctrl_rev3",
+      "nsub": 1,
+      "physical_blocks": ["u0_k2_1l_lane_tile_rev3_icg", "pc_bank_u0_rev3_icg", "hbm3e_u0_1tbs_rev3_icg"],
+      "arch_owner": "%42"
+    },
+    "arch2_gpu_hbm4_base_die": {
+      "codec": "U0",
+      "vdd": "0.50V/0.55V",
+      "controller": "pc_hbm3e_ctrl_rev3",
+      "max_power_w": 15.0,
+      "max_area_mm2_3nm": 65.0,
+      "physical_blocks": ["u0_k2_1l_lane_tile_rev3_icg", "pc_bank_u0_rev3_icg", "hbm3e_u0_1tbs_rev3_icg"],
+      "arch_owner": "%42"
+    },
+    "arch3_gpu_ucie_iod": {
+      "codec": "U0",
+      "vdd": "0.55V/0.50V",
+      "controller": "pc_hbm3e_ctrl_rev3",
+      "max_power_w_per_stk": 40.0,
+      "physical_blocks": ["u0_k2_1l_lane_tile_rev3_icg", "pc_bank_u0_rev3_icg", "hbm3e_u0_1tbs_rev3_icg"],
+      "arch_owner": "%42"
+    },
+    "arch4_cpu_onpkg_hbm_cache": {
+      "primary_codec": "D2",
+      "optional_codecs": ["D3", "U0"],
+      "vdd": "0.70V/0.55V",
+      "controller": "pc_hbm3e_ctrl_rev3",
+      "max_power_w": 35.0,
+      "physical_blocks": ["d2_dense_1l_bitpar_lane_tile_rev3_icg", "d2_quad_4lane_tile_rev3_icg", "pc_bank_d2_bp_rev3_icg", "d3_dense_1l_bitpar_lane_tile_rev3_icg", "d3_dual_2lane_tile_rev3_icg"],
+      "arch_owner": "%56"
+    },
+    "arch5_offpkg_cxl3_aic": {
+      "codecs": ["D5", "D3"],
+      "vdd": "0.55V/0.50V",
+      "bandwidth_gbs": 128,
+      "physical_blocks": ["d5_dense_1l_bitpar_lane_tile_rev3_icg", "d3_dense_1l_bitpar_lane_tile_rev3_icg", "d3_dual_2lane_tile_rev3_icg"],
+      "arch_owner": "%39"
+    }
+  }
+}
