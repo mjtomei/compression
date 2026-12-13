@@ -1598,9 +1598,10 @@ puts "SNAPPED_1COL_ZERO_DPL0036=$moved_sp ch_counts=$ch_counts"
         q_lef_use = _ant_mlef(q_lef, b_ant_lefs)
         ctrl_lef_use = _ant_mlef(ctrl_lef, b_ant_lefs)
         sram_lef_use_tcl = "\n".join(f"read_lef {_ant_mlef(south_lefs[m], b_ant_lefs)}" for m, *_ in SOUTH_MACRO_TYPES)
-        b_m5_p  = 5.760
-        b_m6_p  = 5.760
-        b_m89_p = 11.520 if bank_area_mm2 > 2.0 else 8.640
+        b_m5_p  = 8.640 if bank_area_mm2 > 3.0 else 5.760
+        b_m6_p  = 23.040 if bank_area_mm2 > 3.0 else 5.760
+        b_m89_p = 23.040 if bank_area_mm2 > 3.0 else (11.520 if bank_area_mm2 > 2.0 else 8.640)
+        b_m5_p_dbu = int(round(b_m5_p * 1000.0))
         bank_pre_diode_tcl = """
 set _dm [$db findMaster ANT_DIODE_2F_CUST]
 set _pre_di 0
@@ -1839,12 +1840,23 @@ repair_timing -hold -slack_margin {55.0 if bank_cols > 1 else 35.0:.1f}
 {bank_pre_diode_tcl}
 {snap_tcl}
 
-# Prune M1 followpins & V1..V4 via pillars on completely EMPTY rows (0 stdcells!) -> 50x-200x fewer unused PDN vias, 5x less RAM & 10x faster 0-DRC DRT!
+# Prune M1 followpins on empty rows AND 2D-(x,y) prune V1..V4 via pillars far from stdcells -> keeps BOTH left & right M5 drops for EVERY stdcell (0 mV IR penalty!) while cutting unused V1..V4 vias 20x!
 set _occ_ys [dict create]
+set _occ_xy [dict create]
+set _m5p_dbu {b_m5_p_dbu}
 foreach _oi [$blk getInsts] {{
   if {{[[$_oi getMaster] getType] ne "BLOCK"}} {{
+    set _obb [$_oi getBBox]
     set _oy [lindex [$_oi getLocation] 1]
-    dict set _occ_ys $_oy 1; dict set _occ_ys [expr {{$_oy + 270}}] 1; dict set _occ_ys [expr {{$_oy - 270}}] 1; dict set _occ_ys [expr {{$_oy + 540}}] 1
+    set _bx0 [expr {{int(floor(double([$_obb xMin]) / double($_m5p_dbu)))}}]
+    set _bx1 [expr {{int(floor(double([$_obb xMax]) / double($_m5p_dbu)))}}]
+    foreach _dy {{-270 0 270 540}} {{
+      set _yy [expr {{$_oy + $_dy}}]
+      dict set _occ_ys $_yy 1
+      for {{set _bx [expr {{$_bx0 - 1}}]}} {{$_bx <= [expr {{$_bx1 + 1}}]}} {{incr _bx}} {{
+        dict set _occ_xy "${{_bx}},${{_yy}}" 1
+      }}
+    }}
   }}
 }}
 foreach _nn_pg {{VDD VSS}} {{
@@ -1861,7 +1873,8 @@ foreach _nn_pg {{VDD VSS}} {{
         set _cx [expr {{([$_wb xMin]+[$_wb xMax])/2}}]; set _cy [expr {{([$_wb yMin]+[$_wb yMax])/2}}]
         set _ry [expr {{int(round(double($_cy - 2160) / 270.0)) * 270 + 2160}}]
         if {{[regexp {{^V[1-4](_|$)}} $_vn]}} {{
-          if {{[dict exists $_occ_ys $_ry] || [dict exists $_occ_ys [expr {{$_ry - 270}}]] || [dict exists $_occ_ys [expr {{$_ry + 270}}]]}} {{
+          set _vbx [expr {{int(floor(double($_cx) / double($_m5p_dbu)))}}]
+          if {{[dict exists $_occ_xy "${{_vbx}},${{_ry}}"] || [dict exists $_occ_xy "${{_vbx}},[expr {{$_ry - 270}}]"] || [dict exists $_occ_xy "${{_vbx}},[expr {{$_ry + 270}}]"]}} {{
             if {{$_bv ne "NULL"}} {{ odb::dbSBox_create $_new_sw $_bv $_cx $_cy $_shp }} else {{ odb::dbSBox_create $_new_sw $_tv $_cx $_cy $_shp }}
             incr _kv14
           }} else {{ incr _pv14 }}
@@ -2110,7 +2123,7 @@ exit
     # ==========================================================================
     a13_bank_tcl = bdir / f"run_{bank_name}_a13_sta.tcl"
     a13_bank_tcl.write_text(f"""
-set_thread_count 4
+set_thread_count 1
 read_lef {eng.TECH_LEF}
 read_lef {eng.SC_LEF_SL}
 {_ant_d_lef_b}
@@ -2855,7 +2868,7 @@ puts "=== STAGE3_REV2_COMPLETE ==="
     rv_subvt.write_text(rv_p.read_text().replace("_ASAP7_75t_SL", "_ASAP7_75t_R"))
     mc05_tcl = fcdir / f"run_{top_name}_sta050.tcl"
     mc05_tcl.write_text(f"""
-set_thread_count 4
+set_thread_count 1
 read_lef {eng.TECH_LEF}
 read_lef {eng.SC_LEF_R}
 {fc_diode_lef}

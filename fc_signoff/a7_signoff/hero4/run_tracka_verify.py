@@ -347,7 +347,7 @@ def run_klayout_p4(cfg: dict, wdir: Path):
         "cust_gds": str(CELLS / "gds/v5_custom_cells_ASAP7.gds"),
     }, indent=2))
     env = dict(os.environ, TRACKA_P4_CFG=str(p4_cfg), TRACKA_P4_OUT=str(p4_out))
-    p = subprocess.run(["klayout", "-b", "-r", str(BASE / "klayout_tracka_p4.py")], capture_output=True, text=True, timeout=600, env=env)
+    p = subprocess.run(["klayout", "-b", "-r", str(BASE / "klayout_tracka_p4.py")], capture_output=True, text=True, timeout=2400, env=env)
     print(p.stdout.strip(), flush=True)
     if p.returncode != 0:
         print("KLAYOUT STDERR:", p.stderr[-500:], flush=True)

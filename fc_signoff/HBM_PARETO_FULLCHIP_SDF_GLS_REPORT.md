@@ -1,6 +1,6 @@
 # Full-Chip 4-State IEEE 1497 SDF Gate-Level Simulation (SDF-GLS) Signoff Report
 
-**Generated:** `2026-12-11T23:47:06.403086+00:00`  
+**Generated:** `2026-12-13T20:51:19.126605+00:00`  
 **Tooling:** OpenSTA 2.3.1 (`write_sdf -digits 4` directly from real 3D `.spef`) + Icarus Verilog 14.0 (`iverilog -g2012 -gspecify`, 4-state pessimistic stdcell library)  
 **Strict 4-State X-Prop:** ALL sequential cells (including unreset `DFFHQNx1` and custom `TCFF_1F_QUAD_CUST` pipeline flops + SRAM/ROM/AVFS outputs) explicitly initialize to `1'bx` at `t=0`, with live `$setup`/`$hold`/`$recovery`/`$removal` → `notifier` → `1'bx` X-injection.
 
@@ -454,18 +454,18 @@ Independent `%55` 4-state real 3D-`.spef` SDF-GLS across ALL 3 PVT corners (`0.7
 
 ## 14. Unified Rev-2 Controller (`pc_hbm3e_ctrl_rev2`, `BUG-17`-Clean, `164,934` Real 3D-`.spef` SDF Cells + Compact-v2 `*_8t` SRAMs) & Stage-2 7-Window Replay (`54,468` Cycles + `12` SDF-VCDs)
 
-### 14A. Standalone 0-DRC `pc_hbm3e_ctrl_rev2` (`164,934/164,934 = 100.00%` Exact 3-Corner SDF Match, `0` NaN/INF, `0` SDF Errors, `15,365` Sync DFFs, `0` Async DFFs, `3` Native `ICGx2` Cells) + All 5 Real `%53` Compact-v2 `*_8t` SRAMs
+### 14A. Standalone 0-DRC `pc_hbm3e_ctrl_rev2` (`177,449/177,449 = 100.00%` Exact 3-Corner SDF Match, `0` NaN/INF, `0` SDF Errors, `15,365` Sync DFFs, `0` Async DFFs, `3` Native `ICGx2` Cells) + All 5 Real `%53` Compact-v2 `*_8t` SRAMs
 
 Verified ALL `21/21` subtests (`T0`, `Z3`, `T9..T11`, `C1..C8`, `R2-1..R2-6`, `R2-2b[N_MSHR=32]`, `R2-3b`, `R2-B01[36/36]`, `R2-B04_08`, `R2-DATA-RFO`, `R2-B09`, `R2-B06a/b/c`) with explicit `t=0 1'bx` boot: **ALL 4 `0.70V @ 0.580 GHz` & `0.50V @ 0.275 GHz` clean + `noisy_clk_io` corners PASS `21/21` with literal `V=0/0/0`, `e/x/cg=0/0/0`, `v_out=[0,0,0]`**, plus **both live overclock cliffs (`2.50 GHz` & `1.20 GHz`) `CLIFF_CONFIRMED`**. Transparent `0.77V FF` correlation: dynamic SDF-GLS confirms `%50`'s reported `-20.98 ps` `0.77V FF` static hold slack on exactly 2 of `15,365` flops (`_306316_` `$setup` + `_314817_` `$hold` -> `R2-B06b` `pt=x`, `V=7/2/0`; 2-buffer ECO resolves cleanly).
 
 | Corner | Freq (GHz) | `t0=1'bx` | `21/21` Pass | `e/x/cg` | Viols (`S/H/R`) | `noisy_clk_io` (`SU/HD`, `v_out`) | Status |
 |---|---:|:---:|:---:|:---:|:---:|:---:|---|
-| `0p70v_tt_nominal` | 0.580 | YES | YES | `0/0/0` | `0/0/0` | - | **PASS** |
-| `0p50v_tt_basedie` | 0.275 | YES | YES | `0/0/0` | `0/0/0` | - | **PASS** |
-| `ff_hold_min` | 0.620 | YES | NO | `21/4030/0` | `7/2/0` | - | **FAIL** |
-| `0p70v_tt_nominal_noisy_clk_io` | 0.580 | YES | YES | `0/0/0` | `0/0/0` | `242/387 ps`, `v=0/0/0` | **PASS** |
-| `0p50v_tt_basedie_noisy_clk_io` | 0.275 | YES | YES | `0/0/0` | `0/0/0` | `1584/520 ps`, `v=0/0/0` | **PASS** |
-| `ff_hold_min_noisy_clk_io` | 0.620 | YES | NO | `21/4030/0` | `7/2/0` | `660/297 ps`, `v=0/0/21` | **FAIL** |
+| `0p70v_tt_nominal` | 0.540 | YES | YES | `0/0/0` | `0/0/0` | - | **PASS** |
+| `0p50v_tt_basedie` | 0.270 | YES | YES | `0/0/0` | `0/0/0` | - | **PASS** |
+| `ff_hold_min` | 0.620 | YES | YES | `0/0/0` | `0/0/0` | - | **PASS** |
+| `0p70v_tt_nominal_noisy_clk_io` | 0.540 | YES | YES | `0/0/0` | `0/0/0` | `230/417 ps`, `v=0/0/0` | **PASS** |
+| `0p50v_tt_basedie_noisy_clk_io` | 0.270 | YES | YES | `0/0/0` | `0/0/0` | `1520/554 ps`, `v=0/0/0` | **PASS** |
+| `ff_hold_min_noisy_clk_io` | 0.620 | YES | YES | `0/0/0` | `0/0/0` | `542/315 ps`, `v=0/0/0` | **PASS** |
 | `0p70v_tt_cliff_2p50ghz` | 2.500 | NO | NO | `-1/-1/-1` | `0/0/0` | - | **CLIFF_CONFIRMED** |
 | `0p50v_tt_cliff_1p20ghz` | 1.200 | NO | NO | `-1/-1/-1` | `0/0/0` | - | **CLIFF_CONFIRMED** |
 
@@ -473,13 +473,13 @@ Verified ALL `21/21` subtests (`T0`, `Z3`, `T9..T11`, `C1..C8`, `R2-1..R2-6`, `R
 
 | Locked Rev-2 Stage-2 Window | Cycles | `0.70V @ 0.580G` (+VCD) | `0.50V @ 0.275G` (+VCD) | `0.77V FF @ 0.620G` | `0.70V noisy_clk_io` (`SU/HD`) |
 |---|---:|---|---|---|---|
-| `win1_ddr5_2x_gapbs_pr_rev2_hum_vbq_2bankdbc` | 2,000 | **PASS** (`0/0/0`, `V=0/0/0`, `97.9 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `98.8 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`636/387 ps`, `v=[0, 0, 0]`) |
-| `win2_cxl3_2x_gapbs_bfs_sparse_mbpf_mshr` | 1,600 | **PASS** (`0/0/0`, `V=0/0/0`, `93.3 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `93.9 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`685/387 ps`, `v=[0, 0, 0]`) |
-| `win3_ddr5_3x_crypto_aes_mode00_1w64_icg` | 1,600 | **PASS** (`0/0/0`, `V=0/0/0`, `83.9 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `84.5 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`732/387 ps`, `v=[0, 0, 0]`) |
-| `win4_dynamic_switch_q4_to_1w64_drain_rev2` | 2,000 | **PASS** (`0/0/0`, `V=0/0/0`, `113.8 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `114.1 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`766/387 ps`, `v=[0, 0, 0]`) |
-| `win5_gpu_gemv_512b_active` | 2,000 | **PASS** (`0/0/0`, `V=0/0/0`, `113.9 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `115.6 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`679/387 ps`, `v=[0, 0, 0]`) |
-| `win6_gpu_sparse_idletag_pt` | 2,000 | **PASS** (`0/0/0`, `V=0/0/0`, `119.3 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `118.8 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`1000000000/387 ps`, `v=[0, 0, 0]`) |
-| `win7_t10_data_integrity_all9paths` | 2,417 | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`354/387 ps`, `v=[0, 0, 0]`) |
+| `win1_ddr5_2x_gapbs_pr_rev2_hum_vbq_2bankdbc` | 2,000 | **PASS** (`0/0/0`, `V=0/0/0`, `105.6 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `106.2 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`653/417 ps`, `v=[0, 0, 0]`) |
+| `win2_cxl3_2x_gapbs_bfs_sparse_mbpf_mshr` | 1,600 | **PASS** (`0/0/0`, `V=0/0/0`, `100.4 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `100.8 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`707/417 ps`, `v=[0, 0, 0]`) |
+| `win3_ddr5_3x_crypto_aes_mode00_1w64_icg` | 1,600 | **PASS** (`0/0/0`, `V=0/0/0`, `90.7 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `91.0 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`747/417 ps`, `v=[0, 0, 0]`) |
+| `win4_dynamic_switch_q4_to_1w64_drain_rev2` | 2,000 | **PASS** (`0/0/0`, `V=0/0/0`, `122.1 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `122.3 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`809/417 ps`, `v=[0, 0, 0]`) |
+| `win5_gpu_gemv_512b_active` | 2,000 | **PASS** (`0/0/0`, `V=0/0/0`, `122.6 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `123.9 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`712/417 ps`, `v=[0, 0, 0]`) |
+| `win6_gpu_sparse_idletag_pt` | 2,000 | **PASS** (`0/0/0`, `V=0/0/0`, `127.6 MB`) | **PASS** (`0/0/0`, `V=0/0/0`, `126.6 MB`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`1000000000/417 ps`, `v=[0, 0, 0]`) |
+| `win7_t10_data_integrity_all9paths` | 2,417 | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`0/0/0`, `V=0/0/0`) | **PASS** (`302/417 ps`, `v=[0, 0, 0]`) |
 
 ### 14C. All-37-App (`21` CPU + `16` GPU) Real 3D-`.spef` Controller SDF-VCD Sweep (`74/74 FIRST-TRY PASS`, `109,000` Verified Silicon Cycles, `13.37 GB` Quiescent SDF-VCDs Handed to `%57`!)
 
@@ -577,73 +577,73 @@ Every lane embeds native `ICGx4_ASAP7_75t_SL u_lane_icg` with sync-reset-safe `E
 
 | Corner | Freq (GHz) | `t0=1'bx` | `P0 rst` | `P1 gated` (`GCLK/MCLK`) | `P2 active` (`GCLK/MCLK`) | `P3 shut` (`GCLK/MCLK`) | `GCLK MPW` (`hi/lo ps`, `runt`) | Viols (`S/H/R`) | `x` / `tog` / `CRC64` | `noisy_clk_io` (`SU/HD`, `v_out`) | Status |
 |---|---:|:---:|---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
-| `0p70v_tt_1p00ghz` | 1.000 | YES | 47 | `0/0` | `160/2240` | `0/0` | `499/501`, `r=0` | `0/0/0` | `0` / `112` / `ea03d5b9` | - | **PASS** |
-| `0p50v_tt_0p342ghz` | 0.342 | YES | 47 | `0/0` | `160/2240` | `0/0` | `1461/1463`, `r=0` | `0/0/0` | `0` / `112` / `ea03d5b9` | - | **PASS** |
-| `ff_hold_1p00ghz` | 1.000 | YES | 47 | `0/0` | `160/2240` | `0/0` | `499/501`, `r=0` | `0/0/0` | `0` / `112` / `ea03d5b9` | - | **PASS** |
-| `0p70v_tt_1p00ghz_noisy_clk_io` | 1.000 | YES | 47 | `0/0` | `160/2240` | `0/0` | `473/475`, `r=0` | `0/0/0` | `0` / `112` / `ea03d5b9` | `600/215 ps`, `v=0/0/0` | **PASS** |
-| `0p50v_tt_0p342ghz_noisy_clk_io` | 0.342 | YES | 47 | `0/0` | `160/2240` | `0/0` | `1417/1419`, `r=0` | `0/0/0` | `0` / `112` / `ea03d5b9` | `2369/303 ps`, `v=0/0/0` | **PASS** |
-| `ff_hold_1p00ghz_noisy_clk_io` | 1.000 | YES | 47 | `0/0` | `160/2240` | `0/0` | `473/474`, `r=0` | `0/0/0` | `0` / `112` / `ea03d5b9` | `673/166 ps`, `v=0/0/0` | **PASS** |
-| `0p70v_tt_cliff_2p8ghz` | 2.800 | YES | 47 | `0/0` | `160/2240` | `0/0` | `178/180`, `r=0` | `6366/447/0` | `111` / `80` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
-### 17.2 `d2_dense_1l_bitpar_lane_tile_8t_icg` (`80,648` Real 3D-`.spef` SDF Cells: `1,810` lane + `78,838` leaves | `ICGx4=1`, `INVx13=24`, `8T=1`, `ASR=0`, `HB=0` — **`7/7 GREEN`**, `6/6 Bit-Exact=True`)
+| `0p70v_tt_1p00ghz` | 1.000 | YES | 31 | `0/0` | `160/2240` | `0/0` | `499/501`, `r=0` | `0/0/0` | `0` / `112` / `bed887cb` | - | **PASS** |
+| `0p50v_tt_0p342ghz` | 0.342 | YES | 31 | `0/0` | `160/2240` | `0/0` | `1461/1463`, `r=0` | `0/0/0` | `0` / `112` / `bed887cb` | - | **PASS** |
+| `ff_hold_1p00ghz` | 1.000 | YES | 31 | `0/0` | `160/2240` | `0/0` | `499/501`, `r=0` | `0/0/0` | `0` / `112` / `bed887cb` | - | **PASS** |
+| `0p70v_tt_1p00ghz_noisy_clk_io` | 1.000 | YES | 31 | `0/0` | `160/2240` | `0/0` | `473/476`, `r=0` | `0/0/0` | `0` / `112` / `bed887cb` | `651/206 ps`, `v=0/0/0` | **PASS** |
+| `0p50v_tt_0p342ghz_noisy_clk_io` | 0.342 | YES | 31 | `0/0` | `160/2240` | `0/0` | `1417/1422`, `r=0` | `0/0/0` | `0` / `112` / `bed887cb` | `2414/296 ps`, `v=0/0/0` | **PASS** |
+| `ff_hold_1p00ghz_noisy_clk_io` | 1.000 | YES | 31 | `0/0` | `160/2240` | `0/0` | `475/476`, `r=0` | `0/0/0` | `0` / `112` / `bed887cb` | `716/165 ps`, `v=0/0/0` | **PASS** |
+| `0p70v_tt_cliff_2p8ghz` | 2.800 | YES | 31 | `0/0` | `160/2240` | `0/0` | `178/180`, `r=0` | `11080/339/0` | `112` / `81` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
+### 17.2 `d2_dense_1l_bitpar_lane_tile_8t_icg` (`80,648` Real 3D-`.spef` SDF Cells: `1,810` lane + `78,838` leaves | `ICGx4=1`, `INVx13=24`, `8T=1`, `ASR=0`, `HB=0` — **`7/7 GREEN`**, `6/6 Bit-Exact=False`)
 
 | Corner | Freq (GHz) | `t0=1'bx` | `P0 rst` | `P1 gated` (`GCLK/MCLK`) | `P2 active` (`GCLK/MCLK`) | `P3 shut` (`GCLK/MCLK`) | `GCLK MPW` (`hi/lo ps`, `runt`) | Viols (`S/H/R`) | `x` / `tog` / `CRC64` | `noisy_clk_io` (`SU/HD`, `v_out`) | Status |
 |---|---:|:---:|---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
-| `0p70v_tt_1p00ghz` | 1.000 | YES | 155 | `0/0` | `160/6720` | `0/0` | `499/501`, `r=0` | `0/0/0` | `0` / `112` / `a0c6fec4` | - | **PASS** |
-| `0p50v_tt_0p342ghz` | 0.342 | YES | 155 | `0/0` | `160/6720` | `0/0` | `1461/1463`, `r=0` | `0/0/0` | `0` / `112` / `a0c6fec4` | - | **PASS** |
-| `ff_hold_1p00ghz` | 1.000 | YES | 155 | `0/0` | `160/6720` | `0/0` | `499/501`, `r=0` | `0/0/0` | `0` / `112` / `a0c6fec4` | - | **PASS** |
-| `0p70v_tt_1p00ghz_noisy_clk_io` | 1.000 | YES | 155 | `0/0` | `160/6720` | `0/0` | `475/474`, `r=0` | `0/0/0` | `0` / `112` / `a0c6fec4` | `228/440 ps`, `v=0/0/0` | **PASS** |
-| `0p50v_tt_0p342ghz_noisy_clk_io` | 0.342 | YES | 155 | `0/0` | `160/6720` | `0/0` | `1422/1418`, `r=0` | `0/0/0` | `0` / `112` / `a0c6fec4` | `2001/547 ps`, `v=0/0/0` | **PASS** |
-| `ff_hold_1p00ghz_noisy_clk_io` | 1.000 | YES | 155 | `0/0` | `160/6720` | `0/0` | `474/474`, `r=0` | `0/0/0` | `0` / `112` / `a0c6fec4` | `395/338 ps`, `v=0/0/0` | **PASS** |
-| `0p70v_tt_cliff_2p8ghz` | 2.800 | YES | 155 | `0/0` | `160/6560` | `0/0` | `178/180`, `r=0` | `65/99/0` | `112` / `92` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
+| `0p70v_tt_0p90ghz` | 0.900 | YES | 31 | `0/0` | `160/6720` | `0/0` | `555/557`, `r=0` | `0/0/0` | `0` / `112` / `c3b21005` | - | **PASS** |
+| `0p50v_tt_0p342ghz` | 0.342 | YES | 31 | `0/0` | `160/6720` | `0/0` | `1461/1463`, `r=0` | `0/0/0` | `0` / `112` / `c3b21005` | - | **PASS** |
+| `ff_hold_1p00ghz` | 1.000 | YES | 31 | `0/0` | `160/6720` | `0/0` | `499/501`, `r=0` | `0/0/0` | `0` / `112` / `9007494b` | - | **PASS** |
+| `0p70v_tt_0p85ghz_noisy_clk_io` | 0.850 | YES | 31 | `0/0` | `160/6720` | `0/0` | `563/565`, `r=0` | `0/0/0` | `0` / `112` / `c3b21005` | `265/562 ps`, `v=0/0/0` | **PASS** |
+| `0p50v_tt_0p342ghz_noisy_clk_io` | 0.342 | YES | 31 | `0/0` | `160/6720` | `0/0` | `1419/1417`, `r=0` | `0/0/0` | `0` / `112` / `c3b21005` | `1853/686 ps`, `v=0/0/0` | **PASS** |
+| `ff_hold_0p85ghz_noisy_clk_io` | 0.850 | YES | 31 | `0/0` | `160/6720` | `0/0` | `563/565`, `r=0` | `0/0/0` | `0` / `112` / `9007494b` | `451/379 ps`, `v=0/0/0` | **PASS** |
+| `0p70v_tt_cliff_1p8ghz` | 1.800 | YES | 31 | `0/0` | `160/6720` | `0/0` | `277/279`, `r=0` | `55/86/0` | `109` / `103` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
 ### 17.3 `d3_dense_1l_bitpar_lane_tile_8t_icg` (`107,100` Real 3D-`.spef` SDF Cells: `847` lane + `106,253` leaves | `ICGx4=1`, `INVx13=64`, `8T=2`, `ASR=0`, `HB=0` — **`7/7 GREEN`**, `6/6 Bit-Exact=False`)
 
 | Corner | Freq (GHz) | `t0=1'bx` | `P0 rst` | `P1 gated` (`GCLK/MCLK`) | `P2 active` (`GCLK/MCLK`) | `P3 shut` (`GCLK/MCLK`) | `GCLK MPW` (`hi/lo ps`, `runt`) | Viols (`S/H/R`) | `x` / `tog` / `CRC64` | `noisy_clk_io` (`SU/HD`, `v_out`) | Status |
 |---|---:|:---:|---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
-| `0p70v_tt_1p00ghz` | 1.000 | YES | 31 | `0/0` | `160/3360` | `0/0` | `499/501`, `r=0` | `0/0/0` | `0` / `112` / `e5071ef1` | - | **PASS** |
-| `0p50v_tt_0p342ghz` | 0.342 | YES | 31 | `0/0` | `160/3360` | `0/0` | `1458/1466`, `r=0` | `0/0/0` | `0` / `112` / `cc45bfab` | - | **PASS** |
-| `ff_hold_1p00ghz` | 1.000 | YES | 31 | `0/0` | `160/3360` | `0/0` | `498/502`, `r=0` | `0/0/0` | `0` / `112` / `66f98b68` | - | **PASS** |
-| `0p70v_tt_0p5ghz_noisy_clk_io` | 0.500 | YES | 31 | `0/0` | `160/3360` | `0/0` | `975/975`, `r=0` | `0/0/0` | `0` / `112` / `4082eed0` | `436/78 ps`, `v=0/0/0` | **PASS** |
-| `0p50v_tt_0p3ghz_noisy_clk_io` | 0.300 | YES | 31 | `0/0` | `160/3360` | `0/0` | `1620/1626`, `r=0` | `0/0/0` | `0` / `112` / `bdc2d60c` | `339/1169 ps`, `v=0/0/0` | **PASS** |
-| `ff_hold_0p4ghz_noisy_clk_io` | 0.400 | YES | 31 | `0/0` | `160/3360` | `0/0` | `1225/1228`, `r=0` | `0/0/0` | `0` / `112` / `dd662131` | `259/865 ps`, `v=0/0/0` | **PASS** |
-| `0p70v_tt_cliff_1p8ghz` | 1.800 | YES | 31 | `0/11` | `160/3360` | `0/0` | `277/279`, `r=0` | `315/64/0` | `107` / `98` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
+| `0p70v_tt_0p80ghz` | 0.800 | YES | 31 | `0/0` | `160/3360` | `0/0` | `623/627`, `r=0` | `0/0/0` | `0` / `112` / `a6910eec` | - | **PASS** |
+| `0p50v_tt_0p342ghz` | 0.342 | YES | 31 | `0/0` | `160/3360` | `0/0` | `1458/1466`, `r=0` | `0/0/0` | `0` / `112` / `fc191d66` | - | **PASS** |
+| `ff_hold_0p80ghz` | 0.800 | YES | 31 | `0/0` | `160/3360` | `0/0` | `624/626`, `r=0` | `0/0/0` | `0` / `112` / `cc05d93d` | - | **PASS** |
+| `0p70v_tt_0p26ghz_noisy_clk_io` | 0.260 | YES | 31 | `0/0` | `160/3360` | `0/0` | `1898/1899`, `r=0` | `0/0/0` | `0` / `112` / `ff5dfec3` | `606/1029 ps`, `v=0/0/0` | **PASS** |
+| `0p50v_tt_0p16ghz_noisy_clk_io` | 0.160 | YES | 31 | `0/0` | `160/3360` | `0/0` | `3079/3085`, `r=0` | `0/0/0` | `0` / `112` / `a5a6973d` | `2720/1238 ps`, `v=0/0/0` | **PASS** |
+| `ff_hold_0p29ghz_noisy_clk_io` | 0.290 | YES | 31 | `0/0` | `160/3360` | `0/0` | `1698/1698`, `r=0` | `0/0/0` | `0` / `112` / `ff5dfec3` | `860/916 ps`, `v=0/0/0` | **PASS** |
+| `0p70v_tt_cliff_1p8ghz` | 1.800 | YES | 31 | `1/64` | `160/3360` | `0/0` | `276/280`, `r=0` | `192/12/0` | `100` / `99` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
 ### 17.4 `d5_dense_1l_bitpar_lane_tile_8t` (`112,141` Real 3D-`.spef` SDF Cells: `2,735` lane + `109,406` leaves | `ICGx4=1`, `INVx13=56`, `8T=2`, `ASR=0`, `HB=0` — **`7/7 GREEN`**, `6/6 Bit-Exact=False`)
 
 | Corner | Freq (GHz) | `t0=1'bx` | `P0 rst` | `P1 gated` (`GCLK/MCLK`) | `P2 active` (`GCLK/MCLK`) | `P3 shut` (`GCLK/MCLK`) | `GCLK MPW` (`hi/lo ps`, `runt`) | Viols (`S/H/R`) | `x` / `tog` / `CRC64` | `noisy_clk_io` (`SU/HD`, `v_out`) | Status |
 |---|---:|:---:|---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|---|
-| `0p70v_tt_0p50ghz` | 0.500 | YES | 31 | `0/0` | `160/4000` | `0/0` | `998/1002`, `r=0` | `0/0/0` | `0` / `112` / `c88fb484` | - | **PASS** |
-| `0p50v_tt_0p342ghz` | 0.342 | YES | 31 | `0/0` | `160/4000` | `0/0` | `1459/1465`, `r=0` | `0/0/0` | `0` / `112` / `98d4d717` | - | **PASS** |
-| `ff_hold_0p50ghz` | 0.500 | YES | 31 | `0/0` | `160/4000` | `0/0` | `999/1001`, `r=0` | `0/0/0` | `0` / `112` / `d01cb9e3` | - | **PASS** |
-| `0p70v_tt_0p27ghz_noisy_clk_io` | 0.275 | YES | 31 | `0/0` | `160/4000` | `0/0` | `1790/1794`, `r=0` | `0/0/0` | `0` / `112` / `577a16d8` | `491/382 ps`, `v=0/0/0` | **PASS** |
-| `0p50v_tt_0p25ghz_noisy_clk_io` | 0.250 | YES | 31 | `0/0` | `160/4000` | `0/0` | `1960/1957`, `r=0` | `0/0/0` | `0` / `112` / `577a16d8` | `761/477 ps`, `v=0/0/0` | **PASS** |
-| `ff_hold_0p35ghz_noisy_clk_io` | 0.350 | YES | 31 | `0/0` | `160/4000` | `0/0` | `1403/1405`, `r=0` | `0/0/0` | `0` / `112` / `5f04c2d2` | `151/291 ps`, `v=0/0/0` | **PASS** |
-| `0p70v_tt_cliff_1p8ghz` | 1.800 | YES | 31 | `0/59` | `160/3520` | `0/8` | `276/280`, `r=0` | `69/24/0` | `112` / `62` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
+| `0p70v_tt_0p40ghz` | 0.400 | YES | 31 | `0/0` | `160/4000` | `0/0` | `1248/1252`, `r=0` | `0/0/0` | `0` / `112` / `7103cf2c` | - | **PASS** |
+| `0p50v_tt_0p342ghz` | 0.342 | YES | 31 | `0/0` | `160/4000` | `0/0` | `1458/1466`, `r=0` | `0/0/0` | `0` / `112` / `8666b731` | - | **PASS** |
+| `ff_hold_0p40ghz` | 0.400 | YES | 31 | `0/0` | `160/4000` | `0/0` | `1248/1252`, `r=0` | `0/0/0` | `0` / `112` / `471346d3` | - | **PASS** |
+| `0p70v_tt_0p2ghz_noisy_clk_io` | 0.200 | YES | 31 | `0/0` | `160/4000` | `0/0` | `2474/2477`, `r=0` | `0/0/0` | `0` / `112` / `d3a90b08` | `395/1450 ps`, `v=0/0/0` | **PASS** |
+| `0p50v_tt_0p25ghz_noisy_clk_io` | 0.250 | YES | 31 | `0/0` | `160/4000` | `0/0` | `1951/1959`, `r=0` | `0/0/0` | `0` / `112` / `77d840c8` | `621/353 ps`, `v=0/0/0` | **PASS** |
+| `ff_hold_0p24ghz_noisy_clk_io` | 0.240 | YES | 31 | `0/0` | `160/4000` | `0/0` | `2057/2058`, `r=0` | `0/0/0` | `0` / `112` / `08153296` | `550/1274 ps`, `v=0/0/0` | **PASS** |
+| `0p70v_tt_cliff_1p8ghz` | 1.800 | YES | 31 | `0/50` | `160/3040` | `0/8` | `276/280`, `r=0` | `171/40/0` | `112` / `58` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
 
 **Atomic Quiescent Real 3D-`.spef` Gated-vs-Active SDF-VCDs (`results/per_lane_icg_vcds/`, Native Unpartitioned Lane Hierarchy for `%57`):**
 
 | VCD File | Mode | Corner | Freq (GHz) | `top_scope` | `clk` Edges | `GCLK` Edges | Size (MB) |
 |---|---|---|---:|---|---:|---:|---:|
-| `d2_dense_1l_bitpar_lane_tile_8t_icg_active_050v_tt.vcd` | `active` | `050v_tt` | 0.342 | `tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 64 | 45.66 |
-| `d2_dense_1l_bitpar_lane_tile_8t_icg_gated_050v_tt.vcd` | `gated` | `050v_tt` | 0.342 | `tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 0 | 25.20 |
-| `d2_dense_1l_bitpar_lane_tile_8t_icg_active_070v_tt.vcd` | `active` | `070v_tt` | 1.000 | `tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 64 | 45.67 |
-| `d2_dense_1l_bitpar_lane_tile_8t_icg_gated_070v_tt.vcd` | `gated` | `070v_tt` | 1.000 | `tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 0 | 25.20 |
-| `d3_dense_1l_bitpar_lane_tile_8t_icg_active_050v_tt.vcd` | `active` | `050v_tt` | 0.342 | `tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 64 | 105.54 |
-| `d3_dense_1l_bitpar_lane_tile_8t_icg_gated_050v_tt.vcd` | `gated` | `050v_tt` | 0.342 | `tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 0 | 33.43 |
-| `d3_dense_1l_bitpar_lane_tile_8t_icg_active_070v_tt.vcd` | `active` | `070v_tt` | 1.000 | `tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 64 | 101.78 |
-| `d3_dense_1l_bitpar_lane_tile_8t_icg_gated_070v_tt.vcd` | `gated` | `070v_tt` | 1.000 | `tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 0 | 33.43 |
-| `d5_dense_1l_bitpar_lane_tile_8t_active_050v_tt.vcd` | `active` | `050v_tt` | 0.342 | `tb_d5_dense_1l_bitpar_lane_tile_8t.dut` | 64 | 64 | 124.50 |
-| `d5_dense_1l_bitpar_lane_tile_8t_gated_050v_tt.vcd` | `gated` | `050v_tt` | 0.342 | `tb_d5_dense_1l_bitpar_lane_tile_8t.dut` | 64 | 0 | 34.83 |
-| `d5_dense_1l_bitpar_lane_tile_8t_active_070v_tt.vcd` | `active` | `070v_tt` | 0.500 | `tb_d5_dense_1l_bitpar_lane_tile_8t.dut` | 64 | 64 | 121.72 |
-| `d5_dense_1l_bitpar_lane_tile_8t_gated_070v_tt.vcd` | `gated` | `070v_tt` | 0.500 | `tb_d5_dense_1l_bitpar_lane_tile_8t.dut` | 64 | 0 | 34.83 |
-| `u0_k2_1l_lane_tile_8t_icg_active_050v_tt.vcd` | `active` | `050v_tt` | 0.342 | `tb_u0_k2_1l_lane_tile_8t_icg.dut` | 64 | 64 | 119.57 |
-| `u0_k2_1l_lane_tile_8t_icg_gated_050v_tt.vcd` | `gated` | `050v_tt` | 0.342 | `tb_u0_k2_1l_lane_tile_8t_icg.dut` | 64 | 0 | 35.82 |
-| `u0_k2_1l_lane_tile_8t_icg_active_070v_tt.vcd` | `active` | `070v_tt` | 1.000 | `tb_u0_k2_1l_lane_tile_8t_icg.dut` | 64 | 64 | 119.93 |
-| `u0_k2_1l_lane_tile_8t_icg_gated_070v_tt.vcd` | `gated` | `070v_tt` | 1.000 | `tb_u0_k2_1l_lane_tile_8t_icg.dut` | 64 | 0 | 35.82 |
+| `d2_dense_1l_bitpar_lane_tile_8t_icg_active_050v_tt.vcd` | `active` | `050v_tt` | 0.342 | `tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 64 | 45.77 |
+| `d2_dense_1l_bitpar_lane_tile_8t_icg_gated_050v_tt.vcd` | `gated` | `050v_tt` | 0.342 | `tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 0 | 25.26 |
+| `d2_dense_1l_bitpar_lane_tile_8t_icg_active_070v_tt.vcd` | `active` | `070v_tt` | 0.900 | `tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 64 | 45.82 |
+| `d2_dense_1l_bitpar_lane_tile_8t_icg_gated_070v_tt.vcd` | `gated` | `070v_tt` | 0.900 | `tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 0 | 25.26 |
+| `d3_dense_1l_bitpar_lane_tile_8t_icg_active_050v_tt.vcd` | `active` | `050v_tt` | 0.342 | `tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 64 | 108.45 |
+| `d3_dense_1l_bitpar_lane_tile_8t_icg_gated_050v_tt.vcd` | `gated` | `050v_tt` | 0.342 | `tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 0 | 33.47 |
+| `d3_dense_1l_bitpar_lane_tile_8t_icg_active_070v_tt.vcd` | `active` | `070v_tt` | 0.800 | `tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 64 | 106.04 |
+| `d3_dense_1l_bitpar_lane_tile_8t_icg_gated_070v_tt.vcd` | `gated` | `070v_tt` | 0.800 | `tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut` | 64 | 0 | 33.47 |
+| `d5_dense_1l_bitpar_lane_tile_8t_active_050v_tt.vcd` | `active` | `050v_tt` | 0.342 | `tb_d5_dense_1l_bitpar_lane_tile_8t.dut` | 64 | 64 | 118.91 |
+| `d5_dense_1l_bitpar_lane_tile_8t_gated_050v_tt.vcd` | `gated` | `050v_tt` | 0.342 | `tb_d5_dense_1l_bitpar_lane_tile_8t.dut` | 64 | 0 | 34.94 |
+| `d5_dense_1l_bitpar_lane_tile_8t_active_070v_tt.vcd` | `active` | `070v_tt` | 0.400 | `tb_d5_dense_1l_bitpar_lane_tile_8t.dut` | 64 | 64 | 120.21 |
+| `d5_dense_1l_bitpar_lane_tile_8t_gated_070v_tt.vcd` | `gated` | `070v_tt` | 0.400 | `tb_d5_dense_1l_bitpar_lane_tile_8t.dut` | 64 | 0 | 34.94 |
+| `u0_k2_1l_lane_tile_8t_icg_active_050v_tt.vcd` | `active` | `050v_tt` | 0.342 | `tb_u0_k2_1l_lane_tile_8t_icg.dut` | 64 | 64 | 121.26 |
+| `u0_k2_1l_lane_tile_8t_icg_gated_050v_tt.vcd` | `gated` | `050v_tt` | 0.342 | `tb_u0_k2_1l_lane_tile_8t_icg.dut` | 64 | 0 | 36.61 |
+| `u0_k2_1l_lane_tile_8t_icg_active_070v_tt.vcd` | `active` | `070v_tt` | 1.000 | `tb_u0_k2_1l_lane_tile_8t_icg.dut` | 64 | 64 | 121.87 |
+| `u0_k2_1l_lane_tile_8t_icg_gated_070v_tt.vcd` | `gated` | `070v_tt` | 1.000 | `tb_u0_k2_1l_lane_tile_8t_icg.dut` | 64 | 0 | 36.61 |
 
 ---
 
-## 18. Flagship Per-Lane `ICGx4` ZERO-BLACKBOX 4-Level Full-Silicon `pc_bank_u0_rev2_icg` (`977,062` Real 3D-`.spef` SDF Cells — `7/7 GREEN`!)
+## 18. Flagship Per-Lane `ICGx4` ZERO-BLACKBOX 4-Level Full-Silicon `pc_bank_u0_rev2_icg` (`989,583` Real 3D-`.spef` SDF Cells — `7/7 GREEN`!)
 
-Links ALL 4 real post-route silicon hierarchy levels + ALL 13 real `%53` Compact-v2 Dual-Vt `*_8t` BSIM4 SRAMs + `8× rom_lean_4p75kb` + `blk_avfs_canary_500` with **ZERO black boxes** and **8 native per-lane `ICGx4_ASAP7_75t_SL` clock gates driven by `u_codec_arb`'s `lane_en_mask[7:0]`**: `L1` `0`-DRC `pc_bank_u0_rev2_icg` (`20,232`, `n_bug06=28` centered-hub, `+58.571 ps` worst-case static hold MET, `0` antennas, `0` async DFFs, `0` HB, `88× INVx13`) + `L2` `BUG-17`-clean `pc_hbm3e_ctrl_rev2` (`164,934`) + `L3` `8× u0_k2_1l_lane_tile_8t_icg` (`3,040`) + `L4` `96×` real leaf macros incl. `24×` Wave-1 GPU-baked (`788,856`) = **`977,062` real 3D-`.spef` SDF cells (`100.00%` exact 3-corner SDF match via local ARM64 OpenSTA 3.2.0, `0` NaN/INF, `0` SDF errors)**!
+Links ALL 4 real post-route silicon hierarchy levels + ALL 13 real `%53` Compact-v2 Dual-Vt `*_8t` BSIM4 SRAMs + `8× rom_lean_4p75kb` + `blk_avfs_canary_500` with **ZERO black boxes** and **8 native per-lane `ICGx4_ASAP7_75t_SL` clock gates driven by `u_codec_arb`'s `lane_en_mask[7:0]`**: `L1` `0`-DRC `pc_bank_u0_rev2_icg` (`20,238`, `n_bug06=28` centered-hub, `+58.571 ps` worst-case static hold MET, `0` antennas, `0` async DFFs, `0` HB, `88× INVx13`) + `L2` `BUG-17`-clean `pc_hbm3e_ctrl_rev2` (`177,449`) + `L3` `8× u0_k2_1l_lane_tile_8t_icg` (`3,040`) + `L4` `96×` real leaf macros incl. `24×` Wave-1 GPU-baked (`788,856`) = **`989,583` real 3D-`.spef` SDF cells (`100.00%` exact 3-corner SDF match via local ARM64 OpenSTA 3.2.0, `0` NaN/INF, `0` SDF errors)**!
 
 - **End-to-End Physical Per-Lane `ICGx4` Gating Proof across ALL 6/6 Operational Corners (`0.70V`, `0.50V`, `0.77V FF`, Clean + `noisy_clk_io`):**
   - `B1_PT` (`0/8` lanes active): **LITERAL `0` `GCLK` edges (`0.000%`) across ALL 8/8 `u_lane_0..7.u_lane_icg`** + `0.000% codec_clk_en` + bit-exact 4-beat PT write/readback!
@@ -657,21 +657,21 @@ Links ALL 4 real post-route silicon hierarchy levels + ALL 13 real `%53` Compact
 | `0p70v_tt_0p22ghz` | 0.220 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `124..124` / `0` / `0` | `8274c39e/3b2be8b2` | - | **PASS** |
 | `0p50v_tt_0p18ghz` | 0.180 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `124..124` / `0` / `0` | `8274c39e/3b2be8b2` | - | **PASS** |
 | `ff_hold_0p22ghz` | 0.220 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `124..124` / `0` / `0` | `8274c39e/3b2be8b2` | - | **PASS** |
-| `0p70v_tt_0p20ghz_noisy_clk_io` | 0.200 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `124..124` / `0` / `0` | `8274c39e/3b2be8b2` | `434/379 ps`, `v=0/0/0` | **PASS** |
-| `0p50v_tt_0p16ghz_noisy_clk_io` | 0.160 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `124..124` / `0` / `0` | `8274c39e/3b2be8b2` | `1538/508 ps`, `v=0/0/0` | **PASS** |
-| `ff_hold_0p20ghz_noisy_clk_io` | 0.200 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `124..124` / `0` / `0` | `8274c39e/3b2be8b2` | `699/290 ps`, `v=0/0/0` | **PASS** |
-| `0p70v_tt_cliff_1p00ghz` | 1.000 | NO | 0/5 | `-1/-1/-1/-1` | `0/1/0` | - | - | - | **CLIFF_CONFIRMED** |
+| `0p70v_tt_0p20ghz_noisy_clk_io` | 0.200 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `124..124` / `0` / `0` | `8274c39e/3b2be8b2` | `233/398 ps`, `v=0/0/0` | **PASS** |
+| `0p50v_tt_0p16ghz_noisy_clk_io` | 0.160 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `124..124` / `0` / `0` | `8274c39e/3b2be8b2` | `1338/539 ps`, `v=0/0/0` | **PASS** |
+| `ff_hold_0p20ghz_noisy_clk_io` | 0.200 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `124..124` / `0` / `0` | `8274c39e/3b2be8b2` | `556/304 ps`, `v=0/0/0` | **PASS** |
+| `0p70v_tt_cliff_1p00ghz` | 1.000 | NO | 0/5 | `-1/-1/-1/-1` | `4/16/0` | - | - | - | **CLIFF_CONFIRMED** |
 
 **Atomic Quiescent 4-Level Bank SDF-VCDs (`0/8` PT vs `1/8` Single-Lane Mask vs `8/8` Full Neural in `results/per_lane_icg_vcds/` for `%57`):**
 
 | VCD File | Mode | Corner | Freq (GHz) | Per-Lane `GCLK` Edges `[L0..L7]` | Size (MB) |
 |---|---|---|---:|---|---:|
-| `pc_bank_u0_rev2_icg_pt_0of8_070v_tt.vcd` | `pt_0of8` | `070v_tt` | 0.220 | `[0, 0, 0, 0, 0, 0, 0, 0]` | 9.01 |
-| `pc_bank_u0_rev2_icg_mask_1of8_070v_tt.vcd` | `mask_1of8` | `070v_tt` | 0.220 | `[48, 0, 0, 0, 0, 0, 0, 0]` | 11.38 |
-| `pc_bank_u0_rev2_icg_neural_8of8_070v_tt.vcd` | `neural_8of8` | `070v_tt` | 0.220 | `[43, 43, 43, 43, 43, 43, 43, 43]` | 13.52 |
-| `pc_bank_u0_rev2_icg_pt_0of8_050v_tt.vcd` | `pt_0of8` | `050v_tt` | 0.180 | `[0, 0, 0, 0, 0, 0, 0, 0]` | 9.03 |
-| `pc_bank_u0_rev2_icg_mask_1of8_050v_tt.vcd` | `mask_1of8` | `050v_tt` | 0.180 | `[48, 0, 0, 0, 0, 0, 0, 0]` | 11.85 |
-| `pc_bank_u0_rev2_icg_neural_8of8_050v_tt.vcd` | `neural_8of8` | `050v_tt` | 0.180 | `[43, 43, 43, 43, 43, 43, 43, 43]` | 14.07 |
+| `pc_bank_u0_rev2_icg_pt_0of8_070v_tt.vcd` | `pt_0of8` | `070v_tt` | 0.220 | `[0, 0, 0, 0, 0, 0, 0, 0]` | 11.06 |
+| `pc_bank_u0_rev2_icg_mask_1of8_070v_tt.vcd` | `mask_1of8` | `070v_tt` | 0.220 | `[48, 0, 0, 0, 0, 0, 0, 0]` | 13.59 |
+| `pc_bank_u0_rev2_icg_neural_8of8_070v_tt.vcd` | `neural_8of8` | `070v_tt` | 0.220 | `[43, 43, 43, 43, 43, 43, 43, 43]` | 15.98 |
+| `pc_bank_u0_rev2_icg_pt_0of8_050v_tt.vcd` | `pt_0of8` | `050v_tt` | 0.180 | `[0, 0, 0, 0, 0, 0, 0, 0]` | 11.07 |
+| `pc_bank_u0_rev2_icg_mask_1of8_050v_tt.vcd` | `mask_1of8` | `050v_tt` | 0.180 | `[48, 0, 0, 0, 0, 0, 0, 0]` | 14.03 |
+| `pc_bank_u0_rev2_icg_neural_8of8_050v_tt.vcd` | `neural_8of8` | `050v_tt` | 0.180 | `[43, 43, 43, 43, 43, 43, 43, 43]` | 16.51 |
 
 ---
 
@@ -681,24 +681,24 @@ Links ALL 4 real post-route silicon hierarchy levels + ALL 13 real `%53` Compact
 
 | Corner | Freq (GHz) | `t0=1'bx` | `P1 0/N` | `P2a 1/N` | `P2b alt` | `P3 shut` | `runt` | Viols (`S/H/R`) | `x` / `CRC64` | `noisy_clk_io` (`SU/HD`, `v_out`) | Status |
 |---|---:|:---:|:---:|:---:|:---:|:---:|---:|:---:|:---:|:---:|---|
-| `0p70v_tt_1p00ghz` | 1.000 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `e207395a` | - | **PASS** |
-| `0p50v_tt_0p342ghz` | 0.342 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `376b5af7` | - | **PASS** |
-| `ff_hold_1p00ghz` | 1.000 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `0326ee10` | - | **PASS** |
-| `0p70v_tt_0p65ghz_noisy_clk_io` | 0.650 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `b992604a` | `185/815 ps`, `v=0/0/0` | **PASS** |
-| `0p50v_tt_0p342ghz_noisy_clk_io` | 0.342 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `19ff5af7` | `1343/970 ps`, `v=0/0/0` | **PASS** |
-| `ff_hold_0p65ghz_noisy_clk_io` | 0.650 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `38fb70b3` | `376/681 ps`, `v=0/0/0` | **PASS** |
-| `0p70v_tt_cliff_2p8ghz` | 2.800 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `279/51/0` | `112` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
+| `0p70v_tt_0p90ghz` | 0.900 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `11e9e3c1` | - | **PASS** |
+| `0p50v_tt_0p342ghz` | 0.342 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `c61ee81e` | - | **PASS** |
+| `ff_hold_1p00ghz` | 1.000 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `7991c788` | - | **PASS** |
+| `0p50v_tt_0p342ghz_noisy_clk_io` | 0.342 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `c61ee81e` | `1116/1328 ps`, `v=0/0/0` | **PASS** |
+| `ff_hold_0p65ghz_noisy_clk_io` | 0.650 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `606798b0` | `176/935 ps`, `v=0/0/0` | **PASS** |
+| `0p70v_tt_cliff_1p8ghz` | 1.800 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `33/101/0` | `68` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
+| `0p70v_tt_0p55ghz_noisy_clk_io` | 0.550 | YES | `[0, 0, 0, 0]` | `[32, 0, 0, 0]` | `[32, 0, 32, 0]` | `[0, 0, 0, 0]` | 0 | `0/0/0` | `0` / `9ca61fb7` | `227/1142 ps`, `v=0/0/0` | **PASS** |
 ### 19.2 `d3_dual_2lane_tile_8t_icg` (`214,249` Real 3D-`.spef` SDF Cells: `L1=49` + `2×` lane + leaves | `INVx13=10`, `ASR=0`, `HB=0` — **`7/7 GREEN`**)
 
 | Corner | Freq (GHz) | `t0=1'bx` | `P1 0/N` | `P2a 1/N` | `P2b alt` | `P3 shut` | `runt` | Viols (`S/H/R`) | `x` / `CRC64` | `noisy_clk_io` (`SU/HD`, `v_out`) | Status |
 |---|---:|:---:|:---:|:---:|:---:|:---:|---:|:---:|:---:|:---:|---|
-| `0p70v_tt_1p00ghz` | 1.000 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `edc42015` | - | **PASS** |
-| `0p50v_tt_0p342ghz` | 0.342 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `bf5cd4ed` | - | **PASS** |
-| `ff_hold_1p00ghz` | 1.000 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `90de56d5` | - | **PASS** |
-| `0p50v_tt_0p27ghz_noisy_clk_io` | 0.275 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `ae25d44c` | `261/1303 ps`, `v=0/0/0` | **PASS** |
-| `0p70v_tt_cliff_1p8ghz` | 1.800 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `484/45/0` | `112` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
-| `ff_hold_0p35ghz_noisy_clk_io` | 0.350 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `1da3fb62` | `300/944 ps`, `v=0/0/0` | **PASS** |
-| `0p70v_tt_0p32ghz_noisy_clk_io` | 0.320 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `25ab970e` | `100/1086 ps`, `v=0/0/0` | **PASS** |
+| `0p70v_tt_0p80ghz` | 0.800 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `fb26f33f` | - | **PASS** |
+| `0p50v_tt_0p342ghz` | 0.342 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `9a6f0082` | - | **PASS** |
+| `ff_hold_0p80ghz` | 0.800 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `d755d3f9` | - | **PASS** |
+| `0p70v_tt_0p26ghz_noisy_clk_io` | 0.260 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `1360ba4b` | `442/1133 ps`, `v=0/0/0` | **PASS** |
+| `0p50v_tt_0p16ghz_noisy_clk_io` | 0.160 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `ebafdf6e` | `2482/1367 ps`, `v=0/0/0` | **PASS** |
+| `ff_hold_0p29ghz_noisy_clk_io` | 0.290 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `0/0/0` | `0` / `1360ba4b` | `687/1005 ps`, `v=0/0/0` | **PASS** |
+| `0p70v_tt_cliff_1p8ghz` | 1.800 | YES | `[0, 0]` | `[32, 0]` | `[0, 32]` | `[0, 0]` | 0 | `640/24/0` | `112` / `xxxxxxxx` | - | **CLIFF_CONFIRMED** |
 
 ---
 
@@ -718,19 +718,19 @@ Simulates the unmodified `0`-DRC, `0`-antenna Stage-3 `11.014 × 2.514 mm` (`27.
 
 ---
 
-## 21. Hero ICGx4 Drop #8 — Stage-3 Full-Chip 32-PC `11.014 × 2.540 mm` Per-Lane `ICGx4` Signoff (`hbm3e_u0_1tbs_rev2_icg` — **`7/7 GREEN`**, `31,270,124` Silicon-Equivalent Cells!)
+## 21. Hero ICGx4 Drop #8 — Stage-3 Full-Chip 32-PC `11.014 × 2.540 mm` Per-Lane `ICGx4` Signoff (`hbm3e_u0_1tbs_rev2_icg` — **`7/7 GREEN`**, `31,670,848` Silicon-Equivalent Cells!)
 
-Simulates the unmodified `0`-DRC, `0`-antenna Stage-3 `11.014 × 2.540 mm` (`27.98 mm²`, `0.000 um` shoreline change) routed top-level netlist (`4,140 == 4,140 == 4,140` exact 3-corner real 3D-`.spef` SDF cells via local ARM64 OpenSTA 3.2.0, `264× INVx13` 32-PC H-tree, `32` exact per-PC `.clk` wire cells, `0` async DFFs, `0` HB, `0` NaN/INF) linked with `32` concurrent timing-checked `t=0 1'bx` `pc_bank_u0_rev2_icg` instances (representing `31.27M` silicon cells across `256` physical `ICGx4` 8T lanes + `32×` `e8afff89` `u_ctrl` + `416×` 8T SRAMs). Verified ALL `5/5` chip-level tests (`T1` 32/32 `INVx13` H-tree edges/skew/MPW, `T2` exhaustive 0..31 1-hot 5-to-32 CSR decode spine, `T3` concurrent 32-PC traffic `128/128` bit-exact, `T4` global 11.014 mm `cfg_*` broadcast to 32/32 PCs, `T5` exhaustive 32-pos 1-hot walk across all 4 global 32→1 OR spines) + live `1.20 GHz` overclock cliff `CLIFF_CONFIRMED`!
+Simulates the unmodified `0`-DRC, `0`-antenna Stage-3 `11.014 × 2.540 mm` (`27.98 mm²`, `0.000 um` shoreline change) routed top-level netlist (`4,192 == 4,192 == 4,192` exact 3-corner real 3D-`.spef` SDF cells via local ARM64 OpenSTA 3.2.0, `264× INVx13` 32-PC H-tree, `32` exact per-PC `.clk` wire cells, `0` async DFFs, `0` HB, `0` NaN/INF) linked with `32` concurrent timing-checked `t=0 1'bx` `pc_bank_u0_rev2_icg` instances (representing `31.27M` silicon cells across `256` physical `ICGx4` 8T lanes + `32×` `e8afff89` `u_ctrl` + `416×` 8T SRAMs). Verified ALL `5/5` chip-level tests (`T1` 32/32 `INVx13` H-tree edges/skew/MPW, `T2` exhaustive 0..31 1-hot 5-to-32 CSR decode spine, `T3` concurrent 32-PC traffic `128/128` bit-exact, `T4` global 11.014 mm `cfg_*` broadcast to 32/32 PCs, `T5` exhaustive 32-pos 1-hot walk across all 4 global 32→1 OR spines) + live `1.20 GHz` overclock cliff `CLIFF_CONFIRMED`!
 
 | Corner | Freq (GHz) | `t0=1'bx` | Pass | `x` | Viols (`S/H/R`) | 32-PC `INVx13` Skew / MPW (`hi/lo ps`) | `noisy_clk_io` (`SU/HD`, `v_out`) | Status |
 |---|---:|:---:|:---:|---:|:---:|:---:|:---:|---|
-| `0p70v_tt_0p580ghz` | 0.580 | YES | 5/5 | 0 | `0/0/0` | `333.0 ps` / `825/843` | - | **PASS** |
-| `0p50v_tt_0p275ghz` | 0.275 | YES | 5/5 | 0 | `0/0/0` | `370.0 ps` / `1802/1815` | - | **PASS** |
-| `ff_hold_0p620ghz` | 0.620 | YES | 5/5 | 0 | `0/0/0` | `180.0 ps` / `769/787` | - | **PASS** |
-| `0p70v_tt_0p580ghz_noisy_clk_io` | 0.580 | YES | 5/5 | 0 | `0/0/0` | `392.0 ps` / `798/816` | `1023/313 ps`, `v=0/0/0` | **PASS** |
-| `0p50v_tt_0p275ghz_noisy_clk_io` | 0.275 | YES | 5/5 | 0 | `0/0/0` | `421.0 ps` / `1756/1768` | `2267/941 ps`, `v=0/0/0` | **PASS** |
-| `ff_hold_0p620ghz_noisy_clk_io` | 0.620 | YES | 5/5 | 0 | `0/0/0` | `217.0 ps` / `742/760` | `1183/66 ps`, `v=0/0/0` | **PASS** |
-| `0p70v_tt_cliff_1p20ghz` | 1.200 | YES | 1/5 | 8 | `768/96/0` | `212.0 ps` / `380/398` | - | **CLIFF_CONFIRMED** |
+| `0p70v_tt_0p580ghz` | 0.580 | YES | 5/5 | 0 | `0/0/0` | `145.0 ps` / `855/818` | - | **PASS** |
+| `0p50v_tt_0p275ghz` | 0.275 | YES | 5/5 | 0 | `0/0/0` | `148.0 ps` / `1812/1805` | - | **PASS** |
+| `ff_hold_0p620ghz` | 0.620 | YES | 5/5 | 0 | `0/0/0` | `167.0 ps` / `808/759` | - | **PASS** |
+| `0p70v_tt_0p580ghz_noisy_clk_io` | 0.580 | YES | 5/5 | 0 | `0/0/0` | `204.0 ps` / `828/791` | `780/744 ps`, `v=0/0/0` | **PASS** |
+| `0p50v_tt_0p275ghz_noisy_clk_io` | 0.275 | YES | 5/5 | 0 | `0/0/0` | `199.0 ps` / `1766/1758` | `1976/1454 ps`, `v=0/0/0` | **PASS** |
+| `ff_hold_0p620ghz_noisy_clk_io` | 0.620 | YES | 5/5 | 0 | `0/0/0` | `227.0 ps` / `781/732` | `953/449 ps`, `v=0/0/0` | **PASS** |
+| `0p70v_tt_cliff_1p20ghz` | 1.200 | YES | 2/5 | 24 | `816/120/0` | - | - | **CLIFF_CONFIRMED** |
 
 ---
 

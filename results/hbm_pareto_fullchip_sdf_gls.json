@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-11T23:47:06.403086+00:00",
+  "generated_utc": "2026-12-13T20:51:19.126605+00:00",
   "methodology": {
     "simulator": "Icarus Verilog 14.0 (iverilog -g2012 -gspecify) 4-state pessimistic gate-level timing simulation",
     "sdf_generator": "OpenSTA 2.3.1 (write_sdf -digits 4 from real 3D .spef + NLDM .lib, -threads 2)",
@@ -3681,8 +3681,8 @@
   },
   "unified_rev2_controller_sdf_gls": {
     "module": "pc_hbm3e_ctrl_rev2",
-    "timing_active_cells": 164934,
-    "sdf_annotated_cells": 164934,
+    "timing_active_cells": 177449,
+    "sdf_annotated_cells": 177449,
     "sdf_coverage_pct": 100.0,
     "dff_sync": 15365,
     "dff_async": 0,
@@ -3692,37 +3692,43 @@
       "corners": {
         "070v_tt": {
           "rc": 0,
-          "size_bytes": 103782611,
+          "size_bytes": 109841133,
+          "stdcells": 177449,
+          "nan_inf": 0,
           "slacks": [
-            "worst slack 1.45",
-            "worst slack -270.42"
+            "worst slack max -93.83",
+            "worst slack min -412.92"
           ]
         },
         "050v_tt": {
           "rc": 0,
-          "size_bytes": 75122489,
+          "size_bytes": 80934979,
+          "stdcells": 177449,
+          "nan_inf": 0,
           "slacks": [
-            "worst slack -2.06",
-            "worst slack -382.54"
+            "worst slack max -20.97",
+            "worst slack min -510.73"
           ]
         },
         "ff_hold": {
           "rc": 0,
-          "size_bytes": 103197260,
+          "size_bytes": 109184402,
+          "stdcells": 177449,
+          "nan_inf": 0,
           "slacks": [
-            "worst slack 235.22",
-            "worst slack -231.08"
+            "worst slack max 236.58",
+            "worst slack min -371.13"
           ]
         }
       }
     },
-    "total_passed": 6,
+    "total_passed": 8,
     "total_corners": 8,
-    "wall_s": 1386.9,
+    "wall_s": 898.9,
     "corners": {
       "0p70v_tt_nominal": {
         "status": "PASS",
-        "freq_ghz": 0.58,
+        "freq_ghz": 0.54,
         "sdf_errors": 0,
         "t0_xboot": true,
         "all_tests_passed": true,
@@ -3734,11 +3740,11 @@
         "rec_viols": 0,
         "sample_viols": [],
         "timed_out": false,
-        "sim_s": 651.6
+        "sim_s": 426.0
       },
       "0p50v_tt_basedie": {
         "status": "PASS",
-        "freq_ghz": 0.275,
+        "freq_ghz": 0.27,
         "sdf_errors": 0,
         "t0_xboot": true,
         "all_tests_passed": true,
@@ -3750,36 +3756,27 @@
         "rec_viols": 0,
         "sample_viols": [],
         "timed_out": false,
-        "sim_s": 641.4
+        "sim_s": 425.0
       },
       "ff_hold_min": {
-        "status": "FAIL",
+        "status": "PASS",
         "freq_ghz": 0.62,
         "sdf_errors": 0,
         "t0_xboot": true,
-        "all_tests_passed": false,
-        "errs": 21,
-        "x_viols": 4030,
+        "all_tests_passed": true,
+        "errs": 0,
+        "x_viols": 0,
         "clk_gate_viols": 0,
-        "setup_viols": 7,
-        "hold_viols": 2,
+        "setup_viols": 0,
+        "hold_viols": 0,
         "rec_viols": 0,
-        "sample_viols": [
-          "Timing violation: $setup at 3990.76 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4164.85 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4338.95 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4513.05 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4693.59 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4874.13 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 5054.68 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $hold at 6013.82 (module units), interval=0.004 limit=0.009, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_hbm3e_ctrl_rev2.dut.b602._314817_"
-        ],
+        "sample_viols": [],
         "timed_out": false,
-        "sim_s": 919.7
+        "sim_s": 437.1
       },
       "0p70v_tt_nominal_noisy_clk_io": {
         "status": "PASS",
-        "freq_ghz": 0.58,
+        "freq_ghz": 0.54,
         "sdf_errors": 0,
         "t0_xboot": true,
         "all_tests_passed": true,
@@ -3791,22 +3788,22 @@
         "rec_viols": 0,
         "sample_viols": [],
         "timed_out": false,
-        "sim_s": 638.4,
+        "sim_s": 441.3,
         "noisy_metrics": {
           "period_range_ps": [
-            1709.2,
-            1739.1
+            1836.9,
+            1866.9
           ],
           "high_pulse_range_ps": [
-            834.7,
-            889.4
+            898.6,
+            953.3
           ],
           "input_arrival_range_ps": [
-            430.0,
-            500.0
+            465.0,
+            535.0
           ],
-          "min_out_setup_ps": 241.8,
-          "min_out_hold_ps": 387.0,
+          "min_out_setup_ps": 229.6,
+          "min_out_hold_ps": 417.0,
           "out_viols_su_hd_x": [
             0,
             0,
@@ -3816,7 +3813,7 @@
       },
       "0p50v_tt_basedie_noisy_clk_io": {
         "status": "PASS",
-        "freq_ghz": 0.275,
+        "freq_ghz": 0.27,
         "sdf_errors": 0,
         "t0_xboot": true,
         "all_tests_passed": true,
@@ -3828,22 +3825,22 @@
         "rec_viols": 0,
         "sample_viols": [],
         "timed_out": false,
-        "sim_s": 497.7,
+        "sim_s": 472.0,
         "noisy_metrics": {
           "period_range_ps": [
-            3611.4,
-            3661.4
+            3678.7,
+            3728.7
           ],
           "high_pulse_range_ps": [
-            1771.6,
-            1864.6
+            1805.3,
+            1898.3
           ],
           "input_arrival_range_ps": [
-            580.0,
-            820.0
+            620.0,
+            860.0
           ],
-          "min_out_setup_ps": 1583.7,
-          "min_out_hold_ps": 520.0,
+          "min_out_setup_ps": 1520.0,
+          "min_out_hold_ps": 554.0,
           "out_viols_su_hd_x": [
             0,
             0,
@@ -3852,48 +3849,39 @@
         }
       },
       "ff_hold_min_noisy_clk_io": {
-        "status": "FAIL",
+        "status": "PASS",
         "freq_ghz": 0.62,
         "sdf_errors": 0,
         "t0_xboot": true,
-        "all_tests_passed": false,
-        "errs": 21,
-        "x_viols": 4030,
+        "all_tests_passed": true,
+        "errs": 0,
+        "x_viols": 0,
         "clk_gate_viols": 0,
-        "setup_viols": 7,
-        "hold_viols": 2,
+        "setup_viols": 0,
+        "hold_viols": 0,
         "rec_viols": 0,
-        "sample_viols": [
-          "Timing violation: $setup at 3992.74 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4166.95 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4341.18 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4515.34 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4695.95 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 4876.45 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $setup at 5056.97 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:94, scope=tb_pc_hbm3e_ctrl_rev2.dut.b569._306316_",
-          "Timing violation: $hold at 6017.05 (module units), interval=0.004 limit=0.009, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_hbm3e_ctrl_rev2.dut.b602._314817_"
-        ],
+        "sample_viols": [],
         "timed_out": false,
-        "sim_s": 743.6,
+        "sim_s": 431.2,
         "noisy_metrics": {
           "period_range_ps": [
             1597.9,
             1627.9
           ],
           "high_pulse_range_ps": [
-            779.2,
-            833.8
+            779.7,
+            833.2
           ],
           "input_arrival_range_ps": [
-            390.0,
-            460.0
+            425.0,
+            495.0
           ],
-          "min_out_setup_ps": 659.7,
-          "min_out_hold_ps": 297.0,
+          "min_out_setup_ps": 541.9,
+          "min_out_hold_ps": 315.0,
           "out_viols_su_hd_x": [
             0,
             0,
-            21
+            0
           ]
         }
       },
@@ -3911,7 +3899,7 @@
         "rec_viols": 0,
         "sample_viols": [],
         "timed_out": true,
-        "sim_s": 184.3
+        "sim_s": 176.9
       },
       "0p50v_tt_cliff_1p20ghz": {
         "status": "CLIFF_CONFIRMED",
@@ -3927,7 +3915,7 @@
         "rec_viols": 0,
         "sample_viols": [],
         "timed_out": true,
-        "sim_s": 180.7
+        "sim_s": 183.6
       }
     }
   },
@@ -3936,12 +3924,12 @@
     "schema": "rev2_stage2_v1",
     "total_passed": 28,
     "total_runs": 28,
-    "wall_s": 661.8,
+    "wall_s": 414.7,
     "windows": {
       "win1_ddr5_2x_gapbs_pr_rev2_hum_vbq_2bankdbc": {
         "0p70v_tt_nominal": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -3951,13 +3939,13 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 195.3,
+          "sim_s": 156.1,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win1_ddr5_2x_gapbs_pr_rev2_hum_vbq_2bankdbc_sdf_0p70v_tt_nominal.vcd",
-          "vcd_mb": 97.87
+          "vcd_mb": 105.64
         },
         "0p50v_tt_basedie": {
           "status": "PASS",
-          "freq_ghz": 0.275,
+          "freq_ghz": 0.27,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -3967,9 +3955,9 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 218.3,
+          "sim_s": 156.8,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win1_ddr5_2x_gapbs_pr_rev2_hum_vbq_2bankdbc_sdf_0p50v_tt_basedie.vcd",
-          "vcd_mb": 98.75
+          "vcd_mb": 106.21
         },
         "ff_hold_min": {
           "status": "PASS",
@@ -3983,11 +3971,11 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 138.4
+          "sim_s": 135.4
         },
         "0p70v_tt_nominal_noisy_clk_io": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -3997,22 +3985,22 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 136.3,
+          "sim_s": 138.2,
           "noisy_metrics": {
             "period_range_ps": [
-              1709.1,
-              1739.1
+              1836.9,
+              1866.8
             ],
             "high_pulse_range_ps": [
-              834.7,
-              888.6
+              898.5,
+              952.5
             ],
             "input_arrival_range_ps": [
-              430.1,
-              499.8
+              465.1,
+              534.8
             ],
-            "min_out_setup_ps": 636.4,
-            "min_out_hold_ps": 387.0,
+            "min_out_setup_ps": 653.1,
+            "min_out_hold_ps": 417.0,
             "out_viols_su_hd_x": [
               0,
               0,
@@ -4024,7 +4012,7 @@
       "win2_cxl3_2x_gapbs_bfs_sparse_mbpf_mshr": {
         "0p70v_tt_nominal": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 1600,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4034,13 +4022,13 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 155.4,
+          "sim_s": 128.0,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win2_cxl3_2x_gapbs_bfs_sparse_mbpf_mshr_sdf_0p70v_tt_nominal.vcd",
-          "vcd_mb": 93.26
+          "vcd_mb": 100.37
         },
         "0p50v_tt_basedie": {
           "status": "PASS",
-          "freq_ghz": 0.275,
+          "freq_ghz": 0.27,
           "cycles": 1600,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4050,9 +4038,9 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 156.5,
+          "sim_s": 131.5,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win2_cxl3_2x_gapbs_bfs_sparse_mbpf_mshr_sdf_0p50v_tt_basedie.vcd",
-          "vcd_mb": 93.92
+          "vcd_mb": 100.85
         },
         "ff_hold_min": {
           "status": "PASS",
@@ -4066,11 +4054,11 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 129.0
+          "sim_s": 106.2
         },
         "0p70v_tt_nominal_noisy_clk_io": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 1600,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4080,22 +4068,22 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 138.7,
+          "sim_s": 110.8,
           "noisy_metrics": {
             "period_range_ps": [
-              1709.1,
-              1739.1
+              1836.9,
+              1866.8
             ],
             "high_pulse_range_ps": [
-              835.0,
-              888.6
+              898.9,
+              952.5
             ],
             "input_arrival_range_ps": [
-              430.1,
-              499.8
+              465.1,
+              534.8
             ],
-            "min_out_setup_ps": 684.9,
-            "min_out_hold_ps": 387.0,
+            "min_out_setup_ps": 707.3,
+            "min_out_hold_ps": 417.0,
             "out_viols_su_hd_x": [
               0,
               0,
@@ -4107,7 +4095,7 @@
       "win3_ddr5_3x_crypto_aes_mode00_1w64_icg": {
         "0p70v_tt_nominal": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 1600,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4117,13 +4105,13 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 163.6,
+          "sim_s": 125.3,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win3_ddr5_3x_crypto_aes_mode00_1w64_icg_sdf_0p70v_tt_nominal.vcd",
-          "vcd_mb": 83.92
+          "vcd_mb": 90.67
         },
         "0p50v_tt_basedie": {
           "status": "PASS",
-          "freq_ghz": 0.275,
+          "freq_ghz": 0.27,
           "cycles": 1600,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4133,9 +4121,9 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 163.9,
+          "sim_s": 126.6,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win3_ddr5_3x_crypto_aes_mode00_1w64_icg_sdf_0p50v_tt_basedie.vcd",
-          "vcd_mb": 84.49
+          "vcd_mb": 90.98
         },
         "ff_hold_min": {
           "status": "PASS",
@@ -4149,11 +4137,11 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 142.5
+          "sim_s": 107.5
         },
         "0p70v_tt_nominal_noisy_clk_io": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 1600,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4163,22 +4151,22 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 148.6,
+          "sim_s": 107.9,
           "noisy_metrics": {
             "period_range_ps": [
-              1709.1,
-              1739.1
+              1836.9,
+              1866.8
             ],
             "high_pulse_range_ps": [
-              835.0,
-              888.6
+              898.9,
+              952.5
             ],
             "input_arrival_range_ps": [
-              430.1,
-              499.8
+              465.1,
+              534.8
             ],
-            "min_out_setup_ps": 732.1,
-            "min_out_hold_ps": 387.0,
+            "min_out_setup_ps": 746.8,
+            "min_out_hold_ps": 417.0,
             "out_viols_su_hd_x": [
               0,
               0,
@@ -4190,7 +4178,7 @@
       "win4_dynamic_switch_q4_to_1w64_drain_rev2": {
         "0p70v_tt_nominal": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4200,13 +4188,13 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 249.0,
+          "sim_s": 167.5,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win4_dynamic_switch_q4_to_1w64_drain_rev2_sdf_0p70v_tt_nominal.vcd",
-          "vcd_mb": 113.85
+          "vcd_mb": 122.07
         },
         "0p50v_tt_basedie": {
           "status": "PASS",
-          "freq_ghz": 0.275,
+          "freq_ghz": 0.27,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4216,9 +4204,9 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 247.8,
+          "sim_s": 162.9,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win4_dynamic_switch_q4_to_1w64_drain_rev2_sdf_0p50v_tt_basedie.vcd",
-          "vcd_mb": 114.1
+          "vcd_mb": 122.28
         },
         "ff_hold_min": {
           "status": "PASS",
@@ -4232,11 +4220,11 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 203.5
+          "sim_s": 142.0
         },
         "0p70v_tt_nominal_noisy_clk_io": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4246,22 +4234,22 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 218.0,
+          "sim_s": 146.8,
           "noisy_metrics": {
             "period_range_ps": [
-              1709.1,
-              1739.1
+              1836.9,
+              1866.8
             ],
             "high_pulse_range_ps": [
-              834.7,
-              888.6
+              898.5,
+              952.5
             ],
             "input_arrival_range_ps": [
-              430.1,
-              499.8
+              465.1,
+              534.8
             ],
-            "min_out_setup_ps": 766.3,
-            "min_out_hold_ps": 387.0,
+            "min_out_setup_ps": 809.1,
+            "min_out_hold_ps": 417.0,
             "out_viols_su_hd_x": [
               0,
               0,
@@ -4273,7 +4261,7 @@
       "win5_gpu_gemv_512b_active": {
         "0p70v_tt_nominal": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4283,13 +4271,13 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 256.1,
+          "sim_s": 166.1,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win5_gpu_gemv_512b_active_sdf_0p70v_tt_nominal.vcd",
-          "vcd_mb": 113.86
+          "vcd_mb": 122.58
         },
         "0p50v_tt_basedie": {
           "status": "PASS",
-          "freq_ghz": 0.275,
+          "freq_ghz": 0.27,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4299,9 +4287,9 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 250.6,
+          "sim_s": 171.0,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win5_gpu_gemv_512b_active_sdf_0p50v_tt_basedie.vcd",
-          "vcd_mb": 115.63
+          "vcd_mb": 123.88
         },
         "ff_hold_min": {
           "status": "PASS",
@@ -4315,11 +4303,11 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 210.1
+          "sim_s": 139.8
         },
         "0p70v_tt_nominal_noisy_clk_io": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4329,22 +4317,22 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 215.9,
+          "sim_s": 139.1,
           "noisy_metrics": {
             "period_range_ps": [
-              1709.1,
-              1739.1
+              1836.9,
+              1866.8
             ],
             "high_pulse_range_ps": [
-              834.7,
-              888.6
+              898.5,
+              952.5
             ],
             "input_arrival_range_ps": [
-              430.1,
-              499.8
+              465.1,
+              534.8
             ],
-            "min_out_setup_ps": 679.4,
-            "min_out_hold_ps": 387.0,
+            "min_out_setup_ps": 712.1,
+            "min_out_hold_ps": 417.0,
             "out_viols_su_hd_x": [
               0,
               0,
@@ -4356,7 +4344,7 @@
       "win6_gpu_sparse_idletag_pt": {
         "0p70v_tt_nominal": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4366,13 +4354,13 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 242.1,
+          "sim_s": 165.1,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win6_gpu_sparse_idletag_pt_sdf_0p70v_tt_nominal.vcd",
-          "vcd_mb": 119.3
+          "vcd_mb": 127.61
         },
         "0p50v_tt_basedie": {
           "status": "PASS",
-          "freq_ghz": 0.275,
+          "freq_ghz": 0.27,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4382,9 +4370,9 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 241.0,
+          "sim_s": 172.0,
           "vcd_path": "/home/matt/compression/results/rev2_stage2_windows/win6_gpu_sparse_idletag_pt_sdf_0p50v_tt_basedie.vcd",
-          "vcd_mb": 118.78
+          "vcd_mb": 126.62
         },
         "ff_hold_min": {
           "status": "PASS",
@@ -4398,11 +4386,11 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 195.9
+          "sim_s": 135.1
         },
         "0p70v_tt_nominal_noisy_clk_io": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2000,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4412,22 +4400,22 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 199.2,
+          "sim_s": 141.8,
           "noisy_metrics": {
             "period_range_ps": [
-              1709.1,
-              1739.1
+              1836.9,
+              1866.8
             ],
             "high_pulse_range_ps": [
-              834.7,
-              888.6
+              898.5,
+              952.5
             ],
             "input_arrival_range_ps": [
-              430.1,
-              499.8
+              465.1,
+              534.8
             ],
             "min_out_setup_ps": 1000000000.0,
-            "min_out_hold_ps": 387.0,
+            "min_out_hold_ps": 417.0,
             "out_viols_su_hd_x": [
               0,
               0,
@@ -4439,7 +4427,7 @@
       "win7_t10_data_integrity_all9paths": {
         "0p70v_tt_nominal": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2417,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4449,11 +4437,11 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 181.7
+          "sim_s": 166.1
         },
         "0p50v_tt_basedie": {
           "status": "PASS",
-          "freq_ghz": 0.275,
+          "freq_ghz": 0.27,
           "cycles": 2417,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4463,7 +4451,7 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 176.9
+          "sim_s": 167.2
         },
         "ff_hold_min": {
           "status": "PASS",
@@ -4477,11 +4465,11 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 173.1
+          "sim_s": 167.9
         },
         "0p70v_tt_nominal_noisy_clk_io": {
           "status": "PASS",
-          "freq_ghz": 0.58,
+          "freq_ghz": 0.54,
           "cycles": 2417,
           "sdf_errors": 0,
           "ctrl_mism": 0,
@@ -4491,22 +4479,22 @@
           "hold_viols": 0,
           "rec_viols": 0,
           "sample_viols": [],
-          "sim_s": 178.8,
+          "sim_s": 176.4,
           "noisy_metrics": {
             "period_range_ps": [
-              1709.1,
-              1739.1
+              1836.9,
+              1866.8
             ],
             "high_pulse_range_ps": [
-              834.7,
-              888.6
+              898.5,
+              952.5
             ],
             "input_arrival_range_ps": [
-              430.1,
-              500.0
+              465.1,
+              535.0
             ],
-            "min_out_setup_ps": 354.1,
-            "min_out_hold_ps": 387.0,
+            "min_out_setup_ps": 301.9,
+            "min_out_hold_ps": 417.0,
             "out_viols_su_hd_x": [
               0,
               0,
@@ -6375,18 +6363,18 @@
     "module": "pc_bank_u0_rev2_icg",
     "mode": "ZERO_BLACKBOX_4LEVEL_FULL_SILICON_REV2_8T_PER_LANE_ICGX4",
     "hierarchy_sdf_cells": {
-      "L1_pc_bank_u0_rev2_icg": 20232,
-      "L2_pc_hbm3e_ctrl_rev2_bug17clean": 164934,
+      "L1_pc_bank_u0_rev2_icg": 20238,
+      "L2_pc_hbm3e_ctrl_rev2_bug17clean": 177449,
       "L3_8x_u0_k2_1l_lane_tile_8t_icg": 3040,
       "L4_96x_real_leaf_macros_incl_wave1_gpu_baked": 788856,
-      "total_sdf_cells": 977062
+      "total_sdf_cells": 989583
     },
     "corners": {
       "0p70v_tt_0p22ghz": {
         "corner": "0p70v_tt_0p22ghz",
         "freq_ghz": 0.22,
         "sdf_errors": 0,
-        "wall_s": 1107.5,
+        "wall_s": 1202.2,
         "setup_viols": 0,
         "hold_viols": 0,
         "rec_viols": 0,
@@ -6401,25 +6389,24 @@
         "min_lane_toggles": 87,
         "neural_wr_crc64": "8274c39eaaa2c88d",
         "neural_rd_crc64": "3b2be8b2bfc9c71e",
-        "sim_cycles": 465,
+        "sim_cycles": 475,
         "bank_icg_gclk": {
           "b1_pt_gclk_sum": 0,
           "b2_neural_gclk_min": 124,
           "b2_neural_gclk_max": 124,
-          "post_b2_idle_gclk_sum": 32,
+          "post_b2_idle_gclk_sum": 0,
           "b3_dbc_lane0_gclk": 28,
           "b4_hum_gclk_sum": 0,
           "b5_avfs_gclk_sum": 0
         },
         "timed_out": false,
-        "status": "PASS",
-        "post_b2_note": "post_b2=32 (4 cycles x 8 lanes) is the 4-cycle B2 ARB_OUT drain tail during 6c wait; clean 8/8->0/8 shutdown independently proven by b4_hum=0 and b5_avfs=0 across all 8/8 lanes"
+        "status": "PASS"
       },
       "0p50v_tt_0p18ghz": {
         "corner": "0p50v_tt_0p18ghz",
         "freq_ghz": 0.18,
         "sdf_errors": 0,
-        "wall_s": 1105.3,
+        "wall_s": 1206.8,
         "setup_viols": 0,
         "hold_viols": 0,
         "rec_viols": 0,
@@ -6434,25 +6421,24 @@
         "min_lane_toggles": 87,
         "neural_wr_crc64": "8274c39eaaa2c88d",
         "neural_rd_crc64": "3b2be8b2bfc9c71e",
-        "sim_cycles": 465,
+        "sim_cycles": 475,
         "bank_icg_gclk": {
           "b1_pt_gclk_sum": 0,
           "b2_neural_gclk_min": 124,
           "b2_neural_gclk_max": 124,
-          "post_b2_idle_gclk_sum": 32,
+          "post_b2_idle_gclk_sum": 0,
           "b3_dbc_lane0_gclk": 28,
           "b4_hum_gclk_sum": 0,
           "b5_avfs_gclk_sum": 0
         },
         "timed_out": false,
-        "status": "PASS",
-        "post_b2_note": "post_b2=32 (4 cycles x 8 lanes) is the 4-cycle B2 ARB_OUT drain tail during 6c wait; clean 8/8->0/8 shutdown independently proven by b4_hum=0 and b5_avfs=0 across all 8/8 lanes"
+        "status": "PASS"
       },
       "ff_hold_0p22ghz": {
         "corner": "ff_hold_0p22ghz",
         "freq_ghz": 0.22,
         "sdf_errors": 0,
-        "wall_s": 1069.9,
+        "wall_s": 1167.7,
         "setup_viols": 0,
         "hold_viols": 0,
         "rec_viols": 0,
@@ -6467,25 +6453,24 @@
         "min_lane_toggles": 87,
         "neural_wr_crc64": "8274c39eaaa2c88d",
         "neural_rd_crc64": "3b2be8b2bfc9c71e",
-        "sim_cycles": 465,
+        "sim_cycles": 475,
         "bank_icg_gclk": {
           "b1_pt_gclk_sum": 0,
           "b2_neural_gclk_min": 124,
           "b2_neural_gclk_max": 124,
-          "post_b2_idle_gclk_sum": 32,
+          "post_b2_idle_gclk_sum": 0,
           "b3_dbc_lane0_gclk": 28,
           "b4_hum_gclk_sum": 0,
           "b5_avfs_gclk_sum": 0
         },
         "timed_out": false,
-        "status": "PASS",
-        "post_b2_note": "post_b2=32 (4 cycles x 8 lanes) is the 4-cycle B2 ARB_OUT drain tail during 6c wait; clean 8/8->0/8 shutdown independently proven by b4_hum=0 and b5_avfs=0 across all 8/8 lanes"
+        "status": "PASS"
       },
       "0p70v_tt_0p20ghz_noisy_clk_io": {
         "corner": "0p70v_tt_0p20ghz_noisy_clk_io",
         "freq_ghz": 0.2,
         "sdf_errors": 0,
-        "wall_s": 1075.7,
+        "wall_s": 1153.9,
         "setup_viols": 0,
         "hold_viols": 0,
         "rec_viols": 0,
@@ -6500,12 +6485,12 @@
         "min_lane_toggles": 87,
         "neural_wr_crc64": "8274c39eaaa2c88d",
         "neural_rd_crc64": "3b2be8b2bfc9c71e",
-        "sim_cycles": 465,
+        "sim_cycles": 475,
         "bank_icg_gclk": {
           "b1_pt_gclk_sum": 0,
           "b2_neural_gclk_min": 124,
           "b2_neural_gclk_max": 124,
-          "post_b2_idle_gclk_sum": 32,
+          "post_b2_idle_gclk_sum": 0,
           "b3_dbc_lane0_gclk": 28,
           "b4_hum_gclk_sum": 0,
           "b5_avfs_gclk_sum": 0
@@ -6528,22 +6513,21 @@
             430.1,
             559.8
           ],
-          "min_out_setup_ps": 434.0,
-          "min_out_hold_ps": 379.0,
+          "min_out_setup_ps": 233.0,
+          "min_out_hold_ps": 398.0,
           "out_viols_su_hd_x": [
             0,
             0,
             0
           ]
         },
-        "status": "PASS",
-        "post_b2_note": "post_b2=32 (4 cycles x 8 lanes) is the 4-cycle B2 ARB_OUT drain tail during 6c wait; clean 8/8->0/8 shutdown independently proven by b4_hum=0 and b5_avfs=0 across all 8/8 lanes"
+        "status": "PASS"
       },
       "0p50v_tt_0p16ghz_noisy_clk_io": {
         "corner": "0p50v_tt_0p16ghz_noisy_clk_io",
         "freq_ghz": 0.16,
         "sdf_errors": 0,
-        "wall_s": 1088.8,
+        "wall_s": 1090.1,
         "setup_viols": 0,
         "hold_viols": 0,
         "rec_viols": 0,
@@ -6558,12 +6542,12 @@
         "min_lane_toggles": 87,
         "neural_wr_crc64": "8274c39eaaa2c88d",
         "neural_rd_crc64": "3b2be8b2bfc9c71e",
-        "sim_cycles": 465,
+        "sim_cycles": 475,
         "bank_icg_gclk": {
           "b1_pt_gclk_sum": 0,
           "b2_neural_gclk_min": 124,
           "b2_neural_gclk_max": 124,
-          "post_b2_idle_gclk_sum": 32,
+          "post_b2_idle_gclk_sum": 0,
           "b3_dbc_lane0_gclk": 28,
           "b4_hum_gclk_sum": 0,
           "b5_avfs_gclk_sum": 0
@@ -6586,22 +6570,21 @@
             580.2,
             819.9
           ],
-          "min_out_setup_ps": 1538.0,
-          "min_out_hold_ps": 508.0,
+          "min_out_setup_ps": 1338.0,
+          "min_out_hold_ps": 539.0,
           "out_viols_su_hd_x": [
             0,
             0,
             0
           ]
         },
-        "status": "PASS",
-        "post_b2_note": "post_b2=32 (4 cycles x 8 lanes) is the 4-cycle B2 ARB_OUT drain tail during 6c wait; clean 8/8->0/8 shutdown independently proven by b4_hum=0 and b5_avfs=0 across all 8/8 lanes"
+        "status": "PASS"
       },
       "ff_hold_0p20ghz_noisy_clk_io": {
         "corner": "ff_hold_0p20ghz_noisy_clk_io",
         "freq_ghz": 0.2,
         "sdf_errors": 0,
-        "wall_s": 1090.6,
+        "wall_s": 1111.2,
         "setup_viols": 0,
         "hold_viols": 0,
         "rec_viols": 0,
@@ -6616,12 +6599,12 @@
         "min_lane_toggles": 87,
         "neural_wr_crc64": "8274c39eaaa2c88d",
         "neural_rd_crc64": "3b2be8b2bfc9c71e",
-        "sim_cycles": 465,
+        "sim_cycles": 475,
         "bank_icg_gclk": {
           "b1_pt_gclk_sum": 0,
           "b2_neural_gclk_min": 124,
           "b2_neural_gclk_max": 124,
-          "post_b2_idle_gclk_sum": 32,
+          "post_b2_idle_gclk_sum": 0,
           "b3_dbc_lane0_gclk": 28,
           "b4_hum_gclk_sum": 0,
           "b5_avfs_gclk_sum": 0
@@ -6644,27 +6627,35 @@
             390.2,
             519.9
           ],
-          "min_out_setup_ps": 699.0,
-          "min_out_hold_ps": 290.0,
+          "min_out_setup_ps": 556.0,
+          "min_out_hold_ps": 304.0,
           "out_viols_su_hd_x": [
             0,
             0,
             0
           ]
         },
-        "status": "PASS",
-        "post_b2_note": "post_b2=32 (4 cycles x 8 lanes) is the 4-cycle B2 ARB_OUT drain tail during 6c wait; clean 8/8->0/8 shutdown independently proven by b4_hum=0 and b5_avfs=0 across all 8/8 lanes"
+        "status": "PASS"
       },
       "0p70v_tt_cliff_1p00ghz": {
         "corner": "0p70v_tt_cliff_1p00ghz",
         "freq_ghz": 1.0,
         "sdf_errors": 0,
-        "wall_s": 725.0,
-        "setup_viols": 0,
-        "hold_viols": 1,
+        "wall_s": 725.9,
+        "setup_viols": 4,
+        "hold_viols": 16,
         "rec_viols": 0,
         "sample_viols": [
-          "Timing violation: $hold at 73.902 (module units), interval=0.01 limit=0.012, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b570._306531_"
+          "Timing violation: $hold at 64.212 (module units), interval=0.005 limit=0.014, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b578._309943_",
+          "Timing violation: $setup at 65.063 (module units), interval=0.001 limit=0.002, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:81, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b607._317261_",
+          "Timing violation: $setup at 65.063 (module units), interval=0.001 limit=0.002, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:81, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b607._317259_",
+          "Timing violation: $hold at 65.071 (module units), interval=0.008 limit=0.013, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b607._317262_",
+          "Timing violation: $hold at 65.073 (module units), interval=0.01 limit=0.012, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b607._317260_",
+          "Timing violation: $hold at 65.074 (module units), interval=0.01 limit=0.012, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b603._316253_",
+          "Timing violation: $hold at 65.074 (module units), interval=0.01 limit=0.012, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b603._316252_",
+          "Timing violation: $hold at 65.074 (module units), interval=0.011 limit=0.013, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b603._316333_",
+          "Timing violation: $hold at 65.074 (module units), interval=0.011 limit=0.013, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b603._316331_",
+          "Timing violation: $hold at 65.074 (module units), interval=0.011 limit=0.013, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:83, scope=tb_pc_bank_u0_rev2_icg.dut.u_ctrl.b603._316330_"
         ],
         "t0_xboot": false,
         "passed_subtests": 0,
@@ -6691,7 +6682,7 @@
         "period_ns": 4.545455,
         "top_scope": "tb_pc_bank_u0_rev2_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/pc_bank_u0_rev2_icg_pt_0of8_070v_tt.vcd",
-        "size_bytes": 9014120,
+        "size_bytes": 11061502,
         "lane_gclk_edges": [
           0,
           0,
@@ -6702,9 +6693,9 @@
           0,
           0
         ],
-        "t_start_ns": 216.991,
-        "t_end_ns": 380.647,
-        "sim_s": 657.9
+        "t_start_ns": 217.283,
+        "t_end_ns": 380.939,
+        "sim_s": 699.9
       },
       {
         "module": "pc_bank_u0_rev2_icg",
@@ -6714,7 +6705,7 @@
         "period_ns": 4.545455,
         "top_scope": "tb_pc_bank_u0_rev2_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/pc_bank_u0_rev2_icg_mask_1of8_070v_tt.vcd",
-        "size_bytes": 11384208,
+        "size_bytes": 13586434,
         "lane_gclk_edges": [
           48,
           0,
@@ -6725,9 +6716,9 @@
           0,
           0
         ],
-        "t_start_ns": 289.727,
-        "t_end_ns": 507.935,
-        "sim_s": 700.8
+        "t_start_ns": 290.019,
+        "t_end_ns": 508.227,
+        "sim_s": 723.1
       },
       {
         "module": "pc_bank_u0_rev2_icg",
@@ -6737,7 +6728,7 @@
         "period_ns": 4.545455,
         "top_scope": "tb_pc_bank_u0_rev2_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/pc_bank_u0_rev2_icg_neural_8of8_070v_tt.vcd",
-        "size_bytes": 13517972,
+        "size_bytes": 15977718,
         "lane_gclk_edges": [
           43,
           43,
@@ -6748,9 +6739,9 @@
           43,
           43
         ],
-        "t_start_ns": 207.899,
-        "t_end_ns": 571.579,
-        "sim_s": 723.6
+        "t_start_ns": 208.191,
+        "t_end_ns": 571.871,
+        "sim_s": 754.4
       },
       {
         "module": "pc_bank_u0_rev2_icg",
@@ -6760,7 +6751,7 @@
         "period_ns": 5.555556,
         "top_scope": "tb_pc_bank_u0_rev2_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/pc_bank_u0_rev2_icg_pt_0of8_050v_tt.vcd",
-        "size_bytes": 9029294,
+        "size_bytes": 11071726,
         "lane_gclk_edges": [
           0,
           0,
@@ -6771,9 +6762,9 @@
           0,
           0
         ],
-        "t_start_ns": 265.116,
-        "t_end_ns": 465.132,
-        "sim_s": 665.0
+        "t_start_ns": 265.454,
+        "t_end_ns": 465.47,
+        "sim_s": 709.6
       },
       {
         "module": "pc_bank_u0_rev2_icg",
@@ -6783,7 +6774,7 @@
         "period_ns": 5.555556,
         "top_scope": "tb_pc_bank_u0_rev2_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/pc_bank_u0_rev2_icg_mask_1of8_050v_tt.vcd",
-        "size_bytes": 11852301,
+        "size_bytes": 14027424,
         "lane_gclk_edges": [
           48,
           0,
@@ -6794,9 +6785,9 @@
           0,
           0
         ],
-        "t_start_ns": 354.012,
-        "t_end_ns": 620.7,
-        "sim_s": 687.4
+        "t_start_ns": 354.35,
+        "t_end_ns": 621.038,
+        "sim_s": 706.0
       },
       {
         "module": "pc_bank_u0_rev2_icg",
@@ -6806,7 +6797,7 @@
         "period_ns": 5.555556,
         "top_scope": "tb_pc_bank_u0_rev2_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/pc_bank_u0_rev2_icg_neural_8of8_050v_tt.vcd",
-        "size_bytes": 14067096,
+        "size_bytes": 16505696,
         "lane_gclk_edges": [
           43,
           43,
@@ -6817,21 +6808,21 @@
           43,
           43
         ],
-        "t_start_ns": 254.004,
-        "t_end_ns": 698.484,
-        "sim_s": 715.3
+        "t_start_ns": 254.342,
+        "t_end_ns": 698.822,
+        "sim_s": 725.5
       }
     ],
     "cross_pvt_neural_crc_bit_exact": true,
     "total_passed": 7,
     "total_corners": 7,
-    "wall_s": 1439.0
+    "wall_s": 3723.2
   },
   "hero_physical_per_lane_icgx4_8t_lanes_sdf_gls": {
     "suite": "Hero_Physical_Per_Lane_ICGx4_8T_SDF_GLS",
     "total_passed": 28,
     "total_runs": 28,
-    "wall_s": 284.6,
+    "wall_s": 283.8,
     "lanes": {
       "u0_k2_1l_lane_tile_8t_icg": {
         "short": "U0_ICG",
@@ -6854,12 +6845,12 @@
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "ea03d5b9756bcf1d",
+            "crc64": "bed887cbc8ae8071",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 47,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -6876,22 +6867,22 @@
               "n_macros": 14
             },
             "sample_viols": [],
-            "sim_s": 121.6
+            "sim_s": 133.5
           },
           "0p50v_tt_0p342ghz": {
             "status": "PASS",
             "freq_ghz": 0.342,
             "sdf_errors": 0,
             "t0_xboot": true,
-            "t0_icg_xboot": false,
+            "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "ea03d5b9756bcf1d",
+            "crc64": "bed887cbc8ae8071",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 47,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -6908,7 +6899,7 @@
               "n_macros": 14
             },
             "sample_viols": [],
-            "sim_s": 123.5
+            "sim_s": 130.9
           },
           "ff_hold_1p00ghz": {
             "status": "PASS",
@@ -6918,12 +6909,12 @@
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "ea03d5b9756bcf1d",
+            "crc64": "bed887cbc8ae8071",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 47,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -6940,7 +6931,7 @@
               "n_macros": 14
             },
             "sample_viols": [],
-            "sim_s": 120.8
+            "sim_s": 130.0
           },
           "0p70v_tt_1p00ghz_noisy_clk_io": {
             "status": "PASS",
@@ -6950,12 +6941,12 @@
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "ea03d5b9756bcf1d",
+            "crc64": "bed887cbc8ae8071",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 47,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -6966,28 +6957,28 @@
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
               "min_gclk_hi_ps": 473.0,
-              "min_gclk_lo_ps": 475.0,
+              "min_gclk_lo_ps": 476.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 14
             },
             "sample_viols": [],
-            "sim_s": 122.4,
+            "sim_s": 130.7,
             "noisy_metrics": {
               "period_range_ps": [
                 985.0,
                 1015.0
               ],
               "high_pulse_range_ps": [
-                472.8,
-                525.8
+                474.1,
+                525.4
               ],
               "input_arrival_range_ps": [
-                280.4,
-                379.9
+                280.1,
+                379.4
               ],
-              "min_out_setup_ps": 600.0,
-              "min_out_hold_ps": 215.0,
+              "min_out_setup_ps": 651.0,
+              "min_out_hold_ps": 206.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7000,15 +6991,15 @@
             "freq_ghz": 0.342,
             "sdf_errors": 0,
             "t0_xboot": true,
-            "t0_icg_xboot": false,
+            "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "ea03d5b9756bcf1d",
+            "crc64": "bed887cbc8ae8071",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 47,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -7019,28 +7010,28 @@
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
               "min_gclk_hi_ps": 1417.0,
-              "min_gclk_lo_ps": 1419.0,
+              "min_gclk_lo_ps": 1422.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 14
             },
             "sample_viols": [],
-            "sim_s": 122.3,
+            "sim_s": 128.7,
             "noisy_metrics": {
               "period_range_ps": [
                 2899.0,
                 2949.0
               ],
               "high_pulse_range_ps": [
-                1418.4,
-                1505.8
+                1416.8,
+                1502.0
               ],
               "input_arrival_range_ps": [
-                480.9,
-                719.4
+                481.4,
+                718.7
               ],
-              "min_out_setup_ps": 2369.0,
-              "min_out_hold_ps": 303.0,
+              "min_out_setup_ps": 2414.0,
+              "min_out_hold_ps": 296.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7056,12 +7047,12 @@
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "ea03d5b9756bcf1d",
+            "crc64": "bed887cbc8ae8071",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 47,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -7071,29 +7062,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 473.0,
-              "min_gclk_lo_ps": 474.0,
+              "min_gclk_hi_ps": 475.0,
+              "min_gclk_lo_ps": 476.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 14
             },
             "sample_viols": [],
-            "sim_s": 116.7,
+            "sim_s": 124.2,
             "noisy_metrics": {
               "period_range_ps": [
                 985.0,
                 1015.0
               ],
               "high_pulse_range_ps": [
-                473.8,
-                527.0
+                473.2,
+                526.9
               ],
               "input_arrival_range_ps": [
-                240.1,
-                339.9
+                240.6,
+                340.0
               ],
-              "min_out_setup_ps": 673.0,
-              "min_out_hold_ps": 166.0,
+              "min_out_setup_ps": 716.0,
+              "min_out_hold_ps": 165.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7107,14 +7098,14 @@
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": false,
-            "xprop_violations": 111,
-            "toggles": 80,
+            "xprop_violations": 112,
+            "toggles": 81,
             "crc64": "xxxxxxxxxxxxxxxx",
-            "setup_viols": 6366,
-            "hold_viols": 447,
+            "setup_viols": 11080,
+            "hold_viols": 339,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 47,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -7131,14 +7122,14 @@
               "n_macros": 14
             },
             "sample_viols": [
-              "Timing violation: $setup at 30.852 (module units), interval=0.025 limit=0.037, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_w1.b14.u_c1_23",
-              "Timing violation: $setup at 30.853 (module units), interval=0.028 limit=0.036, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1087, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_w1.b15.u_c1_403",
-              "Timing violation: $setup at 30.854 (module units), interval=0.031 limit=0.035, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1087, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_w1.b14.u_c1_153",
-              "Timing violation: $setup at 34.403 (module units), interval=0.002 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1087, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_tans2.b9.u_c1_2",
-              "Timing violation: $hold at 34.409 (module units), interval=0.001 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1088, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_tans3.b9.u_c1_8",
-              "Timing violation: $hold at 34.409 (module units), interval=0.006 limit=0.007, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_tans3.b9.u_c1_7"
+              "Timing violation: $setup at 42.332 (module units), interval=0.055 limit=0.06, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_w1.b21.u_c2_18",
+              "Timing violation: $setup at 42.334 (module units), interval=0.041 limit=0.045, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_w1.b22.u_c2_82",
+              "Timing violation: $setup at 42.693 (module units), interval=0.021 limit=0.045, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_w1.b24.u_c3_74",
+              "Timing violation: $setup at 45.85 (module units), interval=0.008 limit=0.01, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_tans0.b9.u_c1_7",
+              "Timing violation: $hold at 45.865 (module units), interval=0.003 limit=0.007, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_tans3.b9.u_c1_7",
+              "Timing violation: $hold at 45.865 (module units), interval=0.007 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1088, scope=tb_u0_k2_1l_lane_tile_8t_icg.dut.u_tans2.b9.u_c1_8"
             ],
-            "sim_s": 62.2
+            "sim_s": 68.1
           }
         },
         "cross_pvt_6corner_bit_exact": true,
@@ -7158,20 +7149,20 @@
         "sram_8t_instances": 1,
         "sram_6t_instances": 0,
         "corners": {
-          "0p70v_tt_1p00ghz": {
+          "0p70v_tt_0p90ghz": {
             "status": "PASS",
-            "freq_ghz": 1.0,
+            "freq_ghz": 0.9,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "a0c6fec40a856722",
+            "crc64": "c3b210051b30f3a0",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 155,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -7181,14 +7172,14 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 499.0,
-              "min_gclk_lo_ps": 501.0,
+              "min_gclk_hi_ps": 555.0,
+              "min_gclk_lo_ps": 557.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 42
             },
             "sample_viols": [],
-            "sim_s": 58.8
+            "sim_s": 56.8
           },
           "0p50v_tt_0p342ghz": {
             "status": "PASS",
@@ -7198,12 +7189,12 @@
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "a0c6fec40a856722",
+            "crc64": "c3b210051b30f3a0",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 155,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -7220,7 +7211,7 @@
               "n_macros": 42
             },
             "sample_viols": [],
-            "sim_s": 58.8
+            "sim_s": 58.7
           },
           "ff_hold_1p00ghz": {
             "status": "PASS",
@@ -7230,12 +7221,12 @@
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "a0c6fec40a856722",
+            "crc64": "9007494bff3c6a87",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 155,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -7254,20 +7245,20 @@
             "sample_viols": [],
             "sim_s": 56.6
           },
-          "0p70v_tt_1p00ghz_noisy_clk_io": {
+          "0p70v_tt_0p85ghz_noisy_clk_io": {
             "status": "PASS",
-            "freq_ghz": 1.0,
+            "freq_ghz": 0.85,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "a0c6fec40a856722",
+            "crc64": "c3b210051b30f3a0",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 155,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -7277,29 +7268,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 475.0,
-              "min_gclk_lo_ps": 474.0,
+              "min_gclk_hi_ps": 563.0,
+              "min_gclk_lo_ps": 565.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 42
             },
             "sample_viols": [],
-            "sim_s": 57.4,
+            "sim_s": 57.1,
             "noisy_metrics": {
               "period_range_ps": [
-                985.0,
-                1015.0
+                1161.0,
+                1192.0
               ],
               "high_pulse_range_ps": [
-                474.2,
-                525.5
+                563.9,
+                615.0
               ],
               "input_arrival_range_ps": [
-                380.2,
-                480.0
+                520.6,
+                619.9
               ],
-              "min_out_setup_ps": 228.0,
-              "min_out_hold_ps": 440.0,
+              "min_out_setup_ps": 265.0,
+              "min_out_hold_ps": 562.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7315,12 +7306,12 @@
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "a0c6fec40a856722",
+            "crc64": "c3b210051b30f3a0",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 155,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -7330,29 +7321,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 1422.0,
-              "min_gclk_lo_ps": 1418.0,
+              "min_gclk_hi_ps": 1419.0,
+              "min_gclk_lo_ps": 1417.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 42
             },
             "sample_viols": [],
-            "sim_s": 57.5,
+            "sim_s": 59.3,
             "noisy_metrics": {
               "period_range_ps": [
                 2899.0,
                 2949.0
               ],
               "high_pulse_range_ps": [
-                1416.2,
-                1507.8
+                1418.4,
+                1506.7
               ],
               "input_arrival_range_ps": [
-                580.2,
-                779.9
+                780.2,
+                980.0
               ],
-              "min_out_setup_ps": 2001.0,
-              "min_out_hold_ps": 547.0,
+              "min_out_setup_ps": 1853.0,
+              "min_out_hold_ps": 686.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7360,20 +7351,20 @@
               ]
             }
           },
-          "ff_hold_1p00ghz_noisy_clk_io": {
+          "ff_hold_0p85ghz_noisy_clk_io": {
             "status": "PASS",
-            "freq_ghz": 1.0,
+            "freq_ghz": 0.85,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": false,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "a0c6fec40a856722",
+            "crc64": "9007494bff3c6a87",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 155,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
@@ -7383,29 +7374,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 474.0,
-              "min_gclk_lo_ps": 474.0,
+              "min_gclk_hi_ps": 563.0,
+              "min_gclk_lo_ps": 565.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 42
             },
             "sample_viols": [],
-            "sim_s": 56.9,
+            "sim_s": 56.8,
             "noisy_metrics": {
               "period_range_ps": [
-                985.0,
-                1015.0
+                1162.0,
+                1192.0
               ],
               "high_pulse_range_ps": [
-                472.6,
-                526.2
+                563.5,
+                614.1
               ],
               "input_arrival_range_ps": [
-                360.2,
-                459.6
+                480.0,
+                579.9
               ],
-              "min_out_setup_ps": 395.0,
-              "min_out_hold_ps": 338.0,
+              "min_out_setup_ps": 451.0,
+              "min_out_hold_ps": 379.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7413,47 +7404,47 @@
               ]
             }
           },
-          "0p70v_tt_cliff_2p8ghz": {
+          "0p70v_tt_cliff_1p8ghz": {
             "status": "CLIFF_CONFIRMED",
-            "freq_ghz": 2.8,
+            "freq_ghz": 1.8,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": false,
-            "xprop_violations": 112,
-            "toggles": 92,
+            "xprop_violations": 109,
+            "toggles": 103,
             "crc64": "xxxxxxxxxxxxxxxx",
-            "setup_viols": 65,
-            "hold_viols": 99,
+            "setup_viols": 55,
+            "hold_viols": 86,
             "rec_viols": 0,
             "icg_metrics": {
-              "p0_sync_rst_gclk_edges": 155,
+              "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
               "p1_gated_macro_clk_edges": 0,
               "p2_active_clk_edges": 160,
               "p2_active_gclk_edges": 160,
-              "p2_active_macro_clk_edges": 6560,
+              "p2_active_macro_clk_edges": 6720,
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 178.0,
-              "min_gclk_lo_ps": 180.0,
+              "min_gclk_hi_ps": 277.0,
+              "min_gclk_lo_ps": 279.0,
               "gclk_runt_viols": 0,
-              "gated_x_viols": 64,
+              "gated_x_viols": 32,
               "n_macros": 42
             },
             "sample_viols": [
-              "Timing violation: $setup at 74.008 (module units), interval=0.002 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_9",
-              "Timing violation: $setup at 74.008 (module units), interval=0.002 limit=0.007, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_9",
-              "Timing violation: $setup at 74.008 (module units), interval=0.002 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1087, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_9",
-              "Timing violation: $hold at 74.008 (module units), interval=0 limit=0.006, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_9",
-              "Timing violation: $setup at 74.01 (module units), interval=0.002 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_8",
-              "Timing violation: $hold at 74.01 (module units), interval=0 limit=0.01, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_8"
+              "Timing violation: $hold at 131.516 (module units), interval=0.006 limit=0.009, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1090, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_4",
+              "Timing violation: $setup at 141.513 (module units), interval=0.001 limit=0.01, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_7",
+              "Timing violation: $setup at 141.518 (module units), interval=0.005 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_8",
+              "Timing violation: $hold at 141.52 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1088, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_7",
+              "Timing violation: $hold at 142.075 (module units), interval=0.001 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1090, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_3",
+              "Timing violation: $hold at 142.08 (module units), interval=0.006 limit=0.009, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1090, scope=tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_4"
             ],
-            "sim_s": 41.2
+            "sim_s": 57.8
           }
         },
-        "cross_pvt_6corner_bit_exact": true,
+        "cross_pvt_6corner_bit_exact": false,
         "passed": 7,
         "total": 7
       },
@@ -7470,15 +7461,15 @@
         "sram_8t_instances": 2,
         "sram_6t_instances": 0,
         "corners": {
-          "0p70v_tt_1p00ghz": {
+          "0p70v_tt_0p80ghz": {
             "status": "PASS",
-            "freq_ghz": 1.0,
+            "freq_ghz": 0.8,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "e5071ef1b085cf6d",
+            "crc64": "a6910eec18999515",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7493,14 +7484,14 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 499.0,
-              "min_gclk_lo_ps": 501.0,
+              "min_gclk_hi_ps": 623.0,
+              "min_gclk_lo_ps": 627.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 21
             },
             "sample_viols": [],
-            "sim_s": 96.3
+            "sim_s": 97.0
           },
           "0p50v_tt_0p342ghz": {
             "status": "PASS",
@@ -7510,7 +7501,7 @@
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "cc45bfab5694f028",
+            "crc64": "fc191d66a64a1910",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7532,17 +7523,17 @@
               "n_macros": 21
             },
             "sample_viols": [],
-            "sim_s": 99.8
+            "sim_s": 103.9
           },
-          "ff_hold_1p00ghz": {
+          "ff_hold_0p80ghz": {
             "status": "PASS",
-            "freq_ghz": 1.0,
+            "freq_ghz": 0.8,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "66f98b686d35e938",
+            "crc64": "cc05d93d142d79da",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7557,24 +7548,24 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 498.0,
-              "min_gclk_lo_ps": 502.0,
+              "min_gclk_hi_ps": 624.0,
+              "min_gclk_lo_ps": 626.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 21
             },
             "sample_viols": [],
-            "sim_s": 94.0
+            "sim_s": 96.4
           },
-          "0p70v_tt_0p5ghz_noisy_clk_io": {
+          "0p70v_tt_0p26ghz_noisy_clk_io": {
             "status": "PASS",
-            "freq_ghz": 0.5,
+            "freq_ghz": 0.26,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "4082eed0e5a01d3f",
+            "crc64": "ff5dfec32db19a48",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7589,29 +7580,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 975.0,
-              "min_gclk_lo_ps": 975.0,
+              "min_gclk_hi_ps": 1898.0,
+              "min_gclk_lo_ps": 1899.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 21
             },
             "sample_viols": [],
-            "sim_s": 93.4,
+            "sim_s": 97.9,
             "noisy_metrics": {
               "period_range_ps": [
-                1985.0,
-                2015.0
+                3832.0,
+                3861.0
               ],
               "high_pulse_range_ps": [
-                975.6,
-                1024.9
+                1898.9,
+                1949.9
               ],
               "input_arrival_range_ps": [
                 320.2,
-                360.0
+                359.9
               ],
-              "min_out_setup_ps": 436.0,
-              "min_out_hold_ps": 78.0,
+              "min_out_setup_ps": 606.0,
+              "min_out_hold_ps": 1029.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7619,15 +7610,15 @@
               ]
             }
           },
-          "0p50v_tt_0p3ghz_noisy_clk_io": {
+          "0p50v_tt_0p16ghz_noisy_clk_io": {
             "status": "PASS",
-            "freq_ghz": 0.3,
+            "freq_ghz": 0.16,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "bdc2d60c50eea578",
+            "crc64": "a5a6973d8796ca8a",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7642,29 +7633,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 1620.0,
-              "min_gclk_lo_ps": 1626.0,
+              "min_gclk_hi_ps": 3079.0,
+              "min_gclk_lo_ps": 3085.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 21
             },
             "sample_viols": [],
-            "sim_s": 98.6,
+            "sim_s": 98.1,
             "noisy_metrics": {
               "period_range_ps": [
-                3308.0,
-                3358.0
+                6225.0,
+                6275.0
               ],
               "high_pulse_range_ps": [
-                1624.0,
-                1713.4
+                3082.7,
+                3170.4
               ],
               "input_arrival_range_ps": [
-                1550.0,
-                1749.5
+                1550.6,
+                1748.9
               ],
-              "min_out_setup_ps": 339.0,
-              "min_out_hold_ps": 1169.0,
+              "min_out_setup_ps": 2720.0,
+              "min_out_hold_ps": 1238.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7672,15 +7663,15 @@
               ]
             }
           },
-          "ff_hold_0p4ghz_noisy_clk_io": {
+          "ff_hold_0p29ghz_noisy_clk_io": {
             "status": "PASS",
-            "freq_ghz": 0.4,
+            "freq_ghz": 0.29,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "dd662131a3a21fc5",
+            "crc64": "ff5dfec32db19a48",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7695,29 +7686,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 1225.0,
-              "min_gclk_lo_ps": 1228.0,
+              "min_gclk_hi_ps": 1698.0,
+              "min_gclk_lo_ps": 1698.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 21
             },
             "sample_viols": [],
-            "sim_s": 90.6,
+            "sim_s": 91.0,
             "noisy_metrics": {
               "period_range_ps": [
-                2485.0,
-                2515.0
+                3433.0,
+                3463.0
               ],
               "high_pulse_range_ps": [
-                1224.6,
-                1275.6
+                1697.4,
+                1748.1
               ],
               "input_arrival_range_ps": [
-                120.1,
-                179.9
+                220.0,
+                279.7
               ],
-              "min_out_setup_ps": 259.0,
-              "min_out_hold_ps": 865.0,
+              "min_out_setup_ps": 860.0,
+              "min_out_hold_ps": 916.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7731,38 +7722,38 @@
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
-            "xprop_violations": 107,
-            "toggles": 98,
+            "xprop_violations": 100,
+            "toggles": 99,
             "crc64": "xxxxxxxxxxxxxxxx",
-            "setup_viols": 315,
-            "hold_viols": 64,
+            "setup_viols": 192,
+            "hold_viols": 12,
             "rec_viols": 0,
             "icg_metrics": {
               "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
-              "p1_gated_gclk_edges": 0,
-              "p1_gated_macro_clk_edges": 11,
+              "p1_gated_gclk_edges": 1,
+              "p1_gated_macro_clk_edges": 64,
               "p2_active_clk_edges": 160,
               "p2_active_gclk_edges": 160,
               "p2_active_macro_clk_edges": 3360,
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 277.0,
-              "min_gclk_lo_ps": 279.0,
+              "min_gclk_hi_ps": 276.0,
+              "min_gclk_lo_ps": 280.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 32,
               "n_macros": 21
             },
             "sample_viols": [
-              "Timing violation: $hold at 101.891 (module units), interval=0.001 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_4",
-              "Timing violation: $hold at 101.891 (module units), interval=0.006 limit=0.007, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_3",
-              "Timing violation: $hold at 101.892 (module units), interval=0.002 limit=0.009, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1088, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_4",
-              "Timing violation: $hold at 101.892 (module units), interval=0.007 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1088, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_3",
-              "Timing violation: $hold at 108.023 (module units), interval=0.001 limit=0.006, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1090, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_0.b9.u_c1_4",
-              "Timing violation: $hold at 109.116 (module units), interval=0.003 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1088, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_3"
+              "Timing violation: $setup at 75.172 (module units), interval=0.001 limit=0.014, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_hfv3_ctrl.b28.u_c1_109",
+              "Timing violation: $setup at 100.748 (module units), interval=0.001 limit=0.014, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_hfv3_ctrl.b28.u_c1_109",
+              "Timing violation: $hold at 100.831 (module units), interval=0.004 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1088, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_3",
+              "Timing violation: $setup at 100.832 (module units), interval=0.001 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1087, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_4",
+              "Timing violation: $hold at 100.835 (module units), interval=0.003 limit=0.009, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1090, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_tans_1.b9.u_c1_4",
+              "Timing violation: $setup at 105.196 (module units), interval=0.001 limit=0.014, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut.u_hfv3_ctrl.b28.u_c1_109"
             ],
-            "sim_s": 113.7
+            "sim_s": 69.2
           }
         },
         "cross_pvt_6corner_bit_exact": false,
@@ -7782,15 +7773,15 @@
         "sram_8t_instances": 2,
         "sram_6t_instances": 0,
         "corners": {
-          "0p70v_tt_0p50ghz": {
+          "0p70v_tt_0p40ghz": {
             "status": "PASS",
-            "freq_ghz": 0.5,
+            "freq_ghz": 0.4,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "c88fb484d720b026",
+            "crc64": "7103cf2cc3e57009",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7805,14 +7796,14 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 998.0,
-              "min_gclk_lo_ps": 1002.0,
+              "min_gclk_hi_ps": 1248.0,
+              "min_gclk_lo_ps": 1252.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 25
             },
             "sample_viols": [],
-            "sim_s": 107.3
+            "sim_s": 103.2
           },
           "0p50v_tt_0p342ghz": {
             "status": "PASS",
@@ -7822,7 +7813,7 @@
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "98d4d71769d7ff5e",
+            "crc64": "8666b73161aa2040",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7837,24 +7828,24 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 1459.0,
-              "min_gclk_lo_ps": 1465.0,
+              "min_gclk_hi_ps": 1458.0,
+              "min_gclk_lo_ps": 1466.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 25
             },
             "sample_viols": [],
-            "sim_s": 115.2
+            "sim_s": 110.7
           },
-          "ff_hold_0p50ghz": {
+          "ff_hold_0p40ghz": {
             "status": "PASS",
-            "freq_ghz": 0.5,
+            "freq_ghz": 0.4,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "d01cb9e3145cedb0",
+            "crc64": "471346d35ba53ecd",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7869,24 +7860,24 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 999.0,
-              "min_gclk_lo_ps": 1001.0,
+              "min_gclk_hi_ps": 1248.0,
+              "min_gclk_lo_ps": 1252.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 25
             },
             "sample_viols": [],
-            "sim_s": 101.4
+            "sim_s": 101.2
           },
-          "0p70v_tt_0p27ghz_noisy_clk_io": {
+          "0p70v_tt_0p2ghz_noisy_clk_io": {
             "status": "PASS",
-            "freq_ghz": 0.275,
+            "freq_ghz": 0.2,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "577a16d8901dda30",
+            "crc64": "d3a90b0870120d1b",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7901,29 +7892,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 1790.0,
-              "min_gclk_lo_ps": 1794.0,
+              "min_gclk_hi_ps": 2474.0,
+              "min_gclk_lo_ps": 2477.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 25
             },
             "sample_viols": [],
-            "sim_s": 102.7,
+            "sim_s": 103.7,
             "noisy_metrics": {
               "period_range_ps": [
-                3621.0,
-                3652.0
+                4985.0,
+                5015.0
               ],
               "high_pulse_range_ps": [
-                1791.9,
-                1843.7
+                2472.8,
+                2526.3
               ],
               "input_arrival_range_ps": [
-                1200.5,
-                1399.8
+                1351.3,
+                1549.9
               ],
-              "min_out_setup_ps": 491.0,
-              "min_out_hold_ps": 382.0,
+              "min_out_setup_ps": 395.0,
+              "min_out_hold_ps": 1450.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7939,7 +7930,7 @@
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "577a16d8901dda30",
+            "crc64": "77d840c8a39cd331",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -7954,29 +7945,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 1960.0,
-              "min_gclk_lo_ps": 1957.0,
+              "min_gclk_hi_ps": 1951.0,
+              "min_gclk_lo_ps": 1959.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 25
             },
             "sample_viols": [],
-            "sim_s": 108.4,
+            "sim_s": 106.5,
             "noisy_metrics": {
               "period_range_ps": [
                 3975.0,
                 4025.0
               ],
               "high_pulse_range_ps": [
-                1953.7,
-                2043.7
+                1955.0,
+                2043.2
               ],
               "input_arrival_range_ps": [
-                1550.8,
-                1749.0
+                1550.3,
+                1748.9
               ],
-              "min_out_setup_ps": 761.0,
-              "min_out_hold_ps": 477.0,
+              "min_out_setup_ps": 621.0,
+              "min_out_hold_ps": 353.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -7984,15 +7975,15 @@
               ]
             }
           },
-          "ff_hold_0p35ghz_noisy_clk_io": {
+          "ff_hold_0p24ghz_noisy_clk_io": {
             "status": "PASS",
-            "freq_ghz": 0.35,
+            "freq_ghz": 0.24,
             "sdf_errors": 0,
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "5f04c2d2395b25e9",
+            "crc64": "081532960d541c6b",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8007,29 +7998,29 @@
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 0,
-              "min_gclk_hi_ps": 1403.0,
-              "min_gclk_lo_ps": 1405.0,
+              "min_gclk_hi_ps": 2057.0,
+              "min_gclk_lo_ps": 2058.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0,
               "n_macros": 25
             },
             "sample_viols": [],
-            "sim_s": 99.6,
+            "sim_s": 98.9,
             "noisy_metrics": {
               "period_range_ps": [
-                2842.0,
-                2872.0
+                4151.0,
+                4182.0
               ],
               "high_pulse_range_ps": [
-                1402.7,
-                1453.7
+                2059.1,
+                2110.2
               ],
               "input_arrival_range_ps": [
-                220.2,
-                279.8
+                350.0,
+                449.8
               ],
-              "min_out_setup_ps": 151.0,
-              "min_out_hold_ps": 291.0,
+              "min_out_setup_ps": 550.0,
+              "min_out_hold_ps": 1274.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -8044,19 +8035,19 @@
             "t0_xboot": true,
             "t0_icg_xboot": true,
             "xprop_violations": 112,
-            "toggles": 62,
+            "toggles": 58,
             "crc64": "xxxxxxxxxxxxxxxx",
-            "setup_viols": 69,
-            "hold_viols": 24,
+            "setup_viols": 171,
+            "hold_viols": 40,
             "rec_viols": 0,
             "icg_metrics": {
               "p0_sync_rst_gclk_edges": 31,
               "p1_gated_clk_edges": 32,
               "p1_gated_gclk_edges": 0,
-              "p1_gated_macro_clk_edges": 59,
+              "p1_gated_macro_clk_edges": 50,
               "p2_active_clk_edges": 160,
               "p2_active_gclk_edges": 160,
-              "p2_active_macro_clk_edges": 3520,
+              "p2_active_macro_clk_edges": 3040,
               "p3_shutdown_clk_edges": 32,
               "p3_shutdown_gclk_edges": 0,
               "p3_shutdown_macro_clk_edges": 8,
@@ -8067,14 +8058,14 @@
               "n_macros": 25
             },
             "sample_viols": [
-              "Timing violation: $setup at 102.944 (module units), interval=0.011 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_4",
-              "Timing violation: $setup at 111.284 (module units), interval=0.006 limit=0.013, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_7",
-              "Timing violation: $setup at 112.396 (module units), interval=0.011 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_4",
-              "Timing violation: $setup at 112.952 (module units), interval=0.004 limit=0.013, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_7",
-              "Timing violation: $setup at 112.952 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_6",
-              "Timing violation: $setup at 112.952 (module units), interval=0.002 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_8"
+              "Timing violation: $setup at 109.973 (module units), interval=0.002 limit=0.012, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_5",
+              "Timing violation: $setup at 109.973 (module units), interval=0.004 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1089, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_4",
+              "Timing violation: $setup at 110.536 (module units), interval=0.011 limit=0.014, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_145",
+              "Timing violation: $hold at 110.637 (module units), interval=0.001 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1088, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_tans_1.b9.u_c1_2",
+              "Timing violation: $setup at 111.641 (module units), interval=0.002 limit=0.012, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_5",
+              "Timing violation: $setup at 111.641 (module units), interval=0.011 limit=0.016, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d5_dense_1l_bitpar_lane_tile_8t.dut.u_hfv3_ctrl.b37.u_c1_4"
             ],
-            "sim_s": 69.1
+            "sim_s": 65.0
           }
         },
         "cross_pvt_6corner_bit_exact": false,
@@ -8091,12 +8082,12 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_dense_1l_bitpar_lane_tile_8t_icg_active_050v_tt.vcd",
-        "size_bytes": 45659351,
+        "size_bytes": 45768355,
         "win_clk_edges": 64,
         "win_gclk_edges": 64,
         "t_start_ns": 641.818,
         "t_end_ns": 828.954,
-        "sim_s": 48.8
+        "sim_s": 51.0
       },
       {
         "module": "d2_dense_1l_bitpar_lane_tile_8t_icg",
@@ -8106,41 +8097,41 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_dense_1l_bitpar_lane_tile_8t_icg_gated_050v_tt.vcd",
-        "size_bytes": 25195690,
+        "size_bytes": 25258120,
         "win_clk_edges": 64,
         "win_gclk_edges": 0,
         "t_start_ns": 478.074,
         "t_end_ns": 665.21,
-        "sim_s": 40.9
+        "sim_s": 36.8
       },
       {
         "module": "d2_dense_1l_bitpar_lane_tile_8t_icg",
         "mode": "active",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.9,
+        "period_ns": 1.111111,
         "top_scope": "tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_dense_1l_bitpar_lane_tile_8t_icg_active_070v_tt.vcd",
-        "size_bytes": 45667382,
+        "size_bytes": 45816954,
         "win_clk_edges": 64,
         "win_gclk_edges": 64,
-        "t_start_ns": 219.5,
-        "t_end_ns": 283.5,
-        "sim_s": 53.7
+        "t_start_ns": 244.084,
+        "t_end_ns": 315.252,
+        "sim_s": 50.6
       },
       {
         "module": "d2_dense_1l_bitpar_lane_tile_8t_icg",
         "mode": "gated",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.9,
+        "period_ns": 1.111111,
         "top_scope": "tb_d2_dense_1l_bitpar_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_dense_1l_bitpar_lane_tile_8t_icg_gated_070v_tt.vcd",
-        "size_bytes": 25195724,
+        "size_bytes": 25258154,
         "win_clk_edges": 64,
         "win_gclk_edges": 0,
-        "t_start_ns": 163.5,
-        "t_end_ns": 227.5,
+        "t_start_ns": 181.812,
+        "t_end_ns": 252.98,
         "sim_s": 38.3
       },
       {
@@ -8151,12 +8142,12 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dense_1l_bitpar_lane_tile_8t_icg_active_050v_tt.vcd",
-        "size_bytes": 105543700,
+        "size_bytes": 108445082,
         "win_clk_edges": 64,
         "win_gclk_edges": 64,
         "t_start_ns": 466.378,
         "t_end_ns": 653.514,
-        "sim_s": 98.3
+        "sim_s": 102.3
       },
       {
         "module": "d3_dense_1l_bitpar_lane_tile_8t_icg",
@@ -8166,42 +8157,42 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dense_1l_bitpar_lane_tile_8t_icg_gated_050v_tt.vcd",
-        "size_bytes": 33431251,
+        "size_bytes": 33471188,
         "win_clk_edges": 64,
         "win_gclk_edges": 0,
         "t_start_ns": 302.634,
         "t_end_ns": 489.77,
-        "sim_s": 53.7
+        "sim_s": 55.3
       },
       {
         "module": "d3_dense_1l_bitpar_lane_tile_8t_icg",
         "mode": "active",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.8,
+        "period_ns": 1.25,
         "top_scope": "tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dense_1l_bitpar_lane_tile_8t_icg_active_070v_tt.vcd",
-        "size_bytes": 101781508,
+        "size_bytes": 106038227,
         "win_clk_edges": 64,
         "win_gclk_edges": 64,
-        "t_start_ns": 159.5,
-        "t_end_ns": 223.5,
-        "sim_s": 94.9
+        "t_start_ns": 199.375,
+        "t_end_ns": 279.375,
+        "sim_s": 98.8
       },
       {
         "module": "d3_dense_1l_bitpar_lane_tile_8t_icg",
         "mode": "gated",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.8,
+        "period_ns": 1.25,
         "top_scope": "tb_d3_dense_1l_bitpar_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dense_1l_bitpar_lane_tile_8t_icg_gated_070v_tt.vcd",
-        "size_bytes": 33431473,
+        "size_bytes": 33471410,
         "win_clk_edges": 64,
         "win_gclk_edges": 0,
-        "t_start_ns": 103.5,
-        "t_end_ns": 167.5,
-        "sim_s": 50.3
+        "t_start_ns": 129.375,
+        "t_end_ns": 209.375,
+        "sim_s": 49.5
       },
       {
         "module": "d5_dense_1l_bitpar_lane_tile_8t",
@@ -8211,12 +8202,12 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d5_dense_1l_bitpar_lane_tile_8t.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d5_dense_1l_bitpar_lane_tile_8t_active_050v_tt.vcd",
-        "size_bytes": 124502312,
+        "size_bytes": 118913992,
         "win_clk_edges": 64,
         "win_gclk_edges": 64,
         "t_start_ns": 513.162,
         "t_end_ns": 700.298,
-        "sim_s": 116.0
+        "sim_s": 114.1
       },
       {
         "module": "d5_dense_1l_bitpar_lane_tile_8t",
@@ -8226,42 +8217,42 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d5_dense_1l_bitpar_lane_tile_8t.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d5_dense_1l_bitpar_lane_tile_8t_gated_050v_tt.vcd",
-        "size_bytes": 34825077,
+        "size_bytes": 34938135,
         "win_clk_edges": 64,
         "win_gclk_edges": 0,
         "t_start_ns": 349.418,
         "t_end_ns": 536.554,
-        "sim_s": 50.4
+        "sim_s": 51.6
       },
       {
         "module": "d5_dense_1l_bitpar_lane_tile_8t",
         "mode": "active",
         "corner": "070v_tt",
-        "freq_ghz": 0.5,
-        "period_ns": 2.0,
+        "freq_ghz": 0.4,
+        "period_ns": 2.5,
         "top_scope": "tb_d5_dense_1l_bitpar_lane_tile_8t.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d5_dense_1l_bitpar_lane_tile_8t_active_070v_tt.vcd",
-        "size_bytes": 121720168,
+        "size_bytes": 120206991,
         "win_clk_edges": 64,
         "win_gclk_edges": 64,
-        "t_start_ns": 351.0,
-        "t_end_ns": 479.0,
-        "sim_s": 109.3
+        "t_start_ns": 438.75,
+        "t_end_ns": 598.75,
+        "sim_s": 111.5
       },
       {
         "module": "d5_dense_1l_bitpar_lane_tile_8t",
         "mode": "gated",
         "corner": "070v_tt",
-        "freq_ghz": 0.5,
-        "period_ns": 2.0,
+        "freq_ghz": 0.4,
+        "period_ns": 2.5,
         "top_scope": "tb_d5_dense_1l_bitpar_lane_tile_8t.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d5_dense_1l_bitpar_lane_tile_8t_gated_070v_tt.vcd",
-        "size_bytes": 34825077,
+        "size_bytes": 34938135,
         "win_clk_edges": 64,
         "win_gclk_edges": 0,
-        "t_start_ns": 239.0,
-        "t_end_ns": 367.0,
-        "sim_s": 50.9
+        "t_start_ns": 298.75,
+        "t_end_ns": 458.75,
+        "sim_s": 51.4
       },
       {
         "module": "u0_k2_1l_lane_tile_8t_icg",
@@ -8271,12 +8262,12 @@
         "period_ns": 2.923977,
         "top_scope": "tb_u0_k2_1l_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/u0_k2_1l_lane_tile_8t_icg_active_050v_tt.vcd",
-        "size_bytes": 119574793,
+        "size_bytes": 121261033,
         "win_clk_edges": 64,
         "win_gclk_edges": 64,
         "t_start_ns": 326.026,
         "t_end_ns": 513.162,
-        "sim_s": 126.1
+        "sim_s": 134.9
       },
       {
         "module": "u0_k2_1l_lane_tile_8t_icg",
@@ -8286,12 +8277,12 @@
         "period_ns": 2.923977,
         "top_scope": "tb_u0_k2_1l_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/u0_k2_1l_lane_tile_8t_icg_gated_050v_tt.vcd",
-        "size_bytes": 35816219,
+        "size_bytes": 36611003,
         "win_clk_edges": 64,
         "win_gclk_edges": 0,
         "t_start_ns": 162.282,
         "t_end_ns": 349.418,
-        "sim_s": 42.6
+        "sim_s": 50.2
       },
       {
         "module": "u0_k2_1l_lane_tile_8t_icg",
@@ -8301,12 +8292,12 @@
         "period_ns": 1.0,
         "top_scope": "tb_u0_k2_1l_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/u0_k2_1l_lane_tile_8t_icg_active_070v_tt.vcd",
-        "size_bytes": 119929877,
+        "size_bytes": 121874228,
         "win_clk_edges": 64,
         "win_gclk_edges": 64,
         "t_start_ns": 111.5,
         "t_end_ns": 175.5,
-        "sim_s": 120.9
+        "sim_s": 140.6
       },
       {
         "module": "u0_k2_1l_lane_tile_8t_icg",
@@ -8316,12 +8307,12 @@
         "period_ns": 1.0,
         "top_scope": "tb_u0_k2_1l_lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/u0_k2_1l_lane_tile_8t_icg_gated_070v_tt.vcd",
-        "size_bytes": 35816131,
+        "size_bytes": 36610915,
         "win_clk_edges": 64,
         "win_gclk_edges": 0,
         "t_start_ns": 55.5,
         "t_end_ns": 119.5,
-        "sim_s": 42.8
+        "sim_s": 42.2
       }
     ]
   },
@@ -8329,7 +8320,7 @@
     "suite": "Hero_Multi_Lane_ICGx4_8T_Tiles_SDF_GLS",
     "total_passed": 14,
     "total_runs": 14,
-    "wall_s": 308.7,
+    "wall_s": 773.2,
     "tiles": {
       "d2_quad_4lane_tile_8t_icg": {
         "short": "D2_QUAD",
@@ -8342,14 +8333,14 @@
         "hb_cells": 0,
         "invx13_htree_cells": 26,
         "corners": {
-          "0p70v_tt_1p00ghz": {
+          "0p70v_tt_0p90ghz": {
             "status": "PASS",
-            "freq_ghz": 1.0,
+            "freq_ghz": 0.9,
             "sdf_errors": 0,
             "t0_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "e207395a9b05c5c0",
+            "crc64": "11e9e3c1707dba99",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8390,13 +8381,13 @@
                 0,
                 0
               ],
-              "min_gclk_hi_ps": 469.0,
-              "min_gclk_lo_ps": 499.0,
+              "min_gclk_hi_ps": 519.0,
+              "min_gclk_lo_ps": 546.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0
             },
             "sample_viols": [],
-            "sim_s": 304.3
+            "sim_s": 298.1
           },
           "0p50v_tt_0p342ghz": {
             "status": "PASS",
@@ -8405,7 +8396,7 @@
             "t0_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "376b5af716e783a7",
+            "crc64": "c61ee81e4f0b4394",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8447,12 +8438,12 @@
                 0
               ],
               "min_gclk_hi_ps": 1449.0,
-              "min_gclk_lo_ps": 1467.0,
+              "min_gclk_lo_ps": 1457.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0
             },
             "sample_viols": [],
-            "sim_s": 307.6
+            "sim_s": 296.2
           },
           "ff_hold_1p00ghz": {
             "status": "PASS",
@@ -8461,7 +8452,7 @@
             "t0_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "0326ee106951787b",
+            "crc64": "7991c788a603c34d",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8502,90 +8493,13 @@
                 0,
                 0
               ],
-              "min_gclk_hi_ps": 469.0,
-              "min_gclk_lo_ps": 498.0,
+              "min_gclk_hi_ps": 463.0,
+              "min_gclk_lo_ps": 490.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0
             },
             "sample_viols": [],
-            "sim_s": 290.9
-          },
-          "0p70v_tt_0p65ghz_noisy_clk_io": {
-            "status": "PASS",
-            "freq_ghz": 0.65,
-            "sdf_errors": 0,
-            "t0_xboot": true,
-            "xprop_violations": 0,
-            "toggles": 112,
-            "crc64": "b992604a8ef494b5",
-            "setup_viols": 0,
-            "hold_viols": 0,
-            "rec_viols": 0,
-            "icg_metrics": {
-              "p0_sync_rst_gclk": [
-                31,
-                31,
-                31,
-                31
-              ],
-              "p1_gated_0ofN_gclk": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "p2a_mask_1ofN_gclk": [
-                32,
-                0,
-                0,
-                0
-              ],
-              "p2b_mask_alt_gclk": [
-                32,
-                0,
-                32,
-                0
-              ],
-              "p2_active_NofN_gclk": [
-                160,
-                160,
-                160,
-                160
-              ],
-              "p3_shutdown_0ofN_gclk": [
-                0,
-                0,
-                0,
-                0
-              ],
-              "min_gclk_hi_ps": 712.0,
-              "min_gclk_lo_ps": 742.0,
-              "gclk_runt_viols": 0,
-              "gated_x_viols": 0
-            },
-            "sample_viols": [],
-            "sim_s": 292.5,
-            "noisy_metrics": {
-              "period_range_ps": [
-                1523.0,
-                1554.0
-              ],
-              "high_pulse_range_ps": [
-                742.5,
-                795.1
-              ],
-              "input_arrival_range_ps": [
-                51.0,
-                119.9
-              ],
-              "min_out_setup_ps": 185.0,
-              "min_out_hold_ps": 815.0,
-              "out_viols_su_hd_x": [
-                0,
-                0,
-                0
-              ]
-            }
+            "sim_s": 290.7
           },
           "0p50v_tt_0p342ghz_noisy_clk_io": {
             "status": "PASS",
@@ -8594,7 +8508,7 @@
             "t0_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "19ff5af716e783a7",
+            "crc64": "c61ee81e4f0b4394",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8635,28 +8549,28 @@
                 0,
                 0
               ],
-              "min_gclk_hi_ps": 1408.0,
-              "min_gclk_lo_ps": 1423.0,
+              "min_gclk_hi_ps": 1407.0,
+              "min_gclk_lo_ps": 1415.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0
             },
             "sample_viols": [],
-            "sim_s": 300.9,
+            "sim_s": 303.2,
             "noisy_metrics": {
               "period_range_ps": [
                 2899.0,
                 2949.0
               ],
               "high_pulse_range_ps": [
-                1415.7,
-                1505.5
+                1420.1,
+                1508.7
               ],
               "input_arrival_range_ps": [
                 1320.1,
-                1479.4
+                1480.0
               ],
-              "min_out_setup_ps": 1343.0,
-              "min_out_hold_ps": 970.0,
+              "min_out_setup_ps": 1116.0,
+              "min_out_hold_ps": 1328.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -8671,7 +8585,7 @@
             "t0_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "38fb70b30d0a787b",
+            "crc64": "606798b0cf3dac0a",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8712,28 +8626,28 @@
                 0,
                 0
               ],
-              "min_gclk_hi_ps": 711.0,
-              "min_gclk_lo_ps": 744.0,
+              "min_gclk_hi_ps": 707.0,
+              "min_gclk_lo_ps": 736.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0
             },
             "sample_viols": [],
-            "sim_s": 289.6,
+            "sim_s": 287.0,
             "noisy_metrics": {
               "period_range_ps": [
                 1523.0,
                 1554.0
               ],
               "high_pulse_range_ps": [
-                742.1,
-                796.1
+                742.6,
+                795.7
               ],
               "input_arrival_range_ps": [
-                50.2,
+                50.1,
                 119.9
               ],
-              "min_out_setup_ps": 376.0,
-              "min_out_hold_ps": 681.0,
+              "min_out_setup_ps": 176.0,
+              "min_out_hold_ps": 935.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -8741,16 +8655,16 @@
               ]
             }
           },
-          "0p70v_tt_cliff_2p8ghz": {
+          "0p70v_tt_cliff_1p8ghz": {
             "status": "CLIFF_CONFIRMED",
-            "freq_ghz": 2.8,
+            "freq_ghz": 1.8,
             "sdf_errors": 0,
             "t0_xboot": true,
-            "xprop_violations": 112,
-            "toggles": 1,
+            "xprop_violations": 68,
+            "toggles": 112,
             "crc64": "xxxxxxxxxxxxxxxx",
-            "setup_viols": 279,
-            "hold_viols": 51,
+            "setup_viols": 33,
+            "hold_viols": 101,
             "rec_viols": 0,
             "icg_metrics": {
               "p0_sync_rst_gclk": [
@@ -8789,20 +8703,97 @@
                 0,
                 0
               ],
-              "min_gclk_hi_ps": 148.0,
-              "min_gclk_lo_ps": 178.0,
+              "min_gclk_hi_ps": 241.0,
+              "min_gclk_lo_ps": 268.0,
               "gclk_runt_viols": 0,
-              "gated_x_viols": 64
+              "gated_x_viols": 32
             },
             "sample_viols": [
-              "Timing violation: $setup at 85.12 (module units), interval=0.011 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1087, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_hfv3_ctrl.b18.u_c1_5",
-              "Timing violation: $hold at 85.169 (module units), interval=0.001 limit=0.003, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_tans_0.b9.u_c1_1",
-              "Timing violation: $setup at 86.194 (module units), interval=0.011 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1087, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_hfv3_ctrl.b18.u_c1_5",
-              "Timing violation: $hold at 86.243 (module units), interval=0.001 limit=0.003, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_tans_0.b9.u_c1_1",
-              "Timing violation: $setup at 87.984 (module units), interval=0.011 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1087, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_hfv3_ctrl.b18.u_c1_5",
-              "Timing violation: $hold at 88.033 (module units), interval=0.001 limit=0.003, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_tans_0.b9.u_c1_1"
+              "Timing violation: $setup at 168.87 (module units), interval=0.011 limit=0.03, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:232, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l1.u_lane_icg",
+              "Timing violation: $hold at 199.902 (module units), interval=0 limit=0.001, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1094, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_sm_1.b27.u_c1_1",
+              "Timing violation: $hold at 201.02 (module units), interval=0.002 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_sm_1.b27.u_c1_15",
+              "Timing violation: $hold at 202.132 (module units), interval=0.002 limit=0.008, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1092, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_sm_1.b27.u_c1_15",
+              "Timing violation: $hold at 202.682 (module units), interval=0 limit=0.001, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1094, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_sm_1.b27.u_c1_1",
+              "Timing violation: $setup at 202.686 (module units), interval=0.006 limit=0.009, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d2_quad_4lane_tile_8t_icg.dut.u_l0.u_sm_1.b27.u_c1_0"
             ],
-            "sim_s": 179.7
+            "sim_s": 307.7
+          },
+          "0p70v_tt_0p55ghz_noisy_clk_io": {
+            "status": "PASS",
+            "freq_ghz": 0.55,
+            "sdf_errors": 0,
+            "t0_xboot": true,
+            "xprop_violations": 0,
+            "toggles": 112,
+            "crc64": "9ca61fb78eedab1f",
+            "setup_viols": 0,
+            "hold_viols": 0,
+            "rec_viols": 0,
+            "icg_metrics": {
+              "p0_sync_rst_gclk": [
+                31,
+                31,
+                31,
+                31
+              ],
+              "p1_gated_0ofN_gclk": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "p2a_mask_1ofN_gclk": [
+                32,
+                0,
+                0,
+                0
+              ],
+              "p2b_mask_alt_gclk": [
+                32,
+                0,
+                32,
+                0
+              ],
+              "p2_active_NofN_gclk": [
+                160,
+                160,
+                160,
+                160
+              ],
+              "p3_shutdown_0ofN_gclk": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "min_gclk_hi_ps": 846.0,
+              "min_gclk_lo_ps": 875.0,
+              "gclk_runt_viols": 0,
+              "gated_x_viols": 0
+            },
+            "sample_viols": [],
+            "sim_s": 290.9,
+            "noisy_metrics": {
+              "period_range_ps": [
+                1803.0,
+                1833.0
+              ],
+              "high_pulse_range_ps": [
+                881.9,
+                936.0
+              ],
+              "input_arrival_range_ps": [
+                50.1,
+                119.8
+              ],
+              "min_out_setup_ps": 227.0,
+              "min_out_hold_ps": 1142.0,
+              "out_viols_su_hd_x": [
+                0,
+                0,
+                0
+              ]
+            }
           }
         },
         "cross_pvt_6corner_bit_exact": false,
@@ -8820,14 +8811,14 @@
         "hb_cells": 0,
         "invx13_htree_cells": 10,
         "corners": {
-          "0p70v_tt_1p00ghz": {
+          "0p70v_tt_0p80ghz": {
             "status": "PASS",
-            "freq_ghz": 1.0,
+            "freq_ghz": 0.8,
             "sdf_errors": 0,
             "t0_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "edc420151e5a5313",
+            "crc64": "fb26f33fcd958386",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8856,13 +8847,13 @@
                 0,
                 0
               ],
-              "min_gclk_hi_ps": 505.0,
-              "min_gclk_lo_ps": 490.0,
+              "min_gclk_hi_ps": 630.0,
+              "min_gclk_lo_ps": 619.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0
             },
             "sample_viols": [],
-            "sim_s": 230.1
+            "sim_s": 227.6
           },
           "0p50v_tt_0p342ghz": {
             "status": "PASS",
@@ -8871,7 +8862,7 @@
             "t0_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "bf5cd4ed6f440a96",
+            "crc64": "9a6f00823d5de4d0",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8900,22 +8891,22 @@
                 0,
                 0
               ],
-              "min_gclk_hi_ps": 1459.0,
-              "min_gclk_lo_ps": 1463.0,
+              "min_gclk_hi_ps": 1461.0,
+              "min_gclk_lo_ps": 1462.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0
             },
             "sample_viols": [],
-            "sim_s": 258.7
+            "sim_s": 243.2
           },
-          "ff_hold_1p00ghz": {
+          "ff_hold_0p80ghz": {
             "status": "PASS",
-            "freq_ghz": 1.0,
+            "freq_ghz": 0.8,
             "sdf_errors": 0,
             "t0_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "90de56d5e556b095",
+            "crc64": "d755d3f969bf7e35",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8944,22 +8935,22 @@
                 0,
                 0
               ],
-              "min_gclk_hi_ps": 505.0,
-              "min_gclk_lo_ps": 492.0,
+              "min_gclk_hi_ps": 629.0,
+              "min_gclk_lo_ps": 619.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0
             },
             "sample_viols": [],
-            "sim_s": 239.0
+            "sim_s": 215.8
           },
-          "0p50v_tt_0p27ghz_noisy_clk_io": {
+          "0p70v_tt_0p26ghz_noisy_clk_io": {
             "status": "PASS",
-            "freq_ghz": 0.275,
+            "freq_ghz": 0.26,
             "sdf_errors": 0,
             "t0_xboot": true,
             "xprop_violations": 0,
             "toggles": 112,
-            "crc64": "ae25d44cb8dab5de",
+            "crc64": "1360ba4bfb76c6af",
             "setup_viols": 0,
             "hold_viols": 0,
             "rec_viols": 0,
@@ -8988,28 +8979,158 @@
                 0,
                 0
               ],
-              "min_gclk_hi_ps": 1774.0,
-              "min_gclk_lo_ps": 1774.0,
+              "min_gclk_hi_ps": 1902.0,
+              "min_gclk_lo_ps": 1890.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 0
             },
             "sample_viols": [],
-            "sim_s": 240.4,
+            "sim_s": 232.0,
             "noisy_metrics": {
               "period_range_ps": [
-                3611.0,
-                3662.0
+                3831.0,
+                3862.0
               ],
               "high_pulse_range_ps": [
-                1772.9,
-                1863.4
+                1896.7,
+                1949.2
               ],
               "input_arrival_range_ps": [
-                1550.3,
-                1749.6
+                320.2,
+                359.9
               ],
-              "min_out_setup_ps": 261.0,
-              "min_out_hold_ps": 1303.0,
+              "min_out_setup_ps": 442.0,
+              "min_out_hold_ps": 1133.0,
+              "out_viols_su_hd_x": [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "0p50v_tt_0p16ghz_noisy_clk_io": {
+            "status": "PASS",
+            "freq_ghz": 0.16,
+            "sdf_errors": 0,
+            "t0_xboot": true,
+            "xprop_violations": 0,
+            "toggles": 112,
+            "crc64": "ebafdf6e1451dd8a",
+            "setup_viols": 0,
+            "hold_viols": 0,
+            "rec_viols": 0,
+            "icg_metrics": {
+              "p0_sync_rst_gclk": [
+                31,
+                31
+              ],
+              "p1_gated_0ofN_gclk": [
+                0,
+                0
+              ],
+              "p2a_mask_1ofN_gclk": [
+                32,
+                0
+              ],
+              "p2b_mask_alt_gclk": [
+                0,
+                32
+              ],
+              "p2_active_NofN_gclk": [
+                160,
+                160
+              ],
+              "p3_shutdown_0ofN_gclk": [
+                0,
+                0
+              ],
+              "min_gclk_hi_ps": 3080.0,
+              "min_gclk_lo_ps": 3079.0,
+              "gclk_runt_viols": 0,
+              "gated_x_viols": 0
+            },
+            "sample_viols": [],
+            "sim_s": 239.3,
+            "noisy_metrics": {
+              "period_range_ps": [
+                6225.0,
+                6275.0
+              ],
+              "high_pulse_range_ps": [
+                3078.6,
+                3170.6
+              ],
+              "input_arrival_range_ps": [
+                1550.2,
+                1749.5
+              ],
+              "min_out_setup_ps": 2482.0,
+              "min_out_hold_ps": 1367.0,
+              "out_viols_su_hd_x": [
+                0,
+                0,
+                0
+              ]
+            }
+          },
+          "ff_hold_0p29ghz_noisy_clk_io": {
+            "status": "PASS",
+            "freq_ghz": 0.29,
+            "sdf_errors": 0,
+            "t0_xboot": true,
+            "xprop_violations": 0,
+            "toggles": 112,
+            "crc64": "1360ba4bfb76c6af",
+            "setup_viols": 0,
+            "hold_viols": 0,
+            "rec_viols": 0,
+            "icg_metrics": {
+              "p0_sync_rst_gclk": [
+                31,
+                31
+              ],
+              "p1_gated_0ofN_gclk": [
+                0,
+                0
+              ],
+              "p2a_mask_1ofN_gclk": [
+                32,
+                0
+              ],
+              "p2b_mask_alt_gclk": [
+                0,
+                32
+              ],
+              "p2_active_NofN_gclk": [
+                160,
+                160
+              ],
+              "p3_shutdown_0ofN_gclk": [
+                0,
+                0
+              ],
+              "min_gclk_hi_ps": 1702.0,
+              "min_gclk_lo_ps": 1693.0,
+              "gclk_runt_viols": 0,
+              "gated_x_viols": 0
+            },
+            "sample_viols": [],
+            "sim_s": 237.4,
+            "noisy_metrics": {
+              "period_range_ps": [
+                3433.0,
+                3464.0
+              ],
+              "high_pulse_range_ps": [
+                1697.7,
+                1748.4
+              ],
+              "input_arrival_range_ps": [
+                220.1,
+                279.9
+              ],
+              "min_out_setup_ps": 687.0,
+              "min_out_hold_ps": 1005.0,
               "out_viols_su_hd_x": [
                 0,
                 0,
@@ -9023,10 +9144,10 @@
             "sdf_errors": 0,
             "t0_xboot": true,
             "xprop_violations": 112,
-            "toggles": 1,
+            "toggles": 91,
             "crc64": "xxxxxxxxxxxxxxxx",
-            "setup_viols": 484,
-            "hold_viols": 45,
+            "setup_viols": 640,
+            "hold_viols": 24,
             "rec_viols": 0,
             "icg_metrics": {
               "p0_sync_rst_gclk": [
@@ -9054,149 +9175,19 @@
                 0
               ],
               "min_gclk_hi_ps": 283.0,
-              "min_gclk_lo_ps": 268.0,
+              "min_gclk_lo_ps": 272.0,
               "gclk_runt_viols": 0,
               "gated_x_viols": 32
             },
             "sample_viols": [
-              "Timing violation: $setup at 116.12 (module units), interval=0.005 limit=0.01, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l0.u_en_0.b72.u_c1_106",
-              "Timing violation: $setup at 116.12 (module units), interval=0.006 limit=0.012, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1087, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l0.u_en_0.b72.u_c1_106",
-              "Timing violation: $setup at 121.054 (module units), interval=0.01 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l1.u_hfv3_ctrl.b28.u_c1_108",
-              "Timing violation: $setup at 125.502 (module units), interval=0.01 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l1.u_hfv3_ctrl.b28.u_c1_108",
-              "Timing violation: $setup at 129.394 (module units), interval=0.01 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l1.u_hfv3_ctrl.b28.u_c1_108",
-              "Timing violation: $setup at 131.062 (module units), interval=0.01 limit=0.017, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1093, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l1.u_hfv3_ctrl.b28.u_c1_108"
+              "Timing violation: $setup at 116.182 (module units), interval=0.001 limit=0.005, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l0.u_en_0.b72.u_c1_105",
+              "Timing violation: $setup at 120.851 (module units), interval=0.002 limit=0.016, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l1.u_hfv3_ctrl.b28.u_c1_0",
+              "Timing violation: $setup at 125.299 (module units), interval=0.002 limit=0.016, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l1.u_hfv3_ctrl.b28.u_c1_0",
+              "Timing violation: $setup at 129.191 (module units), interval=0.002 limit=0.016, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l1.u_hfv3_ctrl.b28.u_c1_0",
+              "Timing violation: $setup at 133.639 (module units), interval=0.002 limit=0.016, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l1.u_hfv3_ctrl.b28.u_c1_0",
+              "Timing violation: $setup at 135.863 (module units), interval=0.002 limit=0.016, /home/matt/compression/fc_signoff/hbm_pareto_gls/lib/asap7_slvt_sdf_gls.v:1091, scope=tb_d3_dual_2lane_tile_8t_icg.dut.u_l1.u_hfv3_ctrl.b28.u_c1_0"
             ],
-            "sim_s": 207.0
-          },
-          "ff_hold_0p35ghz_noisy_clk_io": {
-            "status": "PASS",
-            "freq_ghz": 0.35,
-            "sdf_errors": 0,
-            "t0_xboot": true,
-            "xprop_violations": 0,
-            "toggles": 112,
-            "crc64": "1da3fb62424bd042",
-            "setup_viols": 0,
-            "hold_viols": 0,
-            "rec_viols": 0,
-            "icg_metrics": {
-              "p0_sync_rst_gclk": [
-                31,
-                31
-              ],
-              "p1_gated_0ofN_gclk": [
-                0,
-                0
-              ],
-              "p2a_mask_1ofN_gclk": [
-                32,
-                0
-              ],
-              "p2b_mask_alt_gclk": [
-                0,
-                32
-              ],
-              "p2_active_NofN_gclk": [
-                160,
-                160
-              ],
-              "p3_shutdown_0ofN_gclk": [
-                0,
-                0
-              ],
-              "min_gclk_hi_ps": 1409.0,
-              "min_gclk_lo_ps": 1396.0,
-              "gclk_runt_viols": 0,
-              "gated_x_viols": 0
-            },
-            "sample_viols": [],
-            "sim_s": 253.9,
-            "noisy_metrics": {
-              "period_range_ps": [
-                2842.0,
-                2872.0
-              ],
-              "high_pulse_range_ps": [
-                1402.8,
-                1453.8
-              ],
-              "input_arrival_range_ps": [
-                220.1,
-                280.0
-              ],
-              "min_out_setup_ps": 300.0,
-              "min_out_hold_ps": 944.0,
-              "out_viols_su_hd_x": [
-                0,
-                0,
-                0
-              ]
-            }
-          },
-          "0p70v_tt_0p32ghz_noisy_clk_io": {
-            "status": "PASS",
-            "freq_ghz": 0.32,
-            "sdf_errors": 0,
-            "t0_xboot": true,
-            "xprop_violations": 0,
-            "toggles": 112,
-            "crc64": "25ab970ed2f4a5e5",
-            "setup_viols": 0,
-            "hold_viols": 0,
-            "rec_viols": 0,
-            "icg_metrics": {
-              "p0_sync_rst_gclk": [
-                31,
-                31
-              ],
-              "p1_gated_0ofN_gclk": [
-                0,
-                0
-              ],
-              "p2a_mask_1ofN_gclk": [
-                32,
-                0
-              ],
-              "p2b_mask_alt_gclk": [
-                0,
-                32
-              ],
-              "p2_active_NofN_gclk": [
-                160,
-                160
-              ],
-              "p3_shutdown_0ofN_gclk": [
-                0,
-                0
-              ],
-              "min_gclk_hi_ps": 1541.0,
-              "min_gclk_lo_ps": 1529.0,
-              "gclk_runt_viols": 0,
-              "gated_x_viols": 0
-            },
-            "sample_viols": [],
-            "sim_s": 233.8,
-            "noisy_metrics": {
-              "period_range_ps": [
-                3110.0,
-                3140.0
-              ],
-              "high_pulse_range_ps": [
-                1536.1,
-                1588.2
-              ],
-              "input_arrival_range_ps": [
-                320.3,
-                360.0
-              ],
-              "min_out_setup_ps": 100.0,
-              "min_out_hold_ps": 1086.0,
-              "out_viols_su_hd_x": [
-                0,
-                0,
-                0
-              ]
-            }
+            "sim_s": 250.3
           }
         },
         "cross_pvt_6corner_bit_exact": false,
@@ -9213,7 +9204,7 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d2_quad_4lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_quad_4lane_tile_8t_icg_mask_0of4_050v_tt.vcd",
-        "size_bytes": 738337,
+        "size_bytes": 753954,
         "lane_gclk_edges": [
           0,
           0,
@@ -9222,7 +9213,7 @@
         ],
         "t_start_ns": 595.034,
         "t_end_ns": 782.17,
-        "sim_s": 149.5
+        "sim_s": 147.5
       },
       {
         "module": "d2_quad_4lane_tile_8t_icg",
@@ -9232,7 +9223,7 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d2_quad_4lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_quad_4lane_tile_8t_icg_mask_1of4_050v_tt.vcd",
-        "size_bytes": 2029204,
+        "size_bytes": 2057196,
         "lane_gclk_edges": [
           64,
           0,
@@ -9241,7 +9232,7 @@
         ],
         "t_start_ns": 595.034,
         "t_end_ns": 782.17,
-        "sim_s": 153.5
+        "sim_s": 156.0
       },
       {
         "module": "d2_quad_4lane_tile_8t_icg",
@@ -9251,7 +9242,7 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d2_quad_4lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_quad_4lane_tile_8t_icg_mask_4of4_050v_tt.vcd",
-        "size_bytes": 5522578,
+        "size_bytes": 5554516,
         "lane_gclk_edges": [
           64,
           64,
@@ -9260,64 +9251,64 @@
         ],
         "t_start_ns": 595.034,
         "t_end_ns": 782.17,
-        "sim_s": 177.3
+        "sim_s": 183.5
       },
       {
         "module": "d2_quad_4lane_tile_8t_icg",
         "mode": "mask_0of4",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.9,
+        "period_ns": 1.111111,
         "top_scope": "tb_d2_quad_4lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_quad_4lane_tile_8t_icg_mask_0of4_070v_tt.vcd",
-        "size_bytes": 738339,
+        "size_bytes": 753958,
         "lane_gclk_edges": [
           0,
           0,
           0,
           0
         ],
-        "t_start_ns": 203.5,
-        "t_end_ns": 267.5,
-        "sim_s": 152.4
+        "t_start_ns": 226.292,
+        "t_end_ns": 297.46,
+        "sim_s": 143.5
       },
       {
         "module": "d2_quad_4lane_tile_8t_icg",
         "mode": "mask_1of4",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.9,
+        "period_ns": 1.111111,
         "top_scope": "tb_d2_quad_4lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_quad_4lane_tile_8t_icg_mask_1of4_070v_tt.vcd",
-        "size_bytes": 1946146,
+        "size_bytes": 1950363,
         "lane_gclk_edges": [
           64,
           0,
           0,
           0
         ],
-        "t_start_ns": 203.5,
-        "t_end_ns": 267.5,
-        "sim_s": 155.5
+        "t_start_ns": 226.292,
+        "t_end_ns": 297.46,
+        "sim_s": 151.7
       },
       {
         "module": "d2_quad_4lane_tile_8t_icg",
         "mode": "mask_4of4",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.9,
+        "period_ns": 1.111111,
         "top_scope": "tb_d2_quad_4lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d2_quad_4lane_tile_8t_icg_mask_4of4_070v_tt.vcd",
-        "size_bytes": 5135410,
+        "size_bytes": 5129512,
         "lane_gclk_edges": [
           64,
           64,
           64,
           64
         ],
-        "t_start_ns": 203.5,
-        "t_end_ns": 267.5,
-        "sim_s": 182.4
+        "t_start_ns": 226.292,
+        "t_end_ns": 297.46,
+        "sim_s": 178.2
       },
       {
         "module": "d3_dual_2lane_tile_8t_icg",
@@ -9327,14 +9318,14 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d3_dual_2lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dual_2lane_tile_8t_icg_mask_0of2_050v_tt.vcd",
-        "size_bytes": 321895,
+        "size_bytes": 323025,
         "lane_gclk_edges": [
           0,
           0
         ],
         "t_start_ns": 419.594,
         "t_end_ns": 606.73,
-        "sim_s": 99.9
+        "sim_s": 95.6
       },
       {
         "module": "d3_dual_2lane_tile_8t_icg",
@@ -9344,14 +9335,14 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d3_dual_2lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dual_2lane_tile_8t_icg_mask_1of2_050v_tt.vcd",
-        "size_bytes": 5302269,
+        "size_bytes": 5422577,
         "lane_gclk_edges": [
           64,
           0
         ],
         "t_start_ns": 419.594,
         "t_end_ns": 606.73,
-        "sim_s": 133.8
+        "sim_s": 128.0
       },
       {
         "module": "d3_dual_2lane_tile_8t_icg",
@@ -9361,65 +9352,65 @@
         "period_ns": 2.923977,
         "top_scope": "tb_d3_dual_2lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dual_2lane_tile_8t_icg_mask_2of2_050v_tt.vcd",
-        "size_bytes": 9907156,
+        "size_bytes": 10161623,
         "lane_gclk_edges": [
           64,
           64
         ],
         "t_start_ns": 419.594,
         "t_end_ns": 606.73,
-        "sim_s": 173.9
+        "sim_s": 154.7
       },
       {
         "module": "d3_dual_2lane_tile_8t_icg",
         "mode": "mask_0of2",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.8,
+        "period_ns": 1.25,
         "top_scope": "tb_d3_dual_2lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dual_2lane_tile_8t_icg_mask_0of2_070v_tt.vcd",
-        "size_bytes": 322043,
+        "size_bytes": 323173,
         "lane_gclk_edges": [
           0,
           0
         ],
-        "t_start_ns": 143.5,
-        "t_end_ns": 207.5,
-        "sim_s": 103.7
+        "t_start_ns": 179.375,
+        "t_end_ns": 259.375,
+        "sim_s": 90.2
       },
       {
         "module": "d3_dual_2lane_tile_8t_icg",
         "mode": "mask_1of2",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.8,
+        "period_ns": 1.25,
         "top_scope": "tb_d3_dual_2lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dual_2lane_tile_8t_icg_mask_1of2_070v_tt.vcd",
-        "size_bytes": 4149791,
+        "size_bytes": 4331244,
         "lane_gclk_edges": [
           64,
           0
         ],
-        "t_start_ns": 143.5,
-        "t_end_ns": 207.5,
-        "sim_s": 134.3
+        "t_start_ns": 179.375,
+        "t_end_ns": 259.375,
+        "sim_s": 119.5
       },
       {
         "module": "d3_dual_2lane_tile_8t_icg",
         "mode": "mask_2of2",
         "corner": "070v_tt",
-        "freq_ghz": 1.0,
-        "period_ns": 1.0,
+        "freq_ghz": 0.8,
+        "period_ns": 1.25,
         "top_scope": "tb_d3_dual_2lane_tile_8t_icg.dut",
         "vcd_path": "/home/matt/compression/results/per_lane_icg_vcds/d3_dual_2lane_tile_8t_icg_mask_2of2_070v_tt.vcd",
-        "size_bytes": 7603225,
+        "size_bytes": 7885103,
         "lane_gclk_edges": [
           64,
           64
         ],
-        "t_start_ns": 143.5,
-        "t_end_ns": 207.5,
-        "sim_s": 162.4
+        "t_start_ns": 179.375,
+        "t_end_ns": 259.375,
+        "sim_s": 153.2
       }
     ]
   },
@@ -9687,14 +9678,14 @@
   "stage3_fullchip_32pc_hbm3e_u0_1tbs_rev2_icg_sdf_gls": {
     "module": "hbm3e_u0_1tbs_rev2_icg",
     "mode": "STAGE3_32PC_FULLCHIP_REV2_8T_ICG_SDF_GLS",
-    "top_stdcells": 4140,
+    "top_stdcells": 4192,
     "invx13_htree_cells": 264,
     "dff_async": 0,
     "hb_cells": 0,
-    "silicon_equiv_cells_32pc": 31270124,
+    "silicon_equiv_cells_32pc": 31670848,
     "total_passed": 7,
     "total_corners": 7,
-    "wall_s": 30.7,
+    "wall_s": 64.3,
     "corners": {
       "0p70v_tt_0p580ghz": {
         "status": "PASS",
@@ -9715,14 +9706,14 @@
           "in_edges": 3026,
           "pc0_edges": 3027,
           "pc31_edges": 3027,
-          "lat_min_ps": 90.0,
-          "lat_max_ps": 423.0,
-          "skew_ps": 333.0,
-          "worst_mpw_hi_ps": 825.0,
-          "worst_mpw_lo_ps": 843.0,
+          "lat_min_ps": 521.0,
+          "lat_max_ps": 666.0,
+          "skew_ps": 145.0,
+          "worst_mpw_hi_ps": 855.0,
+          "worst_mpw_lo_ps": 818.0,
           "clk_errs": 0
         },
-        "sim_s": 7.9
+        "sim_s": 19.0
       },
       "0p50v_tt_0p275ghz": {
         "status": "PASS",
@@ -9743,14 +9734,14 @@
           "in_edges": 3026,
           "pc0_edges": 3027,
           "pc31_edges": 3027,
-          "lat_min_ps": 415.0,
-          "lat_max_ps": 785.0,
-          "skew_ps": 370.0,
-          "worst_mpw_hi_ps": 1802.0,
-          "worst_mpw_lo_ps": 1815.0,
+          "lat_min_ps": 928.0,
+          "lat_max_ps": 1076.0,
+          "skew_ps": 148.0,
+          "worst_mpw_hi_ps": 1812.0,
+          "worst_mpw_lo_ps": 1805.0,
           "clk_errs": 0
         },
-        "sim_s": 7.8
+        "sim_s": 17.5
       },
       "ff_hold_0p620ghz": {
         "status": "PASS",
@@ -9770,15 +9761,15 @@
         "clk_metrics": {
           "in_edges": 3026,
           "pc0_edges": 3027,
-          "pc31_edges": 3026,
-          "lat_min_ps": 10.0,
-          "lat_max_ps": 190.0,
-          "skew_ps": 180.0,
-          "worst_mpw_hi_ps": 769.0,
-          "worst_mpw_lo_ps": 787.0,
+          "pc31_edges": 3027,
+          "lat_min_ps": 253.0,
+          "lat_max_ps": 420.0,
+          "skew_ps": 167.0,
+          "worst_mpw_hi_ps": 808.0,
+          "worst_mpw_lo_ps": 759.0,
           "clk_errs": 0
         },
-        "sim_s": 7.5
+        "sim_s": 19.0
       },
       "0p70v_tt_0p580ghz_noisy_clk_io": {
         "status": "PASS",
@@ -9799,14 +9790,14 @@
           "in_edges": 3026,
           "pc0_edges": 3027,
           "pc31_edges": 3027,
-          "lat_min_ps": 60.0,
-          "lat_max_ps": 452.0,
-          "skew_ps": 392.0,
-          "worst_mpw_hi_ps": 798.0,
-          "worst_mpw_lo_ps": 816.0,
+          "lat_min_ps": 491.0,
+          "lat_max_ps": 695.0,
+          "skew_ps": 204.0,
+          "worst_mpw_hi_ps": 828.0,
+          "worst_mpw_lo_ps": 791.0,
           "clk_errs": 0
         },
-        "sim_s": 7.3,
+        "sim_s": 18.0,
         "noisy_metrics": {
           "period_range_ps": [
             1709.0,
@@ -9816,8 +9807,8 @@
             835.3,
             889.0
           ],
-          "min_out_setup_ps": 1023.0,
-          "min_out_hold_ps": 313.0,
+          "min_out_setup_ps": 780.0,
+          "min_out_hold_ps": 744.0,
           "out_viols_su_hd_x": [
             0,
             0,
@@ -9844,14 +9835,14 @@
           "in_edges": 3026,
           "pc0_edges": 3027,
           "pc31_edges": 3027,
-          "lat_min_ps": 389.0,
-          "lat_max_ps": 810.0,
-          "skew_ps": 421.0,
-          "worst_mpw_hi_ps": 1756.0,
-          "worst_mpw_lo_ps": 1768.0,
+          "lat_min_ps": 902.0,
+          "lat_max_ps": 1101.0,
+          "skew_ps": 199.0,
+          "worst_mpw_hi_ps": 1766.0,
+          "worst_mpw_lo_ps": 1758.0,
           "clk_errs": 0
         },
-        "sim_s": 8.3,
+        "sim_s": 14.0,
         "noisy_metrics": {
           "period_range_ps": [
             3611.0,
@@ -9861,8 +9852,8 @@
             1772.0,
             1865.6
           ],
-          "min_out_setup_ps": 2267.0,
-          "min_out_hold_ps": 941.0,
+          "min_out_setup_ps": 1976.0,
+          "min_out_hold_ps": 1454.0,
           "out_viols_su_hd_x": [
             0,
             0,
@@ -9888,15 +9879,15 @@
         "clk_metrics": {
           "in_edges": 3026,
           "pc0_edges": 3027,
-          "pc31_edges": 3026,
-          "lat_min_ps": 1.0,
-          "lat_max_ps": 218.0,
-          "skew_ps": 217.0,
-          "worst_mpw_hi_ps": 742.0,
-          "worst_mpw_lo_ps": 760.0,
+          "pc31_edges": 3027,
+          "lat_min_ps": 221.0,
+          "lat_max_ps": 448.0,
+          "skew_ps": 227.0,
+          "worst_mpw_hi_ps": 781.0,
+          "worst_mpw_lo_ps": 732.0,
           "clk_errs": 0
         },
-        "sim_s": 8.2,
+        "sim_s": 16.8,
         "noisy_metrics": {
           "period_range_ps": [
             1597.0,
@@ -9906,8 +9897,8 @@
             779.5,
             833.7
           ],
-          "min_out_setup_ps": 1183.0,
-          "min_out_hold_ps": 66.0,
+          "min_out_setup_ps": 953.0,
+          "min_out_hold_ps": 449.0,
           "out_viols_su_hd_x": [
             0,
             0,
@@ -9920,28 +9911,18 @@
         "freq_ghz": 1.2,
         "sdf_errors": 0,
         "t0_xboot": true,
-        "passed_subtests": 1,
-        "xprop_violations": 8,
-        "csr_errs": 2,
-        "traf_errs": 48,
-        "traf_ok": 80,
-        "bcast_errs": 24,
-        "or_errs": 14,
-        "setup_viols": 768,
-        "hold_viols": 96,
+        "passed_subtests": 2,
+        "xprop_violations": 24,
+        "csr_errs": 0,
+        "traf_errs": 68,
+        "traf_ok": 60,
+        "bcast_errs": 15,
+        "or_errs": 8,
+        "setup_viols": 816,
+        "hold_viols": 120,
         "rec_viols": 0,
-        "clk_metrics": {
-          "in_edges": 3026,
-          "pc0_edges": 3026,
-          "pc31_edges": 3027,
-          "lat_min_ps": 202.0,
-          "lat_max_ps": 414.0,
-          "skew_ps": 212.0,
-          "worst_mpw_hi_ps": 380.0,
-          "worst_mpw_lo_ps": 398.0,
-          "clk_errs": 0
-        },
-        "sim_s": 7.2
+        "clk_metrics": null,
+        "sim_s": 16.8
       }
     }
   },

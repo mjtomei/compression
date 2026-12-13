@@ -210,9 +210,11 @@ def nudge_placements_off_drt_walls(placements: list, macro_lefs: dict, die_w: fl
     sizes = {m: get_sz(lp) for m, lp in macro_lefs.items()}
     def best_1d(v, ivs, sz, lim, deltas):
         best_v, best_d = v, -1.0
+        rmarg = 2.160 if (v + sz > lim - 3.240) else 3.240
+        min_x = 9.500 if (v >= 10.0 and v <= 14.0) else 3.240
         for delta in deltas:
             nv = round(v + delta, 3)
-            if nv < 3.240 or nv + sz > lim - 3.240:
+            if nv < min_x or nv + sz > lim - rmarg:
                 continue
             dmin = 99.0
             for a, b in ivs:
@@ -247,7 +249,7 @@ def run_tile_8t(design_id: str, tile_name: str, lane_w: float, lane_h: float,
                 macro_lefs: dict, sram_real_libs: list, placements: list,
                 verilog_src: str, threads: int, ht_placements: list = None,
                 dnt_prefix: str = None, max_wl: int = 800, tall_mode: bool = False,
-                max_tran: float = 900.0, m7_pitch: float = None):
+                max_tran: float = 900.0, m7_pitch: float = None, m5_pitch: float = None):
     """Generic 0-DRC + A13-OpenSTA-gated 8T Baked-Macro Tile Hardener (strictly parallel *_8t dir!)."""
     t0 = time.perf_counter()
     wroot = eng.FC_WORK_ROOT / f"{design_id}_8t"
@@ -425,7 +427,7 @@ foreach _icg_n {u_lane_icg u_icg_tielo u_icg_rstinv u_icg_enor} {
     # Mathematically exact ASAP7 all-layer on-track interior PDN pitches (PROVEN <3.8% @0.70V & <2.3% @0.50V on 1.22A D2_ICG!):
     # M5=2.880um (60x0.048, tall) / 5.760um (compact) eliminates cantilevered M1 drops; PRUNE_EMPTY_ROWS strips 95% unused V1..V4!
     # M6=5.760um (90x0.064) hits every inter-macro channel; wide M8/M9 (w=1.600, s=0.800, p=8.640) stays 100% above M7!
-    m5_p = 5.760 if (not tall_mode or lane_h > 1500.0) else 2.880
+    m5_p = m5_pitch if m5_pitch is not None else (5.760 if (not tall_mode or lane_h > 1500.0) else 2.880)
     m6_p = 5.760
     m7_edge_p = (m7_pitch if m7_pitch is not None else lane_w - 6.0)
     m89_p = 8.640
@@ -1695,7 +1697,7 @@ def build_d2_quad_8t(threads: int, icg_mode: bool = False):
     lane_lef = clefs / f"{lane_master}.lef"
     assert lane_lef.exists(), f"Missing {lane_lef}"
     lefs = {lane_master: lane_lef}
-    quad_w, quad_h = 336.960, 3637.440  # 39x8.640 x 421x8.640 um (exact 6T shoreline width!)
+    quad_w, quad_h = 345.600, 3637.440  # 40x8.640 x 421x8.640 um (clean West H-tree corridor + M8/M9 PDN ring margin!)
     y_step = 907.200
     placements = [
         (f"u_l{k}", lane_master, 10.368, round(8.640 + k * y_step, 3), "R0")
@@ -1737,7 +1739,7 @@ def build_d2_quad_8t(threads: int, icg_mode: bool = False):
         en_sig = f"lane_en[{k}]" if icg_mode else "lane_en"
         v.append(f"  {lane_master} u_l{k} (.clk(clk_b_{k}[{n_leaf}]), .rst_n(rst_n), .lane_en({en_sig}), .mode_enc(mode_enc), .stream_id(stream_id), .lane_in(lane_in[{k*16+15}:{k*16}]), .lane_out(lane_out[{k*16+15}:{k*16}]));")
     v.append("endmodule\n")
-    return run_tile_8t("d2_dense_1l_bp", quad_name, quad_w, quad_h, lefs, [], placements, "\n".join(v), threads, ht_placements=ht_pl, max_wl=300, tall_mode=True, max_tran=220.0)
+    return run_tile_8t("d2_dense_1l_bp", quad_name, quad_w, quad_h, lefs, [], placements, "\n".join(v), threads, ht_placements=ht_pl, max_wl=300, tall_mode=True, max_tran=220.0, m5_pitch=2.880)
 
 
 def build_d2_quad_8t_icg(threads: int):

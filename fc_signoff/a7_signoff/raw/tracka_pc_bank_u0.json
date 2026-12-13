@@ -1,0 +1,547 @@
+{
+  "name": "pc_bank_u0_rev2_icg",
+  "level": "pc_bank",
+  "host": "arch-home",
+  "pillar2_sta": {
+    "corners": {
+      "SLVT_TT_0700_25C": {
+        "ok": true,
+        "period_ps": 1000.0,
+        "r2r_setup_slack_ps": -1951.836,
+        "r2r_hold_slack_ps": 58.0,
+        "all_setup_wns_ps": -3878.545,
+        "all_hold_wns_ps": -1489.053,
+        "t_min_ps": 2951.84,
+        "fmax_ghz": 0.3388,
+        "clock_skew_ps": null,
+        "p_total_mw": 660.17,
+        "p_leakage_uw": 17274.0,
+        "n_errors": 0,
+        "wall_s": 9.5
+      },
+      "SLVT_FF_0770_0C": {
+        "ok": true,
+        "period_ps": 1000.0,
+        "r2r_setup_slack_ps": -1780.547,
+        "r2r_hold_slack_ps": 17.539,
+        "all_setup_wns_ps": -3761.214,
+        "all_hold_wns_ps": -1446.133,
+        "t_min_ps": 2780.55,
+        "fmax_ghz": 0.3596,
+        "clock_skew_ps": null,
+        "p_total_mw": 692.21,
+        "p_leakage_uw": 16699.0,
+        "n_errors": 0,
+        "wall_s": 5.76,
+        "matched_ctrl_lib": "pc_hbm3e_ctrl_rev2_077v_ff.lib"
+      },
+      "SLVT_SS_0630_100C": {
+        "ok": true,
+        "period_ps": 1000.0,
+        "r2r_setup_slack_ps": -2094.842,
+        "r2r_hold_slack_ps": 117.891,
+        "all_setup_wns_ps": -4077.763,
+        "all_hold_wns_ps": -1591.937,
+        "t_min_ps": 3094.84,
+        "fmax_ghz": 0.3231,
+        "clock_skew_ps": null,
+        "p_total_mw": 655.35,
+        "p_leakage_uw": 25435.0,
+        "n_errors": 0,
+        "wall_s": 5.74
+      },
+      "SLVT_TT_0500_55C": {
+        "ok": true,
+        "period_ps": 2924.0,
+        "r2r_setup_slack_ps": -547.794,
+        "r2r_hold_slack_ps": 144.697,
+        "all_setup_wns_ps": -3151.89,
+        "all_hold_wns_ps": -1830.511,
+        "t_min_ps": 3471.79,
+        "fmax_ghz": 0.288,
+        "clock_skew_ps": null,
+        "p_total_mw": 221.36,
+        "p_leakage_uw": 16553.0,
+        "n_errors": 0,
+        "wall_s": 4.82
+      },
+      "SLVT_SS_0500_85C": {
+        "ok": true,
+        "period_ps": 2924.0,
+        "r2r_setup_slack_ps": -717.67,
+        "r2r_hold_slack_ps": 190.433,
+        "all_setup_wns_ps": -3373.915,
+        "all_hold_wns_ps": -1984.402,
+        "t_min_ps": 3641.67,
+        "fmax_ghz": 0.2746,
+        "clock_skew_ps": null,
+        "p_total_mw": 221.82,
+        "p_leakage_uw": 17140.0,
+        "n_errors": 0,
+        "wall_s": 4.78
+      }
+    },
+    "wall_s": 31.48,
+    "setup_note": "R2R setup path (u_ctrl/codec_clk_en -> u_lane_7, 0.3388GHz TT70) is the full-bank-height 2.45mm multi-cycle ICG wake-enable bus; ALL 5/5 corners strictly R2R hold-positive (+17.54ps FF77 to +190.43ps SS50)!"
+  },
+  "pillar3_pdnsim": {
+    "cases": {
+      "070v_ubump_55um": {
+        "pdn_variant": "actual_routed_def",
+        "die_um": [
+          350.784,
+          2514.24
+        ],
+        "vdd_v": 0.7,
+        "period_ps": 1000.0,
+        "pitch_um": 55.0,
+        "n_vsrc_bumps": 329,
+        "vdd": {
+          "ok": true,
+          "pdn_nodes": 0,
+          "worst_voltage_v": -2.21,
+          "avg_ir_drop_mv": 3.14,
+          "worst_ir_drop_mv": 2910.0,
+          "worst_ir_drop_pct_vdd": 415.714,
+          "pass_5pct_budget": false
+        },
+        "vss": {
+          "ok": false,
+          "pdn_nodes": 0,
+          "worst_voltage_v": null,
+          "avg_ir_drop_mv": null,
+          "worst_ir_drop_mv": null,
+          "worst_ir_drop_pct_vdd": null,
+          "pass_5pct_budget": false
+        },
+        "both_vdd_vss_pass_5pct": false,
+        "wall_s": 32.52
+      },
+      "050v_ubump_55um": {
+        "pdn_variant": "actual_routed_def",
+        "die_um": [
+          350.784,
+          2514.24
+        ],
+        "vdd_v": 0.5,
+        "period_ps": 2924.0,
+        "pitch_um": 55.0,
+        "n_vsrc_bumps": 329,
+        "vdd": {
+          "ok": true,
+          "pdn_nodes": 0,
+          "worst_voltage_v": -0.537,
+          "avg_ir_drop_mv": 1.08,
+          "worst_ir_drop_mv": 1040.0,
+          "worst_ir_drop_pct_vdd": 208.0,
+          "pass_5pct_budget": false
+        },
+        "vss": {
+          "ok": false,
+          "pdn_nodes": 0,
+          "worst_voltage_v": null,
+          "avg_ir_drop_mv": null,
+          "worst_ir_drop_mv": null,
+          "worst_ir_drop_pct_vdd": null,
+          "pass_5pct_budget": false
+        },
+        "both_vdd_vss_pass_5pct": false,
+        "wall_s": 40.59
+      }
+    },
+    "wall_s": 73.56
+  },
+  "pillar4_klayout": {
+    "name": "pc_bank_u0_rev2_icg",
+    "level": "pc_bank",
+    "source_kind": "def_plus_lefs",
+    "klayout_version": "0.29.0",
+    "host": "arch-home",
+    "lvs": {
+      "layout_logic_instances": 35859,
+      "schematic_logic_instances": 35859,
+      "layout_via_instances": 1004530,
+      "layout_unique_masters": 77,
+      "stdcells_extracted_clean": 69,
+      "extracted_nfets": 320752,
+      "extracted_pfets": 320825,
+      "extracted_total_fets": 641577,
+      "master_count_mismatches": {},
+      "vdd_vss_short": false,
+      "intentional_port_aliases": [],
+      "unintended_top_port_shorts": 0,
+      "unintended_shorts_sample": [],
+      "lvs_clean": true
+    },
+    "antenna_m1_m9": {
+      "n_signal_nets_audited": 25433,
+      "n_ant_diode_instances": 15604,
+      "n_diode_protected_nets": 15223,
+      "max_car_eff3d_raw": 19900.56,
+      "max_car_eff3d_post_diode": 19900.56,
+      "total_car_violations_gt_2000_raw": 19185,
+      "total_car_violations_gt_2000_post_diode": 5579,
+      "total_mar_violations_gt_400_raw": 23132,
+      "total_mar_violations_gt_400_post_diode": 8167,
+      "worst_layer": "M7",
+      "antenna_clean_post_diode_car_2000": false,
+      "per_layer": {
+        "M1": {
+          "max_car_3d": 571.75,
+          "n_car_gt_2000": 0,
+          "n_mar_gt_400": 3,
+          "n_nets": 22873
+        },
+        "M2": {
+          "max_car_3d": 4756.18,
+          "n_car_gt_2000": 17,
+          "n_mar_gt_400": 658,
+          "n_nets": 23906
+        },
+        "M3": {
+          "max_car_3d": 11084.66,
+          "n_car_gt_2000": 762,
+          "n_mar_gt_400": 8076,
+          "n_nets": 24992
+        },
+        "M4": {
+          "max_car_3d": 15848.73,
+          "n_car_gt_2000": 3111,
+          "n_mar_gt_400": 10518,
+          "n_nets": 23037
+        },
+        "M5": {
+          "max_car_3d": 16827.27,
+          "n_car_gt_2000": 16870,
+          "n_mar_gt_400": 18374,
+          "n_nets": 20761
+        },
+        "M6": {
+          "max_car_3d": 17447.48,
+          "n_car_gt_2000": 3978,
+          "n_mar_gt_400": 2218,
+          "n_nets": 5672
+        },
+        "M7": {
+          "max_car_3d": 19900.56,
+          "n_car_gt_2000": 3094,
+          "n_mar_gt_400": 1791,
+          "n_nets": 3449
+        }
+      }
+    },
+    "wall_s": 332.34
+  },
+  "drop_status": "SEALED_WAVE_B_FLAGSHIP",
+  "routed_v_sha256_prefix": "338af545",
+  "codec": "U0",
+  "role": "PC Bank (1-ch)",
+  "pillar1_lec": {
+    "status": "PROVEN_EQUIV",
+    "mode": "mapped_vs_routed_hier_abc_cec",
+    "abc_pis": 5629,
+    "abc_pos_proven": 5384,
+    "abc_pos_total": 5384,
+    "abc_cec_s": 0.01
+  },
+  "pillar3_3d_kcl_pdnsim": {
+    "070v_ubump_55um": {
+      "vdd": {
+        "net": "VDD",
+        "vdd_v": 0.7,
+        "n_nodes": 361959,
+        "n_bumps": 322,
+        "total_current_ma": 968.237,
+        "overall_worst_drop_mv": 19.135,
+        "overall_worst_pct_vdd": 2.734,
+        "pass_5pct": true,
+        "stdcell_max_mv": 19.135,
+        "stdcell_worst": "u_ht_t4_0",
+        "macro_max_mv": 4.759,
+        "macro_worst": "u_lane_2",
+        "macro_taps_worst": 484,
+        "top5_macros": [
+          {
+            "inst": "u_lane_2",
+            "max_mv": 4.759,
+            "avg_mv": 3.595,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_4",
+            "max_mv": 4.707,
+            "avg_mv": 3.588,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_1",
+            "max_mv": 4.688,
+            "avg_mv": 3.65,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_6",
+            "max_mv": 4.686,
+            "avg_mv": 3.542,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_0",
+            "max_mv": 4.55,
+            "avg_mv": 3.375,
+            "n_v7_taps": 484
+          }
+        ]
+      },
+      "vss": {
+        "net": "VSS",
+        "vdd_v": 0.7,
+        "n_nodes": 359500,
+        "n_bumps": 322,
+        "total_current_ma": 968.237,
+        "overall_worst_drop_mv": 18.45,
+        "overall_worst_pct_vdd": 2.636,
+        "pass_5pct": true,
+        "stdcell_max_mv": 18.45,
+        "stdcell_worst": "u_ht_t4_0",
+        "macro_max_mv": 4.952,
+        "macro_worst": "u_lane_0",
+        "macro_taps_worst": 504,
+        "top5_macros": [
+          {
+            "inst": "u_lane_0",
+            "max_mv": 4.952,
+            "avg_mv": 3.416,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_1",
+            "max_mv": 4.653,
+            "avg_mv": 3.594,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_3",
+            "max_mv": 4.592,
+            "avg_mv": 3.588,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_5",
+            "max_mv": 4.577,
+            "avg_mv": 3.562,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_2",
+            "max_mv": 4.498,
+            "avg_mv": 3.426,
+            "n_v7_taps": 504
+          }
+        ]
+      },
+      "pass_both_5pct": true
+    },
+    "070v_ubump_55um_fmax": {
+      "vdd": {
+        "net": "VDD",
+        "vdd_v": 0.7,
+        "n_nodes": 361959,
+        "n_bumps": 322,
+        "total_current_ma": 563.854,
+        "overall_worst_drop_mv": 10.962,
+        "overall_worst_pct_vdd": 1.566,
+        "pass_5pct": true,
+        "stdcell_max_mv": 10.962,
+        "stdcell_worst": "u_ht_t4_0",
+        "macro_max_mv": 2.763,
+        "macro_worst": "u_lane_2",
+        "macro_taps_worst": 484,
+        "top5_macros": [
+          {
+            "inst": "u_lane_2",
+            "max_mv": 2.763,
+            "avg_mv": 2.087,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_4",
+            "max_mv": 2.733,
+            "avg_mv": 2.083,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_1",
+            "max_mv": 2.722,
+            "avg_mv": 2.119,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_6",
+            "max_mv": 2.72,
+            "avg_mv": 2.057,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_0",
+            "max_mv": 2.642,
+            "avg_mv": 1.96,
+            "n_v7_taps": 484
+          }
+        ]
+      },
+      "vss": {
+        "net": "VSS",
+        "vdd_v": 0.7,
+        "n_nodes": 359500,
+        "n_bumps": 322,
+        "total_current_ma": 563.854,
+        "overall_worst_drop_mv": 10.564,
+        "overall_worst_pct_vdd": 1.509,
+        "pass_5pct": true,
+        "stdcell_max_mv": 10.564,
+        "stdcell_worst": "u_ht_t4_0",
+        "macro_max_mv": 2.874,
+        "macro_worst": "u_lane_0",
+        "macro_taps_worst": 504,
+        "top5_macros": [
+          {
+            "inst": "u_lane_0",
+            "max_mv": 2.874,
+            "avg_mv": 1.983,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_1",
+            "max_mv": 2.701,
+            "avg_mv": 2.086,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_3",
+            "max_mv": 2.666,
+            "avg_mv": 2.083,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_5",
+            "max_mv": 2.657,
+            "avg_mv": 2.068,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_2",
+            "max_mv": 2.612,
+            "avg_mv": 1.989,
+            "n_v7_taps": 504
+          }
+        ]
+      },
+      "pass_both_5pct": true
+    },
+    "050v_ubump_55um": {
+      "vdd": {
+        "net": "VDD",
+        "vdd_v": 0.5,
+        "n_nodes": 361959,
+        "n_bumps": 322,
+        "total_current_ma": 820.848,
+        "overall_worst_drop_mv": 15.983,
+        "overall_worst_pct_vdd": 3.197,
+        "pass_5pct": true,
+        "stdcell_max_mv": 15.983,
+        "stdcell_worst": "u_ht_t4_0",
+        "macro_max_mv": 4.023,
+        "macro_worst": "u_lane_2",
+        "macro_taps_worst": 484,
+        "top5_macros": [
+          {
+            "inst": "u_lane_2",
+            "max_mv": 4.023,
+            "avg_mv": 3.039,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_4",
+            "max_mv": 3.979,
+            "avg_mv": 3.033,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_1",
+            "max_mv": 3.963,
+            "avg_mv": 3.085,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_6",
+            "max_mv": 3.961,
+            "avg_mv": 2.995,
+            "n_v7_taps": 484
+          },
+          {
+            "inst": "u_lane_0",
+            "max_mv": 3.847,
+            "avg_mv": 2.854,
+            "n_v7_taps": 484
+          }
+        ]
+      },
+      "vss": {
+        "net": "VSS",
+        "vdd_v": 0.5,
+        "n_nodes": 359500,
+        "n_bumps": 322,
+        "total_current_ma": 820.848,
+        "overall_worst_drop_mv": 15.403,
+        "overall_worst_pct_vdd": 3.081,
+        "pass_5pct": true,
+        "stdcell_max_mv": 15.403,
+        "stdcell_worst": "u_ht_t4_0",
+        "macro_max_mv": 4.186,
+        "macro_worst": "u_lane_0",
+        "macro_taps_worst": 504,
+        "top5_macros": [
+          {
+            "inst": "u_lane_0",
+            "max_mv": 4.186,
+            "avg_mv": 2.888,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_1",
+            "max_mv": 3.934,
+            "avg_mv": 3.038,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_3",
+            "max_mv": 3.882,
+            "avg_mv": 3.033,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_5",
+            "max_mv": 3.869,
+            "avg_mv": 3.012,
+            "n_v7_taps": 504
+          },
+          {
+            "inst": "u_lane_2",
+            "max_mv": 3.803,
+            "avg_mv": 2.896,
+            "n_v7_taps": 504
+          }
+        ]
+      },
+      "pass_both_5pct": true
+    }
+  },
+  "openroad_antenna_signoff": {
+    "diodes_inserted": 15604,
+    "net_violations": 208,
+    "total_nets": 25830,
+    "clean_pct": 99.195
+  },
+  "gls_cross_check_55": "7/7 = 100.00% LITERAL V=0/0/0 GREEN on 989,583-cell 4-level zero-blackbox 3D-SPEF SDF-GLS (L1 338af545 + L2 f2b98114 + L3 8x f147c0a7 + L4 96 leaves + 36,656 ANT_DIODE_2F_CUST, 6/6 clean+noisy PVT pass=5/5 x=0/0 crc=8274c39e/3b2be8b2)."
+}

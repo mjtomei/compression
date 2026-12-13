@@ -49,7 +49,7 @@ VCD_OUT.mkdir(parents=True, exist_ok=True)
 LIB = GLS / "lib" / "asap7_slvt_sdf_gls.v"
 MEM = GLS / "lib" / "sram_rom_sdf_models.v"
 CTRL_P = CW / "pc_hbm3e_ctrl_rev2_part256.v"
-LANE_ICG_V = LANE_ICG_DIR / "u0_k2_1l_lane_tile_8t_icg_routed.v"
+LANE_ICG_V = LANE_ICG_DIR / "u0_k2_1l_lane_tile_8t_icg_exact_clk.v"
 IV = "/home/matt/.local/oss-cad-suite/bin/iverilog"
 VV = "/home/matt/.local/oss-cad-suite/bin/vvp"
 
@@ -65,7 +65,7 @@ def prep_icg_lanes_include(tag: str) -> Path:
     lsdfs = leaf_sdfs_for(tag)
     leaf_meta: dict[Path, tuple[Path, list[str]]] = {}
     for sp in set(lsdfs.values()):
-        bdir = U0_WK / "leaf_buckets" / f"{sp.stem}"
+        bdir = WK / "leaf_buckets" / f"{sp.stem}"
         _, bs, _ = split_sdf_by_bucket(sp, bdir, None)
         leaf_meta[sp] = (bdir, bs)
 
@@ -112,7 +112,7 @@ def prep_bank_u0_rev2_icg() -> dict:
 
     assert counts["070v_tt"] == counts["050v_tt"] == counts["ff_hold"], f"Bank SDF 3-corner mismatch: {counts}"
     n_ctrl = len(re.findall(r"\(CELL\b", (CW / "ctrl_rev2_070v_tt_part256.sdf").read_text()))
-    n_lane = len(re.findall(r"\(CELL\b", (LANE_ICG_DIR / "u0_k2_1l_lane_tile_8t_icg_070v_tt_stdonly.sdf").read_text()))
+    n_lane = len(re.findall(r'\(CELLTYPE\s+"[^"]*_ASAP7_[^"]*"\)', (SDF / "u0_k2_1l_lane_tile_8t_icg_070v_tt.sdf").read_text()))
     return {
         "bank_v": part_v,
         "bank_incs": incs,
@@ -946,7 +946,7 @@ def main() -> None:
             print(f"  [ZBB-ICG:{cn:30s}] {r['status']:15s} pass={r['passed_subtests']}/5 x={r['xprop_violations']}/{r['lane_x_violations']} V={sv}/{hv}/{rv} crc={r['neural_wr_crc64'][:8]}/{r['neural_rd_crc64'][:8]}{gs}{ns} ({dt:.1f}s)", flush=True)
             return cn, r
 
-        with ThreadPoolExecutor(max_workers=3) as ex:
+        with ThreadPoolExecutor(max_workers=4) as ex:
             for cn, cr in [f.result() for f in [ex.submit(run_c, c) for c in run_list]]:
                 res_corners[cn] = cr
 
@@ -1010,7 +1010,7 @@ def main() -> None:
             print(f"  [BANK_VCD:{mode:11s}:{tag}] {vname} ({rec['size_bytes']/1e6:.2f}MB) gclk={gclks} ({dt:.1f}s)", flush=True)
             return rec
 
-        with ThreadPoolExecutor(max_workers=3) as ex:
+        with ThreadPoolExecutor(max_workers=4) as ex:
             vcd_recs = [f.result() for f in [ex.submit(run_vcd, j) for j in vcd_jobs]]
 
         # Merge into results/per_lane_icg_vcds/icg_vcd_manifest.json

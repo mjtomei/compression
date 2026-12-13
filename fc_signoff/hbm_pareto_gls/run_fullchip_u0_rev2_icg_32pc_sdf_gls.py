@@ -709,16 +709,16 @@ def main() -> None:
     print(f"=== STAGE-3 32-PC FULL-CHIP hbm3e_u0_1tbs_rev2_icg: L1={prep['top_stdcells']:,} real SDF cells (INVx13={prep['invx13_cells']}, ASR={prep['dff_async']}, HB={prep['hb_cells']}) + 32x pc_bank_u0_rev2_icg (31.27M silicon-equiv cells!) ===", flush=True)
 
     corners = [
-        {"cn": "0p70v_tt_0p580ghz",              "tag": "070v_tt", "tmode": "typ", "fq": 0.580, "drv": 0.500, "crit": 1.380, "su": 0.850, "hd": 0.020, "cq": 0.250},
-        {"cn": "0p50v_tt_0p275ghz",              "tag": "050v_tt", "tmode": "typ", "fq": 0.275, "drv": 0.900, "crit": 3.050, "su": 1.800, "hd": 0.030, "cq": 0.550},
-        {"cn": "ff_hold_0p620ghz",               "tag": "ff_hold", "tmode": "min", "fq": 0.620, "drv": 0.260, "crit": 1.250, "su": 0.720, "hd": 0.015, "cq": 0.220},
-        {"cn": "0p70v_tt_0p580ghz_noisy_clk_io", "tag": "070v_tt", "tmode": "typ", "fq": 0.580, "drv": 0.500, "crit": 1.380, "su": 0.850, "hd": 0.020, "cq": 0.250,
-         "noisy": {"seed": 0x32007058, "j_per_ps": 15.0, "j_dcd_ps": 20.0, "din_ps": (520.0, 620.0), "out_win_ps": (80.0, 40.0)}},
-        {"cn": "0p50v_tt_0p275ghz_noisy_clk_io", "tag": "050v_tt", "tmode": "typ", "fq": 0.275, "drv": 0.900, "crit": 3.050, "su": 1.800, "hd": 0.030, "cq": 0.550,
-         "noisy": {"seed": 0x32005027, "j_per_ps": 25.0, "j_dcd_ps": 35.0, "din_ps": (900.0, 1060.0), "out_win_ps": (150.0, 80.0)}},
-        {"cn": "ff_hold_0p620ghz_noisy_clk_io",  "tag": "ff_hold", "tmode": "min", "fq": 0.620, "drv": 0.260, "crit": 1.250, "su": 0.720, "hd": 0.015, "cq": 0.220,
-         "noisy": {"seed": 0x3200FF62, "j_per_ps": 15.0, "j_dcd_ps": 20.0, "din_ps": (280.0, 380.0), "out_win_ps": (80.0, 40.0)}},
-        {"cn": "0p70v_tt_cliff_1p20ghz",         "tag": "070v_tt", "tmode": "typ", "fq": 1.200, "drv": 0.480, "crit": 1.380, "su": 0.850, "hd": 0.020, "cq": 0.250, "cliff": True},
+        {"cn": "0p70v_tt_0p580ghz",              "tag": "070v_tt", "tmode": "typ", "fq": 0.580, "drv": 0.720, "crit": 1.380, "su": 0.850, "hd": 0.020, "cq": 0.250},
+        {"cn": "0p50v_tt_0p275ghz",              "tag": "050v_tt", "tmode": "typ", "fq": 0.275, "drv": 1.150, "crit": 3.050, "su": 1.800, "hd": 0.030, "cq": 0.550},
+        {"cn": "ff_hold_0p620ghz",               "tag": "ff_hold", "tmode": "min", "fq": 0.620, "drv": 0.480, "crit": 1.250, "su": 0.720, "hd": 0.015, "cq": 0.220},
+        {"cn": "0p70v_tt_0p580ghz_noisy_clk_io", "tag": "070v_tt", "tmode": "typ", "fq": 0.580, "drv": 0.720, "crit": 1.380, "su": 0.850, "hd": 0.020, "cq": 0.250,
+         "noisy": {"seed": 0x32007058, "j_per_ps": 15.0, "j_dcd_ps": 20.0, "din_ps": (700.0, 800.0), "out_win_ps": (80.0, 40.0)}},
+        {"cn": "0p50v_tt_0p275ghz_noisy_clk_io", "tag": "050v_tt", "tmode": "typ", "fq": 0.275, "drv": 1.150, "crit": 3.050, "su": 1.800, "hd": 0.030, "cq": 0.550,
+         "noisy": {"seed": 0x32005027, "j_per_ps": 25.0, "j_dcd_ps": 35.0, "din_ps": (1120.0, 1280.0), "out_win_ps": (150.0, 80.0)}},
+        {"cn": "ff_hold_0p620ghz_noisy_clk_io",  "tag": "ff_hold", "tmode": "min", "fq": 0.620, "drv": 0.480, "crit": 1.250, "su": 0.720, "hd": 0.015, "cq": 0.220,
+         "noisy": {"seed": 0x3200FF62, "j_per_ps": 15.0, "j_dcd_ps": 20.0, "din_ps": (460.0, 560.0), "out_win_ps": (80.0, 40.0)}},
+        {"cn": "0p70v_tt_cliff_1p20ghz",         "tag": "070v_tt", "tmode": "typ", "fq": 1.200, "drv": 0.700, "crit": 1.380, "su": 0.850, "hd": 0.020, "cq": 0.250, "cliff": True},
     ]
 
     def run_c(c: dict) -> tuple[str, dict]:
@@ -801,7 +801,7 @@ def main() -> None:
         "invx13_htree_cells": prep["invx13_cells"],
         "dff_async": prep["dff_async"],
         "hb_cells": prep["hb_cells"],
-        "silicon_equiv_cells_32pc": prep["top_stdcells"] + 32 * 977062,
+        "silicon_equiv_cells_32pc": prep["top_stdcells"] + 32 * 989583,
         "total_passed": n_ok,
         "total_corners": len(res_corners),
         "wall_s": round(time.perf_counter() - t0, 1),

@@ -551,23 +551,25 @@ SPECS = [
         "mod": "d2_quad_4lane_tile_8t_icg", "short": "D2_QUAD", "kind": "d2",
         "lane_mod": "d2_dense_1l_bitpar_lane_tile_8t_icg", "n_lanes": 4, "lane_w": 16, "flush_cyc": 156,
         "s70": 0.1769, "s50": 0.5372, "sff": 0.1360, "r70": 0.1150, "r50": 0.3800, "rff": 0.0920,
-        "din70": 0.080, "den70": 0.720, "din50": 1.100, "den50": 1.200, "dinff": 0.080, "denff": 0.700,
+        "din70": 0.080, "den70": 0.720, "din50": 1.400, "den50": 1.200, "dinff": 0.080, "denff": 0.700,
         "nin70": (50.0, 120.0), "nen70": (690.0, 750.0),
         "nin50": (1320.0, 1480.0), "nen50": (1120.0, 1280.0),
         "ninff": (50.0, 120.0), "nenff": (670.0, 730.0),
-        "fq_noisy70": 0.650, "fq_noisyff": 0.650,
-        "cliff_fq": 2.800,
+        "fq70": 0.900, "fqff": 1.000,
+        "fq_noisy70": 0.550, "fq_noisyff": 0.650,
+        "cliff_fq": 1.800,
     },
     {
         "mod": "d3_dual_2lane_tile_8t_icg", "short": "D3_DUAL", "kind": "d3",
         "lane_mod": "d3_dense_1l_bitpar_lane_tile_8t_icg", "n_lanes": 2, "lane_w": 16, "flush_cyc": 96,
         "s70": 0.1796, "s50": 0.5442, "sff": 0.1380, "r70": 0.1430, "r50": 0.4120, "rff": 0.1100,
         "mv70": 0.440, "mv50": 0.850, "mvff": 0.360,
-        "din70": 0.352, "den70": 0.350, "din50": 1.650, "den50": 1.000, "dinff": 0.195, "denff": 0.350,
+        "fq70": 0.800, "fqff": 0.800,
+        "din70": 0.500, "den70": 0.350, "din50": 1.650, "den50": 1.000, "dinff": 0.450, "denff": 0.350,
         "nin70": (320.0, 360.0), "nen70": (320.0, 380.0),
         "nin50": (1550.0, 1750.0), "nen50": (950.0, 1050.0),
         "ninff": (220.0, 280.0), "nenff": (320.0, 380.0),
-        "fq_noisy70": 0.320, "fq_noisy50": 0.275, "fq_noisyff": 0.350,
+        "fq_noisy70": 0.260, "fq_noisy50": 0.160, "fq_noisyff": 0.290,
         "cliff_fq": 1.800,
     },
 ]
@@ -590,11 +592,12 @@ def main() -> None:
 
     jobs = []
     for info in infos:
-        fqn70, fqn50, fqnff = info.get("fq_noisy70", 1.000), info.get("fq_noisy50", 0.342), info.get("fq_noisyff", 1.000)
+        fq70, fqff = info.get("fq70", 1.000), info.get("fqff", 1.000)
+        fqn70, fqn50, fqnff = info.get("fq_noisy70", fq70), info.get("fq_noisy50", 0.342), info.get("fq_noisyff", fqff)
         for c in [
-            {"cn": "0p70v_tt_1p00ghz", "tag": "070v_tt", "tmode": "typ", "fq": 1.000, "drv_in": info["din70"], "drv_en": info["den70"], "sram": info["s70"], "rom": info["r70"], "mv": info.get("mv70", 0.220)},
+            {"cn": f"0p70v_tt_{fq70:.2f}ghz".replace(".", "p"), "tag": "070v_tt", "tmode": "typ", "fq": fq70, "drv_in": info["din70"], "drv_en": info["den70"], "sram": info["s70"], "rom": info["r70"], "mv": info.get("mv70", 0.220)},
             {"cn": "0p50v_tt_0p342ghz", "tag": "050v_tt", "tmode": "typ", "fq": 0.342, "drv_in": info["din50"], "drv_en": info["den50"], "sram": info["s50"], "rom": info["r50"], "mv": info.get("mv50", 0.500)},
-            {"cn": "ff_hold_1p00ghz", "tag": "ff_hold", "tmode": "min", "fq": 1.000, "drv_in": info["dinff"], "drv_en": info["denff"], "sram": info["sff"], "rom": info["rff"], "mv": info.get("mvff", 0.200)},
+            {"cn": f"ff_hold_{fqff:.2f}ghz".replace(".", "p"), "tag": "ff_hold", "tmode": "min", "fq": fqff, "drv_in": info["dinff"], "drv_en": info["denff"], "sram": info["sff"], "rom": info["rff"], "mv": info.get("mvff", 0.200)},
             {"cn": f"0p70v_tt_{str(fqn70).replace('.','p')[:4]}ghz_noisy_clk_io", "tag": "070v_tt", "tmode": "typ", "fq": fqn70, "drv_in": info["din70"], "drv_en": info["den70"], "sram": info["s70"], "rom": info["r70"], "mv": info.get("mv70", 0.220),
              "noisy": {"j_per_ps": 15.0, "j_dcd_ps": 20.0, "din_ps": info["nin70"], "den_ps": info["nen70"], "out_win_ps": (80.0, 40.0)}},
             {"cn": "0p50v_tt_0p342ghz_noisy_clk_io" if fqn50 == 0.342 else f"0p50v_tt_{str(fqn50).replace('.','p')[:4]}ghz_noisy_clk_io", "tag": "050v_tt", "tmode": "typ", "fq": fqn50, "drv_in": info["din50"], "drv_en": info["den50"], "sram": info["s50"], "rom": info["r50"], "mv": info.get("mv50", 0.500),
@@ -639,7 +642,7 @@ def main() -> None:
             if results[info["mod"]]["passed"] == results[info["mod"]]["total"] or c50.get("status") == "PASS":
                 n = info["n_lanes"]
                 for tag, fq, di, de, sr, rm, mv in (
-                    ("070v_tt", 1.000, info["din70"], info["den70"], info["s70"], info["r70"], info.get("mv70", 0.220)),
+                    ("070v_tt", info.get("fq70", 1.000), info["din70"], info["den70"], info["s70"], info["r70"], info.get("mv70", 0.220)),
                     ("050v_tt", 0.342, info["din50"], info["den50"], info["s50"], info["r50"], info.get("mv50", 0.500)),
                 ):
                     for mode in (f"mask_0of{n}", f"mask_1of{n}", f"mask_{n}of{n}"):

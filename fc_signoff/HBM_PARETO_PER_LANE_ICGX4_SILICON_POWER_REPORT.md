@@ -27,3 +27,21 @@
 - **Hero 1 GPU R1 Base Die (`1,184` `U0` lanes @ `0.50V` 3nm):** Total ungated upstream ICG clock overhead across all `1,184` lanes is **`0.42 mW`**, directly confirming `1.30–1.35 W` Idle-Tag Auto-PT standby on silicon.
 - **Hero 3 CPU DDR5 IOD (`632` `D2` lanes @ `0.50V` 3nm):** Drop #9 (`1,486,193`-cell 5-level `pc_bank_d2_bp_rev2_icg`) measures **`113.55 mW`** at `1/16` (`6.25%` duty) vs **`1,168.78 mW`** at `16/16` (`10.3×` cut, `1/16` lane dyn ratio = `0.06275` vs ideal `0.06250`) and **`43.94 mW`** at `0/16` PT (`-96.24%`), directly validating Arch 4 `D2`'s **`7.3×` Per-Lane ICG win (`4.05 W` vs `29.75 W` coarse on `llm_fp32_infer`)** on real 5-level gated silicon.
 - **Hero 4 CXL 3.0 AIC (`335` `D3` / `334` `D5` lanes @ `0.50V` 3nm):** Total ungated upstream ICG clock overhead is **`50 µW` (`0.050 mW`)** for BOTH `D3` (`-99.9999%`, `902K×`) and `D5` (`-99.99997%`, `3.38M×`), sealing all 4 Hero architectures end-to-end.
+
+## 4. Rev-2 Full Physical Closure (PDNSim `<5%` + `ANT_DIODE_2F_CUST` + `R2-B06b`) Power Delta Archive (`10/11` Closed — Pivoted to Rev-3 `MIXED_LVT_SLVT`)
+
+- **Archive JSON:** `/home/matt/compression/results/pdn_closure_vcd_power_delta.json` (`status: ARCHIVED_10_OF_11_PIVOT_TO_REV3`)
+- **Key Finding:** Adding full interior M5/M6/M7/M8/M9 PDN grids (`<5%` Direct-DEF 3D-KCL IR drop) + thousands of `ANT_DIODE_2F_CUST` tie-down diodes + `R2-B06b` hold closure shifts total post-route active `E_dyn` by **`-0.36%` to `+2.06%`** across all 10/11 closed Rev-2 blocks, while leaving Per-Lane `ICGx4` gating cuts (`17K×` to `3.37M×`) and `1/N` proportional bank/tile scaling (`0.12505`, `0.25025`, `0.50002`) invariant. Rev-2 `pc_bank_d2_bp_rev2_icg` PDN reroute was skipped in favor of Rev-3 `MIXED_LVT_SLVT` (`pc_bank_d2_bp_rev3_icg`); its pre-PDN 5-level 6/6 SDF-VCD proof remains sealed in Section 2 above.
+
+| # | PDN+Antenna-Closed Rev-2 Drop | `routed.v` SHA256 | `ANT_DIODE` | SPEF Cap Delta | `0.50V LVT 90°C` Post-PDN Power / `E_dyn` (vs Pre-PDN) | `ICGx4` / Scaling Closure |
+|---:|---|---|---:|---:|---|---|
+| 1 | `u0_gpu_w1_0` (Wave 0 baked leaf) | Wave-0 promoted | 228 | +8.87% (`28.14 pF`) | `E_dyn = 6.236 / 6.100 pJ` (`+2.03..+2.06%`) | 100% cov, `0` miss |
+| 2 | `pc_hbm3e_ctrl_rev2` (`R2-B06b` closed) | `f2b98114` | 18,540 | +4.28% (`392.86 pF`) | 32-PC `0.1268–0.1384 W` (`+0.48..+0.63%` `E_dyn`) | 48/48 Stage-2 replays, `0` miss |
+| 3 | `u0_k2_1l_lane_tile_8t_icg` | `f147c0a7` | 86 | -7.14% (`61.57 pF`) | `31.934 -> 0.00188 pJ` (`-0.36%` active) | **-99.9941% (`16,995×`)** |
+| 4 | `d2_dense_1l_bitpar_lane_tile_8t_icg` | `9fbfe0f4` | 796 | +1.02% (`243.05 pF`) | `205.340 -> 0.00080 pJ` (`-0.04%` active) | **-99.9996% (`255,716×`)** |
+| 5 | `d3_dense_1l_bitpar_lane_tile_8t_icg` | `5c64ceac` | 550 | +5.99% (`133.99 pF`) | `726.267 -> 0.00080 pJ` (`+0.18%` active) | **-99.9999% (`912,396×`)** |
+| 6 | `d5_dense_1l_bitpar_lane_tile_8t` | `7c8eb625` | 1,477 | +6.26% (`180.49 pF`) | `2,719.74 -> 0.00081 pJ` (`-0.03%` active) | **-99.99997% (`3.37M×`)** |
+| 7 | `pc_bank_u0_rev2_icg` (`8× U0` 4-lvl) | `338af545` | 36,656 | +5.45% (`917.21 pF`) | `0/8=8.331` (`+3.2%`), `1/8=13.899` (`+1.7%`), `8/8=54.609 mW` (`+0.18%`) | Ratio **`0.12505`** (ideal `0.12500`) |
+| 8 | `d2_quad_4lane_tile_8t_icg` (`4× D2`) | `8cd44007` | 3,247 | +11.7% (`3.10 pF` L1) | `0/4=9.436` (`+0.18%`), `1/4=79.670` (`-0.01%`), `4/4=290.360 mW` (`-0.03%`) | Ratio **`0.25025`** (ideal `0.25000`) |
+| 9 | `d3_dual_2lane_tile_8t_icg` (`2× D3`) | `ce3371f6` | 1,104 | -24.9% (`1.66 pF` L1) | `0/2=16.916` (`+0.01%`), `1/2=265.318` (`+0.17%`), `2/2=513.718 mW` (`+0.18%`) | Ratio **`0.50002`** (ideal `0.50000`) |
+| 10 | `hbm3e_u0_1tbs_rev2_icg` (`32-PC` top) | `35f03890` | 4,641 | +3.35% (`1,347.55 pF`) | `0/256=0.2794 W` (`+3.31%`), `32/256=0.4575 W` (`+1.83%`), `256/256=1.7602 W` (`+0.21%`) | **84.13%** PT cut (`86.4 µW` 256-lane dyn) |

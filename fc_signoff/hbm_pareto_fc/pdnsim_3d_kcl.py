@@ -18,9 +18,6 @@ import subprocess
 import tempfile
 from collections import defaultdict
 from pathlib import Path
-import numpy as np
-from scipy.sparse import lil_matrix
-from scipy.sparse.linalg import spsolve
 
 # Official ASAP7 setRC.tcl exact sheet resistances (Ohm/sq) and single-cut via resistances (Ohm)
 # Derived from set_layer_rc (kOhm/um * min_width_um * 1000):
@@ -135,6 +132,9 @@ exit
 
 def solve_3d_kcl(dump_path: Path, pwr_w: dict, vsrc_csv: Path, net: str, vdd_v: float):
     """Build exact 3D multi-layer resistive mesh for `net` and solve G * V = I."""
+    import numpy as np
+    from scipy.sparse import lil_matrix
+    from scipy.sparse.linalg import spsolve
     insts = []
     segs = []   # (layer, x0, y0, x1, y1)
     vias = []   # (vname, x0, y0, x1, y1)
@@ -219,16 +219,33 @@ def solve_3d_kcl(dump_path: Path, pwr_w: dict, vsrc_csv: Path, net: str, vdd_v: 
     macro_v7_taps = defaultdict(list)  # macro_name -> list of (n_m8, x, y)
     macro_bboxes = [(nm, x0, y0, x1, y1) for nm, mt, x0, y0, x1, y1 in insts if mt == "BLOCK"]
 
+    # Spatial bucket index per layer (2 um buckets on c_perp) -> O(1) snap_to_layer_seg even for 3M-via 32-PC top!
+    layer_h_bins = defaultdict(lambda: defaultdict(list))
+    layer_v_bins = defaultdict(lambda: defaultdict(list))
+    for ly, slist in by_layer.items():
+        for item in slist:
+            si, horiz, a0, a1, c_perp, w = item
+            b = int(math.floor(c_perp / 2.0))
+            if horiz:
+                for db in (-1, 0, 1):
+                    layer_h_bins[ly][b + db].append(item)
+            else:
+                for db in (-1, 0, 1):
+                    layer_v_bins[ly][b + db].append(item)
+
     def snap_to_layer_seg(ly, x, y):
         best = None
         bd = 1e9
-        for si, horiz, a0, a1, c_perp, w in by_layer.get(ly, ()):
-            if horiz:
+        hb = layer_h_bins.get(ly)
+        if hb:
+            for si, _, a0, a1, c_perp, w in hb.get(int(math.floor(y / 2.0)), ()):
                 if a0 - 0.5 <= x <= a1 + 0.5:
                     d = abs(y - c_perp)
                     if d < bd:
                         bd = d; best = (si, x, c_perp, x)
-            else:
+        vb = layer_v_bins.get(ly)
+        if vb:
+            for si, _, a0, a1, c_perp, w in vb.get(int(math.floor(x / 2.0)), ()):
                 if a0 - 0.5 <= y <= a1 + 0.5:
                     d = abs(x - c_perp)
                     if d < bd:
@@ -240,6 +257,7 @@ def solve_3d_kcl(dump_path: Path, pwr_w: dict, vsrc_csv: Path, net: str, vdd_v: 
             return nid
         return get_node(ly, x, y)
 
+    macro_v8_taps = defaultdict(list)
     import re as _re
     for vname, x0, y0, x1, y1 in vias:
         m = _re.search(r"V([1-8])|VIA([1-8])", vname)
@@ -259,6 +277,10 @@ def solve_3d_kcl(dump_path: Path, pwr_w: dict, vsrc_csv: Path, net: str, vdd_v: 
             for mnm, mx0, my0, mx1, my1 in macro_bboxes:
                 if mx0 - 0.5 <= cx <= mx1 + 0.5 and my0 - 0.5 <= cy <= my1 + 0.5:
                     macro_v7_taps[mnm].append((n_lo, cx, cy))
+        elif vk == "V8":
+            for mnm, mx0, my0, mx1, my1 in macro_bboxes:
+                if mx0 - 0.5 <= cx <= mx1 + 0.5 and my0 - 0.5 <= cy <= my1 + 0.5:
+                    macro_v8_taps[mnm].append((n_lo, cx, cy))
 
     # Attach bumps to nearest top_layer segment node
     bump_nodes = set()
@@ -292,6 +314,9 @@ def solve_3d_kcl(dump_path: Path, pwr_w: dict, vsrc_csv: Path, net: str, vdd_v: 
         i_tot = p / vdd_v
         if mtype == "BLOCK":
             taps = macro_v7_taps.get(iname, [])
+            v8_taps = macro_v8_taps.get(iname, [])
+            if len(v8_taps) > 4 * max(1, len(taps)) and (x1 - x0) > 150.0 and (y1 - y0) > 150.0:
+                taps = taps + v8_taps
             if taps:
                 i_each = i_tot / len(taps)
                 inst_node_map[iname] = (True, [(nid, i_each) for nid, _, _ in taps])
@@ -322,15 +347,17 @@ def solve_3d_kcl(dump_path: Path, pwr_w: dict, vsrc_csv: Path, net: str, vdd_v: 
                 inst_node_map[iname] = (False, [(nid, i_tot)])
 
     N = len(node_xy)
-    G = lil_matrix((N, N), dtype=np.float64)
+    from scipy.sparse import coo_matrix
+    rows, cols, vals = [], [], []
     I_vec = np.zeros(N, dtype=np.float64)
 
     def add_res(u, v, r_ohm):
         if u == v or r_ohm <= 0:
             return
         g = 1.0 / max(r_ohm, 1e-6)
-        G[u, u] += g; G[v, v] += g
-        G[u, v] -= g; G[v, u] -= g
+        rows.extend((u, v, u, v))
+        cols.extend((u, v, v, u))
+        vals.extend((g, g, -g, -g))
 
     # Add metal stripe resistors between consecutive sorted nodes along each segment
     for ly, slist in by_layer.items():
@@ -349,23 +376,35 @@ def solve_3d_kcl(dump_path: Path, pwr_w: dict, vsrc_csv: Path, net: str, vdd_v: 
     for u, v, rv in via_edges:
         add_res(u, v, rv)
 
-    # Tiny gmin for any isolated stub (should be 0 if check_power_grid passed)
-    for u in range(N):
-        G[u, u] += 1e-12
-
     # Stamp currents (solve for IR drop delta_V >= 0 directly: G * dV = I_sink, with dV = 0 at bumps!)
     for iname, (_, nlist) in inst_node_map.items():
         for nid, i_a in nlist:
             I_vec[nid] += i_a
 
-    # Enforce Dirichlet dV = 0 at all bump nodes via penalty or row replacement
-    G_csr = G.tocsr()
-    # Clean exact Dirichlet via strong conductance (1e6 S = 1 uOhm) to reference 0V
-    G_lil = G_csr.tolil()
-    for bn in bump_nodes:
-        G_lil[bn, bn] += 1e6
-        I_vec[bn] = 0.0
-    dV = spsolve(G_lil.tocsr(), I_vec)
+    # Assemble CSR in O(E) via coo_matrix, then exact Dirichlet elimination of bump nodes (zero 1e6 penalty!)
+    G_full = coo_matrix((np.asarray(vals, dtype=np.float64), (np.asarray(rows, dtype=np.int32), np.asarray(cols, dtype=np.int32))), shape=(N, N)).tocsr()
+    is_bump = np.zeros(N, dtype=bool)
+    if bump_nodes:
+        is_bump[list(bump_nodes)] = True
+    free_idx = np.flatnonzero(~is_bump)
+    I_f = I_vec[free_idx]
+    G_ff = G_full[free_idx][:, free_idx].tocsr()
+    # Add tiny diagonal only to strictly isolated 0-degree nodes so G_ff stays well-conditioned SPD
+    diag_f = G_ff.diagonal()
+    iso = np.flatnonzero(diag_f <= 0.0)
+    if len(iso):
+        G_ff = G_ff + coo_matrix((np.ones(len(iso)), (iso, iso)), shape=G_ff.shape).tocsr()
+    dV = np.zeros(N, dtype=np.float64)
+    if len(free_idx) > 600000:
+        from scipy.sparse.linalg import cg, LinearOperator
+        inv_d = 1.0 / np.maximum(G_ff.diagonal(), 1e-12)
+        M_op = LinearOperator(G_ff.shape, matvec=lambda v: inv_d * v, dtype=np.float64)
+        dV_f, info = cg(G_ff, I_f, M=M_op, rtol=1e-5, maxiter=4000)
+        if info != 0:
+            dV_f = spsolve(G_ff, I_f)
+    else:
+        dV_f = spsolve(G_ff, I_f)
+    dV[free_idx] = dV_f
 
     sc_drops, mc_drops = [], []
     for iname, (is_mc, nlist) in inst_node_map.items():
@@ -396,23 +435,42 @@ def solve_3d_kcl(dump_path: Path, pwr_w: dict, vsrc_csv: Path, net: str, vdd_v: 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--openroad", default=str(Path.home() / "eda/openroad_env/bin/openroad"))
-    ap.add_argument("--odb", required=True)
+    ap.add_argument("--odb", default="")
     ap.add_argument("--spef", default="")
-    ap.add_argument("--libs", nargs="+", required=True)
-    ap.add_argument("--vsrc-vdd", required=True)
-    ap.add_argument("--vsrc-vss", required=True)
+    ap.add_argument("--libs", nargs="+", default=[])
+    ap.add_argument("--vsrc-vdd", default="")
+    ap.add_argument("--vsrc-vss", default="")
     ap.add_argument("--vdd", type=float, default=0.70)
     ap.add_argument("--period-ps", type=float, default=500.0)
-    ap.add_argument("--out-json", required=True)
+    ap.add_argument("--out-json", default="")
+    ap.add_argument("--dump-only", default="", help="Write <prefix>.pdn.txt and <prefix>.pwr.json without scipy solve")
+    ap.add_argument("--solve-dump", default="", help="Solve locally from existing <prefix>.pdn.txt and <prefix>.pwr.json")
     args = ap.parse_args()
 
-    with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as tf:
-        dump_p = Path(tf.name)
-    env_extra = {"PYTHONHOME": str(Path(args.openroad).parent.parent)} if "/mjtomei/" in args.openroad else None
-    pwr = dump_odb_pdn_and_power(args.openroad, Path(args.odb), args.libs, Path(args.spef) if args.spef else None, args.period_ps, dump_p, env_extra)
-    r_vdd = solve_3d_kcl(dump_p, pwr, Path(args.vsrc_vdd), "VDD", args.vdd)
-    r_vss = solve_3d_kcl(dump_p, pwr, Path(args.vsrc_vss), "VSS", args.vdd)
-    dump_p.unlink(missing_ok=True)
+    if args.dump_only:
+        pref = Path(args.dump_only)
+        dump_p = Path(str(pref) + ".pdn.txt")
+        pwr_p = Path(str(pref) + ".pwr.json")
+        env_extra = {"PYTHONHOME": str(Path(args.openroad).parent.parent)} if "/mjtomei/" in args.openroad else None
+        pwr = dump_odb_pdn_and_power(args.openroad, Path(args.odb), args.libs, Path(args.spef) if args.spef else None, args.period_ps, dump_p, env_extra)
+        pwr_p.write_text(json.dumps(pwr))
+        print(f"[3D-KCL DUMP] wrote {dump_p} ({dump_p.stat().st_size/1e6:.2f}MB) + {pwr_p} ({len(pwr)} insts)", flush=True)
+        return
+
+    if args.solve_dump:
+        pref = Path(args.solve_dump)
+        dump_p = Path(str(pref) + ".pdn.txt")
+        pwr = json.loads(Path(str(pref) + ".pwr.json").read_text())
+        r_vdd = solve_3d_kcl(dump_p, pwr, Path(args.vsrc_vdd), "VDD", args.vdd)
+        r_vss = solve_3d_kcl(dump_p, pwr, Path(args.vsrc_vss), "VSS", args.vdd)
+    else:
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False) as tf:
+            dump_p = Path(tf.name)
+        env_extra = {"PYTHONHOME": str(Path(args.openroad).parent.parent)} if "/mjtomei/" in args.openroad else None
+        pwr = dump_odb_pdn_and_power(args.openroad, Path(args.odb), args.libs, Path(args.spef) if args.spef else None, args.period_ps, dump_p, env_extra)
+        r_vdd = solve_3d_kcl(dump_p, pwr, Path(args.vsrc_vdd), "VDD", args.vdd)
+        r_vss = solve_3d_kcl(dump_p, pwr, Path(args.vsrc_vss), "VSS", args.vdd)
+        dump_p.unlink(missing_ok=True)
     out = {"vdd": r_vdd, "vss": r_vss, "pass_both_5pct": r_vdd["pass_5pct"] and r_vss["pass_5pct"]}
     Path(args.out_json).write_text(json.dumps(out, indent=2) + "\n")
     print(f"[3D-KCL {args.vdd:.2f}V] VDD worst={r_vdd['overall_worst_drop_mv']:.2f}mV ({r_vdd['overall_worst_pct_vdd']:.2f}% sc={r_vdd['stdcell_max_mv']:.2f}mV mc={r_vdd['macro_max_mv']:.2f}mV) | "

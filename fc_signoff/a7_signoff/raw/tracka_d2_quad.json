@@ -1,0 +1,425 @@
+{
+  "name": "d2_quad_4lane_tile_8t_icg",
+  "level": "quad_tile",
+  "host": "arch-home",
+  "pillar2_sta": {
+    "corners": {
+      "SLVT_TT_0700_25C": {
+        "ok": true,
+        "period_ps": 1111.0,
+        "r2r_setup_slack_ps": null,
+        "r2r_hold_slack_ps": null,
+        "all_setup_wns_ps": -858.812,
+        "all_hold_wns_ps": -665.771,
+        "t_min_ps": 1969.81,
+        "fmax_ghz": 0.5077,
+        "clock_skew_ps": null,
+        "p_total_mw": 48.396,
+        "p_leakage_uw": 770.15,
+        "n_errors": 0,
+        "wall_s": 0.9
+      },
+      "SLVT_FF_0770_0C": {
+        "ok": true,
+        "period_ps": 1111.0,
+        "r2r_setup_slack_ps": null,
+        "r2r_hold_slack_ps": null,
+        "all_setup_wns_ps": -781.626,
+        "all_hold_wns_ps": -648.792,
+        "t_min_ps": 1892.63,
+        "fmax_ghz": 0.5284,
+        "clock_skew_ps": null,
+        "p_total_mw": 49.361,
+        "p_leakage_uw": 767.16,
+        "n_errors": 0,
+        "wall_s": 0.89
+      },
+      "SLVT_SS_0630_100C": {
+        "ok": true,
+        "period_ps": 1111.0,
+        "r2r_setup_slack_ps": null,
+        "r2r_hold_slack_ps": null,
+        "all_setup_wns_ps": -936.574,
+        "all_hold_wns_ps": -705.448,
+        "t_min_ps": 2047.57,
+        "fmax_ghz": 0.4884,
+        "clock_skew_ps": null,
+        "p_total_mw": 48.06,
+        "p_leakage_uw": 812.71,
+        "n_errors": 0,
+        "wall_s": 0.9
+      },
+      "SLVT_TT_0500_55C": {
+        "ok": true,
+        "period_ps": 2924.0,
+        "r2r_setup_slack_ps": null,
+        "r2r_hold_slack_ps": null,
+        "all_setup_wns_ps": 1170.976,
+        "all_hold_wns_ps": -741.257,
+        "t_min_ps": 1753.02,
+        "fmax_ghz": 0.5704,
+        "clock_skew_ps": null,
+        "p_total_mw": 18.464,
+        "p_leakage_uw": 769.33,
+        "n_errors": 0,
+        "wall_s": 0.05
+      },
+      "SLVT_SS_0500_85C": {
+        "ok": true,
+        "period_ps": 2924.0,
+        "r2r_setup_slack_ps": null,
+        "r2r_hold_slack_ps": null,
+        "all_setup_wns_ps": 1084.694,
+        "all_hold_wns_ps": -799.893,
+        "t_min_ps": 1839.31,
+        "fmax_ghz": 0.5437,
+        "clock_skew_ps": null,
+        "p_total_mw": 18.463,
+        "p_leakage_uw": 772.36,
+        "n_errors": 0,
+        "wall_s": 0.06
+      }
+    },
+    "wall_s": 2.81,
+    "note": "4 independent parallel D2 lanes sharing clock/reset/IO (zero inter-lane R2R paths; all 5 corners 0 errors)."
+  },
+  "pillar3_pdnsim": {
+    "cases": {
+      "070v_ubump_55um": {
+        "pdn_variant": "actual_routed_def",
+        "die_um": [
+          345.6,
+          3637.44
+        ],
+        "vdd_v": 0.7,
+        "period_ps": 1111.0,
+        "pitch_um": 55.0,
+        "n_vsrc_bumps": 469,
+        "vdd": {
+          "ok": false,
+          "pdn_nodes": 0,
+          "worst_voltage_v": null,
+          "avg_ir_drop_mv": null,
+          "worst_ir_drop_mv": null,
+          "worst_ir_drop_pct_vdd": null,
+          "pass_5pct_budget": false
+        },
+        "vss": {
+          "ok": false,
+          "pdn_nodes": 0,
+          "worst_voltage_v": null,
+          "avg_ir_drop_mv": null,
+          "worst_ir_drop_mv": null,
+          "worst_ir_drop_pct_vdd": null,
+          "pass_5pct_budget": false
+        },
+        "both_vdd_vss_pass_5pct": false,
+        "wall_s": 3.63
+      },
+      "050v_ubump_55um": {
+        "pdn_variant": "actual_routed_def",
+        "die_um": [
+          345.6,
+          3637.44
+        ],
+        "vdd_v": 0.5,
+        "period_ps": 2924.0,
+        "pitch_um": 55.0,
+        "n_vsrc_bumps": 469,
+        "vdd": {
+          "ok": false,
+          "pdn_nodes": 0,
+          "worst_voltage_v": null,
+          "avg_ir_drop_mv": null,
+          "worst_ir_drop_mv": null,
+          "worst_ir_drop_pct_vdd": null,
+          "pass_5pct_budget": false
+        },
+        "vss": {
+          "ok": false,
+          "pdn_nodes": 0,
+          "worst_voltage_v": null,
+          "avg_ir_drop_mv": null,
+          "worst_ir_drop_mv": null,
+          "worst_ir_drop_pct_vdd": null,
+          "pass_5pct_budget": false
+        },
+        "both_vdd_vss_pass_5pct": false,
+        "wall_s": 2.69
+      }
+    },
+    "wall_s": 6.33
+  },
+  "pillar4_klayout": {
+    "name": "d2_quad_4lane_tile_8t_icg",
+    "level": "quad_tile",
+    "source_kind": "def_plus_lefs",
+    "klayout_version": "0.29.0",
+    "host": "arch-home",
+    "lvs": {
+      "layout_logic_instances": 159,
+      "schematic_logic_instances": 159,
+      "layout_via_instances": 67328,
+      "layout_unique_masters": 4,
+      "stdcells_extracted_clean": 2,
+      "extracted_nfets": 1658,
+      "extracted_pfets": 1658,
+      "extracted_total_fets": 3316,
+      "master_count_mismatches": {},
+      "vdd_vss_short": false,
+      "intentional_port_aliases": [],
+      "unintended_top_port_shorts": 0,
+      "unintended_shorts_sample": [],
+      "lvs_clean": true
+    },
+    "antenna_m1_m9": {
+      "n_signal_nets_audited": 459,
+      "n_ant_diode_instances": 63,
+      "n_diode_protected_nets": 63,
+      "max_car_eff3d_raw": 14743.41,
+      "max_car_eff3d_post_diode": 14743.41,
+      "total_car_violations_gt_2000_raw": 97,
+      "total_car_violations_gt_2000_post_diode": 34,
+      "total_mar_violations_gt_400_raw": 198,
+      "total_mar_violations_gt_400_post_diode": 135,
+      "worst_layer": "M7",
+      "antenna_clean_post_diode_car_2000": false,
+      "per_layer": {
+        "M1": {
+          "max_car_3d": 15.47,
+          "n_car_gt_2000": 0,
+          "n_mar_gt_400": 0,
+          "n_nets": 100
+        },
+        "M2": {
+          "max_car_3d": 317.66,
+          "n_car_gt_2000": 0,
+          "n_mar_gt_400": 0,
+          "n_nets": 152
+        },
+        "M3": {
+          "max_car_3d": 7188.1,
+          "n_car_gt_2000": 71,
+          "n_mar_gt_400": 72,
+          "n_nets": 198
+        },
+        "M4": {
+          "max_car_3d": 7256.69,
+          "n_car_gt_2000": 30,
+          "n_mar_gt_400": 104,
+          "n_nets": 190
+        },
+        "M5": {
+          "max_car_3d": 9473.84,
+          "n_car_gt_2000": 12,
+          "n_mar_gt_400": 7,
+          "n_nets": 361
+        },
+        "M6": {
+          "max_car_3d": 2587.69,
+          "n_car_gt_2000": 2,
+          "n_mar_gt_400": 2,
+          "n_nets": 32
+        },
+        "M7": {
+          "max_car_3d": 14743.41,
+          "n_car_gt_2000": 21,
+          "n_mar_gt_400": 22,
+          "n_nets": 22
+        }
+      }
+    },
+    "wall_s": 120.59
+  },
+  "drop_status": "SEALED_WAVE_B5A",
+  "routed_v_sha256_prefix": "8cd44007",
+  "codec": "D2",
+  "role": "Quad 4-Lane Tile",
+  "pillar1_lec": {
+    "status": "PROVEN_EQUIV",
+    "mode": "rtl_vs_routed_hier_abc_cec",
+    "abc_pis": 139,
+    "abc_pos_proven": 160,
+    "abc_pos_total": 160,
+    "abc_cec_s": 0.0
+  },
+  "pillar3_3d_kcl_pdnsim": {
+    "070v_ubump_55um": {
+      "vdd": {
+        "net": "VDD",
+        "vdd_v": 0.7,
+        "n_nodes": 64397,
+        "n_bumps": 462,
+        "total_current_ma": 68.899,
+        "overall_worst_drop_mv": 8.784,
+        "overall_worst_pct_vdd": 1.255,
+        "pass_5pct": true,
+        "stdcell_max_mv": 8.784,
+        "stdcell_worst": "u_ht_l3_2",
+        "macro_max_mv": 0.256,
+        "macro_worst": "u_l2",
+        "macro_taps_worst": 1030,
+        "top5_macros": [
+          {
+            "inst": "u_l2",
+            "max_mv": 0.256,
+            "avg_mv": 0.143,
+            "n_v7_taps": 1030
+          },
+          {
+            "inst": "u_l1",
+            "max_mv": 0.218,
+            "avg_mv": 0.14,
+            "n_v7_taps": 1030
+          },
+          {
+            "inst": "u_l0",
+            "max_mv": 0.189,
+            "avg_mv": 0.139,
+            "n_v7_taps": 1030
+          },
+          {
+            "inst": "u_l3",
+            "max_mv": 0.174,
+            "avg_mv": 0.137,
+            "n_v7_taps": 1030
+          }
+        ]
+      },
+      "vss": {
+        "net": "VSS",
+        "vdd_v": 0.7,
+        "n_nodes": 65121,
+        "n_bumps": 462,
+        "total_current_ma": 68.899,
+        "overall_worst_drop_mv": 8.971,
+        "overall_worst_pct_vdd": 1.282,
+        "pass_5pct": true,
+        "stdcell_max_mv": 8.971,
+        "stdcell_worst": "u_ht_l3_2",
+        "macro_max_mv": 0.192,
+        "macro_worst": "u_l2",
+        "macro_taps_worst": 1040,
+        "top5_macros": [
+          {
+            "inst": "u_l2",
+            "max_mv": 0.192,
+            "avg_mv": 0.136,
+            "n_v7_taps": 1040
+          },
+          {
+            "inst": "u_l1",
+            "max_mv": 0.176,
+            "avg_mv": 0.137,
+            "n_v7_taps": 1040
+          },
+          {
+            "inst": "u_l0",
+            "max_mv": 0.175,
+            "avg_mv": 0.133,
+            "n_v7_taps": 1040
+          },
+          {
+            "inst": "u_l3",
+            "max_mv": 0.175,
+            "avg_mv": 0.135,
+            "n_v7_taps": 1040
+          }
+        ]
+      },
+      "pass_both_5pct": true
+    },
+    "050v_ubump_55um": {
+      "vdd": {
+        "net": "VDD",
+        "vdd_v": 0.5,
+        "n_nodes": 64397,
+        "n_bumps": 462,
+        "total_current_ma": 37.605,
+        "overall_worst_drop_mv": 4.682,
+        "overall_worst_pct_vdd": 0.936,
+        "pass_5pct": true,
+        "stdcell_max_mv": 4.682,
+        "stdcell_worst": "u_ht_l3_2",
+        "macro_max_mv": 0.138,
+        "macro_worst": "u_l2",
+        "macro_taps_worst": 1030,
+        "top5_macros": [
+          {
+            "inst": "u_l2",
+            "max_mv": 0.138,
+            "avg_mv": 0.078,
+            "n_v7_taps": 1030
+          },
+          {
+            "inst": "u_l1",
+            "max_mv": 0.118,
+            "avg_mv": 0.076,
+            "n_v7_taps": 1030
+          },
+          {
+            "inst": "u_l0",
+            "max_mv": 0.102,
+            "avg_mv": 0.076,
+            "n_v7_taps": 1030
+          },
+          {
+            "inst": "u_l3",
+            "max_mv": 0.095,
+            "avg_mv": 0.075,
+            "n_v7_taps": 1030
+          }
+        ]
+      },
+      "vss": {
+        "net": "VSS",
+        "vdd_v": 0.5,
+        "n_nodes": 65121,
+        "n_bumps": 462,
+        "total_current_ma": 37.605,
+        "overall_worst_drop_mv": 4.781,
+        "overall_worst_pct_vdd": 0.956,
+        "pass_5pct": true,
+        "stdcell_max_mv": 4.781,
+        "stdcell_worst": "u_ht_l3_2",
+        "macro_max_mv": 0.104,
+        "macro_worst": "u_l2",
+        "macro_taps_worst": 1040,
+        "top5_macros": [
+          {
+            "inst": "u_l2",
+            "max_mv": 0.104,
+            "avg_mv": 0.074,
+            "n_v7_taps": 1040
+          },
+          {
+            "inst": "u_l0",
+            "max_mv": 0.096,
+            "avg_mv": 0.073,
+            "n_v7_taps": 1040
+          },
+          {
+            "inst": "u_l1",
+            "max_mv": 0.096,
+            "avg_mv": 0.075,
+            "n_v7_taps": 1040
+          },
+          {
+            "inst": "u_l3",
+            "max_mv": 0.095,
+            "avg_mv": 0.074,
+            "n_v7_taps": 1040
+          }
+        ]
+      },
+      "pass_both_5pct": true
+    }
+  },
+  "openroad_antenna_signoff": {
+    "diodes_inserted": 63,
+    "net_violations": 14,
+    "total_nets": 231,
+    "clean_pct": 93.94
+  },
+  "gls_cross_check_55": "7/7 = 100.00% LITERAL V=0/0/0 GREEN on 322,684-cell 3D-SPEF SDF-GLS (4x PDN D2_ICG 9fbfe0f4, 3,247 total ANT_DIODE_2F_CUST, 6/6 clean+noisy PVT pass V=0/0/0 x=0 runt=0)."
+}

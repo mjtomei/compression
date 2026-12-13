@@ -208,6 +208,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     build_tech_ant_lef(orfs / "asap7_tech_1x_201209.lef", out / "asap7_tech_1x_201209_ant.lef")
     build_stdcell_ant_lef(orfs / "asap7sc7p5t_28_SL_1x_220121a.lef", out / "asap7sc7p5t_28_SL_1x_220121a_ant.lef")
+    lvt_lef = orfs / "asap7sc7p5t_28_L_1x_220121a.lef"
+    if lvt_lef.exists():
+        build_stdcell_ant_lef(lvt_lef, out / "asap7sc7p5t_28_L_1x_220121a_ant.lef")
     write_ant_diode_files(out)
     print(f"Antenna kit built cleanly in {out}")
 

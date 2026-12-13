@@ -51,12 +51,18 @@ def parse_routed_v(v_path):
         insts.append((ctype, iname, conns))
     return insts, assigns
 
-def extract_cell_stats(sc_gds, cust_gds, needed):
-    sc_ly = pya.Layout(); sc_ly.read(sc_gds)
-    cu_ly = pya.Layout(); cu_ly.read(cust_gds)
+def extract_cell_stats(sc_gds_paths, cust_gds, needed):
+    if isinstance(sc_gds_paths, str):
+        sc_gds_paths = [sc_gds_paths]
+    src_lys = []
+    for p in sc_gds_paths:
+        if p and os.path.exists(p):
+            ly_i = pya.Layout(); ly_i.read(p); src_lys.append(ly_i)
+    if cust_gds and os.path.exists(cust_gds):
+        cu_ly = pya.Layout(); cu_ly.read(cust_gds); src_lys.append(cu_ly)
     stats = {}
     for cname in sorted(needed):
-        src_ly = sc_ly if sc_ly.cell(cname) is not None else (cu_ly if cu_ly.cell(cname) is not None else None)
+        src_ly = next((ly_i for ly_i in src_lys if ly_i.cell(cname) is not None), None)
         if src_ly is None:
             continue
         tmp = pya.Layout(); tmp.dbu = src_ly.dbu
@@ -104,7 +110,8 @@ level = cfg["level"]
 routed_v = cfg["routed_v"]
 v_insts, v_assigns = parse_routed_v(routed_v)
 needed = set(ct for ct, _, _ in v_insts)
-cell_stats = extract_cell_stats(cfg["sc_gds"], cfg["cust_gds"], needed)
+sc_gds_list = ([cfg["sc_gds"]] if isinstance(cfg["sc_gds"], str) else list(cfg["sc_gds"])) + list(cfg.get("sc_gds_extra", []))
+cell_stats = extract_cell_stats(sc_gds_list, cfg["cust_gds"], needed)
 
 # Load GDS if provided and exists, else load routed DEF + LEFs directly!
 ly = pya.Layout()
