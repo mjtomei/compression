@@ -57,6 +57,7 @@ def dump_odb_pdn_and_power(openroad_bin: str, odb: Path, libs: list, spef: Path,
     lib_cmds = "\n".join(f"read_liberty {l}" for l in libs)
     spef_cmd = f"read_spef {spef}" if spef and spef.exists() else ""
     tcl = f"""
+set_thread_count 1
 {lib_cmds}
 read_db {odb}
 {spef_cmd}
@@ -117,6 +118,11 @@ exit
         env.update(env_extra)
     r = subprocess.run([openroad_bin, "-no_init", "-exit", tf_p], capture_output=True, text=True, env=env)
     Path(tf_p).unlink(missing_ok=True)
+    if r.returncode != 0 or not out_txt.exists():
+        raise RuntimeError(
+            f"OpenROAD dump_odb_pdn_and_power failed (rc={r.returncode}, out_exists={out_txt.exists()}):\n"
+            f"STDOUT:\n{r.stdout[-1500:]}\nSTDERR:\n{r.stderr[-1500:]}"
+        )
     # Parse report_power -instances stdout: "  int  sw  leak  total  inst_name"
     pwr_w = {}
     for ln in r.stdout.splitlines():

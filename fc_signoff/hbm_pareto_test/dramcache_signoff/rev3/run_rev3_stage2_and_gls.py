@@ -238,7 +238,11 @@ def main():
 
     if args.mode == "stage2-rtl":
         assert metas, f"No *_meta.json windows found in {win_dirs}"
-        gate = run_rev3_gate("pc_hbm3e_ctrl_rev3", args.rtl, args.metrics)
+        rtl_no_cmt = re.sub(r"/\*.*?\*/", "", args.rtl.read_text(errors="replace"), flags=re.S)
+        rtl_no_cmt = re.sub(r"//[^\n]*", "", rtl_no_cmt)
+        rtl_bom_chk = WORK_DIR / "_rtl_bom_check.v"
+        rtl_bom_chk.write_text(rtl_no_cmt)
+        gate = run_rev3_gate("pc_hbm3e_ctrl_rev3", rtl_bom_chk, args.metrics)
         print(f"  [REV3_GATE] PASS={gate['PASS']} :: {gate['output']}")
         res = run_stage2_replay([str(args.rtl)], metas, "rtl")
         out_path = args.out or (RPT_DIR / "rev3_stage2_rtl_replay_8t.json")

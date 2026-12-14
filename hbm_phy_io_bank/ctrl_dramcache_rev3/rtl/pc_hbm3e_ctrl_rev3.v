@@ -816,14 +816,14 @@ module pc_hbm3e_ctrl_rev3 #(
                     vbq_has_work = 1'b1;
                     vbq_work_idx = vi[1:0];
                 end
-                if ((vbq_chunk[vi] == eff_chunk_id) && (vbq_blk[vi] == fe_q_blk))
+                if ((vbq_kind[vi] != 2'd1) && (vbq_chunk[vi] == eff_chunk_id) && (vbq_blk[vi] == fe_q_blk))
                     vbq_cam_hit = 1'b1;
             end else begin
                 vbq_has_free = !vbq_pend_v_q;
                 vbq_free_idx = vi[1:0];
             end
         end
-        if (vbq_pend_v_q && (vbq_pend_chunk_q == eff_chunk_id) && (vbq_pend_blk_q == fe_q_blk))
+        if (vbq_pend_v_q && (vbq_pend_kind_q != 2'd1) && (vbq_pend_chunk_q == eff_chunk_id) && (vbq_pend_blk_q == fe_q_blk))
             vbq_cam_hit = 1'b1;
         // Prioritize dirty-DBC WB (vbq_kind==0) ahead of incomp (vbq_kind==2)!
         for (vi = N_VBQ - 1; vi >= 0; vi = vi - 1) begin
@@ -1156,6 +1156,7 @@ module pc_hbm3e_ctrl_rev3 #(
     reg [7:0]           cs_v;
     reg [7:0]           cs_is_ldr1;
     reg [7:0]           cs_is_wr;
+    reg [7:0]           cs_is_gpu_wr;
     reg [7:0]           cs_ge14;
     reg [2:0]           cs_kind    [0:7]; // 1=FG dec, 2=GPU wr enc, 3=BG VBQ enc, 4=Drain dec
     reg [4:0]           cs_idx     [0:7]; // MSHR idx (0..31) or VBQ enc slot (0..1)
@@ -1166,6 +1167,7 @@ module pc_hbm3e_ctrl_rev3 #(
     wire [4:0]          c_eg_mshr     = c_skid_mshr;
     wire [4:0]          c_eg_cnt      = c_skid_cnt;
     wire                cs_any_wr_dec = |(cs_v & cs_is_wr);
+    wire                cs_any_gpu_wr = |(cs_v & cs_is_gpu_wr);
     reg [255:0]         dbc_fill_even_q; // Even beat latch for 8-cycle 512b Codec DBC fill!
     reg [255:0]         bk_fill_even_q;  // Separate even beat latch for BK 512b DBC fill (0 clash w/ Codec!)
     reg                 codec_cwf_sent_q;
@@ -1249,6 +1251,26 @@ module pc_hbm3e_ctrl_rev3 #(
     // Stage-J2: Pre-latched MTC compare tag & set index (kills 32:1 mux on mtc_tag_mshr_i!)
     reg [14:0]  mtc_tag_cmp_q;
     reg [6:0]   mtc_tag_set_q;
+    // Stage-K1: Pre-latched bk_rq beat counter & eq flags (0 32:1 muxes on bk_rq_id!)
+    // Stage-K3: 0-gate pure-flop c_skid predicates (kills XOR2->OR3->OR2->2xDBT -179ps head of #1 path!)
+    reg         c_skid_rdata_busy_l, c_skid_k1_odd, c_skid_k1_ov_req;
+    reg [4:0]   bk_rq_beat;
+    reg         bk_rq_b_eq0, bk_rq_b_eq1, bk_rq_b_eq15;
+    // Stage-K2: Pre-latched hbm_rq beat + HUM state & 1-bit consume flags (0 muxes on hbm_rq_id!)
+    reg [4:0]   hbm_rq_beat;
+    reg         hbm_rq_b_eq1, hbm_rq_b_eq3;
+    reg         hbm_rq_m_wr;
+    reg [2:0]   hbm_rq_m_cslot;
+    reg         hbm_rq_hum_v, hbm_rq_hum_1w, hbm_rq_hum_miss, hbm_rq_hum_pt, hbm_rq_hum_mtc_hit, hbm_rq_hum_wr;
+    reg [7:0]   hbm_rq_hum_rem, hbm_rq_hum_bursts;
+    reg         hbm_rq_hum_rem_eq1, hbm_rq_hum_rem_eq2, hbm_rq_hum_ch_le1;
+    reg         hbm_rq_hum_want_1w, hbm_rq_hum_miss_b, hbm_rq_needs_rdata;
+    reg [5:0]   hbm_rq_hum_req_id;
+    reg [1:0]   hbm_rq_hum_mode;
+    reg [4:0]   hbm_rq_hum_chunk;
+    reg [20:0]  hbm_rq_hum_blk;
+    reg [7:0]   hbm_rq_hum_ext_tag;
+    reg [2:0]   hbm_rq_hum_subline;
 
     wire        hbm_id_is_mshr    = hbm_rq_is_mshr;
     wire        hbm_id_is_hum     = hbm_rq_is_hum;
@@ -1277,6 +1299,7 @@ module pc_hbm3e_ctrl_rev3 #(
     reg [LOG2_MSHR-1:0] mtc_tag_mshr_i;
     reg [1:0]           mtc_dat_mshr_v;
     reg [LOG2_MSHR-1:0] mtc_dat_mshr_i;
+    reg [8:0]           mtc_dat_addr_q;
     reg [1:0]           mbpf_rd_pend;
     reg [LOG2_MSHR-1:0] mbpf_rd_mshr;
     wire [14:0] mtc_cmp_tag = mtc_tag_cmp_q;
@@ -1397,10 +1420,7 @@ module pc_hbm3e_ctrl_rev3 #(
     wire bk_wr_chan_busy          = (bk_wr_owner != 2'd0) || (vbq_state == 4'd6) ||
                                     (drain_active && (drain_st == 4'd6));
 
-    wire hum_want_1w_promote = hbm_rq_v && hbm_id_is_hum &&
-                               hum_valid[hbm_hum_i] && hum_is_1w[hbm_hum_i] &&
-                               (hum_rem[hbm_hum_i] == 8'd1) &&
-                               (hum_1w_miss[hbm_hum_i] || !hbm_rq_tag_hit);
+    wire hum_want_1w_promote = hbm_rq_v && hbm_rq_hum_want_1w;
 
     wire bk_is_1w_prom_b = bk_rq_v && bk_rq_is_byp_w && bk_rq_is_1w_mode;
 
@@ -1409,7 +1429,7 @@ module pc_hbm3e_ctrl_rev3 #(
     wire buf_wr_hbm       = hbm_rq_v && ((hbm_id_is_vbq && (vbq_state == 4'd4)) ||
                                          (hbm_id_is_drn && drain_active && (drain_st == 4'd8)) ||
                                          (hbm_id_is_zc  && (zc_st == 3'd1)));
-    wire buf_wr_bk1w      = bk_is_1w_prom_b && (m_beat_cnt[bk_rq_id] == 5'd0) && !bk_rq_last;
+    wire buf_wr_bk1w      = bk_is_1w_prom_b && bk_rq_b_eq0 && !bk_rq_last;
     wire buf_rd_pipe_busy = (hbm_wr_buf_pref == 2'd1) || (bk_wr_buf_pref == 2'd1) ||
                             (vbq_rd_pipe == 2'd1) || (drain_rd_pipe == 2'd1) ||
                             (zc_rd_pipe == 2'd1) || (dbc_ov_st == 3'd2) || (dbc_ov_st == 3'd5) ||
@@ -1436,17 +1456,16 @@ module pc_hbm3e_ctrl_rev3 #(
     wire rd_want_zc     = buf_rd_avail && !raw_rd_p03 && !raw_rd_vbq && !raw_rd_drn && raw_rd_zc;
 
     wire rdata_busy_b        = hrd_ser_v || (dbc_rd_pend == 2'd2);
-    wire rdata_busy_l        = c_skid_v && c_skid_is_k1 && (c_skid_cnt[3:1] == c_skid_subline);
-    wire hum_is_1w_miss_beat = hbm_id_is_hum && hum_valid[hbm_hum_i] && hum_is_1w[hbm_hum_i] &&
-                               (hum_1w_miss[hbm_hum_i] || (!hbm_rq_tag_hit && (hum_rem[hbm_hum_i] == 8'd2)));
+    wire rdata_busy_l        = c_skid_rdata_busy_l;
+    wire hum_is_1w_miss_beat = hbm_rq_hum_miss_b;
     wire hbm_is_desc_wait    = hbm_rq_is_desc_w;
     wire hbm_is_dir_rd       = hbm_rq_is_dir_rd;
-    wire hbm_needs_rdata     = (hbm_id_is_hum && !hum_is_1w_miss_beat) || hbm_is_dir_rd || hbm_is_desc_wait;
+    wire hbm_needs_rdata     = hbm_rq_needs_rdata;
 
     // DATA-R2-05: Split dbc_port_wr_busy_no_vbq so wcol_kind==2'd0 beat-1 never mutual-waits with M2!
     wire dbc_port_wr_busy_no_vbq = (dbc_ov_st == 3'd6) ||
-                                   (c_skid_v && c_skid_is_k1 && c_skid_cnt[0]) ||
-                                   bk_rq_v;
+                                   c_skid_k1_odd ||
+                                   (bk_rq_v && bk_rq_is_prom_w);
     wire dbc_port_wr_busy        = dbc_port_wr_busy_no_vbq ||
                                    ((vbq_state == 4'd1) && !hbm_cmd_valid && (vbq_rd_pipe == 2'd2));
 
@@ -1515,7 +1534,7 @@ module pc_hbm3e_ctrl_rev3 #(
                               fe2_mshr_wfd && coal_has_free;
     wire fe_can_hum_direct  = (fe2_is_pt || (fe2_is_1w && mshr_has_credit)) && hum_has_free && !fe2_mshr_cam_hit && !fe2_vbq_cam_hit;
     wire fe_gpu_wr_codec_ok = !(fe2_is_gpu512 && fe2_wr) ||
-                              (cs_has_free && !codec_cmd_valid && (hbm_wr_owner == 2'd0));
+                              (cs_has_free && !codec_cmd_valid && !cs_any_gpu_wr && (hbm_wr_owner == 2'd0));
     wire fe_can_alloc_mshr  = (fe2_is_q4 || fe2_is_gpu512) && fe_gpu_wr_codec_ok &&
                               mshr_has_free && mshr_has_credit && icg_mshr_en_q && !hum_want_1w_promote && !fe2_mshr_cam_hit && !fe2_vbq_cam_hit;
 
@@ -1553,19 +1572,18 @@ module pc_hbm3e_ctrl_rev3 #(
                           (!hbm_needs_rdata || (!rdata_busy_b && !rdata_busy_l && (!host_rdata_valid || host_rdata_ready))) &&
                           (!hbm_is_desc_wait || (dbc_rd_pend == 2'd0)) &&
                           (!hum_want_1w_promote || (mshr_has_free && icg_mshr_en_q)) &&
-                          ((cs_v == 8'd0) || (!codec_in_valid || codec_in_ready));
+                          ((cs_v == 8'd0) || (!(wcol_active && (wcol_kind == 2'd3)) && (!codec_in_valid || codec_in_ready)));
 
     wire bk_prom_odd_clash = bk_rq_v && bk_rq_is_prom_w &&
-                             m_beat_cnt[bk_rq_id][0] &&
-                             ((dbc_ov_st == 3'd6) || (c_skid_v && c_skid_is_k1 && c_skid_cnt[0]));
-    wire l1_ov_req         = c_skid_v && c_skid_is_k1 && ((c_skid_cnt == 5'd15) || c_skid_done) &&
-                             c_skid_wr;
+                             bk_rq_beat[0] &&
+                             ((dbc_ov_st == 3'd6) || c_skid_k1_odd);
+    wire l1_ov_req         = c_skid_k1_ov_req;
     wire bk_prom_ov_busy   = bk_rq_v && bk_rq_is_prom_w &&
-                             bk_rq_m_wr && ((m_beat_cnt[bk_rq_id] == 5'd15) || bk_rq_last) &&
+                             bk_rq_m_wr && (bk_rq_b_eq15 || bk_rq_last) &&
                              ((dbc_ov_st != 3'd0) || dbc_ov_pend_v || l1_ov_req);
 
     wire bk_1w_b0_clash = buf_wr_bk1w && (buf_wr_codec || buf_wr_hbm || (wcol_active && (wcol_kind == 2'd2)));
-    wire bk_1w_b1_busy  = bk_is_1w_prom_b && ((m_beat_cnt[bk_rq_id] == 5'd1) || bk_rq_last) && (inst1w_st != 3'd0);
+    wire bk_1w_b1_busy  = bk_is_1w_prom_b && (bk_rq_b_eq1 || bk_rq_last) && (inst1w_st != 3'd0);
 
     wire bk_rq_consume  = rst_n && !rp_v[3] && !rdata_busy_b && !rdata_busy_l &&
                           !bk_prom_odd_clash && !bk_prom_ov_busy &&
@@ -1783,13 +1801,13 @@ module pc_hbm3e_ctrl_rev3 #(
         end else if (hum_do_1w_promote) begin
             mshr_load_en        = 1'b1;
             mshr_load_idx       = mshr_free_idx;
-            mshr_load_req_id    = hum_req_id[hbm_hum_i];
-            mshr_load_wr        = hum_wr[hbm_hum_i];
+            mshr_load_req_id    = hbm_rq_hum_req_id;
+            mshr_load_wr        = hbm_rq_hum_wr;
             mshr_load_mode      = DC_1W_64B;
-            mshr_load_chunk     = hum_chunk[hbm_hum_i];
-            mshr_load_blk       = hum_blk[hbm_hum_i];
-            mshr_load_ext_tag   = hum_ext_tag[hbm_hum_i];
-            mshr_load_subline   = hum_subline[hbm_hum_i];
+            mshr_load_chunk     = hbm_rq_hum_chunk;
+            mshr_load_blk       = hbm_rq_hum_blk;
+            mshr_load_ext_tag   = hbm_rq_hum_ext_tag;
+            mshr_load_subline   = hbm_rq_hum_subline;
             mshr_load_tier_b    = 1'b0;
             mshr_load_sec_b     = 3'd4;
         end
@@ -1843,7 +1861,7 @@ module pc_hbm3e_ctrl_rev3 #(
             vbq_load_slab     = hbm_rq_d[182:169];
             vbq_load_off      = hbm_rq_d[193:183];
             vbq_load_chunk    = m_chunk[hbm_mshr_i];
-            vbq_load_blk      = m_blk[hbm_mshr_i];
+            vbq_load_blk      = {hbm_rq_d[139:129], m_blk[hbm_mshr_i][9:0]};
         end else if (vbq_do_dbc_wb_hbm) begin
             vbq_load_en       = 1'b1;
             vbq_load_kind     = 2'd0;
@@ -2115,7 +2133,7 @@ module pc_hbm3e_ctrl_rev3 #(
                     rf_bk_s[0]   <= bk_max_0;         rf_bk_s[1]   <= bk_max_1;
                     rf_cnt_s[0]  <= ldr_cnt[0];       rf_cnt_s[1]  <= ldr_cnt[1];
                     rf_miss_s[0] <= ldr_miss_cnt[0];  rf_miss_s[1] <= ldr_miss_cnt[1];
-                    rf_cod1_q    <= {5'd0, ldr_cod_cyc, 5'd0};
+                    rf_cod1_q    <= {3'd0, ldr_cod_cyc, 7'd0};
                     ldr_cnt[0] <= 9'd0; ldr_lat_sum[0] <= 22'd0; ldr_hbm_bytes[0] <= 22'd0;
                     ldr_bk_rd_bytes[0] <= 22'd0; ldr_bk_wr_bytes[0] <= 22'd0; ldr_miss_cnt[0] <= 9'd0;
                     ldr_cnt[1] <= 9'd0; ldr_lat_sum[1] <= 22'd0; ldr_hbm_bytes[1] <= 22'd0;
@@ -2444,7 +2462,12 @@ module pc_hbm3e_ctrl_rev3 #(
                             (hbm_wr_owner == 2'd1) && !hbm_wr_chan_busy_no_m1;
     wire bh_p1_any        = sel_hum_cmd_v || ((inst1w_st == 3'd1) && !hbm_wr_chan_busy) ||
                             ((hbm_wr_owner == 2'd1) && !hbm_wr_chan_busy_no_m1);
-    wire bh_p2_active     = hbm_pick_v_q;
+    wire bh_p2_active     = hbm_pick_v_q && (
+                            (hbm_pick_state_q != MS_COMP_HBM_CMD) ||
+                            ((hbm_pick_kind_q == MK_DIRECT_HBM) && (!hbm_pick_wr_q || !hbm_wr_chan_busy)) ||
+                            ((hbm_pick_kind_q != MK_DIRECT_HBM) && cs_has_free && !codec_cmd_valid && !fe_gpu_wr_resv &&
+                             (!hbm_pick_wr_q || (!dbc_ov_pend_v && !cs_any_wr_dec)) && !sel_hbm_vic_busy &&
+                             (!sel_hbm_vic_dirty || vbq_has_free)));
     wire bh_g_hbm_comp    = bh_free && !bh_p1_any && hbm_pick_v_q && (hbm_pick_state_q == MS_COMP_HBM_CMD) &&
                             (hbm_pick_kind_q != MK_DIRECT_HBM) && cs_has_free && !codec_cmd_valid && !fe_gpu_wr_resv &&
                             (!hbm_pick_wr_q || (!dbc_ov_pend_v && !cs_any_wr_dec)) && !sel_hbm_vic_busy;
@@ -2465,13 +2488,13 @@ module pc_hbm3e_ctrl_rev3 #(
 
     // Block J/K/L/M flat event wires
     wire ev_j_go          = hbm_rq_v && hbm_rq_consume;
-    wire ev_j_hum         = ev_j_go && hbm_id_is_hum && hum_valid[hbm_hum_i];
-    wire ev_j_hum_miss    = ev_j_hum && hum_is_1w[hbm_hum_i] && (hum_1w_miss[hbm_hum_i] || (!hbm_rq_tag_hit && (hum_rem[hbm_hum_i] == 8'd2)));
-    wire ev_j_hum_1w_prom = ev_j_hum_miss && (hum_rem[hbm_hum_i] == 8'd1) && mshr_has_free;
-    wire ev_j_hum_hit_end = ev_j_hum && !ev_j_hum_miss && (hum_rem[hbm_hum_i] == 8'd1);
+    wire ev_j_hum         = ev_j_go && hbm_id_is_hum && hbm_rq_hum_v;
+    wire ev_j_hum_miss    = ev_j_hum && hbm_rq_hum_miss_b;
+    wire ev_j_hum_1w_prom = ev_j_hum_miss && hbm_rq_hum_rem_eq1 && mshr_has_free;
+    wire ev_j_hum_hit_end = ev_j_hum && !ev_j_hum_miss && hbm_rq_hum_rem_eq1;
     wire ev_j_mshr        = ev_j_go && !ev_j_hum && hbm_id_is_mshr && hbm_rq_m_valid;
     wire ev_j_zero        = ev_j_mshr && hbm_rq_is_desc_w && (hbm_rq_d[17:16] == WAY_ZERO);
-    wire ev_j_dir_end     = ev_j_mshr && hbm_rq_is_dir_rd && (m_beat_cnt[hbm_mshr_i] == 5'd1);
+    wire ev_j_dir_end     = ev_j_mshr && hbm_rq_is_dir_rd && hbm_rq_b_eq1;
     wire ev_j_vbq_enc     = ev_j_go && !ev_j_hum && !ev_j_mshr && hbm_id_is_vbq_enc && cs_v[hbm_vbq_cslot] && (cs_kind[hbm_vbq_cslot] == 3'd3);
     wire ev_j_vbq_b       = ev_j_go && !ev_j_hum && !ev_j_mshr && !ev_j_vbq_enc && hbm_id_is_vbq && (vbq_state == 4'd4);
     wire ev_j_drn_b       = ev_j_go && !ev_j_hum && !ev_j_mshr && !ev_j_vbq_enc && !ev_j_vbq_b && hbm_id_is_drn && drain_active && (drain_st == 4'd8);
@@ -2479,17 +2502,17 @@ module pc_hbm3e_ctrl_rev3 #(
 
     wire ev_k_go          = bk_rq_v && bk_rq_consume && bk_rq_m_valid;
     wire ev_k_byp         = ev_k_go && bk_rq_is_byp_w;
-    wire ev_k_byp_last    = ev_k_byp && ((m_beat_cnt[bk_rq_id] == 5'd1) || bk_rq_last);
+    wire ev_k_byp_last    = ev_k_byp && (bk_rq_b_eq1 || bk_rq_last);
     wire ev_k_byp_clr_mv  = ev_k_byp_last && !bk_rq_is_1w_mode;
     wire ev_k_byp_b0_buf  = ev_k_byp && !ev_k_byp_last && bk_rq_is_1w_mode;
     wire ev_k_prom        = ev_k_go && bk_rq_is_prom_w;
-    wire ev_k_prom_odd    = ev_k_prom && m_beat_cnt[bk_rq_id][0];
-    wire ev_k_prom_last   = ev_k_prom && ((m_beat_cnt[bk_rq_id] == 5'd15) || bk_rq_last);
+    wire ev_k_prom_odd    = ev_k_prom && bk_rq_beat[0];
+    wire ev_k_prom_last   = ev_k_prom && (bk_rq_b_eq15 || bk_rq_last);
     wire ev_k_prom_rd_end = ev_k_prom_last && !bk_rq_m_wr;
     wire [5:0] ev_k_dbc_e = bk_rq_m_dbc_ent;
 
     wire ev_l1_go         = c_skid_v && c_skid_is_k1;
-    wire ev_l1_odd        = ev_l1_go && c_skid_cnt[0];
+    wire ev_l1_odd        = c_skid_k1_odd;
     wire ev_l1_last       = ev_l1_go && ((c_skid_cnt == 5'd15) || c_skid_done);
     wire ev_l1_rd_end     = ev_l1_last && !c_skid_wr;
     wire ev_l2_go         = c_skid_v && (c_eg_kind == 3'd2);
@@ -2500,7 +2523,7 @@ module pc_hbm3e_ctrl_rev3 #(
     wire ev_l4_last       = ev_l4_go && ((c_skid_cnt == 5'd15) || c_skid_done);
     wire ev_l_clr_cs      = ev_l1_last || ev_l2_last || ev_l3_last || ev_l4_last;
 
-    wire ev_m0a_wr_dbc    = (dbc_ov_st == 3'd6) && !(c_skid_v && c_skid_is_k1 && c_skid_cnt[0]);
+    wire ev_m0a_wr_dbc    = (dbc_ov_st == 3'd6) && !c_skid_k1_odd;
     wire ev_m0_b0_cap     = (inst1w_st == 3'd6);
     wire ev_m0_send_b0    = (inst1w_st == 3'd2) && !hbm_cmd_valid && (!hbm_wdata_valid || hbm_wdata_ready);
     wire ev_m0_send_b1    = (inst1w_st == 3'd3) && (!hbm_wdata_valid || hbm_wdata_ready);
@@ -2512,7 +2535,7 @@ module pc_hbm3e_ctrl_rev3 #(
     wire ev_m2_done       = ev_m2_send && vbq_beat[0] && (vbq_beat == 5'd15);
     wire ev_m2_rd_dbc     = (vbq_state == 4'd1) && (vbq_rd_pipe == 2'd2) && !hbm_cmd_valid && !fe_doing_dbc_rd &&
                             (dbc_ov_st != 3'd6) && !(wcol_active && (wcol_kind == 2'd0)) &&
-                            !(c_skid_v && c_skid_is_k1 && c_skid_cnt[0]) && !bk_rq_v;
+                            !c_skid_k1_odd && !(bk_rq_v && bk_rq_is_prom_w);
     wire ev_m3_send       = (vbq_state == 4'd3) && (vbq_rd_pipe == 2'd0) && (!hbm_wdata_valid || hbm_wdata_ready);
     wire ev_m4b_done      = (bk_wr_owner == 2'd1) && (bk_wr_buf_pref == 2'd0) && (!bk_wdata_valid || bk_wdata_ready) && (bk_wr_rem == 5'd1) && !rp_v[6];
     wire ev_m6_send       = (zc_st == 3'd2) && (zc_rd_pipe == 2'd0) && (!hbm_wdata_valid || hbm_wdata_ready);
@@ -2603,7 +2626,7 @@ module pc_hbm3e_ctrl_rev3 #(
         (fe_doing_dbc_rd ? {fe2_dbc_set, fe2_dbc_hit_way, fe2_subline} : 9'd0) |
         (ev_e_coal_rd    ? {coal_dbc_ent[coal_rdy_idx], coal_subline[coal_rdy_idx]} : 9'd0) |
         (ev_d_wcol_k0_b1 ? {wcol_dbc_ent, wcol_subl} : 9'd0) |
-        (ev_k_prom_odd   ? {ev_k_dbc_e, (bk_rq_m_subline + m_beat_cnt[bk_rq_id][3:1])} : 9'd0) |
+        (ev_k_prom_odd   ? {ev_k_dbc_e, (bk_rq_m_subline + bk_rq_beat[3:1])} : 9'd0) |
         (ev_l1_odd       ? {c_skid_dbc_ent, c_skid_cnt[3:1]} : 9'd0) |
         (ev_m0a_wr_dbc   ? {dbc_ov_ent, dbc_ov_subl} : 9'd0) |
         (ev_m2_rd_dbc    ? {vbq_dbc_ent[vbq_cur], vbq_beat[3:1]} : 9'd0);
@@ -2637,7 +2660,7 @@ module pc_hbm3e_ctrl_rev3 #(
     // Parallel Roofline Accumulator Event Mux (replaces 10-deep serial cascade across C..M4b!)
     wire rf_ev_c     = (ev_c_zero_hit || ev_c_dbc_hit) && (fe2_chunk <= 5'd1);
     wire rf_ev_d     = ev_d_wcol_k1_go && (wcol_rem == 8'd1) && wcol_is_1w && (wcol_chunk <= 5'd1);
-    wire rf_ev_j1    = ev_j_hum_hit_end && hum_is_1w[hbm_hum_i] && (hum_chunk[hbm_hum_i] <= 5'd1);
+    wire rf_ev_j1    = ev_j_hum_hit_end && hbm_rq_hum_1w && hbm_rq_hum_ch_le1;
     wire rf_ev_j2    = ev_j_dir_end && (hbm_rq_m_chunk <= 5'd1);
     wire rf_ev_kb    = ev_k_byp_last && (bk_rq_m_chunk <= 5'd1);
     wire rf_ev_kp    = ev_k_prom_last && (bk_rq_m_chunk <= 5'd1);
@@ -2723,7 +2746,7 @@ module pc_hbm3e_ctrl_rev3 #(
     wire       ev_i_byp_go  = !bk_cmd_valid && bk_pick_v_q && (bk_pick_state_q == MS_BK_BYP_CMD) && (!bk_pick_wr_q || !bk_wr_chan_busy);
     wire       ev_i_ms_en   = ev_i_byp_go || bi_g_bk_issue;
     wire [3:0] ms_i_val     = ev_i_byp_go ? MS_BK_BYP_WAIT : MS_BK_PROM_WAIT;
-    wire       ev_j2_hash_e = ev_j_mshr && hbm_rq_is_hash_w && (m_beat_cnt[hbm_mshr_i] == 5'd3);
+    wire       ev_j2_hash_e = ev_j_mshr && hbm_rq_is_hash_w && hbm_rq_b_eq3;
     wire       ev_j2_desc   = ev_j_mshr && hbm_rq_is_desc_w;
     wire       ev_j2_sethdr = ev_j_mshr && hbm_rq_is_sethdr_w;
     wire       ev_j2_ms_en  = ev_j2_hash_e || ev_j2_desc || ev_j2_sethdr || ev_j_dir_end;
@@ -2763,6 +2786,62 @@ module pc_hbm3e_ctrl_rev3 #(
             // Note: w_k, w_l1, w_m1, w_m4b all transition to MS_FREE == 4'd0!
         end
     endgenerate
+
+
+    // Stage-K1/K2: Exact same-ID / same-HUM forwarding wires for hbm_rq & bk_rq skid reloads!
+    wire [4:0] c_skid_cnt_nxt = (c_skid_v && (codec_out_slot == c_skid_slot)) ?
+                                ((c_skid_done || (c_skid_cnt >= 5'd15)) ? 5'd0 : (c_skid_cnt + 5'd1)) :
+                                cs_out_cnt[codec_out_slot];
+    wire       c_skid_k1_nxt  = (cs_kind[codec_out_slot] == 3'd1);
+    wire [4:0] bk_rq_beat_inc =
+        ((bk_rq_is_byp_w && (bk_rq_b_eq1 || bk_rq_last)) ||
+         (bk_rq_is_prom_w && (bk_rq_b_eq15 || bk_rq_last))) ? 5'd0 : (bk_rq_beat + 5'd1);
+    wire [4:0] bk_rskid_beat_fw = (bk_rq_m_valid && (bk_rskid_id == bk_rq_id)) ? bk_rq_beat_inc : m_beat_cnt[bk_rskid_id];
+    wire [4:0] bk_rdata_beat_fw = (bk_rq_m_valid && (bk_rdata_id == bk_rq_id)) ? bk_rq_beat_inc : m_beat_cnt[bk_rdata_id];
+
+    wire [4:0] hbm_rq_beat_inc =
+        hbm_rq_is_hash_w ? (hbm_rq_b_eq3 ? 5'd0 : (hbm_rq_beat + 5'd1)) :
+        hbm_rq_is_dir_rd ? (hbm_rq_b_eq1 ? 5'd0 : 5'd1) : hbm_rq_beat;
+    wire       hbm_rskid_same_m  = hbm_id_is_mshr && hbm_rq_m_valid && (hbm_rskid_id < 6'd32) && (hbm_rskid_id[4:0] == hbm_mshr_i);
+    wire       hbm_rdata_same_m  = hbm_id_is_mshr && hbm_rq_m_valid && (hbm_rdata_id < 6'd32) && (hbm_rdata_id[4:0] == hbm_mshr_i);
+    wire [4:0] hbm_rskid_beat_fw = hbm_rskid_same_m ? hbm_rq_beat_inc : m_beat_cnt[hbm_rskid_id[4:0]];
+    wire [4:0] hbm_rdata_beat_fw = hbm_rdata_same_m ? hbm_rq_beat_inc : m_beat_cnt[hbm_rdata_id[4:0]];
+
+    wire       hbm_rskid_is_hum_w = (hbm_rskid_id >= 6'd32) && (hbm_rskid_id < 6'd36);
+    wire       hbm_rdata_is_hum_w = (hbm_rdata_id >= 6'd32) && (hbm_rdata_id < 6'd36);
+    wire       hbm_rskid_same_h   = hbm_id_is_hum && hbm_rq_hum_v && hbm_rskid_is_hum_w && (hbm_rskid_id[1:0] == hbm_hum_i);
+    wire       hbm_rdata_same_h   = hbm_id_is_hum && hbm_rq_hum_v && hbm_rdata_is_hum_w && (hbm_rdata_id[1:0] == hbm_hum_i);
+    wire       hbm_hum_nxt_v      = !hbm_rq_hum_rem_eq1;
+    wire [7:0] hbm_hum_nxt_rem    = hbm_rq_hum_rem - 8'd1;
+    wire       hbm_hum_nxt_miss   = hbm_rq_hum_rem_eq1 ? 1'b0 : (hbm_rq_hum_miss || hbm_rq_hum_miss_b);
+
+    // Precomputed capture values for rskid (consumed), rdata (consumed), and rdata (idle !hbm_rq_v)
+    wire       rs_hv     = hbm_rskid_same_h ? hbm_hum_nxt_v    : hum_valid[hbm_rskid_id[1:0]];
+    wire [7:0] rs_hrem   = hbm_rskid_same_h ? hbm_hum_nxt_rem  : hum_rem[hbm_rskid_id[1:0]];
+    wire       rs_hmiss  = hbm_rskid_same_h ? hbm_hum_nxt_miss : hum_1w_miss[hbm_rskid_id[1:0]];
+    wire       rs_h1w    = hum_is_1w[hbm_rskid_id[1:0]];
+    wire       rs_miss_b = hbm_rskid_is_hum_w && rs_hv && rs_h1w && (rs_hmiss || (!hbm_rskid_tag_hit && (rs_hrem == 8'd2)));
+    wire       rs_w1w    = hbm_rskid_is_hum_w && rs_hv && rs_h1w && (rs_hrem == 8'd1) && (rs_hmiss || !hbm_rskid_tag_hit);
+    wire       rs_desc   = (hbm_rskid_id < 6'd32) && m_valid[hbm_rskid_id[4:0]] && (m_state[hbm_rskid_id[4:0]] == MS_TAG_DESC_WAIT);
+    wire       rs_dir    = (hbm_rskid_id < 6'd32) && m_valid[hbm_rskid_id[4:0]] && (m_state[hbm_rskid_id[4:0]] == MS_COMP_DEC_WAIT) && (m_kind[hbm_rskid_id[4:0]] == MK_DIRECT_HBM);
+    wire       rs_nrd    = (hbm_rskid_is_hum_w && !rs_miss_b) || rs_dir || rs_desc;
+
+    wire       rdc_hv     = hbm_rdata_same_h ? hbm_hum_nxt_v    : hum_valid[hbm_rdata_id[1:0]];
+    wire [7:0] rdc_hrem   = hbm_rdata_same_h ? hbm_hum_nxt_rem  : hum_rem[hbm_rdata_id[1:0]];
+    wire       rdc_hmiss  = hbm_rdata_same_h ? hbm_hum_nxt_miss : hum_1w_miss[hbm_rdata_id[1:0]];
+    wire       rdc_h1w    = hum_is_1w[hbm_rdata_id[1:0]];
+    wire       rdc_miss_b = hbm_rdata_is_hum_w && rdc_hv && rdc_h1w && (rdc_hmiss || (!hbm_inline_tag_hit && (rdc_hrem == 8'd2)));
+    wire       rdc_w1w    = hbm_rdata_is_hum_w && rdc_hv && rdc_h1w && (rdc_hrem == 8'd1) && (rdc_hmiss || !hbm_inline_tag_hit);
+    wire       rd_desc    = (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_TAG_DESC_WAIT);
+    wire       rd_dir     = (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_COMP_DEC_WAIT) && (m_kind[hbm_rdata_id[4:0]] == MK_DIRECT_HBM);
+    wire       rdc_nrd    = (hbm_rdata_is_hum_w && !rdc_miss_b) || rd_dir || rd_desc;
+
+    wire       rdi_hv     = hum_valid[hbm_rdata_id[1:0]];
+    wire [7:0] rdi_hrem   = hum_rem[hbm_rdata_id[1:0]];
+    wire       rdi_hmiss  = hum_1w_miss[hbm_rdata_id[1:0]];
+    wire       rdi_miss_b = hbm_rdata_is_hum_w && rdi_hv && rdc_h1w && (rdi_hmiss || (!hbm_inline_tag_hit && (rdi_hrem == 8'd2)));
+    wire       rdi_w1w    = hbm_rdata_is_hum_w && rdi_hv && rdc_h1w && (rdi_hrem == 8'd1) && (rdi_hmiss || !hbm_inline_tag_hit);
+    wire       rdi_nrd    = (hbm_rdata_is_hum_w && !rdi_miss_b) || rd_dir || rd_desc;
 
     always @(posedge clk) begin
         if (!rst_n) begin
@@ -2971,6 +3050,7 @@ module pc_hbm3e_ctrl_rev3 #(
             cs_v               <= 8'd0;
             cs_is_ldr1         <= 8'd0;
             cs_is_wr           <= 8'd0;
+            cs_is_gpu_wr       <= 8'd0;
             cs_ge14            <= 8'd0;
             mshr_occ_plus_hum_q <= 6'd0; fe_did_alloc_q <= 1'b0;
             vbq_has_lazy_work_q <= 1'b0; vbq_lazy_idx_q <= 2'd0;
@@ -2993,6 +3073,16 @@ module pc_hbm3e_ctrl_rev3 #(
             hbm_rq_is_desc_w <= 1'b0; hbm_rq_is_dir_rd <= 1'b0; hbm_rq_is_sethdr_w <= 1'b0; hbm_rq_is_hash_w <= 1'b0;
             bk_rq_is_byp_w <= 1'b0; bk_rq_is_prom_w <= 1'b0;
             mtc_tag_cmp_q <= 15'd0; mtc_tag_set_q <= 7'd0;
+            c_skid_rdata_busy_l <= 1'b0; c_skid_k1_odd <= 1'b0; c_skid_k1_ov_req <= 1'b0;
+            bk_rq_beat <= 5'd0; bk_rq_b_eq0 <= 1'b1; bk_rq_b_eq1 <= 1'b0; bk_rq_b_eq15 <= 1'b0;
+            hbm_rq_beat <= 5'd0; hbm_rq_b_eq1 <= 1'b0; hbm_rq_b_eq3 <= 1'b0;
+            hbm_rq_m_wr <= 1'b0; hbm_rq_m_cslot <= 3'd0;
+            hbm_rq_hum_v <= 1'b0; hbm_rq_hum_1w <= 1'b0; hbm_rq_hum_miss <= 1'b0; hbm_rq_hum_pt <= 1'b0;
+            hbm_rq_hum_mtc_hit <= 1'b0; hbm_rq_hum_wr <= 1'b0; hbm_rq_hum_rem <= 8'd0; hbm_rq_hum_bursts <= 8'd0;
+            hbm_rq_hum_rem_eq1 <= 1'b0; hbm_rq_hum_rem_eq2 <= 1'b0; hbm_rq_hum_ch_le1 <= 1'b0;
+            hbm_rq_hum_want_1w <= 1'b0; hbm_rq_hum_miss_b <= 1'b0; hbm_rq_needs_rdata <= 1'b0;
+            hbm_rq_hum_req_id <= 6'd0; hbm_rq_hum_mode <= 2'd0; hbm_rq_hum_chunk <= 5'd0;
+            hbm_rq_hum_blk <= 21'd0; hbm_rq_hum_ext_tag <= 8'd0; hbm_rq_hum_subline <= 3'd0;
             vbq_pend_v_q <= 1'b0; vbq_pend_kind_q <= 2'd0; vbq_pend_is_ldr1_q <= 1'b0;
             vbq_pend_slab_q <= 14'd0; vbq_pend_off_q <= 11'd0; vbq_pend_dbc_ent_q <= 6'd0;
             vbq_pend_chunk_q <= 5'd0; vbq_pend_blk_q <= 21'd0; vbq_pend_vic_tag_q <= 15'd0;
@@ -3104,6 +3194,7 @@ module pc_hbm3e_ctrl_rev3 #(
             mtc_tag_mshr_i     <= {LOG2_MSHR{1'b0}};
             mtc_dat_mshr_v     <= 2'd0;
             mtc_dat_mshr_i     <= {LOG2_MSHR{1'b0}};
+            mtc_dat_addr_q     <= 9'd0;
             mbpf_rd_pend       <= 2'd0;
             mbpf_rd_mshr       <= {LOG2_MSHR{1'b0}};
 
@@ -3513,22 +3604,26 @@ module pc_hbm3e_ctrl_rev3 #(
                 c_skid_mshr <= cs_idx[codec_out_slot];
                 c_skid_blk      <= m_blk[cs_idx[codec_out_slot]];
                 c_skid_subline  <= m_subline[cs_idx[codec_out_slot]];
-                c_skid_cnt      <= (c_skid_v && (codec_out_slot == c_skid_slot)) ?
-                                   ((c_skid_done || (c_skid_cnt >= 5'd15)) ? 5'd0 : (c_skid_cnt + 5'd1)) :
-                                   cs_out_cnt[codec_out_slot];
-                c_skid_is_k1    <= (cs_kind[codec_out_slot] == 3'd1);
-                c_skid_is_bufwr <= (cs_kind[codec_out_slot] == 3'd2) ||
-                                   (cs_kind[codec_out_slot] == 3'd3) ||
-                                   (cs_kind[codec_out_slot] == 3'd4);
-                c_skid_dbc_ent  <= m_dbc_entry[cs_idx[codec_out_slot]];
-                c_skid_wr       <= m_wr[cs_idx[codec_out_slot]];
-                c_skid_chunk    <= m_chunk[cs_idx[codec_out_slot]];
-                c_skid_req_id   <= m_req_id[cs_idx[codec_out_slot]];
+                c_skid_cnt          <= c_skid_cnt_nxt;
+                c_skid_is_k1        <= c_skid_k1_nxt;
+                c_skid_rdata_busy_l <= c_skid_k1_nxt && (c_skid_cnt_nxt[3:1] == m_subline[cs_idx[codec_out_slot]]);
+                c_skid_k1_odd       <= c_skid_k1_nxt && c_skid_cnt_nxt[0];
+                c_skid_k1_ov_req    <= c_skid_k1_nxt && ((c_skid_cnt_nxt == 5'd15) || codec_done) && m_wr[cs_idx[codec_out_slot]];
+                c_skid_is_bufwr     <= (cs_kind[codec_out_slot] == 3'd2) ||
+                                       (cs_kind[codec_out_slot] == 3'd3) ||
+                                       (cs_kind[codec_out_slot] == 3'd4);
+                c_skid_dbc_ent      <= m_dbc_entry[cs_idx[codec_out_slot]];
+                c_skid_wr           <= m_wr[cs_idx[codec_out_slot]];
+                c_skid_chunk        <= m_chunk[cs_idx[codec_out_slot]];
+                c_skid_req_id       <= m_req_id[cs_idx[codec_out_slot]];
             end else if (c_skid_v) begin
-                c_skid_v        <= 1'b0;
-                c_skid_done     <= 1'b0;
-                c_skid_is_k1    <= 1'b0;
-                c_skid_is_bufwr <= 1'b0;
+                c_skid_v            <= 1'b0;
+                c_skid_done         <= 1'b0;
+                c_skid_is_k1        <= 1'b0;
+                c_skid_rdata_busy_l <= 1'b0;
+                c_skid_k1_odd       <= 1'b0;
+                c_skid_k1_ov_req    <= 1'b0;
+                c_skid_is_bufwr     <= 1'b0;
             end
 
 
@@ -3563,6 +3658,31 @@ module pc_hbm3e_ctrl_rev3 #(
                     hbm_rq_is_dir_rd   <= (hbm_rskid_id < 6'd32) && m_valid[hbm_rskid_id[4:0]] && (m_state[hbm_rskid_id[4:0]] == MS_COMP_DEC_WAIT) && (m_kind[hbm_rskid_id[4:0]] == MK_DIRECT_HBM);
                     hbm_rq_is_sethdr_w <= (hbm_rskid_id < 6'd32) && m_valid[hbm_rskid_id[4:0]] && (m_state[hbm_rskid_id[4:0]] == MS_SETHDR_WAIT);
                     hbm_rq_is_hash_w   <= (hbm_rskid_id < 6'd32) && m_valid[hbm_rskid_id[4:0]] && (m_state[hbm_rskid_id[4:0]] == MS_TAG_HASH_WAIT);
+                    hbm_rq_beat        <= hbm_rskid_beat_fw;
+                    hbm_rq_b_eq1       <= (hbm_rskid_beat_fw == 5'd1);
+                    hbm_rq_b_eq3       <= (hbm_rskid_beat_fw == 5'd3);
+                    hbm_rq_m_wr        <= m_wr[hbm_rskid_id[4:0]];
+                    hbm_rq_m_cslot     <= m_cslot[hbm_rskid_id[4:0]];
+                    hbm_rq_hum_v       <= rs_hv;
+                    hbm_rq_hum_1w      <= rs_h1w;
+                    hbm_rq_hum_miss    <= rs_hmiss;
+                    hbm_rq_hum_rem     <= rs_hrem;
+                    hbm_rq_hum_rem_eq1 <= (rs_hrem == 8'd1);
+                    hbm_rq_hum_rem_eq2 <= (rs_hrem == 8'd2);
+                    hbm_rq_hum_miss_b  <= rs_miss_b;
+                    hbm_rq_hum_want_1w <= rs_w1w;
+                    hbm_rq_needs_rdata <= rs_nrd;
+                    hbm_rq_hum_pt      <= hum_is_pt[hbm_rskid_id[1:0]];
+                    hbm_rq_hum_mtc_hit <= hum_mtc_hit[hbm_rskid_id[1:0]];
+                    hbm_rq_hum_wr      <= hum_wr[hbm_rskid_id[1:0]];
+                    hbm_rq_hum_bursts  <= hum_bursts[hbm_rskid_id[1:0]];
+                    hbm_rq_hum_ch_le1  <= (hum_chunk[hbm_rskid_id[1:0]] <= 5'd1);
+                    hbm_rq_hum_req_id  <= hum_req_id[hbm_rskid_id[1:0]];
+                    hbm_rq_hum_mode    <= hum_mode[hbm_rskid_id[1:0]];
+                    hbm_rq_hum_chunk   <= hum_chunk[hbm_rskid_id[1:0]];
+                    hbm_rq_hum_blk     <= hum_blk[hbm_rskid_id[1:0]];
+                    hbm_rq_hum_ext_tag <= hum_ext_tag[hbm_rskid_id[1:0]];
+                    hbm_rq_hum_subline <= hum_subline[hbm_rskid_id[1:0]];
                     hbm_rskid_v       <= 1'b0;
                 end else if (hbm_rdata_valid && hbm_rdata_ready) begin
                     hbm_rq_v          <= 1'b1;
@@ -3593,6 +3713,31 @@ module pc_hbm3e_ctrl_rev3 #(
                     hbm_rq_is_dir_rd   <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_COMP_DEC_WAIT) && (m_kind[hbm_rdata_id[4:0]] == MK_DIRECT_HBM);
                     hbm_rq_is_sethdr_w <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_SETHDR_WAIT);
                     hbm_rq_is_hash_w   <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_TAG_HASH_WAIT);
+                    hbm_rq_beat        <= hbm_rdata_beat_fw;
+                    hbm_rq_b_eq1       <= (hbm_rdata_beat_fw == 5'd1);
+                    hbm_rq_b_eq3       <= (hbm_rdata_beat_fw == 5'd3);
+                    hbm_rq_m_wr        <= m_wr[hbm_rdata_id[4:0]];
+                    hbm_rq_m_cslot     <= m_cslot[hbm_rdata_id[4:0]];
+                    hbm_rq_hum_v       <= rdc_hv;
+                    hbm_rq_hum_1w      <= rdc_h1w;
+                    hbm_rq_hum_miss    <= rdc_hmiss;
+                    hbm_rq_hum_rem     <= rdc_hrem;
+                    hbm_rq_hum_rem_eq1 <= (rdc_hrem == 8'd1);
+                    hbm_rq_hum_rem_eq2 <= (rdc_hrem == 8'd2);
+                    hbm_rq_hum_miss_b  <= rdc_miss_b;
+                    hbm_rq_hum_want_1w <= rdc_w1w;
+                    hbm_rq_needs_rdata <= rdc_nrd;
+                    hbm_rq_hum_pt      <= hum_is_pt[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_mtc_hit <= hum_mtc_hit[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_wr      <= hum_wr[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_bursts  <= hum_bursts[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_ch_le1  <= (hum_chunk[hbm_rdata_id[1:0]] <= 5'd1);
+                    hbm_rq_hum_req_id  <= hum_req_id[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_mode    <= hum_mode[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_chunk   <= hum_chunk[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_blk     <= hum_blk[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_ext_tag <= hum_ext_tag[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_subline <= hum_subline[hbm_rdata_id[1:0]];
                 end else begin
                     hbm_rq_v <= 1'b0;
                 end
@@ -3626,6 +3771,31 @@ module pc_hbm3e_ctrl_rev3 #(
                     hbm_rq_is_dir_rd   <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_COMP_DEC_WAIT) && (m_kind[hbm_rdata_id[4:0]] == MK_DIRECT_HBM);
                     hbm_rq_is_sethdr_w <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_SETHDR_WAIT);
                     hbm_rq_is_hash_w   <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_TAG_HASH_WAIT);
+                    hbm_rq_beat        <= m_beat_cnt[hbm_rdata_id[4:0]];
+                    hbm_rq_b_eq1       <= (m_beat_cnt[hbm_rdata_id[4:0]] == 5'd1);
+                    hbm_rq_b_eq3       <= (m_beat_cnt[hbm_rdata_id[4:0]] == 5'd3);
+                    hbm_rq_m_wr        <= m_wr[hbm_rdata_id[4:0]];
+                    hbm_rq_m_cslot     <= m_cslot[hbm_rdata_id[4:0]];
+                    hbm_rq_hum_v       <= rdi_hv;
+                    hbm_rq_hum_1w      <= rdc_h1w;
+                    hbm_rq_hum_miss    <= rdi_hmiss;
+                    hbm_rq_hum_rem     <= rdi_hrem;
+                    hbm_rq_hum_rem_eq1 <= (rdi_hrem == 8'd1);
+                    hbm_rq_hum_rem_eq2 <= (rdi_hrem == 8'd2);
+                    hbm_rq_hum_miss_b  <= rdi_miss_b;
+                    hbm_rq_hum_want_1w <= rdi_w1w;
+                    hbm_rq_needs_rdata <= rdi_nrd;
+                    hbm_rq_hum_pt      <= hum_is_pt[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_mtc_hit <= hum_mtc_hit[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_wr      <= hum_wr[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_bursts  <= hum_bursts[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_ch_le1  <= (hum_chunk[hbm_rdata_id[1:0]] <= 5'd1);
+                    hbm_rq_hum_req_id  <= hum_req_id[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_mode    <= hum_mode[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_chunk   <= hum_chunk[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_blk     <= hum_blk[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_ext_tag <= hum_ext_tag[hbm_rdata_id[1:0]];
+                    hbm_rq_hum_subline <= hum_subline[hbm_rdata_id[1:0]];
                 end
             end else if (hbm_rdata_valid && hbm_rdata_ready) begin
                 hbm_rskid_v       <= 1'b1;
@@ -3657,6 +3827,10 @@ module pc_hbm3e_ctrl_rev3 #(
                     bk_rq_m_valid      <= m_valid[bk_rskid_id];
                     bk_rq_is_byp_w     <= m_valid[bk_rskid_id] && (m_state[bk_rskid_id] == MS_BK_BYP_WAIT);
                     bk_rq_is_prom_w    <= m_valid[bk_rskid_id] && (m_state[bk_rskid_id] == MS_BK_PROM_WAIT);
+                    bk_rq_beat         <= bk_rskid_beat_fw;
+                    bk_rq_b_eq0        <= (bk_rskid_beat_fw == 5'd0);
+                    bk_rq_b_eq1        <= (bk_rskid_beat_fw == 5'd1);
+                    bk_rq_b_eq15       <= (bk_rskid_beat_fw == 5'd15);
                     bk_rskid_v  <= 1'b0;
                 end else if (bk_rdata_valid && bk_rdata_ready) begin
                     bk_rq_v     <= 1'b1;
@@ -3680,6 +3854,10 @@ module pc_hbm3e_ctrl_rev3 #(
                     bk_rq_m_valid      <= m_valid[bk_rdata_id];
                     bk_rq_is_byp_w     <= m_valid[bk_rdata_id] && (m_state[bk_rdata_id] == MS_BK_BYP_WAIT);
                     bk_rq_is_prom_w    <= m_valid[bk_rdata_id] && (m_state[bk_rdata_id] == MS_BK_PROM_WAIT);
+                    bk_rq_beat         <= bk_rdata_beat_fw;
+                    bk_rq_b_eq0        <= (bk_rdata_beat_fw == 5'd0);
+                    bk_rq_b_eq1        <= (bk_rdata_beat_fw == 5'd1);
+                    bk_rq_b_eq15       <= (bk_rdata_beat_fw == 5'd15);
                 end else begin
                     bk_rq_v <= 1'b0;
                 end
@@ -3706,6 +3884,10 @@ module pc_hbm3e_ctrl_rev3 #(
                     bk_rq_m_valid      <= m_valid[bk_rdata_id];
                     bk_rq_is_byp_w     <= m_valid[bk_rdata_id] && (m_state[bk_rdata_id] == MS_BK_BYP_WAIT);
                     bk_rq_is_prom_w    <= m_valid[bk_rdata_id] && (m_state[bk_rdata_id] == MS_BK_PROM_WAIT);
+                    bk_rq_beat         <= m_beat_cnt[bk_rdata_id];
+                    bk_rq_b_eq0        <= (m_beat_cnt[bk_rdata_id] == 5'd0);
+                    bk_rq_b_eq1        <= (m_beat_cnt[bk_rdata_id] == 5'd1);
+                    bk_rq_b_eq15       <= (m_beat_cnt[bk_rdata_id] == 5'd15);
                 end
             end else if (bk_rdata_valid && bk_rdata_ready) begin
                 bk_rskid_v    <= 1'b1;
@@ -3949,9 +4131,10 @@ module pc_hbm3e_ctrl_rev3 #(
                         codec_lane_id           <= cs_free_idx;
                         codec_in_bursts         <= 8'd16;
                         codec_out_ready         <= 1'b1;
-                        cs_is_wr[cs_free_idx]   <= 1'b0;
-                        cs_ge14[cs_free_idx]    <= 1'b0;
-                        cs_kind[cs_free_idx]    <= 3'd2;
+                        cs_is_wr[cs_free_idx]     <= 1'b0;
+                        cs_is_gpu_wr[cs_free_idx] <= 1'b1;
+                        cs_ge14[cs_free_idx]      <= 1'b0;
+                        cs_kind[cs_free_idx]      <= 3'd2;
                         cs_idx[cs_free_idx]     <= mshr_free_idx;
                     // G1: cs_out_cnt already 0 on idle slot
                         m_cslot[mshr_free_idx]  <= cs_free_idx;
@@ -4074,6 +4257,13 @@ module pc_hbm3e_ctrl_rev3 #(
                                                (mtc_data_rdata[84:80] > 5'd16) ? 5'd16 : mtc_data_rdata[84:80];
                 if (mtc_data_rdata[17:16] == WAY_COMP) begin
                     m_kind[mtc_dat_mshr_i]  <= MK_Q4_COMP_RD;
+                    if (m_mode[mtc_dat_mshr_i] == DC_Q4_UNCOMP) begin
+                        mtc_sram_ce    <= 1'b1;
+                        mtc_sram_we    <= 1'b0;
+                        mtc_sram_addr  <= mtc_dat_addr_q;
+                        mtc_tag_wdata  <= 72'd0;
+                        mtc_tag_way_we <= (4'b0001 << mtc_dat_addr_q[1:0]);
+                    end
                 end else if (mtc_data_rdata[17:16] == WAY_UNCOMP) begin
                     m_kind[mtc_dat_mshr_i]  <= MK_DIRECT_HBM;
                 end else begin
@@ -4089,6 +4279,7 @@ module pc_hbm3e_ctrl_rev3 #(
                     mtc_sram_ce                <= 1'b1;
                     mtc_sram_we                <= 1'b0;
                     mtc_sram_addr              <= {mtc_tag_set_q, mtc_hit_w};
+                    mtc_dat_addr_q             <= {mtc_tag_set_q, mtc_hit_w};
                     mtc_dat_mshr_v             <= 2'd1;
                     mtc_dat_mshr_i             <= mtc_tag_mshr_i;
                 end else begin
@@ -4203,7 +4394,7 @@ module pc_hbm3e_ctrl_rev3 #(
                     hbm_wr_owner   <= 2'd2;
                 end
                 // Priority 2 (Stage H1): Pure-flop hbm_pick_*_q -> 25b Kogge-Stone adder + issue (<=14 lvls!)
-                else if (hbm_pick_v_q) begin
+                else if (bh_p2_active) begin
                     tmp_set_idx = {hbm_pick_chunk_q[2:0], hbm_pick_blk_q[10:3]};
                     if (hbm_pick_state_q == MS_TAG_HASH_CMD) begin
                         hbm_cmd_valid             <= 1'b1;
@@ -4274,6 +4465,7 @@ module pc_hbm3e_ctrl_rev3 #(
                                 codec_in_bursts                  <= {3'd0, hbm_pick_sub_b_q};
                                 codec_out_ready                  <= 1'b1;
                                 cs_is_wr[cs_free_idx]            <= hbm_pick_wr_q;
+                                cs_is_gpu_wr[cs_free_idx]        <= 1'b0;
                                 cs_ge14[cs_free_idx]             <= 1'b0;
                                 cs_kind[cs_free_idx]             <= 3'd1;
                                 cs_idx[cs_free_idx]              <= hbm_pick_i_q;
@@ -4336,9 +4528,10 @@ module pc_hbm3e_ctrl_rev3 #(
                     codec_lane_id   <= cs_free_idx;
                     codec_in_bursts <= 8'd16;
                     codec_out_ready <= 1'b1;
-                    cs_is_wr[cs_free_idx]   <= 1'b0;
-                    cs_ge14[cs_free_idx]    <= 1'b0;
-                    cs_kind[cs_free_idx]    <= 3'd3;
+                    cs_is_wr[cs_free_idx]     <= 1'b0;
+                    cs_is_gpu_wr[cs_free_idx] <= 1'b0;
+                    cs_ge14[cs_free_idx]      <= 1'b0;
+                    cs_kind[cs_free_idx]      <= 3'd3;
                     cs_idx[cs_free_idx]     <= {4'd0, vbq_enc_free_eb};
                     // G1: cs_out_cnt already 0 on idle slot
                 end else if (drain_active && (drain_st == 4'd7) && cs_has_free && !codec_cmd_valid && !fe_gpu_wr_resv) begin
@@ -4355,9 +4548,10 @@ module pc_hbm3e_ctrl_rev3 #(
                     codec_lane_id   <= cs_free_idx;
                     codec_in_bursts <= {3'd0, drain_sub_b};
                     codec_out_ready <= 1'b1;
-                    cs_is_wr[cs_free_idx]   <= 1'b0;
-                    cs_ge14[cs_free_idx]    <= 1'b0;
-                    cs_kind[cs_free_idx]    <= 3'd4;
+                    cs_is_wr[cs_free_idx]     <= 1'b0;
+                    cs_is_gpu_wr[cs_free_idx] <= 1'b0;
+                    cs_ge14[cs_free_idx]      <= 1'b0;
+                    cs_kind[cs_free_idx]      <= 3'd4;
                     cs_idx[cs_free_idx]     <= 5'd0;
                     // G1: cs_out_cnt already 0 on idle slot
                     codec_mshr_idx  <= {2'd0, cs_free_idx}; // stash drain cslot
@@ -4515,11 +4709,11 @@ module pc_hbm3e_ctrl_rev3 #(
             // =================================================================
             if (hbm_rq_v && hbm_rq_consume) begin
                 // ---- J1: Fast HUM Direct Read Return (PT / 1w_64B!) ----
-                if (hbm_id_is_hum && hum_valid[hbm_hum_i]) begin
-                    if (hum_is_1w[hbm_hum_i] && (hum_1w_miss[hbm_hum_i] || (!hbm_rq_tag_hit && (hum_rem[hbm_hum_i] == 8'd2)))) begin
+                if (hbm_id_is_hum && hbm_rq_hum_v) begin
+                    if (hbm_rq_hum_miss_b) begin
                         // 1w_64B inline-ECC tag miss -> drain beat 2 cleanly, then promote to MSHR!
                         hum_1w_miss[hbm_hum_i] <= 1'b1;
-                        if (hum_rem[hbm_hum_i] == 8'd1) begin
+                        if (hbm_rq_hum_rem_eq1) begin
                             hum_valid[hbm_hum_i]   <= 1'b0;
                             hum_1w_miss[hbm_hum_i] <= 1'b0;
                             if (mshr_has_free) begin
@@ -4529,32 +4723,29 @@ module pc_hbm3e_ctrl_rev3 #(
                                 m_bk_w_acc[mshr_free_idx]  <= 5'd0;
                                 m_page_res[mshr_free_idx]  <= 1'b0;
                                 m_mtc_hit[mshr_free_idx]   <= 1'b0;
-                    // G2: m_beat_cnt already 0 on idle/cmd MSHR
                             end
                         end else begin
-                            hum_rem[hbm_hum_i] <= hum_rem[hbm_hum_i] - 8'd1;
+                            hum_rem[hbm_hum_i] <= hbm_rq_hum_rem - 8'd1;
                         end
                     end else begin
                         // Registered 256b host_rdata output (0 comb feedthrough!)
                         host_rdata_valid <= 1'b1;
                         host_rdata       <= hbm_rq_d;
-                        host_rdata_last  <= (hum_rem[hbm_hum_i] == 8'd1);
-                        host_rdata_id    <= hum_req_id[hbm_hum_i];
-                        if (hum_rem[hbm_hum_i] == 8'd1) begin
+                        host_rdata_last  <= hbm_rq_hum_rem_eq1;
+                        host_rdata_id    <= hbm_rq_hum_req_id;
+                        if (hbm_rq_hum_rem_eq1) begin
                             hum_valid[hbm_hum_i]  <= 1'b0;
                             stat_hum_hits         <= stat_hum_hits + 16'd1;
                             rp_v[2]               <= 1'b1;
                             rp_pkt[2]             <= pack_resp(
-                                hum_req_id[hbm_hum_i], 1'b0, hum_mode[hbm_hum_i],
-                                hum_is_pt[hbm_hum_i], 1'b0, hum_mtc_hit[hbm_hum_i],
-                                1'b0, 1'b0, hum_bursts[hbm_hum_i],
-                                hum_is_1w[hbm_hum_i],
-                                (hum_is_pt[hbm_hum_i] ? 3'd5 : (hum_is_1w[hbm_hum_i] ? 3'd1 : 3'd0)),
+                                hbm_rq_hum_req_id, 1'b0, hbm_rq_hum_mode,
+                                hbm_rq_hum_pt, 1'b0, hbm_rq_hum_mtc_hit,
+                                1'b0, 1'b0, hbm_rq_hum_bursts,
+                                hbm_rq_hum_1w,
+                                (hbm_rq_hum_pt ? 3'd5 : (hbm_rq_hum_1w ? 3'd1 : 3'd0)),
                                 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);
-                            if (hum_is_1w[hbm_hum_i] && (hum_chunk[hbm_hum_i] <= 5'd1)) begin
-                            end
                         end else begin
-                            hum_rem[hbm_hum_i] <= hum_rem[hbm_hum_i] - 8'd1;
+                            hum_rem[hbm_hum_i] <= hbm_rq_hum_rem - 8'd1;
                         end
                     end
                 end
@@ -4564,16 +4755,16 @@ module pc_hbm3e_ctrl_rev3 #(
                         MS_TAG_HASH_WAIT: begin
                             if (beat_hash_hit && !m_hash_hit[hbm_mshr_i]) begin
                                 m_hash_hit[hbm_mshr_i] <= 1'b1;
-                                m_hash_way[hbm_mshr_i] <= {m_beat_cnt[hbm_mshr_i][1:0], beat_hash_slot};
+                                m_hash_way[hbm_mshr_i] <= {hbm_rq_beat[1:0], beat_hash_slot};
                             end
-                            if (m_beat_cnt[hbm_mshr_i] == 5'd3) begin
+                            if (hbm_rq_b_eq3) begin
                                 m_beat_cnt[hbm_mshr_i] <= 5'd0;
                                 if (m_hash_hit[hbm_mshr_i] || beat_hash_hit) begin
                                 end else begin
                                     m_page_res[hbm_mshr_i] <= 1'b0;
                                 end
                             end else begin
-                                m_beat_cnt[hbm_mshr_i] <= m_beat_cnt[hbm_mshr_i] + 5'd1;
+                                m_beat_cnt[hbm_mshr_i] <= hbm_rq_beat + 5'd1;
                             end
                         end
 
@@ -4584,28 +4775,30 @@ module pc_hbm3e_ctrl_rev3 #(
                             m_sub_b[hbm_mshr_i]      <= (hbm_rq_d[84:80] == 5'd0) ? 5'd6 :
                                                         (hbm_rq_d[84:80] > 5'd16) ? 5'd16 : hbm_rq_d[84:80];
 
-                            // Refill 16KB MTC entry cleanly
-                            mtc_sram_ce    <= 1'b1;
-                            mtc_sram_we    <= 1'b1;
-                            mtc_sram_addr  <= {m_blk[hbm_mshr_i][9:3], plru_victim(mtc_plru[m_blk[hbm_mshr_i][9:3]])};
-                            mtc_data_wdata <= hbm_rq_d;
-                            mtc_tag_wdata  <= {4{1'b1, 1'b0, 1'b1, m_ext_tag[hbm_mshr_i][3:0], m_blk[hbm_mshr_i][20:10]}};
-                            mtc_tag_way_we <= (4'b0001 << plru_victim(mtc_plru[m_blk[hbm_mshr_i][9:3]]));
+                            // Refill 16KB MTC entry cleanly (skip WAY_COMP under DC_Q4_UNCOMP lazy-decomp!)
+                            if (!((hbm_rq_d[17:16] == WAY_COMP) && (hbm_rq_m_mode == DC_Q4_UNCOMP))) begin
+                                mtc_sram_ce    <= 1'b1;
+                                mtc_sram_we    <= 1'b1;
+                                mtc_sram_addr  <= {hbm_rq_m_blk[9:3], plru_victim(mtc_plru[hbm_rq_m_blk[9:3]])};
+                                mtc_data_wdata <= hbm_rq_d;
+                                mtc_tag_wdata  <= {4{1'b1, 1'b0, 1'b1, hbm_rq_m_ext_tag[3:0], hbm_rq_m_blk[20:10]}};
+                                mtc_tag_way_we <= (4'b0001 << plru_victim(mtc_plru[hbm_rq_m_blk[9:3]]));
+                            end
 
                             if (hbm_rq_d[17:16] == WAY_ZERO) begin
                                 // Zero way hit -> return 2 zero beats immediately!
                                 host_rdata_valid    <= 1'b1;
                                 host_rdata          <= 256'd0;
                                 host_rdata_last     <= 1'b0;
-                                host_rdata_id       <= m_req_id[hbm_mshr_i];
+                                host_rdata_id       <= hbm_rq_m_req_id;
                                 hrd_ser_v           <= 1'b1;
                                 hrd_ser_d1          <= 256'd0;
-                                hrd_ser_id          <= m_req_id[hbm_mshr_i];
-                                hrd_ser_wr          <= m_wr[hbm_mshr_i];
+                                hrd_ser_id          <= hbm_rq_m_req_id;
+                                hrd_ser_wr          <= hbm_rq_m_wr;
                                 hrd_ser_dbc_hit     <= 1'b0;
                                 hrd_ser_zero_hit    <= 1'b1;
                                 hrd_ser_coal        <= 1'b0;
-                                hrd_ser_mode        <= m_mode[hbm_mshr_i];
+                                hrd_ser_mode        <= hbm_rq_m_mode;
                                 hrd_ser_resp_pend   <= 1'b1;
                             end else if (hbm_rq_d[17:16] == WAY_COMP) begin
                                 m_kind[hbm_mshr_i]  <= MK_Q4_COMP_RD;
@@ -4622,7 +4815,7 @@ module pc_hbm3e_ctrl_rev3 #(
                                 // Invalidate victim MTC way immediately so MTC holds zero stale WAY_UNCOMP!
                                 mtc_sram_ce    <= 1'b1;
                                 mtc_sram_we    <= 1'b0;
-                                mtc_sram_addr  <= {m_blk[hbm_mshr_i][9:3], 2'b00};
+                                mtc_sram_addr  <= {hbm_rq_m_blk[9:3], 2'b00};
                                 mtc_tag_wdata  <= 72'd0;
                                 mtc_tag_way_we <= 4'b0001;
                             end
@@ -4630,27 +4823,25 @@ module pc_hbm3e_ctrl_rev3 #(
                         end
 
                         MS_COMP_DEC_WAIT: begin
-                            if (m_kind[hbm_mshr_i] == MK_DIRECT_HBM) begin
+                            if (hbm_rq_is_dir_rd) begin
                                 host_rdata_valid <= 1'b1;
                                 host_rdata       <= hbm_rq_d;
-                                host_rdata_last  <= (m_beat_cnt[hbm_mshr_i] == 5'd1);
-                                host_rdata_id    <= m_req_id[hbm_mshr_i];
-                                if (m_beat_cnt[hbm_mshr_i] == 5'd1) begin
+                                host_rdata_last  <= hbm_rq_b_eq1;
+                                host_rdata_id    <= hbm_rq_m_req_id;
+                                if (hbm_rq_b_eq1) begin
                                     m_beat_cnt[hbm_mshr_i] <= 5'd0;
                                     rp_v[2]               <= 1'b1;
                                     rp_pkt[2]             <= pack_resp(
-                                        m_req_id[hbm_mshr_i], 1'b0, m_mode[hbm_mshr_i],
-                                        1'b0, 1'b0, m_mtc_hit[hbm_mshr_i], 1'b0, 1'b0, 8'd2,
+                                        hbm_rq_m_req_id, 1'b0, hbm_rq_m_mode,
+                                        1'b0, 1'b0, hbm_rq_m_mtc_hit, 1'b0, 1'b0, 8'd2,
                                         1'b1, 3'd1, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);
-                                    if (m_chunk[hbm_mshr_i] <= 5'd1) begin
-                                    end
                                 end else begin
                                     m_beat_cnt[hbm_mshr_i] <= 5'd1;
                                 end
                             end else begin
                                 codec_in_valid  <= 1'b1;
                                 codec_in_data   <= hbm_rq_d;
-                                codec_stream_id <= {1'b0, m_cslot[hbm_mshr_i]};
+                                codec_stream_id <= {1'b0, hbm_rq_m_cslot};
                             end
                         end
 
@@ -4727,75 +4918,67 @@ module pc_hbm3e_ctrl_rev3 #(
                     // 64B (2-beat) MBPF bypass or 1w_64B miss -> emit registered host_rdata!
                     host_rdata_valid <= 1'b1;
                     host_rdata       <= bk_rq_d;
-                    host_rdata_last  <= (m_beat_cnt[bk_rq_id] == 5'd1) || bk_rq_last;
-                    host_rdata_id    <= m_req_id[bk_rq_id];
-                    if ((m_beat_cnt[bk_rq_id] == 5'd1) || bk_rq_last) begin
+                    host_rdata_last  <= bk_rq_b_eq1 || bk_rq_last;
+                    host_rdata_id    <= bk_rq_m_req_id;
+                    if (bk_rq_b_eq1 || bk_rq_last) begin
                         m_beat_cnt[bk_rq_id] <= 5'd0;
                         // BUG-R2-02 + DATA-R2-04 fix: read per-MSHR beat-0 from BeatBuf[0xE0..0xFF], then install 2 bursts into HBM3E!
-                        if (!m_mbpf_byp[bk_rq_id] && (m_mode[bk_rq_id] == DC_1W_64B)) begin
+                        if (bk_rq_is_1w_mode) begin
                             inst1w_st   <= 3'd4;
                             inst1w_mshr <= bk_rq_id;
-                            inst1w_addr <= {m_chunk[bk_rq_id][3:0], m_blk[bk_rq_id][16:0], m_subline[bk_rq_id], 1'b0};
+                            inst1w_addr <= {bk_rq_m_chunk[3:0], bk_rq_m_blk[16:0], bk_rq_m_subline, 1'b0};
                             inst1w_b1   <= bk_rq_d;
-                        end else begin
                         end
                         rp_v[3]               <= 1'b1;
                         rp_pkt[3]             <= pack_resp(
-                            m_req_id[bk_rq_id], m_wr[bk_rq_id], m_mode[bk_rq_id],
+                            bk_rq_m_req_id, bk_rq_m_wr, bk_rq_m_mode,
                             1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 8'd2,
-                            1'b0, 3'd0, 1'b0, m_mbpf_byp[bk_rq_id], 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);
-                        if (m_chunk[bk_rq_id] <= 5'd1) begin
-                        end
+                            1'b0, 3'd0, 1'b0, bk_rq_m_mbpf_byp, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);
                     end else begin
-                        if (!m_mbpf_byp[bk_rq_id] && (m_mode[bk_rq_id] == DC_1W_64B)) begin
-                        end
-                        m_beat_cnt[bk_rq_id] <= m_beat_cnt[bk_rq_id] + 5'd1;
+                        m_beat_cnt[bk_rq_id] <= bk_rq_beat + 5'd1;
                     end
                 end else if (bk_rq_is_prom_w) begin
                     // 512B (16-beat) Promotion with CRITICAL-WORD-FIRST (CWF) on beats 0..1!
-                    if (m_beat_cnt[bk_rq_id] < 5'd2) begin
+                    if (bk_rq_b_eq0 || bk_rq_b_eq1) begin
                         host_rdata_valid <= 1'b1;
                         host_rdata       <= bk_rq_d;
-                        host_rdata_last  <= (m_beat_cnt[bk_rq_id] == 5'd1);
-                        host_rdata_id    <= m_req_id[bk_rq_id];
-                        if (m_beat_cnt[bk_rq_id] == 5'd1) begin
+                        host_rdata_last  <= bk_rq_b_eq1;
+                        host_rdata_id    <= bk_rq_m_req_id;
+                        if (bk_rq_b_eq1) begin
                             // CWF COMPLETE ON BEAT 2 — return to CPU immediately while beats 2..15 fill!
                             stat_cwf_serves         <= stat_cwf_serves + 16'd1;
                             rp_v[3]                 <= 1'b1;
                             rp_pkt[3]               <= pack_resp(
-                                m_req_id[bk_rq_id], m_wr[bk_rq_id], m_mode[bk_rq_id],
+                                bk_rq_m_req_id, bk_rq_m_wr, bk_rq_m_mode,
                                 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 8'd2,
                                 1'b0, 3'd0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0);
                         end
                     end
                     // Write 2-bank DBC on the fly (8 parallel cycles, CWF subline rotated, dedicated bk_fill_even_q!)
-                    alloc_dbc_e = m_dbc_entry[bk_rq_id];
-                    if (!m_beat_cnt[bk_rq_id][0]) begin
+                    alloc_dbc_e = bk_rq_m_dbc_ent;
+                    if (!bk_rq_beat[0]) begin
                         bk_fill_even_q <= bk_rq_d;
-                    end else begin
                     end
 
-                    if ((m_beat_cnt[bk_rq_id] == 5'd15) || bk_rq_last) begin
+                    if (bk_rq_b_eq15 || bk_rq_last) begin
                         m_beat_cnt[bk_rq_id] <= 5'd0;
-                        if (m_chunk[bk_rq_id] <= 5'd1) begin
-                        end
-                        if (m_wr[bk_rq_id]) begin
+                        if (bk_rq_m_wr) begin
                             // DATA-R2-02(b): Overlay real 64B host_wdata from BeatBuf onto promoted DBC subline!
                             dbc_ov_st   <= 3'd1;
                             dbc_ov_mshr <= bk_rq_id;
-                            dbc_ov_ent  <= alloc_dbc_e;
-                            dbc_ov_subl <= m_subline[bk_rq_id];
+                            dbc_ov_ent  <= bk_rq_m_dbc_ent;
+                            dbc_ov_subl <= bk_rq_m_subline;
                         end else begin
-                            dbc_tag[alloc_dbc_e] <= {m_chunk[bk_rq_id], m_blk[bk_rq_id][20:4]};
+                            dbc_tag[bk_rq_m_dbc_ent] <= {bk_rq_m_chunk, bk_rq_m_blk[20:4]};
                             for (k = 0; k < 4; k = k + 1) begin
                                 if (coal_valid[k] && (coal_mshr[k] == bk_rq_id)) begin
                                     coal_ready[k]   <= 1'b1;
-                                    coal_dbc_ent[k] <= alloc_dbc_e;
+                                    coal_dbc_ent[k] <= bk_rq_m_dbc_ent;
                                 end
                             end
                         end
                     end else begin
-                        m_beat_cnt[bk_rq_id] <= m_beat_cnt[bk_rq_id] + 5'd1;
+                        m_beat_cnt[bk_rq_id] <= bk_rq_beat + 5'd1;
                     end
                 end
             end
@@ -4910,8 +5093,9 @@ module pc_hbm3e_ctrl_rev3 #(
                         hbm_wr_from_buf         <= 1'b1;
                         hbm_wr_buf_pref         <= 2'd2;
                         m_resp_b[c_eg_mshr]     <= c_skid_outb[4:0];
-                        m_bypass[c_eg_mshr]     <= c_skid_byp;
-                        cs_out_cnt[c_skid_slot] <= 5'd0;
+                        m_bypass[c_eg_mshr]       <= c_skid_byp;
+                        cs_is_gpu_wr[c_skid_slot] <= 1'b0;
+                        cs_out_cnt[c_skid_slot]   <= 5'd0;
                     end else begin
                         cs_out_cnt[c_skid_slot] <= c_eg_cnt + 5'd1;
                     end
@@ -5081,8 +5265,8 @@ module pc_hbm3e_ctrl_rev3 #(
                 if (vbq_rd_pipe == 2'd2) begin
                     if (!hbm_cmd_valid && !fe_doing_dbc_rd && (dbc_ov_st != 3'd6) &&
                         !(wcol_active && (wcol_kind == 2'd0)) &&
-                        !(c_skid_v && c_skid_is_k1 && c_skid_cnt[0]) &&
-                        !bk_rq_v) begin
+                        !c_skid_k1_odd &&
+                        !(bk_rq_v && bk_rq_is_prom_w)) begin
                         vbq_rd_pipe    <= 2'd1;
                     end
                 end else if (vbq_rd_pipe == 2'd1) begin

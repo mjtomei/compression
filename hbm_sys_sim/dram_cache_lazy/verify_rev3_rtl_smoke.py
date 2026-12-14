@@ -42,7 +42,7 @@ from run_cpu_rev2_e1_m1024_bist_clamped import parse_e1_bist_eval_json
 
 ROOT = Path("/home/matt/compression")
 DRIVER_SO = SIM_DIR / "libhbm_dramcache_rev3_verilator_cosim.so"
-DEFAULT_REV3_RTL_SO = ROOT / "fc_signoff/hbm_pareto_test/dramcache_signoff/rev3/libhbm_rev3_rtl_cosim.so"
+DEFAULT_REV3_RTL_SO = ROOT / "fc_signoff/hbm_pareto_test/dramcache_signoff/libhbm_rev3_rtl_cosim.so"
 EVAL_JSON = ROOT / "results/e1_m1024_bist_clamped_eval.json"
 OUT_JSON = ROOT / "results/rev3_rtl_smoke_6wl_verify.json"
 

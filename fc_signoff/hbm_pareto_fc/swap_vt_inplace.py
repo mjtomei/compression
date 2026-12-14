@@ -184,6 +184,8 @@ def main():
                     help="Minimum post-swap 0.50V setup slack guardband (promote-back if below)")
     ap.add_argument("--clk-port", default="clk")
     ap.add_argument("--keep-slvt-regex", default=r"clkbuf|clkload|cts|u_ht_|u_lane_icg|bclamp|bist")
+    ap.add_argument("--io-delay-070-ps", type=float, default=0.0,
+                    help="Optional input/output delay (ps) at 0.70V so macro IO cones stay SLVT when tight")
     ap.add_argument("--write-sdf", action="store_true", default=True)
     args = ap.parse_args()
 
@@ -234,6 +236,14 @@ def main():
     lib050_tcl = "\n".join(f"read_liberty {p}" for p in libs_050)
     libff_tcl = "\n".join(f"read_liberty {p}" for p in libs_ff)
 
+    io_tcl_070 = ""
+    if args.io_delay_070_ps > 0.0:
+        io_tcl_070 = f"""set _io_in [list]
+foreach _p [all_inputs] {{ if {{[get_name $_p] ne "{args.clk_port}"}} {{ lappend _io_in $_p }} }}
+set_input_delay {args.io_delay_070_ps:.3f} -clock clk $_io_in
+set_output_delay {args.io_delay_070_ps:.3f} -clock clk [all_outputs]
+set_load 12.0 [all_outputs]"""
+
     # Pass 1 & 2: 0.70V TT Slack-Guided In-Place swapMaster + closed-loop critical-path guard
     swap_tcl = args.out_dir / "run_vt_swap_070v.tcl"
     swap_tcl.write_text(f"""set_thread_count 1
@@ -244,6 +254,7 @@ read_spef {out_spef}
 create_clock -name clk -period {args.period_070_ps:.3f} [get_ports {args.clk_port}]
 set_propagated_clock [all_clocks]
 set_clock_transition 15.0 [all_clocks]
+{io_tcl_070}
 set wns_pre [sta::worst_slack -max]
 set hns_pre [sta::worst_slack -min]
 puts "PRE_SWAP_070V WNS_MAX_PS=$wns_pre WNS_MIN_PS=$hns_pre"

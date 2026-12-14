@@ -486,10 +486,16 @@ exit
 
 
 def make_vsrc(csv_path: Path, die_w_um: float, die_h_um: float, pitch_um: float, voltage: float):
-    nx = max(2, int(die_w_um // pitch_um) + 1)
-    ny = max(2, int(die_h_um // pitch_um) + 1)
-    xs = [round(2.0 + i * (die_w_um - 4.0) / max(1, nx - 1), 3) for i in range(nx)]
-    ys = [round(2.0 + j * (die_h_um - 4.0) / max(1, ny - 1), 3) for j in range(ny)]
+    import math
+    inset_x = min(6.0, die_w_um * 0.1)
+    inset_y = min(6.0, die_h_um * 0.1)
+    span_x = max(1.0, die_w_um - 2.0 * inset_x)
+    span_y = max(1.0, die_h_um - 2.0 * inset_y)
+    # Guarantee actual bump spacing <= pitch_um everywhere across the die
+    nx = max(2, math.ceil(span_x / pitch_um) + 1)
+    ny = max(2, math.ceil(span_y / pitch_um) + 1)
+    xs = [round(inset_x + i * span_x / max(1, nx - 1), 3) for i in range(nx)]
+    ys = [round(inset_y + j * span_y / max(1, ny - 1), 3) for j in range(ny)]
     lines = [f"{x},{y},6.0,{voltage}" for x in xs for y in ys]
     csv_path.write_text("\n".join(lines) + "\n")
     return len(lines)

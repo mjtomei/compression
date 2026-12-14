@@ -364,6 +364,8 @@ struct RtlAddrMapper {
     int s_fol_sets = 10;
     int total_rev3_sets = 64;
     int n_q4_buckets = 1;
+    std::array<int, 8> chunk_sets{};
+    std::array<int, 8> chunk_set_base{};
     bool dual_mode = false;
     bool rev3_mode = false;
     std::unordered_map<uint64_t, uint32_t> page_uid_map;
@@ -382,8 +384,20 @@ struct RtlAddrMapper {
             int S = std::max(8, std::min(2048, static_cast<int>(std::llround(q4_eff_bytes / 32768.0))));
             s_ldr_sets = std::max(1, std::min(16, S / 16));
             int rem_fol = std::max(6, S - 2 * s_ldr_sets);
-            s_fol_sets = std::max(1, std::min(256, (rem_fol + 3) / 6));
-            total_rev3_sets = 2 * s_ldr_sets + 6 * s_fol_sets;
+            int base_f = rem_fol / 6;
+            int extra_f = rem_fol % 6;
+            chunk_sets[0] = s_ldr_sets;
+            chunk_sets[1] = s_ldr_sets;
+            for (int c = 2; c < 8; ++c) {
+                chunk_sets[c] = std::max(1, std::min(256, base_f + ((c - 2) < extra_f ? 1 : 0)));
+            }
+            int acc = 0;
+            for (int c = 0; c < 8; ++c) {
+                chunk_set_base[c] = acc;
+                acc += chunk_sets[c];
+            }
+            total_rev3_sets = acc;
+            s_fol_sets = std::max(1, base_f);
             n_q4_buckets = 8;
             s_q4_sets = s_fol_sets;
         } else if (!dual_mode) {
@@ -428,10 +442,10 @@ struct RtlAddrMapper {
         uint64_t h = splitmix64(orig_page4k ^ 0x123456789ABCDEF0ULL);
         if (rev3_mode) {
             int slot = static_cast<int>(h % static_cast<uint64_t>(total_rev3_sets));
-            if (slot < s_ldr_sets) return 0u;
-            if (slot < 2 * s_ldr_sets) return 1u;
-            int f = (slot - 2 * s_ldr_sets) / s_fol_sets;
-            return static_cast<uint8_t>(2 + std::min(5, f));
+            for (int c = 0; c < 8; ++c) {
+                if (slot < chunk_set_base[c] + chunk_sets[c]) return static_cast<uint8_t>(c);
+            }
+            return 7u;
         }
         if (!dual_mode) {
             return static_cast<uint8_t>(h % static_cast<uint64_t>(n_q4_buckets));
@@ -451,8 +465,9 @@ struct RtlAddrMapper {
         if (cur_chunk_mode == 0) {
             p_lo10 = static_cast<uint32_t>(h % static_cast<uint64_t>(p_1w_pages));
         } else if (rev3_mode) {
-            int ns = (target_chunk < 2) ? s_ldr_sets : s_fol_sets;
-            uint32_t s_idx = static_cast<uint32_t>(h % static_cast<uint64_t>(ns));
+            int tc = std::min<int>(7, target_chunk);
+            int ns = std::max(1, chunk_sets[tc]);
+            uint32_t s_idx = static_cast<uint32_t>(chunk_set_base[tc] + static_cast<int>(h % static_cast<uint64_t>(ns))) & 0xFFu;
             p_lo10 = s_idx | ((uid & 0x3u) << 8);
         } else {
             uint32_t s_idx = static_cast<uint32_t>(h % static_cast<uint64_t>(s_q4_sets));
@@ -642,18 +657,19 @@ int run_cpu_rev3_stage1_rtl_cosim_bwcap(
     const int n_rtl_pcs = std::max(1, std::min(pc_cap, auto_pcs));
     const uint64_t per_pc_target_bytes = std::max<uint64_t>(32768ULL, target_bytes / static_cast<uint64_t>(n_rtl_pcs));
 
-    // Dimensional Q8 Roofline CSRs:
-    //   - Rev-3 (is_rev3): exact per-PC wall-clock cycle units matching RTL's per-PC inv_mlp_q8 = 256 / host_inflight_rd_cnt
-    //     and 4th Codec Wall rf_cod1_q = ldr_cod_cyc << 5 (= 256 / N_CSLOT):
-    //       hbm_inv_q8 = 256 * ctrl_ghz / 32.0  (1 PC = 32 GB/s HBM pin BW -> 8 @ 1.0 GHz)
-    //       bk_inv_q8  = 256 * ctrl_ghz / (backing_bw_gbs / n_rtl_pcs) (per-PC fair share of backing tier!)
+    // Dimensional Q8 Roofline CSRs (exact 32-byte burst units matching RTL ldr_hbm_bytes/ldr_bk_*_bytes!):
+    //   - Rev-3 (is_rev3): exact per-RTL-PC wall-clock cycle units for 32-byte bursts:
+    //       per_pc_hbm_gbs = 1024.0 / n_rtl_pcs (32-PC 1024 GB/s HBM3E stack shared across n_rtl_pcs -> 256 GB/s @ 4 PCs)
+    //       hbm_inv_q8 = 256 * 32 * ctrl_ghz / per_pc_hbm_gbs (= 32 @ 4 PCs, 255 @ 32 PCs)
+    //       bk_inv_q8  = 256 * 32 * ctrl_ghz / (backing_bw_gbs / n_rtl_pcs) (= 256 DDR5, 512 CXL3 @ 4 PCs)
     //   - Legacy Rev-2: preserved verbatim for regression parity.
+    const double per_pc_hbm_gbs = 1024.0 / static_cast<double>(std::max(1, n_rtl_pcs));
     const uint8_t hbm_inv_q8 = is_rev3
-        ? static_cast<uint8_t>(std::max<long long>(1LL, std::min<long long>(255LL, std::llround(256.0 * ctrl_ghz / 32.0))))
+        ? static_cast<uint8_t>(std::max<long long>(1LL, std::min<long long>(255LL, std::llround(256.0 * 32.0 * ctrl_ghz / per_pc_hbm_gbs))))
         : static_cast<uint8_t>(std::max<long long>(1LL, std::min<long long>(255LL, std::llround(256.0 * static_cast<double>(n_cores) * ctrl_ghz / 640.0))));
     const double per_pc_bk_gbs = std::max(1.0, backing_bw_gbs / static_cast<double>(n_rtl_pcs));
     const uint16_t bk_inv_q8 = is_rev3
-        ? static_cast<uint16_t>(std::max<long long>(1LL, std::min<long long>(1023LL, std::llround(256.0 * ctrl_ghz / per_pc_bk_gbs))))
+        ? static_cast<uint16_t>(std::max<long long>(1LL, std::min<long long>(1023LL, std::llround(256.0 * 32.0 * ctrl_ghz / per_pc_bk_gbs))))
         : static_cast<uint16_t>(std::max<long long>(1LL, std::min<long long>(1023LL, std::llround(256.0 * static_cast<double>(n_cores) * ctrl_ghz / std::max(1.0, backing_bw_gbs)))));
 
     std::array<void*, MAX_RTL_PCS> rtl_ctxs{};
@@ -834,9 +850,14 @@ int run_cpu_rev3_stage1_rtl_cosim_bwcap(
         else global_quorum_mode = 2;
         psel_p0 = avg_p;
         for (int r = 0; r < n_rtl_pcs; ++r) {
-            g_rtl.set_quorum(rtl_ctxs[r], /*quorum_ovr=*/1u, global_quorum_mode, /*is_leader_pc=*/(r == 0) ? 1u : 0u);
-            uint8_t c_lo = (r == 0) ? 2 : 0;
-            for (uint8_t ch = c_lo; ch < 8; ++ch) chunk_modes[r][ch] = global_quorum_mode;
+            // Start Pass 1 with all PCs obeying unanimous Pass-0 Global Quorum (0% leader tax);
+            // PC 0 pulses periodic 1/8 duty-cycle re-probe windows during Pass 1 (matching 1/32 PCs on real chip)!
+            g_rtl.set_quorum(rtl_ctxs[r], /*quorum_ovr=*/1u, global_quorum_mode, /*is_leader_pc=*/0u);
+            if (global_quorum_mode == 0) {
+                for (uint8_t ch = 0; ch < 8; ++ch) g_rtl.set_chunk_mode_csr(rtl_ctxs[r], ch, 0, (ch < 2) ? 1 : 0);
+            }
+            g_rtl.step(rtl_ctxs[r], (global_quorum_mode == 0) ? 1024 : 4);
+            for (uint8_t ch = 0; ch < 8; ++ch) chunk_modes[r][ch] = global_quorum_mode;
         }
     }
     // Reset RTL telemetry counters + JEDEC/Backing timing queues (keep warmed-up SRAMs & tags!)
@@ -1235,11 +1256,20 @@ int run_cpu_rev3_stage1_rtl_cosim_bwcap(
         }
 
         if (is_rev3 && g_rtl.set_quorum && g_rtl.get_local_vote && ((ctrl_clk & 127ULL) == 127ULL)) {
+            // Duty-cycled 1/8 phase-change re-probe on PC 0 (active during last 16K of each 128K-cycle epoch)
+            uint64_t epoch_pos = ctrl_clk & 131071ULL;
+            bool probe_on = (epoch_pos >= 114688ULL);
             uint8_t lv = g_rtl.get_local_vote(rtl_ctxs[0]);
-            if (lv <= 2 && lv != global_quorum_mode) {
+            if (probe_on && lv <= 2 && lv != global_quorum_mode) {
                 global_quorum_mode = lv;
                 for (int rr = 0; rr < n_rtl_pcs; ++rr) {
-                    g_rtl.set_quorum(rtl_ctxs[rr], 1u, global_quorum_mode, (rr == 0) ? 1u : 0u);
+                    g_rtl.set_quorum(rtl_ctxs[rr], 1u, global_quorum_mode, (rr == 0 && probe_on) ? 1u : 0u);
+                }
+            } else if ((ctrl_clk & 16383ULL) == 127ULL) {
+                g_rtl.set_quorum(rtl_ctxs[0], 1u, global_quorum_mode, probe_on ? 1u : 0u);
+                if (probe_on && global_quorum_mode != 0) {
+                    g_rtl.set_chunk_mode_csr(rtl_ctxs[0], 0, 2, 1);
+                    g_rtl.set_chunk_mode_csr(rtl_ctxs[0], 1, 1, 1);
                 }
             }
         }
@@ -1248,6 +1278,28 @@ int run_cpu_rev3_stage1_rtl_cosim_bwcap(
             stall_watchdog = 0;
         } else if (++stall_watchdog > 200000ULL) {
             // Hard deadlock watchdog: record timeout and break cleanly!
+            if (std::getenv("REV3_DBG_TIMEOUT")) {
+                std::fprintf(stderr, "[REV3_TIMEOUT] ctrl_clk=%llu global_quorum=%u\n",
+                             static_cast<unsigned long long>(ctrl_clk), static_cast<unsigned>(global_quorum_mode));
+                for (int rr = 0; rr < n_rtl_pcs; ++rr) {
+                    Rev2RtlStats dst{};
+                    g_rtl.get_stats(rtl_ctxs[rr], &dst);
+                    uint8_t lv = g_rtl.get_local_vote ? g_rtl.get_local_vote(rtl_ctxs[rr]) : 99;
+                    std::fprintf(stderr,
+                        "  PC%d: inf=%u can_push=%d lv=%u drains=%llu mshr_full=%llu vbq_full=%llu lazy=%llu incomp=%llu ddbc=%llu clk=%llu to=%llu ch0=%u ch2=%u\n",
+                        rr, g_rtl.inflight_cnt(rtl_ctxs[rr]), g_rtl.can_push(rtl_ctxs[rr]),
+                        static_cast<unsigned>(lv),
+                        static_cast<unsigned long long>(dst.chunk_drain_events),
+                        static_cast<unsigned long long>(dst.mshr_full_cyc),
+                        static_cast<unsigned long long>(dst.vbq_full_cyc),
+                        static_cast<unsigned long long>(dst.lazy_comp_triggers),
+                        static_cast<unsigned long long>(dst.incomp_evict_triggers),
+                        static_cast<unsigned long long>(dst.dirty_dbc_hbm_wbs),
+                        static_cast<unsigned long long>(dst.codec_clk_en_cyc),
+                        static_cast<unsigned long long>(dst.rtl_timeouts),
+                        static_cast<unsigned>(chunk_modes[rr][0]), static_cast<unsigned>(chunk_modes[rr][2]));
+                }
+            }
             watchdog_timeouts++;
             break;
         }
@@ -1370,7 +1422,7 @@ int run_cpu_rev3_stage1_rtl_cosim_bwcap(
     out->hw_n_mshr                = agg_st.hw_n_mshr;
     out->hw_n_vbq                 = agg_st.hw_n_vbq;
     out->rtl_1w_pages             = static_cast<uint32_t>(mappers[0].p_1w_pages * n_rtl_pcs);
-    out->rtl_q4_total_sets        = static_cast<uint32_t>(mappers[0].n_q4_buckets * mappers[0].s_q4_sets * n_rtl_pcs);
+    out->rtl_q4_total_sets        = static_cast<uint32_t>((mappers[0].rev3_mode ? mappers[0].total_rev3_sets : (mappers[0].n_q4_buckets * mappers[0].s_q4_sets)) * n_rtl_pcs);
 
     if (qstats) {
         // Flush final partial instantaneous-BW windows

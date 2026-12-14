@@ -42,6 +42,8 @@ MODS = [
     {"name": "u0_gpu_head_0",                "flush": 16, "cliff_ghz": 3.60},
     {"name": "u0_gpu_head_1",                "flush": 16, "cliff_ghz": 3.60},
     {"name": "blk_hfv3_online_ctrl_d78",     "flush": 16, "cliff_ghz": 3.60},
+    {"name": "blk_hfv3_online_ctrl_d162",    "flush": 16, "cliff_ghz": 3.60},
+    {"name": "blk_hfv3_online_ctrl_d384",    "flush": 16, "cliff_ghz": 3.60},
 ]
 
 

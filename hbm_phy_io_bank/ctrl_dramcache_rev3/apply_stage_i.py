@@ -1294,4 +1294,1182 @@ def apply_stage_i(s: str) -> str:
         "J2 Block F latch mtc_tag_cmp_q/set_q",
     )
 
+    return apply_stage_k(s)
+
+
+def apply_stage_k(s: str) -> str:
+    """
+    Stage-K Final HF-Hop Closure Pass:
+      K1: Pre-latch bk_rq_beat[4:0] & bk_rq_b_eq0/1/15 (with same-ID forwarding)
+          and replace ALL remaining m_*[bk_rq_id] reads in wires & Block K with pure flops!
+          -> kills top physical path (score=40, 8 HF-hops into dbc0/1_data_wdata, buf_sram_*, rf_acc_*)!
+      K2: Pre-latch hbm_rq_beat[4:0] + hbm_rq_b_eq1/3 + hbm_rq_m_wr/cslot + ALL hbm_rq_hum_*
+          (with same-ID & same-HUM forwarding) and precompute 1-bit pure flops:
+          hbm_rq_hum_want_1w, hbm_rq_hum_miss_b, hbm_rq_needs_rdata!
+          Replace ALL remaining hum_*[hbm_hum_i] & m_*[hbm_mshr_i] reads in wires, mshr_load_*,
+          Block J1 & Block J2 with pure flops!
+          -> kills #2 physical path (score=35, 7 HF-hops into 2,016 clk_mshr FFs)!
+    """
+    # 1. Declarations
+    s = must_replace(
+        s,
+        "    reg [6:0]   mtc_tag_set_q;\n",
+        "    reg [6:0]   mtc_tag_set_q;\n"
+        "    // Stage-K1: Pre-latched bk_rq beat counter & eq flags (0 32:1 muxes on bk_rq_id!)\n"
+        "    reg [4:0]   bk_rq_beat;\n"
+        "    reg         bk_rq_b_eq0, bk_rq_b_eq1, bk_rq_b_eq15;\n"
+        "    // Stage-K2: Pre-latched hbm_rq beat + HUM state & 1-bit consume flags (0 muxes on hbm_rq_id!)\n"
+        "    reg [4:0]   hbm_rq_beat;\n"
+        "    reg         hbm_rq_b_eq1, hbm_rq_b_eq3;\n"
+        "    reg         hbm_rq_m_wr;\n"
+        "    reg [2:0]   hbm_rq_m_cslot;\n"
+        "    reg         hbm_rq_hum_v, hbm_rq_hum_1w, hbm_rq_hum_miss, hbm_rq_hum_pt, hbm_rq_hum_mtc_hit, hbm_rq_hum_wr;\n"
+        "    reg [7:0]   hbm_rq_hum_rem, hbm_rq_hum_bursts;\n"
+        "    reg         hbm_rq_hum_rem_eq1, hbm_rq_hum_rem_eq2, hbm_rq_hum_ch_le1;\n"
+        "    reg         hbm_rq_hum_want_1w, hbm_rq_hum_miss_b, hbm_rq_needs_rdata;\n"
+        "    reg [5:0]   hbm_rq_hum_req_id;\n"
+        "    reg [1:0]   hbm_rq_hum_mode;\n"
+        "    reg [4:0]   hbm_rq_hum_chunk;\n"
+        "    reg [20:0]  hbm_rq_hum_blk;\n"
+        "    reg [7:0]   hbm_rq_hum_ext_tag;\n"
+        "    reg [2:0]   hbm_rq_hum_subline;\n",
+        "K1/K2 decls",
+    )
+
+    # 2. Pure-flop combinational wires (hum_want_1w_promote, buf_wr_bk1w, hum_is_1w_miss_beat,
+    #    hbm_needs_rdata, bk_prom_odd_clash, bk_prom_ov_busy, bk_1w_b1_busy)
+    s = must_replace(
+        s,
+        "    wire hum_want_1w_promote = hbm_rq_v && hbm_id_is_hum &&\n"
+        "                               hum_valid[hbm_hum_i] && hum_is_1w[hbm_hum_i] &&\n"
+        "                               (hum_rem[hbm_hum_i] == 8'd1) &&\n"
+        "                               (hum_1w_miss[hbm_hum_i] || !hbm_rq_tag_hit);\n",
+        "    wire hum_want_1w_promote = hbm_rq_v && hbm_rq_hum_want_1w;\n",
+        "K2 hum_want_1w_promote 1-gate",
+    )
+    s = must_replace(
+        s,
+        "    wire buf_wr_bk1w      = bk_is_1w_prom_b && (m_beat_cnt[bk_rq_id] == 5'd0) && !bk_rq_last;\n",
+        "    wire buf_wr_bk1w      = bk_is_1w_prom_b && bk_rq_b_eq0 && !bk_rq_last;\n",
+        "K1 buf_wr_bk1w pure flop",
+    )
+    s = must_replace(
+        s,
+        "    wire hum_is_1w_miss_beat = hbm_id_is_hum && hum_valid[hbm_hum_i] && hum_is_1w[hbm_hum_i] &&\n"
+        "                               (hum_1w_miss[hbm_hum_i] || (!hbm_rq_tag_hit && (hum_rem[hbm_hum_i] == 8'd2)));\n"
+        "    wire hbm_is_desc_wait    = hbm_rq_is_desc_w;\n"
+        "    wire hbm_is_dir_rd       = hbm_rq_is_dir_rd;\n"
+        "    wire hbm_needs_rdata     = (hbm_id_is_hum && !hum_is_1w_miss_beat) || hbm_is_dir_rd || hbm_is_desc_wait;\n",
+        "    wire hum_is_1w_miss_beat = hbm_rq_hum_miss_b;\n"
+        "    wire hbm_is_desc_wait    = hbm_rq_is_desc_w;\n"
+        "    wire hbm_is_dir_rd       = hbm_rq_is_dir_rd;\n"
+        "    wire hbm_needs_rdata     = hbm_rq_needs_rdata;\n",
+        "K2 hum_is_1w_miss_beat & hbm_needs_rdata 0-gate",
+    )
+    s = must_replace(
+        s,
+        "    wire bk_prom_odd_clash = bk_rq_v && bk_rq_is_prom_w &&\n"
+        "                             m_beat_cnt[bk_rq_id][0] &&\n"
+        "                             ((dbc_ov_st == 3'd6) || (c_skid_v && c_skid_is_k1 && c_skid_cnt[0]));\n"
+        "    wire l1_ov_req         = c_skid_v && c_skid_is_k1 && ((c_skid_cnt == 5'd15) || c_skid_done) &&\n"
+        "                             c_skid_wr;\n"
+        "    wire bk_prom_ov_busy   = bk_rq_v && bk_rq_is_prom_w &&\n"
+        "                             bk_rq_m_wr && ((m_beat_cnt[bk_rq_id] == 5'd15) || bk_rq_last) &&\n"
+        "                             ((dbc_ov_st != 3'd0) || dbc_ov_pend_v || l1_ov_req);\n"
+        "\n"
+        "    wire bk_1w_b0_clash = buf_wr_bk1w && (buf_wr_codec || buf_wr_hbm || (wcol_active && (wcol_kind == 2'd2)));\n"
+        "    wire bk_1w_b1_busy  = bk_is_1w_prom_b && ((m_beat_cnt[bk_rq_id] == 5'd1) || bk_rq_last) && (inst1w_st != 3'd0);\n",
+        "    wire bk_prom_odd_clash = bk_rq_v && bk_rq_is_prom_w &&\n"
+        "                             bk_rq_beat[0] &&\n"
+        "                             ((dbc_ov_st == 3'd6) || (c_skid_v && c_skid_is_k1 && c_skid_cnt[0]));\n"
+        "    wire l1_ov_req         = c_skid_v && c_skid_is_k1 && ((c_skid_cnt == 5'd15) || c_skid_done) &&\n"
+        "                             c_skid_wr;\n"
+        "    wire bk_prom_ov_busy   = bk_rq_v && bk_rq_is_prom_w &&\n"
+        "                             bk_rq_m_wr && (bk_rq_b_eq15 || bk_rq_last) &&\n"
+        "                             ((dbc_ov_st != 3'd0) || dbc_ov_pend_v || l1_ov_req);\n"
+        "\n"
+        "    wire bk_1w_b0_clash = buf_wr_bk1w && (buf_wr_codec || buf_wr_hbm || (wcol_active && (wcol_kind == 2'd2)));\n"
+        "    wire bk_1w_b1_busy  = bk_is_1w_prom_b && (bk_rq_b_eq1 || bk_rq_last) && (inst1w_st != 3'd0);\n",
+        "K1 bk_prom/bk_1w pure flops",
+    )
+
+    # 3. mshr_load_* pure flops (kills 4:1 hum mux into 2,016 clk_mshr FFs!)
+    s = must_replace(
+        s,
+        "        end else if (hum_do_1w_promote) begin\n"
+        "            mshr_load_en        = 1'b1;\n"
+        "            mshr_load_idx       = mshr_free_idx;\n"
+        "            mshr_load_req_id    = hum_req_id[hbm_hum_i];\n"
+        "            mshr_load_wr        = hum_wr[hbm_hum_i];\n"
+        "            mshr_load_mode      = DC_1W_64B;\n"
+        "            mshr_load_chunk     = hum_chunk[hbm_hum_i];\n"
+        "            mshr_load_blk       = hum_blk[hbm_hum_i];\n"
+        "            mshr_load_ext_tag   = hum_ext_tag[hbm_hum_i];\n"
+        "            mshr_load_subline   = hum_subline[hbm_hum_i];\n"
+        "            mshr_load_tier_b    = 1'b0;\n"
+        "            mshr_load_sec_b     = 3'd4;\n"
+        "        end\n",
+        "        end else if (hum_do_1w_promote) begin\n"
+        "            mshr_load_en        = 1'b1;\n"
+        "            mshr_load_idx       = mshr_free_idx;\n"
+        "            mshr_load_req_id    = hbm_rq_hum_req_id;\n"
+        "            mshr_load_wr        = hbm_rq_hum_wr;\n"
+        "            mshr_load_mode      = DC_1W_64B;\n"
+        "            mshr_load_chunk     = hbm_rq_hum_chunk;\n"
+        "            mshr_load_blk       = hbm_rq_hum_blk;\n"
+        "            mshr_load_ext_tag   = hbm_rq_hum_ext_tag;\n"
+        "            mshr_load_subline   = hbm_rq_hum_subline;\n"
+        "            mshr_load_tier_b    = 1'b0;\n"
+        "            mshr_load_sec_b     = 3'd4;\n"
+        "        end\n",
+        "K2 mshr_load pure flops",
+    )
+
+    # 4. ev_j_*, ev_k_*, dbc_addr_par, rf_ev_j1, ev_j2_hash_e pure flops
+    s = must_replace(
+        s,
+        "    wire ev_j_hum         = ev_j_go && hbm_id_is_hum && hum_valid[hbm_hum_i];\n"
+        "    wire ev_j_hum_miss    = ev_j_hum && hum_is_1w[hbm_hum_i] && (hum_1w_miss[hbm_hum_i] || (!hbm_rq_tag_hit && (hum_rem[hbm_hum_i] == 8'd2)));\n"
+        "    wire ev_j_hum_1w_prom = ev_j_hum_miss && (hum_rem[hbm_hum_i] == 8'd1) && mshr_has_free;\n"
+        "    wire ev_j_hum_hit_end = ev_j_hum && !ev_j_hum_miss && (hum_rem[hbm_hum_i] == 8'd1);\n"
+        "    wire ev_j_mshr        = ev_j_go && !ev_j_hum && hbm_id_is_mshr && hbm_rq_m_valid;\n"
+        "    wire ev_j_zero        = ev_j_mshr && hbm_rq_is_desc_w && (hbm_rq_d[17:16] == WAY_ZERO);\n"
+        "    wire ev_j_dir_end     = ev_j_mshr && hbm_rq_is_dir_rd && (m_beat_cnt[hbm_mshr_i] == 5'd1);\n",
+        "    wire ev_j_hum         = ev_j_go && hbm_id_is_hum && hbm_rq_hum_v;\n"
+        "    wire ev_j_hum_miss    = ev_j_hum && hbm_rq_hum_miss_b;\n"
+        "    wire ev_j_hum_1w_prom = ev_j_hum_miss && hbm_rq_hum_rem_eq1 && mshr_has_free;\n"
+        "    wire ev_j_hum_hit_end = ev_j_hum && !ev_j_hum_miss && hbm_rq_hum_rem_eq1;\n"
+        "    wire ev_j_mshr        = ev_j_go && !ev_j_hum && hbm_id_is_mshr && hbm_rq_m_valid;\n"
+        "    wire ev_j_zero        = ev_j_mshr && hbm_rq_is_desc_w && (hbm_rq_d[17:16] == WAY_ZERO);\n"
+        "    wire ev_j_dir_end     = ev_j_mshr && hbm_rq_is_dir_rd && hbm_rq_b_eq1;\n",
+        "K2 ev_j_* pure flops",
+    )
+    s = must_replace(
+        s,
+        "    wire ev_k_byp_last    = ev_k_byp && ((m_beat_cnt[bk_rq_id] == 5'd1) || bk_rq_last);\n"
+        "    wire ev_k_byp_clr_mv  = ev_k_byp_last && !bk_rq_is_1w_mode;\n"
+        "    wire ev_k_byp_b0_buf  = ev_k_byp && !ev_k_byp_last && bk_rq_is_1w_mode;\n"
+        "    wire ev_k_prom        = ev_k_go && bk_rq_is_prom_w;\n"
+        "    wire ev_k_prom_odd    = ev_k_prom && m_beat_cnt[bk_rq_id][0];\n"
+        "    wire ev_k_prom_last   = ev_k_prom && ((m_beat_cnt[bk_rq_id] == 5'd15) || bk_rq_last);\n",
+        "    wire ev_k_byp_last    = ev_k_byp && (bk_rq_b_eq1 || bk_rq_last);\n"
+        "    wire ev_k_byp_clr_mv  = ev_k_byp_last && !bk_rq_is_1w_mode;\n"
+        "    wire ev_k_byp_b0_buf  = ev_k_byp && !ev_k_byp_last && bk_rq_is_1w_mode;\n"
+        "    wire ev_k_prom        = ev_k_go && bk_rq_is_prom_w;\n"
+        "    wire ev_k_prom_odd    = ev_k_prom && bk_rq_beat[0];\n"
+        "    wire ev_k_prom_last   = ev_k_prom && (bk_rq_b_eq15 || bk_rq_last);\n",
+        "K1 ev_k_* pure flops",
+    )
+    s = must_replace(
+        s,
+        "        (ev_k_prom_odd   ? {ev_k_dbc_e, (bk_rq_m_subline + m_beat_cnt[bk_rq_id][3:1])} : 9'd0) |\n",
+        "        (ev_k_prom_odd   ? {ev_k_dbc_e, (bk_rq_m_subline + bk_rq_beat[3:1])} : 9'd0) |\n",
+        "K1 dbc_addr_par pure flop",
+    )
+    s = must_replace(
+        s,
+        "    wire rf_ev_j1    = ev_j_hum_hit_end && hum_is_1w[hbm_hum_i] && (hum_chunk[hbm_hum_i] <= 5'd1);\n",
+        "    wire rf_ev_j1    = ev_j_hum_hit_end && hbm_rq_hum_1w && hbm_rq_hum_ch_le1;\n",
+        "K2 rf_ev_j1 pure flop",
+    )
+    s = must_replace(
+        s,
+        "    wire       ev_j2_hash_e = ev_j_mshr && hbm_rq_is_hash_w && (m_beat_cnt[hbm_mshr_i] == 5'd3);\n",
+        "    wire       ev_j2_hash_e = ev_j_mshr && hbm_rq_is_hash_w && hbm_rq_b_eq3;\n",
+        "K2 ev_j2_hash_e pure flop",
+    )
+
+    # 5. Forwarding helper wires right before always @(posedge clk)
+    k_fw_wires = """
+    // Stage-K1/K2: Exact same-ID / same-HUM forwarding wires for hbm_rq & bk_rq skid reloads!
+    wire [4:0] bk_rq_beat_inc =
+        ((bk_rq_is_byp_w && (bk_rq_b_eq1 || bk_rq_last)) ||
+         (bk_rq_is_prom_w && (bk_rq_b_eq15 || bk_rq_last))) ? 5'd0 : (bk_rq_beat + 5'd1);
+    wire [4:0] bk_rskid_beat_fw = (bk_rq_m_valid && (bk_rskid_id == bk_rq_id)) ? bk_rq_beat_inc : m_beat_cnt[bk_rskid_id];
+    wire [4:0] bk_rdata_beat_fw = (bk_rq_m_valid && (bk_rdata_id == bk_rq_id)) ? bk_rq_beat_inc : m_beat_cnt[bk_rdata_id];
+
+    wire [4:0] hbm_rq_beat_inc =
+        hbm_rq_is_hash_w ? (hbm_rq_b_eq3 ? 5'd0 : (hbm_rq_beat + 5'd1)) :
+        hbm_rq_is_dir_rd ? (hbm_rq_b_eq1 ? 5'd0 : 5'd1) : hbm_rq_beat;
+    wire       hbm_rskid_same_m  = hbm_id_is_mshr && hbm_rq_m_valid && (hbm_rskid_id < 6'd32) && (hbm_rskid_id[4:0] == hbm_mshr_i);
+    wire       hbm_rdata_same_m  = hbm_id_is_mshr && hbm_rq_m_valid && (hbm_rdata_id < 6'd32) && (hbm_rdata_id[4:0] == hbm_mshr_i);
+    wire [4:0] hbm_rskid_beat_fw = hbm_rskid_same_m ? hbm_rq_beat_inc : m_beat_cnt[hbm_rskid_id[4:0]];
+    wire [4:0] hbm_rdata_beat_fw = hbm_rdata_same_m ? hbm_rq_beat_inc : m_beat_cnt[hbm_rdata_id[4:0]];
+
+    wire       hbm_rskid_is_hum_w = (hbm_rskid_id >= 6'd32) && (hbm_rskid_id < 6'd36);
+    wire       hbm_rdata_is_hum_w = (hbm_rdata_id >= 6'd32) && (hbm_rdata_id < 6'd36);
+    wire       hbm_rskid_same_h   = hbm_id_is_hum && hbm_rq_hum_v && hbm_rskid_is_hum_w && (hbm_rskid_id[1:0] == hbm_hum_i);
+    wire       hbm_rdata_same_h   = hbm_id_is_hum && hbm_rq_hum_v && hbm_rdata_is_hum_w && (hbm_rdata_id[1:0] == hbm_hum_i);
+    wire       hbm_hum_nxt_v      = !hbm_rq_hum_rem_eq1;
+    wire [7:0] hbm_hum_nxt_rem    = hbm_rq_hum_rem - 8'd1;
+    wire       hbm_hum_nxt_miss   = hbm_rq_hum_rem_eq1 ? 1'b0 : (hbm_rq_hum_miss || hbm_rq_hum_miss_b);
+
+    // Precomputed capture values for rskid (consumed), rdata (consumed), and rdata (idle !hbm_rq_v)
+    wire       rs_hv     = hbm_rskid_same_h ? hbm_hum_nxt_v    : hum_valid[hbm_rskid_id[1:0]];
+    wire [7:0] rs_hrem   = hbm_rskid_same_h ? hbm_hum_nxt_rem  : hum_rem[hbm_rskid_id[1:0]];
+    wire       rs_hmiss  = hbm_rskid_same_h ? hbm_hum_nxt_miss : hum_1w_miss[hbm_rskid_id[1:0]];
+    wire       rs_h1w    = hum_is_1w[hbm_rskid_id[1:0]];
+    wire       rs_miss_b = hbm_rskid_is_hum_w && rs_hv && rs_h1w && (rs_hmiss || (!hbm_rskid_tag_hit && (rs_hrem == 8'd2)));
+    wire       rs_w1w    = hbm_rskid_is_hum_w && rs_hv && rs_h1w && (rs_hrem == 8'd1) && (rs_hmiss || !hbm_rskid_tag_hit);
+    wire       rs_desc   = (hbm_rskid_id < 6'd32) && m_valid[hbm_rskid_id[4:0]] && (m_state[hbm_rskid_id[4:0]] == MS_TAG_DESC_WAIT);
+    wire       rs_dir    = (hbm_rskid_id < 6'd32) && m_valid[hbm_rskid_id[4:0]] && (m_state[hbm_rskid_id[4:0]] == MS_COMP_DEC_WAIT) && (m_kind[hbm_rskid_id[4:0]] == MK_DIRECT_HBM);
+    wire       rs_nrd    = (hbm_rskid_is_hum_w && !rs_miss_b) || rs_dir || rs_desc;
+
+    wire       rdc_hv     = hbm_rdata_same_h ? hbm_hum_nxt_v    : hum_valid[hbm_rdata_id[1:0]];
+    wire [7:0] rdc_hrem   = hbm_rdata_same_h ? hbm_hum_nxt_rem  : hum_rem[hbm_rdata_id[1:0]];
+    wire       rdc_hmiss  = hbm_rdata_same_h ? hbm_hum_nxt_miss : hum_1w_miss[hbm_rdata_id[1:0]];
+    wire       rdc_h1w    = hum_is_1w[hbm_rdata_id[1:0]];
+    wire       rdc_miss_b = hbm_rdata_is_hum_w && rdc_hv && rdc_h1w && (rdc_hmiss || (!hbm_inline_tag_hit && (rdc_hrem == 8'd2)));
+    wire       rdc_w1w    = hbm_rdata_is_hum_w && rdc_hv && rdc_h1w && (rdc_hrem == 8'd1) && (rdc_hmiss || !hbm_inline_tag_hit);
+    wire       rd_desc    = (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_TAG_DESC_WAIT);
+    wire       rd_dir     = (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_COMP_DEC_WAIT) && (m_kind[hbm_rdata_id[4:0]] == MK_DIRECT_HBM);
+    wire       rdc_nrd    = (hbm_rdata_is_hum_w && !rdc_miss_b) || rd_dir || rd_desc;
+
+    wire       rdi_hv     = hum_valid[hbm_rdata_id[1:0]];
+    wire [7:0] rdi_hrem   = hum_rem[hbm_rdata_id[1:0]];
+    wire       rdi_hmiss  = hum_1w_miss[hbm_rdata_id[1:0]];
+    wire       rdi_miss_b = hbm_rdata_is_hum_w && rdi_hv && rdc_h1w && (rdi_hmiss || (!hbm_inline_tag_hit && (rdi_hrem == 8'd2)));
+    wire       rdi_w1w    = hbm_rdata_is_hum_w && rdi_hv && rdc_h1w && (rdi_hrem == 8'd1) && (rdi_hmiss || !hbm_inline_tag_hit);
+    wire       rdi_nrd    = (hbm_rdata_is_hum_w && !rdi_miss_b) || rd_dir || rd_desc;
+"""
+    s = must_replace(
+        s,
+        "    always @(posedge clk) begin\n"
+        "        if (!rst_n) begin\n"
+        "            // Registered streaming I/O outputs",
+        k_fw_wires + "\n"
+        "    always @(posedge clk) begin\n"
+        "        if (!rst_n) begin\n"
+        "            // Registered streaming I/O outputs",
+        "K1/K2 fw wires",
+    )
+
+    # 6. Resets
+    s = must_replace(
+        s,
+        "            mtc_tag_cmp_q <= 15'd0; mtc_tag_set_q <= 7'd0;\n",
+        "            mtc_tag_cmp_q <= 15'd0; mtc_tag_set_q <= 7'd0;\n"
+        "            bk_rq_beat <= 5'd0; bk_rq_b_eq0 <= 1'b1; bk_rq_b_eq1 <= 1'b0; bk_rq_b_eq15 <= 1'b0;\n"
+        "            hbm_rq_beat <= 5'd0; hbm_rq_b_eq1 <= 1'b0; hbm_rq_b_eq3 <= 1'b0;\n"
+        "            hbm_rq_m_wr <= 1'b0; hbm_rq_m_cslot <= 3'd0;\n"
+        "            hbm_rq_hum_v <= 1'b0; hbm_rq_hum_1w <= 1'b0; hbm_rq_hum_miss <= 1'b0; hbm_rq_hum_pt <= 1'b0;\n"
+        "            hbm_rq_hum_mtc_hit <= 1'b0; hbm_rq_hum_wr <= 1'b0; hbm_rq_hum_rem <= 8'd0; hbm_rq_hum_bursts <= 8'd0;\n"
+        "            hbm_rq_hum_rem_eq1 <= 1'b0; hbm_rq_hum_rem_eq2 <= 1'b0; hbm_rq_hum_ch_le1 <= 1'b0;\n"
+        "            hbm_rq_hum_want_1w <= 1'b0; hbm_rq_hum_miss_b <= 1'b0; hbm_rq_needs_rdata <= 1'b0;\n"
+        "            hbm_rq_hum_req_id <= 6'd0; hbm_rq_hum_mode <= 2'd0; hbm_rq_hum_chunk <= 5'd0;\n"
+        "            hbm_rq_hum_blk <= 21'd0; hbm_rq_hum_ext_tag <= 8'd0; hbm_rq_hum_subline <= 3'd0;\n",
+        "K1/K2 resets",
+    )
+
+    # 7. Capture in hbm_rq & bk_rq skid logic
+    def hbm_k2_lines(id_expr: str, beat_expr: str, hv: str, hrem: str, hmiss: str, h1w: str, mb: str, w1w: str, nrd: str) -> str:
+        i5 = f"{id_expr}[4:0]"
+        i2 = f"{id_expr}[1:0]"
+        return (
+            f"                    hbm_rq_beat        <= {beat_expr};\n"
+            f"                    hbm_rq_b_eq1       <= ({beat_expr} == 5'd1);\n"
+            f"                    hbm_rq_b_eq3       <= ({beat_expr} == 5'd3);\n"
+            f"                    hbm_rq_m_wr        <= m_wr[{i5}];\n"
+            f"                    hbm_rq_m_cslot     <= m_cslot[{i5}];\n"
+            f"                    hbm_rq_hum_v       <= {hv};\n"
+            f"                    hbm_rq_hum_1w      <= {h1w};\n"
+            f"                    hbm_rq_hum_miss    <= {hmiss};\n"
+            f"                    hbm_rq_hum_rem     <= {hrem};\n"
+            f"                    hbm_rq_hum_rem_eq1 <= ({hrem} == 8'd1);\n"
+            f"                    hbm_rq_hum_rem_eq2 <= ({hrem} == 8'd2);\n"
+            f"                    hbm_rq_hum_miss_b  <= {mb};\n"
+            f"                    hbm_rq_hum_want_1w <= {w1w};\n"
+            f"                    hbm_rq_needs_rdata <= {nrd};\n"
+            f"                    hbm_rq_hum_pt      <= hum_is_pt[{i2}];\n"
+            f"                    hbm_rq_hum_mtc_hit <= hum_mtc_hit[{i2}];\n"
+            f"                    hbm_rq_hum_wr      <= hum_wr[{i2}];\n"
+            f"                    hbm_rq_hum_bursts  <= hum_bursts[{i2}];\n"
+            f"                    hbm_rq_hum_ch_le1  <= (hum_chunk[{i2}] <= 5'd1);\n"
+            f"                    hbm_rq_hum_req_id  <= hum_req_id[{i2}];\n"
+            f"                    hbm_rq_hum_mode    <= hum_mode[{i2}];\n"
+            f"                    hbm_rq_hum_chunk   <= hum_chunk[{i2}];\n"
+            f"                    hbm_rq_hum_blk     <= hum_blk[{i2}];\n"
+            f"                    hbm_rq_hum_ext_tag <= hum_ext_tag[{i2}];\n"
+            f"                    hbm_rq_hum_subline <= hum_subline[{i2}];\n"
+        )
+
+    def bk_k1_lines(beat_expr: str) -> str:
+        return (
+            f"                    bk_rq_beat         <= {beat_expr};\n"
+            f"                    bk_rq_b_eq0        <= ({beat_expr} == 5'd0);\n"
+            f"                    bk_rq_b_eq1        <= ({beat_expr} == 5'd1);\n"
+            f"                    bk_rq_b_eq15       <= ({beat_expr} == 5'd15);\n"
+        )
+
+    # Patch the 3 hbm_rq capture sites (1: rskid consumed, 2: rdata consumed, 3: rdata idle !hbm_rq_v)
+    s = replace_section(
+        s,
+        "            // Stage-H1: 2-Entry Registered Skid Buffers for hbm_rdata & bk_rdata",
+        "            if (bk_rq_v && bk_rq_consume) begin",
+        lambda sec: (
+            sec.replace(
+                "                    hbm_rq_is_hash_w   <= (hbm_rskid_id < 6'd32) && m_valid[hbm_rskid_id[4:0]] && (m_state[hbm_rskid_id[4:0]] == MS_TAG_HASH_WAIT);\n"
+                "                    hbm_rskid_v       <= 1'b0;\n",
+                "                    hbm_rq_is_hash_w   <= (hbm_rskid_id < 6'd32) && m_valid[hbm_rskid_id[4:0]] && (m_state[hbm_rskid_id[4:0]] == MS_TAG_HASH_WAIT);\n"
+                + hbm_k2_lines("hbm_rskid_id", "hbm_rskid_beat_fw", "rs_hv", "rs_hrem", "rs_hmiss", "rs_h1w", "rs_miss_b", "rs_w1w", "rs_nrd")
+                + "                    hbm_rskid_v       <= 1'b0;\n",
+                1,
+            ).replace(
+                "                    hbm_rq_is_hash_w   <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_TAG_HASH_WAIT);\n"
+                "                end else begin\n",
+                "                    hbm_rq_is_hash_w   <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_TAG_HASH_WAIT);\n"
+                + hbm_k2_lines("hbm_rdata_id", "hbm_rdata_beat_fw", "rdc_hv", "rdc_hrem", "rdc_hmiss", "rdc_h1w", "rdc_miss_b", "rdc_w1w", "rdc_nrd")
+                + "                end else begin\n",
+                1,
+            ).replace(
+                "                    hbm_rq_is_hash_w   <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_TAG_HASH_WAIT);\n"
+                "                end\n"
+                "            end else if (hbm_rdata_valid && hbm_rdata_ready) begin\n",
+                "                    hbm_rq_is_hash_w   <= (hbm_rdata_id < 6'd32) && m_valid[hbm_rdata_id[4:0]] && (m_state[hbm_rdata_id[4:0]] == MS_TAG_HASH_WAIT);\n"
+                + hbm_k2_lines("hbm_rdata_id", "m_beat_cnt[hbm_rdata_id[4:0]]", "rdi_hv", "rdi_hrem", "rdi_hmiss", "rdc_h1w", "rdi_miss_b", "rdi_w1w", "rdi_nrd")
+                + "                end\n"
+                "            end else if (hbm_rdata_valid && hbm_rdata_ready) begin\n",
+                1,
+            )
+        ),
+        "K2 hbm_rq capture 3 sites",
+    )
+
+    # Patch the 3 bk_rq capture sites (1: rskid consumed, 2: rdata consumed, 3: rdata idle !bk_rq_v)
+    s = replace_section(
+        s,
+        "            if (bk_rq_v && bk_rq_consume) begin",
+        "            // B. Registered 2-Beat Host Read Serializer",
+        lambda sec: (
+            sec.replace(
+                "                    bk_rq_is_prom_w    <= m_valid[bk_rskid_id] && (m_state[bk_rskid_id] == MS_BK_PROM_WAIT);\n"
+                "                    bk_rskid_v  <= 1'b0;\n",
+                "                    bk_rq_is_prom_w    <= m_valid[bk_rskid_id] && (m_state[bk_rskid_id] == MS_BK_PROM_WAIT);\n"
+                + bk_k1_lines("bk_rskid_beat_fw")
+                + "                    bk_rskid_v  <= 1'b0;\n",
+                1,
+            ).replace(
+                "                    bk_rq_is_prom_w    <= m_valid[bk_rdata_id] && (m_state[bk_rdata_id] == MS_BK_PROM_WAIT);\n"
+                "                end else begin\n",
+                "                    bk_rq_is_prom_w    <= m_valid[bk_rdata_id] && (m_state[bk_rdata_id] == MS_BK_PROM_WAIT);\n"
+                + bk_k1_lines("bk_rdata_beat_fw")
+                + "                end else begin\n",
+                1,
+            ).replace(
+                "                    bk_rq_is_prom_w    <= m_valid[bk_rdata_id] && (m_state[bk_rdata_id] == MS_BK_PROM_WAIT);\n"
+                "                end\n"
+                "            end else if (bk_rdata_valid && bk_rdata_ready) begin\n",
+                "                    bk_rq_is_prom_w    <= m_valid[bk_rdata_id] && (m_state[bk_rdata_id] == MS_BK_PROM_WAIT);\n"
+                + bk_k1_lines("m_beat_cnt[bk_rdata_id]")
+                + "                end\n"
+                "            end else if (bk_rdata_valid && bk_rdata_ready) begin\n",
+                1,
+            )
+        ),
+        "K1 bk_rq capture 3 sites",
+    )
+
+    # 8. Replace ALL remaining hum_*[hbm_hum_i] & m_*[hbm_mshr_i] reads inside Block J1 & J2!
+    s = must_replace(
+        s,
+        "                // ---- J1: Fast HUM Direct Read Return (PT / 1w_64B!) ----\n"
+        "                if (hbm_id_is_hum && hum_valid[hbm_hum_i]) begin\n"
+        "                    if (hum_is_1w[hbm_hum_i] && (hum_1w_miss[hbm_hum_i] || (!hbm_rq_tag_hit && (hum_rem[hbm_hum_i] == 8'd2)))) begin\n"
+        "                        // 1w_64B inline-ECC tag miss -> drain beat 2 cleanly, then promote to MSHR!\n"
+        "                        hum_1w_miss[hbm_hum_i] <= 1'b1;\n"
+        "                        if (hum_rem[hbm_hum_i] == 8'd1) begin\n"
+        "                            hum_valid[hbm_hum_i]   <= 1'b0;\n"
+        "                            hum_1w_miss[hbm_hum_i] <= 1'b0;\n"
+        "                            if (mshr_has_free) begin\n"
+        "                                m_kind[mshr_free_idx]      <= MK_1W_HIT_OR_MIS;\n"
+        "                                m_hbm_b_acc[mshr_free_idx] <= 6'd2;\n"
+        "                                m_bk_r_acc[mshr_free_idx]  <= 5'd0;\n"
+        "                                m_bk_w_acc[mshr_free_idx]  <= 5'd0;\n"
+        "                                m_page_res[mshr_free_idx]  <= 1'b0;\n"
+        "                                m_mtc_hit[mshr_free_idx]   <= 1'b0;\n"
+        "                    // G2: m_beat_cnt already 0 on idle/cmd MSHR\n"
+        "                            end\n"
+        "                        end else begin\n"
+        "                            hum_rem[hbm_hum_i] <= hum_rem[hbm_hum_i] - 8'd1;\n"
+        "                        end\n"
+        "                    end else begin\n"
+        "                        // Registered 256b host_rdata output (0 comb feedthrough!)\n"
+        "                        host_rdata_valid <= 1'b1;\n"
+        "                        host_rdata       <= hbm_rq_d;\n"
+        "                        host_rdata_last  <= (hum_rem[hbm_hum_i] == 8'd1);\n"
+        "                        host_rdata_id    <= hum_req_id[hbm_hum_i];\n"
+        "                        if (hum_rem[hbm_hum_i] == 8'd1) begin\n"
+        "                            hum_valid[hbm_hum_i]  <= 1'b0;\n"
+        "                            stat_hum_hits         <= stat_hum_hits + 16'd1;\n"
+        "                            rp_v[2]               <= 1'b1;\n"
+        "                            rp_pkt[2]             <= pack_resp(\n"
+        "                                hum_req_id[hbm_hum_i], 1'b0, hum_mode[hbm_hum_i],\n"
+        "                                hum_is_pt[hbm_hum_i], 1'b0, hum_mtc_hit[hbm_hum_i],\n"
+        "                                1'b0, 1'b0, hum_bursts[hbm_hum_i],\n"
+        "                                hum_is_1w[hbm_hum_i],\n"
+        "                                (hum_is_pt[hbm_hum_i] ? 3'd5 : (hum_is_1w[hbm_hum_i] ? 3'd1 : 3'd0)),\n"
+        "                                1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);\n"
+        "                            if (hum_is_1w[hbm_hum_i] && (hum_chunk[hbm_hum_i] <= 5'd1)) begin\n"
+        "                            end\n"
+        "                        end else begin\n"
+        "                            hum_rem[hbm_hum_i] <= hum_rem[hbm_hum_i] - 8'd1;\n"
+        "                        end\n"
+        "                    end\n"
+        "                end\n",
+        "                // ---- J1: Fast HUM Direct Read Return (PT / 1w_64B!) ----\n"
+        "                if (hbm_id_is_hum && hbm_rq_hum_v) begin\n"
+        "                    if (hbm_rq_hum_miss_b) begin\n"
+        "                        // 1w_64B inline-ECC tag miss -> drain beat 2 cleanly, then promote to MSHR!\n"
+        "                        hum_1w_miss[hbm_hum_i] <= 1'b1;\n"
+        "                        if (hbm_rq_hum_rem_eq1) begin\n"
+        "                            hum_valid[hbm_hum_i]   <= 1'b0;\n"
+        "                            hum_1w_miss[hbm_hum_i] <= 1'b0;\n"
+        "                            if (mshr_has_free) begin\n"
+        "                                m_kind[mshr_free_idx]      <= MK_1W_HIT_OR_MIS;\n"
+        "                                m_hbm_b_acc[mshr_free_idx] <= 6'd2;\n"
+        "                                m_bk_r_acc[mshr_free_idx]  <= 5'd0;\n"
+        "                                m_bk_w_acc[mshr_free_idx]  <= 5'd0;\n"
+        "                                m_page_res[mshr_free_idx]  <= 1'b0;\n"
+        "                                m_mtc_hit[mshr_free_idx]   <= 1'b0;\n"
+        "                            end\n"
+        "                        end else begin\n"
+        "                            hum_rem[hbm_hum_i] <= hbm_rq_hum_rem - 8'd1;\n"
+        "                        end\n"
+        "                    end else begin\n"
+        "                        // Registered 256b host_rdata output (0 comb feedthrough!)\n"
+        "                        host_rdata_valid <= 1'b1;\n"
+        "                        host_rdata       <= hbm_rq_d;\n"
+        "                        host_rdata_last  <= hbm_rq_hum_rem_eq1;\n"
+        "                        host_rdata_id    <= hbm_rq_hum_req_id;\n"
+        "                        if (hbm_rq_hum_rem_eq1) begin\n"
+        "                            hum_valid[hbm_hum_i]  <= 1'b0;\n"
+        "                            stat_hum_hits         <= stat_hum_hits + 16'd1;\n"
+        "                            rp_v[2]               <= 1'b1;\n"
+        "                            rp_pkt[2]             <= pack_resp(\n"
+        "                                hbm_rq_hum_req_id, 1'b0, hbm_rq_hum_mode,\n"
+        "                                hbm_rq_hum_pt, 1'b0, hbm_rq_hum_mtc_hit,\n"
+        "                                1'b0, 1'b0, hbm_rq_hum_bursts,\n"
+        "                                hbm_rq_hum_1w,\n"
+        "                                (hbm_rq_hum_pt ? 3'd5 : (hbm_rq_hum_1w ? 3'd1 : 3'd0)),\n"
+        "                                1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);\n"
+        "                        end else begin\n"
+        "                            hum_rem[hbm_hum_i] <= hbm_rq_hum_rem - 8'd1;\n"
+        "                        end\n"
+        "                    end\n"
+        "                end\n",
+        "K2 Block J1 pure flops",
+    )
+
+    s = must_replace(
+        s,
+        "                        MS_TAG_HASH_WAIT: begin\n"
+        "                            if (beat_hash_hit && !m_hash_hit[hbm_mshr_i]) begin\n"
+        "                                m_hash_hit[hbm_mshr_i] <= 1'b1;\n"
+        "                                m_hash_way[hbm_mshr_i] <= {m_beat_cnt[hbm_mshr_i][1:0], beat_hash_slot};\n"
+        "                            end\n"
+        "                            if (m_beat_cnt[hbm_mshr_i] == 5'd3) begin\n"
+        "                                m_beat_cnt[hbm_mshr_i] <= 5'd0;\n"
+        "                                if (m_hash_hit[hbm_mshr_i] || beat_hash_hit) begin\n"
+        "                                end else begin\n"
+        "                                    m_page_res[hbm_mshr_i] <= 1'b0;\n"
+        "                                end\n"
+        "                            end else begin\n"
+        "                                m_beat_cnt[hbm_mshr_i] <= m_beat_cnt[hbm_mshr_i] + 5'd1;\n"
+        "                            end\n"
+        "                        end\n"
+        "\n"
+        "                        MS_TAG_DESC_WAIT: begin\n"
+        "                            m_page_res[hbm_mshr_i]   <= 1'b1;\n"
+        "                            m_slab[hbm_mshr_i]       <= hbm_rq_d[45:32];\n"
+        "                            m_off[hbm_mshr_i]        <= hbm_rq_d[56:46];\n"
+        "                            m_sub_b[hbm_mshr_i]      <= (hbm_rq_d[84:80] == 5'd0) ? 5'd6 :\n"
+        "                                                        (hbm_rq_d[84:80] > 5'd16) ? 5'd16 : hbm_rq_d[84:80];\n"
+        "\n"
+        "                            // Refill 16KB MTC entry cleanly\n"
+        "                            mtc_sram_ce    <= 1'b1;\n"
+        "                            mtc_sram_we    <= 1'b1;\n"
+        "                            mtc_sram_addr  <= {m_blk[hbm_mshr_i][9:3], plru_victim(mtc_plru[m_blk[hbm_mshr_i][9:3]])};\n"
+        "                            mtc_data_wdata <= hbm_rq_d;\n"
+        "                            mtc_tag_wdata  <= {4{1'b1, 1'b0, 1'b1, m_ext_tag[hbm_mshr_i][3:0], m_blk[hbm_mshr_i][20:10]}};\n"
+        "                            mtc_tag_way_we <= (4'b0001 << plru_victim(mtc_plru[m_blk[hbm_mshr_i][9:3]]));\n"
+        "\n"
+        "                            if (hbm_rq_d[17:16] == WAY_ZERO) begin\n"
+        "                                // Zero way hit -> return 2 zero beats immediately!\n"
+        "                                host_rdata_valid    <= 1'b1;\n"
+        "                                host_rdata          <= 256'd0;\n"
+        "                                host_rdata_last     <= 1'b0;\n"
+        "                                host_rdata_id       <= m_req_id[hbm_mshr_i];\n"
+        "                                hrd_ser_v           <= 1'b1;\n"
+        "                                hrd_ser_d1          <= 256'd0;\n"
+        "                                hrd_ser_id          <= m_req_id[hbm_mshr_i];\n"
+        "                                hrd_ser_wr          <= m_wr[hbm_mshr_i];\n"
+        "                                hrd_ser_dbc_hit     <= 1'b0;\n"
+        "                                hrd_ser_zero_hit    <= 1'b1;\n"
+        "                                hrd_ser_coal        <= 1'b0;\n"
+        "                                hrd_ser_mode        <= m_mode[hbm_mshr_i];\n"
+        "                                hrd_ser_resp_pend   <= 1'b1;\n"
+        "                            end else if (hbm_rq_d[17:16] == WAY_COMP) begin\n"
+        "                                m_kind[hbm_mshr_i]  <= MK_Q4_COMP_RD;\n"
+        "                            end else if (hbm_rq_d[17:16] == WAY_UNCOMP) begin\n"
+        "                                m_kind[hbm_mshr_i]  <= MK_DIRECT_HBM;\n"
+        "                            end else begin\n"
+        "                            end\n"
+        "                        end\n"
+        "\n"
+        "                        MS_SETHDR_WAIT: begin\n"
+        "                            // BUG-10c + Rev-2 Set Headroom: capture pressure & victim, enqueue VBQ asynchronously!\n"
+        "                            if (hbm_rq_d[31] && (hbm_rq_d[168] ? vbq_has_free : vbq_lazy_room)) begin\n"
+        "                                // vbq_valid committed 1 cycle later via Cut F1 vbq_pend_v_q\n"
+        "                                // Invalidate victim MTC way immediately so MTC holds zero stale WAY_UNCOMP!\n"
+        "                                mtc_sram_ce    <= 1'b1;\n"
+        "                                mtc_sram_we    <= 1'b0;\n"
+        "                                mtc_sram_addr  <= {m_blk[hbm_mshr_i][9:3], 2'b00};\n"
+        "                                mtc_tag_wdata  <= 72'd0;\n"
+        "                                mtc_tag_way_we <= 4'b0001;\n"
+        "                            end\n"
+        "                            // Demand miss NEVER stalls behind background VBQ — launch CWF backing promote NOW!\n"
+        "                        end\n"
+        "\n"
+        "                        MS_COMP_DEC_WAIT: begin\n"
+        "                            if (m_kind[hbm_mshr_i] == MK_DIRECT_HBM) begin\n"
+        "                                host_rdata_valid <= 1'b1;\n"
+        "                                host_rdata       <= hbm_rq_d;\n"
+        "                                host_rdata_last  <= (m_beat_cnt[hbm_mshr_i] == 5'd1);\n"
+        "                                host_rdata_id    <= m_req_id[hbm_mshr_i];\n"
+        "                                if (m_beat_cnt[hbm_mshr_i] == 5'd1) begin\n"
+        "                                    m_beat_cnt[hbm_mshr_i] <= 5'd0;\n"
+        "                                    rp_v[2]               <= 1'b1;\n"
+        "                                    rp_pkt[2]             <= pack_resp(\n"
+        "                                        m_req_id[hbm_mshr_i], 1'b0, m_mode[hbm_mshr_i],\n"
+        "                                        1'b0, 1'b0, m_mtc_hit[hbm_mshr_i], 1'b0, 1'b0, 8'd2,\n"
+        "                                        1'b1, 3'd1, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);\n"
+        "                                    if (m_chunk[hbm_mshr_i] <= 5'd1) begin\n"
+        "                                    end\n"
+        "                                end else begin\n"
+        "                                    m_beat_cnt[hbm_mshr_i] <= 5'd1;\n"
+        "                                end\n"
+        "                            end else begin\n"
+        "                                codec_in_valid  <= 1'b1;\n"
+        "                                codec_in_data   <= hbm_rq_d;\n"
+        "                                codec_stream_id <= {1'b0, m_cslot[hbm_mshr_i]};\n"
+        "                            end\n"
+        "                        end\n",
+        "                        MS_TAG_HASH_WAIT: begin\n"
+        "                            if (beat_hash_hit && !m_hash_hit[hbm_mshr_i]) begin\n"
+        "                                m_hash_hit[hbm_mshr_i] <= 1'b1;\n"
+        "                                m_hash_way[hbm_mshr_i] <= {hbm_rq_beat[1:0], beat_hash_slot};\n"
+        "                            end\n"
+        "                            if (hbm_rq_b_eq3) begin\n"
+        "                                m_beat_cnt[hbm_mshr_i] <= 5'd0;\n"
+        "                                if (m_hash_hit[hbm_mshr_i] || beat_hash_hit) begin\n"
+        "                                end else begin\n"
+        "                                    m_page_res[hbm_mshr_i] <= 1'b0;\n"
+        "                                end\n"
+        "                            end else begin\n"
+        "                                m_beat_cnt[hbm_mshr_i] <= hbm_rq_beat + 5'd1;\n"
+        "                            end\n"
+        "                        end\n"
+        "\n"
+        "                        MS_TAG_DESC_WAIT: begin\n"
+        "                            m_page_res[hbm_mshr_i]   <= 1'b1;\n"
+        "                            m_slab[hbm_mshr_i]       <= hbm_rq_d[45:32];\n"
+        "                            m_off[hbm_mshr_i]        <= hbm_rq_d[56:46];\n"
+        "                            m_sub_b[hbm_mshr_i]      <= (hbm_rq_d[84:80] == 5'd0) ? 5'd6 :\n"
+        "                                                        (hbm_rq_d[84:80] > 5'd16) ? 5'd16 : hbm_rq_d[84:80];\n"
+        "\n"
+        "                            // Refill 16KB MTC entry cleanly\n"
+        "                            mtc_sram_ce    <= 1'b1;\n"
+        "                            mtc_sram_we    <= 1'b1;\n"
+        "                            mtc_sram_addr  <= {hbm_rq_m_blk[9:3], plru_victim(mtc_plru[hbm_rq_m_blk[9:3]])};\n"
+        "                            mtc_data_wdata <= hbm_rq_d;\n"
+        "                            mtc_tag_wdata  <= {4{1'b1, 1'b0, 1'b1, hbm_rq_m_ext_tag[3:0], hbm_rq_m_blk[20:10]}};\n"
+        "                            mtc_tag_way_we <= (4'b0001 << plru_victim(mtc_plru[hbm_rq_m_blk[9:3]]));\n"
+        "\n"
+        "                            if (hbm_rq_d[17:16] == WAY_ZERO) begin\n"
+        "                                // Zero way hit -> return 2 zero beats immediately!\n"
+        "                                host_rdata_valid    <= 1'b1;\n"
+        "                                host_rdata          <= 256'd0;\n"
+        "                                host_rdata_last     <= 1'b0;\n"
+        "                                host_rdata_id       <= hbm_rq_m_req_id;\n"
+        "                                hrd_ser_v           <= 1'b1;\n"
+        "                                hrd_ser_d1          <= 256'd0;\n"
+        "                                hrd_ser_id          <= hbm_rq_m_req_id;\n"
+        "                                hrd_ser_wr          <= hbm_rq_m_wr;\n"
+        "                                hrd_ser_dbc_hit     <= 1'b0;\n"
+        "                                hrd_ser_zero_hit    <= 1'b1;\n"
+        "                                hrd_ser_coal        <= 1'b0;\n"
+        "                                hrd_ser_mode        <= hbm_rq_m_mode;\n"
+        "                                hrd_ser_resp_pend   <= 1'b1;\n"
+        "                            end else if (hbm_rq_d[17:16] == WAY_COMP) begin\n"
+        "                                m_kind[hbm_mshr_i]  <= MK_Q4_COMP_RD;\n"
+        "                            end else if (hbm_rq_d[17:16] == WAY_UNCOMP) begin\n"
+        "                                m_kind[hbm_mshr_i]  <= MK_DIRECT_HBM;\n"
+        "                            end else begin\n"
+        "                            end\n"
+        "                        end\n"
+        "\n"
+        "                        MS_SETHDR_WAIT: begin\n"
+        "                            // BUG-10c + Rev-2 Set Headroom: capture pressure & victim, enqueue VBQ asynchronously!\n"
+        "                            if (hbm_rq_d[31] && (hbm_rq_d[168] ? vbq_has_free : vbq_lazy_room)) begin\n"
+        "                                // vbq_valid committed 1 cycle later via Cut F1 vbq_pend_v_q\n"
+        "                                // Invalidate victim MTC way immediately so MTC holds zero stale WAY_UNCOMP!\n"
+        "                                mtc_sram_ce    <= 1'b1;\n"
+        "                                mtc_sram_we    <= 1'b0;\n"
+        "                                mtc_sram_addr  <= {hbm_rq_m_blk[9:3], 2'b00};\n"
+        "                                mtc_tag_wdata  <= 72'd0;\n"
+        "                                mtc_tag_way_we <= 4'b0001;\n"
+        "                            end\n"
+        "                            // Demand miss NEVER stalls behind background VBQ — launch CWF backing promote NOW!\n"
+        "                        end\n"
+        "\n"
+        "                        MS_COMP_DEC_WAIT: begin\n"
+        "                            if (hbm_rq_is_dir_rd) begin\n"
+        "                                host_rdata_valid <= 1'b1;\n"
+        "                                host_rdata       <= hbm_rq_d;\n"
+        "                                host_rdata_last  <= hbm_rq_b_eq1;\n"
+        "                                host_rdata_id    <= hbm_rq_m_req_id;\n"
+        "                                if (hbm_rq_b_eq1) begin\n"
+        "                                    m_beat_cnt[hbm_mshr_i] <= 5'd0;\n"
+        "                                    rp_v[2]               <= 1'b1;\n"
+        "                                    rp_pkt[2]             <= pack_resp(\n"
+        "                                        hbm_rq_m_req_id, 1'b0, hbm_rq_m_mode,\n"
+        "                                        1'b0, 1'b0, hbm_rq_m_mtc_hit, 1'b0, 1'b0, 8'd2,\n"
+        "                                        1'b1, 3'd1, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);\n"
+        "                                end else begin\n"
+        "                                    m_beat_cnt[hbm_mshr_i] <= 5'd1;\n"
+        "                                end\n"
+        "                            end else begin\n"
+        "                                codec_in_valid  <= 1'b1;\n"
+        "                                codec_in_data   <= hbm_rq_d;\n"
+        "                                codec_stream_id <= {1'b0, hbm_rq_m_cslot};\n"
+        "                            end\n"
+        "                        end\n",
+        "K2 Block J2 pure flops",
+    )
+
+    # 9. Replace ALL remaining m_*[bk_rq_id] reads inside Block K!
+    s = must_replace(
+        s,
+        "                if (bk_rq_is_byp_w) begin\n"
+        "                    // 64B (2-beat) MBPF bypass or 1w_64B miss -> emit registered host_rdata!\n"
+        "                    host_rdata_valid <= 1'b1;\n"
+        "                    host_rdata       <= bk_rq_d;\n"
+        "                    host_rdata_last  <= (m_beat_cnt[bk_rq_id] == 5'd1) || bk_rq_last;\n"
+        "                    host_rdata_id    <= m_req_id[bk_rq_id];\n"
+        "                    if ((m_beat_cnt[bk_rq_id] == 5'd1) || bk_rq_last) begin\n"
+        "                        m_beat_cnt[bk_rq_id] <= 5'd0;\n"
+        "                        // BUG-R2-02 + DATA-R2-04 fix: read per-MSHR beat-0 from BeatBuf[0xE0..0xFF], then install 2 bursts into HBM3E!\n"
+        "                        if (!m_mbpf_byp[bk_rq_id] && (m_mode[bk_rq_id] == DC_1W_64B)) begin\n"
+        "                            inst1w_st   <= 3'd4;\n"
+        "                            inst1w_mshr <= bk_rq_id;\n"
+        "                            inst1w_addr <= {m_chunk[bk_rq_id][3:0], m_blk[bk_rq_id][16:0], m_subline[bk_rq_id], 1'b0};\n"
+        "                            inst1w_b1   <= bk_rq_d;\n"
+        "                        end else begin\n"
+        "                        end\n"
+        "                        rp_v[3]               <= 1'b1;\n"
+        "                        rp_pkt[3]             <= pack_resp(\n"
+        "                            m_req_id[bk_rq_id], m_wr[bk_rq_id], m_mode[bk_rq_id],\n"
+        "                            1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 8'd2,\n"
+        "                            1'b0, 3'd0, 1'b0, m_mbpf_byp[bk_rq_id], 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);\n"
+        "                        if (m_chunk[bk_rq_id] <= 5'd1) begin\n"
+        "                        end\n"
+        "                    end else begin\n"
+        "                        if (!m_mbpf_byp[bk_rq_id] && (m_mode[bk_rq_id] == DC_1W_64B)) begin\n"
+        "                        end\n"
+        "                        m_beat_cnt[bk_rq_id] <= m_beat_cnt[bk_rq_id] + 5'd1;\n"
+        "                    end\n"
+        "                end else if (bk_rq_is_prom_w) begin\n"
+        "                    // 512B (16-beat) Promotion with CRITICAL-WORD-FIRST (CWF) on beats 0..1!\n"
+        "                    if (m_beat_cnt[bk_rq_id] < 5'd2) begin\n"
+        "                        host_rdata_valid <= 1'b1;\n"
+        "                        host_rdata       <= bk_rq_d;\n"
+        "                        host_rdata_last  <= (m_beat_cnt[bk_rq_id] == 5'd1);\n"
+        "                        host_rdata_id    <= m_req_id[bk_rq_id];\n"
+        "                        if (m_beat_cnt[bk_rq_id] == 5'd1) begin\n"
+        "                            // CWF COMPLETE ON BEAT 2 — return to CPU immediately while beats 2..15 fill!\n"
+        "                            stat_cwf_serves         <= stat_cwf_serves + 16'd1;\n"
+        "                            rp_v[3]                 <= 1'b1;\n"
+        "                            rp_pkt[3]               <= pack_resp(\n"
+        "                                m_req_id[bk_rq_id], m_wr[bk_rq_id], m_mode[bk_rq_id],\n"
+        "                                1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 8'd2,\n"
+        "                                1'b0, 3'd0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0);\n"
+        "                        end\n"
+        "                    end\n"
+        "                    // Write 2-bank DBC on the fly (8 parallel cycles, CWF subline rotated, dedicated bk_fill_even_q!)\n"
+        "                    alloc_dbc_e = m_dbc_entry[bk_rq_id];\n"
+        "                    if (!m_beat_cnt[bk_rq_id][0]) begin\n"
+        "                        bk_fill_even_q <= bk_rq_d;\n"
+        "                    end else begin\n"
+        "                    end\n"
+        "\n"
+        "                    if ((m_beat_cnt[bk_rq_id] == 5'd15) || bk_rq_last) begin\n"
+        "                        m_beat_cnt[bk_rq_id] <= 5'd0;\n"
+        "                        if (m_chunk[bk_rq_id] <= 5'd1) begin\n"
+        "                        end\n"
+        "                        if (m_wr[bk_rq_id]) begin\n"
+        "                            // DATA-R2-02(b): Overlay real 64B host_wdata from BeatBuf onto promoted DBC subline!\n"
+        "                            dbc_ov_st   <= 3'd1;\n"
+        "                            dbc_ov_mshr <= bk_rq_id;\n"
+        "                            dbc_ov_ent  <= alloc_dbc_e;\n"
+        "                            dbc_ov_subl <= m_subline[bk_rq_id];\n"
+        "                        end else begin\n"
+        "                            dbc_tag[alloc_dbc_e] <= {m_chunk[bk_rq_id], m_blk[bk_rq_id][20:4]};\n"
+        "                            for (k = 0; k < 4; k = k + 1) begin\n"
+        "                                if (coal_valid[k] && (coal_mshr[k] == bk_rq_id)) begin\n"
+        "                                    coal_ready[k]   <= 1'b1;\n"
+        "                                    coal_dbc_ent[k] <= alloc_dbc_e;\n"
+        "                                end\n"
+        "                            end\n"
+        "                        end\n"
+        "                    end else begin\n"
+        "                        m_beat_cnt[bk_rq_id] <= m_beat_cnt[bk_rq_id] + 5'd1;\n"
+        "                    end\n"
+        "                end\n",
+        "                if (bk_rq_is_byp_w) begin\n"
+        "                    // 64B (2-beat) MBPF bypass or 1w_64B miss -> emit registered host_rdata!\n"
+        "                    host_rdata_valid <= 1'b1;\n"
+        "                    host_rdata       <= bk_rq_d;\n"
+        "                    host_rdata_last  <= bk_rq_b_eq1 || bk_rq_last;\n"
+        "                    host_rdata_id    <= bk_rq_m_req_id;\n"
+        "                    if (bk_rq_b_eq1 || bk_rq_last) begin\n"
+        "                        m_beat_cnt[bk_rq_id] <= 5'd0;\n"
+        "                        // BUG-R2-02 + DATA-R2-04 fix: read per-MSHR beat-0 from BeatBuf[0xE0..0xFF], then install 2 bursts into HBM3E!\n"
+        "                        if (bk_rq_is_1w_mode) begin\n"
+        "                            inst1w_st   <= 3'd4;\n"
+        "                            inst1w_mshr <= bk_rq_id;\n"
+        "                            inst1w_addr <= {bk_rq_m_chunk[3:0], bk_rq_m_blk[16:0], bk_rq_m_subline, 1'b0};\n"
+        "                            inst1w_b1   <= bk_rq_d;\n"
+        "                        end\n"
+        "                        rp_v[3]               <= 1'b1;\n"
+        "                        rp_pkt[3]             <= pack_resp(\n"
+        "                            bk_rq_m_req_id, bk_rq_m_wr, bk_rq_m_mode,\n"
+        "                            1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 8'd2,\n"
+        "                            1'b0, 3'd0, 1'b0, bk_rq_m_mbpf_byp, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0);\n"
+        "                    end else begin\n"
+        "                        m_beat_cnt[bk_rq_id] <= bk_rq_beat + 5'd1;\n"
+        "                    end\n"
+        "                end else if (bk_rq_is_prom_w) begin\n"
+        "                    // 512B (16-beat) Promotion with CRITICAL-WORD-FIRST (CWF) on beats 0..1!\n"
+        "                    if (bk_rq_b_eq0 || bk_rq_b_eq1) begin\n"
+        "                        host_rdata_valid <= 1'b1;\n"
+        "                        host_rdata       <= bk_rq_d;\n"
+        "                        host_rdata_last  <= bk_rq_b_eq1;\n"
+        "                        host_rdata_id    <= bk_rq_m_req_id;\n"
+        "                        if (bk_rq_b_eq1) begin\n"
+        "                            // CWF COMPLETE ON BEAT 2 — return to CPU immediately while beats 2..15 fill!\n"
+        "                            stat_cwf_serves         <= stat_cwf_serves + 16'd1;\n"
+        "                            rp_v[3]                 <= 1'b1;\n"
+        "                            rp_pkt[3]               <= pack_resp(\n"
+        "                                bk_rq_m_req_id, bk_rq_m_wr, bk_rq_m_mode,\n"
+        "                                1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 8'd2,\n"
+        "                                1'b0, 3'd0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b0, 1'b1, 1'b0);\n"
+        "                        end\n"
+        "                    end\n"
+        "                    // Write 2-bank DBC on the fly (8 parallel cycles, CWF subline rotated, dedicated bk_fill_even_q!)\n"
+        "                    alloc_dbc_e = bk_rq_m_dbc_ent;\n"
+        "                    if (!bk_rq_beat[0]) begin\n"
+        "                        bk_fill_even_q <= bk_rq_d;\n"
+        "                    end\n"
+        "\n"
+        "                    if (bk_rq_b_eq15 || bk_rq_last) begin\n"
+        "                        m_beat_cnt[bk_rq_id] <= 5'd0;\n"
+        "                        if (bk_rq_m_wr) begin\n"
+        "                            // DATA-R2-02(b): Overlay real 64B host_wdata from BeatBuf onto promoted DBC subline!\n"
+        "                            dbc_ov_st   <= 3'd1;\n"
+        "                            dbc_ov_mshr <= bk_rq_id;\n"
+        "                            dbc_ov_ent  <= bk_rq_m_dbc_ent;\n"
+        "                            dbc_ov_subl <= bk_rq_m_subline;\n"
+        "                        end else begin\n"
+        "                            dbc_tag[bk_rq_m_dbc_ent] <= {bk_rq_m_chunk, bk_rq_m_blk[20:4]};\n"
+        "                            for (k = 0; k < 4; k = k + 1) begin\n"
+        "                                if (coal_valid[k] && (coal_mshr[k] == bk_rq_id)) begin\n"
+        "                                    coal_ready[k]   <= 1'b1;\n"
+        "                                    coal_dbc_ent[k] <= bk_rq_m_dbc_ent;\n"
+        "                                end\n"
+        "                            end\n"
+        "                        end\n"
+        "                    end else begin\n"
+        "                        m_beat_cnt[bk_rq_id] <= bk_rq_beat + 5'd1;\n"
+        "                    end\n"
+        "                end\n",
+        "K1 Block K pure flops",
+    )
+
+    # Stage-K3: Pre-latch 1-bit c_skid_rdata_busy_l, c_skid_k1_odd, c_skid_k1_ov_req (kills #1 path head -179ps!)
+    s = must_replace(
+        s,
+        "    reg [4:0]   bk_rq_beat;\n",
+        "    // Stage-K3: 0-gate pure-flop c_skid predicates (kills XOR2->OR3->OR2->2xDBT -179ps head of #1 path!)\n"
+        "    reg         c_skid_rdata_busy_l, c_skid_k1_odd, c_skid_k1_ov_req;\n"
+        "    reg [4:0]   bk_rq_beat;\n",
+        "K3 decls",
+    )
+    s = must_replace(
+        s,
+        "    wire rdata_busy_l        = c_skid_v && c_skid_is_k1 && (c_skid_cnt[3:1] == c_skid_subline);\n",
+        "    wire rdata_busy_l        = c_skid_rdata_busy_l;\n",
+        "K3 rdata_busy_l 0-gate",
+    )
+    s = must_replace(
+        s,
+        "    wire dbc_port_wr_busy_no_vbq = (dbc_ov_st == 3'd6) ||\n"
+        "                                   (c_skid_v && c_skid_is_k1 && c_skid_cnt[0]) ||\n"
+        "                                   bk_rq_v;\n",
+        "    wire dbc_port_wr_busy_no_vbq = (dbc_ov_st == 3'd6) ||\n"
+        "                                   c_skid_k1_odd ||\n"
+        "                                   bk_rq_v;\n",
+        "K3 dbc_port_wr_busy_no_vbq",
+    )
+    s = must_replace(
+        s,
+        "    wire bk_prom_odd_clash = bk_rq_v && bk_rq_is_prom_w &&\n"
+        "                             bk_rq_beat[0] &&\n"
+        "                             ((dbc_ov_st == 3'd6) || (c_skid_v && c_skid_is_k1 && c_skid_cnt[0]));\n"
+        "    wire l1_ov_req         = c_skid_v && c_skid_is_k1 && ((c_skid_cnt == 5'd15) || c_skid_done) &&\n"
+        "                             c_skid_wr;\n",
+        "    wire bk_prom_odd_clash = bk_rq_v && bk_rq_is_prom_w &&\n"
+        "                             bk_rq_beat[0] &&\n"
+        "                             ((dbc_ov_st == 3'd6) || c_skid_k1_odd);\n"
+        "    wire l1_ov_req         = c_skid_k1_ov_req;\n",
+        "K3 bk_prom_odd_clash & l1_ov_req",
+    )
+    s = must_replace(
+        s,
+        "    wire ev_l1_odd        = ev_l1_go && c_skid_cnt[0];\n",
+        "    wire ev_l1_odd        = c_skid_k1_odd;\n",
+        "K3 ev_l1_odd",
+    )
+    s = must_replace(
+        s,
+        "    wire ev_m0a_wr_dbc    = (dbc_ov_st == 3'd6) && !(c_skid_v && c_skid_is_k1 && c_skid_cnt[0]);\n",
+        "    wire ev_m0a_wr_dbc    = (dbc_ov_st == 3'd6) && !c_skid_k1_odd;\n",
+        "K3 ev_m0a_wr_dbc",
+    )
+    s = must_replace(
+        s,
+        "                            !(c_skid_v && c_skid_is_k1 && c_skid_cnt[0]) && !bk_rq_v;\n",
+        "                            !c_skid_k1_odd && !bk_rq_v;\n",
+        "K3 ev_m2_rd_dbc",
+    )
+    s = must_replace(
+        s,
+        "    wire [4:0] bk_rq_beat_inc =\n",
+        "    wire [4:0] c_skid_cnt_nxt = (c_skid_v && (codec_out_slot == c_skid_slot)) ?\n"
+        "                                ((c_skid_done || (c_skid_cnt >= 5'd15)) ? 5'd0 : (c_skid_cnt + 5'd1)) :\n"
+        "                                cs_out_cnt[codec_out_slot];\n"
+        "    wire       c_skid_k1_nxt  = (cs_kind[codec_out_slot] == 3'd1);\n"
+        "    wire [4:0] bk_rq_beat_inc =\n",
+        "K3 c_skid_cnt_nxt wire",
+    )
+    s = must_replace(
+        s,
+        "            bk_rq_beat <= 5'd0; bk_rq_b_eq0 <= 1'b1; bk_rq_b_eq1 <= 1'b0; bk_rq_b_eq15 <= 1'b0;\n",
+        "            c_skid_rdata_busy_l <= 1'b0; c_skid_k1_odd <= 1'b0; c_skid_k1_ov_req <= 1'b0;\n"
+        "            bk_rq_beat <= 5'd0; bk_rq_b_eq0 <= 1'b1; bk_rq_b_eq1 <= 1'b0; bk_rq_b_eq15 <= 1'b0;\n",
+        "K3 resets",
+    )
+    s = must_replace(
+        s,
+        "                c_skid_cnt      <= (c_skid_v && (codec_out_slot == c_skid_slot)) ?\n"
+        "                                   ((c_skid_done || (c_skid_cnt >= 5'd15)) ? 5'd0 : (c_skid_cnt + 5'd1)) :\n"
+        "                                   cs_out_cnt[codec_out_slot];\n"
+        "                c_skid_is_k1    <= (cs_kind[codec_out_slot] == 3'd1);\n"
+        "                c_skid_is_bufwr <= (cs_kind[codec_out_slot] == 3'd2) ||\n"
+        "                                   (cs_kind[codec_out_slot] == 3'd3) ||\n"
+        "                                   (cs_kind[codec_out_slot] == 3'd4);\n"
+        "                c_skid_dbc_ent  <= m_dbc_entry[cs_idx[codec_out_slot]];\n"
+        "                c_skid_wr       <= m_wr[cs_idx[codec_out_slot]];\n"
+        "                c_skid_chunk    <= m_chunk[cs_idx[codec_out_slot]];\n"
+        "                c_skid_req_id   <= m_req_id[cs_idx[codec_out_slot]];\n"
+        "            end else if (c_skid_v) begin\n"
+        "                c_skid_v        <= 1'b0;\n"
+        "                c_skid_done     <= 1'b0;\n"
+        "                c_skid_is_k1    <= 1'b0;\n"
+        "                c_skid_is_bufwr <= 1'b0;\n",
+        "                c_skid_cnt          <= c_skid_cnt_nxt;\n"
+        "                c_skid_is_k1        <= c_skid_k1_nxt;\n"
+        "                c_skid_rdata_busy_l <= c_skid_k1_nxt && (c_skid_cnt_nxt[3:1] == m_subline[cs_idx[codec_out_slot]]);\n"
+        "                c_skid_k1_odd       <= c_skid_k1_nxt && c_skid_cnt_nxt[0];\n"
+        "                c_skid_k1_ov_req    <= c_skid_k1_nxt && ((c_skid_cnt_nxt == 5'd15) || codec_done) && m_wr[cs_idx[codec_out_slot]];\n"
+        "                c_skid_is_bufwr     <= (cs_kind[codec_out_slot] == 3'd2) ||\n"
+        "                                       (cs_kind[codec_out_slot] == 3'd3) ||\n"
+        "                                       (cs_kind[codec_out_slot] == 3'd4);\n"
+        "                c_skid_dbc_ent      <= m_dbc_entry[cs_idx[codec_out_slot]];\n"
+        "                c_skid_wr           <= m_wr[cs_idx[codec_out_slot]];\n"
+        "                c_skid_chunk        <= m_chunk[cs_idx[codec_out_slot]];\n"
+        "                c_skid_req_id       <= m_req_id[cs_idx[codec_out_slot]];\n"
+        "            end else if (c_skid_v) begin\n"
+        "                c_skid_v            <= 1'b0;\n"
+        "                c_skid_done         <= 1'b0;\n"
+        "                c_skid_is_k1        <= 1'b0;\n"
+        "                c_skid_rdata_busy_l <= 1'b0;\n"
+        "                c_skid_k1_odd       <= 1'b0;\n"
+        "                c_skid_k1_ov_req    <= 1'b0;\n"
+        "                c_skid_is_bufwr     <= 1'b0;\n",
+        "K3 c_skid capture & clear",
+    )
+
+    # ------------------------------------------------------------------
+    # Stage-K4: P0 Deadlock & Starvation Closure
+    # (1) 3-hop circular deadlock fix (caught on crypto_aes_sha256 & columnar_duckdb):
+    #     Only bk_rq_v && bk_rq_is_prom_w writes DBC! A 1w_64B bypass beat (bk_rq_is_byp_w)
+    #     NEVER writes DBC, so M2 (vbq_state==1 holding hbm_wr_chan_busy) must NOT wait on
+    #     non-promote bk_rq_v (which waits on inst1w_st==0, which waits on !hbm_wr_chan_busy)!
+    # (2) Preventive Block H Priority-2 starvation fix:
+    #     Only shadow Priority-3 VBQ/drain when hbm_pick_v_q can actually issue/evict this cycle!
+    # ------------------------------------------------------------------
+    s = must_replace(
+        s,
+        "    wire dbc_port_wr_busy_no_vbq = (dbc_ov_st == 3'd6) ||\n"
+        "                                   c_skid_k1_odd ||\n"
+        "                                   bk_rq_v;\n",
+        "    wire dbc_port_wr_busy_no_vbq = (dbc_ov_st == 3'd6) ||\n"
+        "                                   c_skid_k1_odd ||\n"
+        "                                   (bk_rq_v && bk_rq_is_prom_w);\n",
+        "K4 dbc_port_wr_busy_no_vbq",
+    )
+    s = must_replace(
+        s,
+        "                            !c_skid_k1_odd && !bk_rq_v;\n",
+        "                            !c_skid_k1_odd && !(bk_rq_v && bk_rq_is_prom_w);\n",
+        "K4 ev_m2_rd_dbc",
+    )
+    s = must_replace(
+        s,
+        "                        !(c_skid_v && c_skid_is_k1 && c_skid_cnt[0]) &&\n"
+        "                        !bk_rq_v) begin\n",
+        "                        !c_skid_k1_odd &&\n"
+        "                        !(bk_rq_v && bk_rq_is_prom_w)) begin\n",
+        "K4 M2 rd_dbc",
+    )
+    s = must_replace(
+        s,
+        "    wire bh_p2_active     = hbm_pick_v_q;\n",
+        "    wire bh_p2_active     = hbm_pick_v_q && (\n"
+        "                            (hbm_pick_state_q != MS_COMP_HBM_CMD) ||\n"
+        "                            ((hbm_pick_kind_q == MK_DIRECT_HBM) && (!hbm_pick_wr_q || !hbm_wr_chan_busy)) ||\n"
+        "                            ((hbm_pick_kind_q != MK_DIRECT_HBM) && cs_has_free && !codec_cmd_valid && !fe_gpu_wr_resv &&\n"
+        "                             (!hbm_pick_wr_q || (!dbc_ov_pend_v && !cs_any_wr_dec)) && !sel_hbm_vic_busy &&\n"
+        "                             (!sel_hbm_vic_dirty || vbq_has_free)));\n",
+        "K4 bh_p2_active",
+    )
+    s = must_replace(
+        s,
+        "                else if (hbm_pick_v_q) begin\n",
+        "                else if (bh_p2_active) begin\n",
+        "K4 Block H bh_p2_active",
+    )
+
+    # ------------------------------------------------------------------
+    # Stage-K5: BUG-R3-GPU-01 + CPU-1/CPU-2/CPU-3 (+17 FFs total, 0 timing impact!)
+    # (0) BUG-R3-GPU-01 (%42): serialize concurrent GPU 512B compressed writes
+    #     via pure-flop cs_is_gpu_wr[7:0] + cs_any_gpu_wr gating fe_gpu_wr_codec_ok
+    # (1) CPU-1 (%39): exclude read-only lazy-comp (vbq_kind==1) from vbq_cam_hit
+    #     and store actual evicted victim block in vbq_load_blk on sethdr eviction
+    # (2) CPU-2 (%39): MTC lazy-decomp coherence (invalidate WAY_COMP MTC way &
+    #     skip MTC refill when chunk mode is DC_Q4_UNCOMP)
+    # (3) CPU-3 (%39): M/D/8 codec queueing 4th-Wall scaling (<<7 instead of <<5)
+    # ------------------------------------------------------------------
+    # BUG-R3-GPU-01:
+    s = must_replace(
+        s,
+        "    reg [7:0]           cs_is_wr;\n",
+        "    reg [7:0]           cs_is_wr;\n"
+        "    reg [7:0]           cs_is_gpu_wr;\n",
+        "K5 cs_is_gpu_wr decl",
+    )
+    s = must_replace(
+        s,
+        "    wire                cs_any_wr_dec = |(cs_v & cs_is_wr);\n",
+        "    wire                cs_any_wr_dec = |(cs_v & cs_is_wr);\n"
+        "    wire                cs_any_gpu_wr = |(cs_v & cs_is_gpu_wr);\n",
+        "K5 cs_any_gpu_wr wire",
+    )
+    s = must_replace(
+        s,
+        "            cs_is_wr           <= 8'd0;\n",
+        "            cs_is_wr           <= 8'd0;\n"
+        "            cs_is_gpu_wr       <= 8'd0;\n",
+        "K5 cs_is_gpu_wr reset",
+    )
+    s = must_replace(
+        s,
+        "    wire fe_gpu_wr_codec_ok = !(fe2_is_gpu512 && fe2_wr) ||\n"
+        "                              (cs_has_free && !codec_cmd_valid && (hbm_wr_owner == 2'd0));\n",
+        "    wire fe_gpu_wr_codec_ok = !(fe2_is_gpu512 && fe2_wr) ||\n"
+        "                              (cs_has_free && !codec_cmd_valid && !cs_any_gpu_wr && (hbm_wr_owner == 2'd0));\n",
+        "K5 fe_gpu_wr_codec_ok",
+    )
+    s = must_replace(
+        s,
+        "                        cs_is_wr[cs_free_idx]   <= 1'b0;\n"
+        "                        cs_ge14[cs_free_idx]    <= 1'b0;\n"
+        "                        cs_kind[cs_free_idx]    <= 3'd2;\n",
+        "                        cs_is_wr[cs_free_idx]     <= 1'b0;\n"
+        "                        cs_is_gpu_wr[cs_free_idx] <= 1'b1;\n"
+        "                        cs_ge14[cs_free_idx]      <= 1'b0;\n"
+        "                        cs_kind[cs_free_idx]      <= 3'd2;\n",
+        "K5 set cs_is_gpu_wr on GPU wr",
+    )
+    s = must_replace(
+        s,
+        "                                cs_is_wr[cs_free_idx]            <= hbm_pick_wr_q;\n"
+        "                                cs_ge14[cs_free_idx]             <= 1'b0;\n",
+        "                                cs_is_wr[cs_free_idx]            <= hbm_pick_wr_q;\n"
+        "                                cs_is_gpu_wr[cs_free_idx]        <= 1'b0;\n"
+        "                                cs_ge14[cs_free_idx]             <= 1'b0;\n",
+        "K5 clr cs_is_gpu_wr on HBM dec",
+    )
+    s = must_replace(
+        s,
+        "                    cs_is_wr[cs_free_idx]   <= 1'b0;\n"
+        "                    cs_ge14[cs_free_idx]    <= 1'b0;\n"
+        "                    cs_kind[cs_free_idx]    <= 3'd3;\n",
+        "                    cs_is_wr[cs_free_idx]     <= 1'b0;\n"
+        "                    cs_is_gpu_wr[cs_free_idx] <= 1'b0;\n"
+        "                    cs_ge14[cs_free_idx]      <= 1'b0;\n"
+        "                    cs_kind[cs_free_idx]      <= 3'd3;\n",
+        "K5 clr cs_is_gpu_wr on VBQ enc",
+    )
+    s = must_replace(
+        s,
+        "                    cs_is_wr[cs_free_idx]   <= 1'b0;\n"
+        "                    cs_ge14[cs_free_idx]    <= 1'b0;\n"
+        "                    cs_kind[cs_free_idx]    <= 3'd4;\n",
+        "                    cs_is_wr[cs_free_idx]     <= 1'b0;\n"
+        "                    cs_is_gpu_wr[cs_free_idx] <= 1'b0;\n"
+        "                    cs_ge14[cs_free_idx]      <= 1'b0;\n"
+        "                    cs_kind[cs_free_idx]      <= 3'd4;\n",
+        "K5 clr cs_is_gpu_wr on drain",
+    )
+    s = must_replace(
+        s,
+        "                        m_bypass[c_skid_slot];",
+        "                        m_bypass[c_skid_slot];",
+        "K5 noop check",
+    ) if False else s
+    s = must_replace(
+        s,
+        "                        m_bypass[c_eg_mshr]     <= c_skid_byp;\n"
+        "                        cs_out_cnt[c_skid_slot] <= 5'd0;\n",
+        "                        m_bypass[c_eg_mshr]       <= c_skid_byp;\n"
+        "                        cs_is_gpu_wr[c_skid_slot] <= 1'b0;\n"
+        "                        cs_out_cnt[c_skid_slot]   <= 5'd0;\n",
+        "K5 clr cs_is_gpu_wr on L2 done",
+    )
+
+    # CPU-1: vbq_cam_hit & vbq_load_blk
+    s = must_replace(
+        s,
+        "                if ((vbq_chunk[vi] == eff_chunk_id) && (vbq_blk[vi] == fe_q_blk))\n"
+        "                    vbq_cam_hit = 1'b1;\n",
+        "                if ((vbq_kind[vi] != 2'd1) && (vbq_chunk[vi] == eff_chunk_id) && (vbq_blk[vi] == fe_q_blk))\n"
+        "                    vbq_cam_hit = 1'b1;\n",
+        "K5 CPU-1 vbq_cam_hit loop",
+    )
+    s = must_replace(
+        s,
+        "        if (vbq_pend_v_q && (vbq_pend_chunk_q == eff_chunk_id) && (vbq_pend_blk_q == fe_q_blk))\n"
+        "            vbq_cam_hit = 1'b1;\n",
+        "        if (vbq_pend_v_q && (vbq_pend_kind_q != 2'd1) && (vbq_pend_chunk_q == eff_chunk_id) && (vbq_pend_blk_q == fe_q_blk))\n"
+        "            vbq_cam_hit = 1'b1;\n",
+        "K5 CPU-1 vbq_cam_hit pend",
+    )
+    s = must_replace(
+        s,
+        "            vbq_load_chunk    = m_chunk[hbm_mshr_i];\n"
+        "            vbq_load_blk      = m_blk[hbm_mshr_i];\n",
+        "            vbq_load_chunk    = m_chunk[hbm_mshr_i];\n"
+        "            vbq_load_blk      = {hbm_rq_d[139:129], m_blk[hbm_mshr_i][9:0]};\n",
+        "K5 CPU-1 vbq_load_blk victim",
+    )
+
+    # CPU-2: MTC lazy-decomp coherence (+9 FFs mtc_dat_addr_q)
+    s = must_replace(
+        s,
+        "    reg [1:0]           mtc_dat_mshr_v;\n"
+        "    reg [LOG2_MSHR-1:0] mtc_dat_mshr_i;\n",
+        "    reg [1:0]           mtc_dat_mshr_v;\n"
+        "    reg [LOG2_MSHR-1:0] mtc_dat_mshr_i;\n"
+        "    reg [8:0]           mtc_dat_addr_q;\n",
+        "K5 CPU-2 mtc_dat_addr_q decl",
+    )
+    s = must_replace(
+        s,
+        "            mtc_dat_mshr_v     <= 2'd0;\n"
+        "            mtc_dat_mshr_i     <= {LOG2_MSHR{1'b0}};\n",
+        "            mtc_dat_mshr_v     <= 2'd0;\n"
+        "            mtc_dat_mshr_i     <= {LOG2_MSHR{1'b0}};\n"
+        "            mtc_dat_addr_q     <= 9'd0;\n",
+        "K5 CPU-2 mtc_dat_addr_q rst",
+    )
+    s = must_replace(
+        s,
+        "                if (mtc_data_rdata[17:16] == WAY_COMP) begin\n"
+        "                    m_kind[mtc_dat_mshr_i]  <= MK_Q4_COMP_RD;\n"
+        "                end else if (mtc_data_rdata[17:16] == WAY_UNCOMP) begin\n",
+        "                if (mtc_data_rdata[17:16] == WAY_COMP) begin\n"
+        "                    m_kind[mtc_dat_mshr_i]  <= MK_Q4_COMP_RD;\n"
+        "                    if (m_mode[mtc_dat_mshr_i] == DC_Q4_UNCOMP) begin\n"
+        "                        mtc_sram_ce    <= 1'b1;\n"
+        "                        mtc_sram_we    <= 1'b0;\n"
+        "                        mtc_sram_addr  <= mtc_dat_addr_q;\n"
+        "                        mtc_tag_wdata  <= 72'd0;\n"
+        "                        mtc_tag_way_we <= (4'b0001 << mtc_dat_addr_q[1:0]);\n"
+        "                    end\n"
+        "                end else if (mtc_data_rdata[17:16] == WAY_UNCOMP) begin\n",
+        "K5 CPU-2 MTC invalidate on DC_Q4_UNCOMP",
+    )
+    s = must_replace(
+        s,
+        "                    mtc_sram_addr              <= {mtc_tag_set_q, mtc_hit_w};\n"
+        "                    mtc_dat_mshr_v             <= 2'd1;\n",
+        "                    mtc_sram_addr              <= {mtc_tag_set_q, mtc_hit_w};\n"
+        "                    mtc_dat_addr_q             <= {mtc_tag_set_q, mtc_hit_w};\n"
+        "                    mtc_dat_mshr_v             <= 2'd1;\n",
+        "K5 CPU-2 latch mtc_dat_addr_q",
+    )
+    s = must_replace(
+        s,
+        "                            // Refill 16KB MTC entry cleanly\n"
+        "                            mtc_sram_ce    <= 1'b1;\n"
+        "                            mtc_sram_we    <= 1'b1;\n"
+        "                            mtc_sram_addr  <= {hbm_rq_m_blk[9:3], plru_victim(mtc_plru[hbm_rq_m_blk[9:3]])};\n"
+        "                            mtc_data_wdata <= hbm_rq_d;\n"
+        "                            mtc_tag_wdata  <= {4{1'b1, 1'b0, 1'b1, hbm_rq_m_ext_tag[3:0], hbm_rq_m_blk[20:10]}};\n"
+        "                            mtc_tag_way_we <= (4'b0001 << plru_victim(mtc_plru[hbm_rq_m_blk[9:3]]));\n",
+        "                            // Refill 16KB MTC entry cleanly (skip WAY_COMP under DC_Q4_UNCOMP lazy-decomp!)\n"
+        "                            if (!((hbm_rq_d[17:16] == WAY_COMP) && (hbm_rq_m_mode == DC_Q4_UNCOMP))) begin\n"
+        "                                mtc_sram_ce    <= 1'b1;\n"
+        "                                mtc_sram_we    <= 1'b1;\n"
+        "                                mtc_sram_addr  <= {hbm_rq_m_blk[9:3], plru_victim(mtc_plru[hbm_rq_m_blk[9:3]])};\n"
+        "                                mtc_data_wdata <= hbm_rq_d;\n"
+        "                                mtc_tag_wdata  <= {4{1'b1, 1'b0, 1'b1, hbm_rq_m_ext_tag[3:0], hbm_rq_m_blk[20:10]}};\n"
+        "                                mtc_tag_way_we <= (4'b0001 << plru_victim(mtc_plru[hbm_rq_m_blk[9:3]]));\n"
+        "                            end\n",
+        "K5 CPU-2 skip MTC refill on WAY_COMP+DC_Q4_UNCOMP",
+    )
+
+    # CPU-3: M/D/8 codec queueing 4th-Wall scaling (<<7)
+    s = must_replace(
+        s,
+        "                    rf_cod1_q    <= {5'd0, ldr_cod_cyc, 5'd0};\n",
+        "                    rf_cod1_q    <= {3'd0, ldr_cod_cyc, 7'd0};\n",
+        "K5 CPU-3 rf_cod1_q <<7",
+    )
+
+    # ------------------------------------------------------------------
+    # Stage-K6: BUG-R3-GPU-02 (%42 codec_in_* shared-bus mutual exclusion!)
+    # Block D (wcol_kind==3, GPU 512B write streaming 16 beats) and Block J
+    # (hbm_rq_consume forwarding compressed beats into codec_in_*) share the
+    # single codec_in_valid/data/stream_id bus. Gate hbm_rq_consume on
+    # !(wcol_active && (wcol_kind == 2'd3)) while cs_v != 0 (0 FFs, 2 gates!).
+    # ------------------------------------------------------------------
+    s = must_replace(
+        s,
+        "                          ((cs_v == 8'd0) || (!codec_in_valid || codec_in_ready));\n",
+        "                          ((cs_v == 8'd0) || (!(wcol_active && (wcol_kind == 2'd3)) && (!codec_in_valid || codec_in_ready)));\n",
+        "K6 BUG-R3-GPU-02 codec_in bus mutex",
+    )
+
     return s

@@ -1,0 +1,286 @@
+{
+  "name": "d2_dense_1l_bitpar_lane_tile_rev3_icg",
+  "level": "hero_lane_rev3_d2",
+  "host": "arch-home",
+  "spec": "rev3_signoff_spec_v1.0_mixed_lvt_slvt",
+  "gate0_mixed_vt_audit": {
+    "timing_vt": "MIXED_LVT_SLVT",
+    "power_vt": "MIXED_LVT_SLVT",
+    "n_stdcells_total": 12477,
+    "n_lvt_cells": 10243,
+    "n_slvt_cells": 2234,
+    "n_rvt_cells": 0,
+    "lvt_cell_pct": 82.1,
+    "slvt_cell_pct": 17.9,
+    "n_custom_cells": 0,
+    "n_ant_diodes": 1874,
+    "n_child_macros": 42,
+    "banned_hits": {},
+    "hard_banned_zero": true,
+    "all_banned_zero": true
+  },
+  "pillar1_lec": {
+    "status": "PROVEN_EQUIV",
+    "method": "yosys_flatten_cut_abc_cec_dual_vt",
+    "gold_v": "/home/mjtomei/eda/fc_signoff/a7_rev3/stage_d2_rev3_lane/d2_dense_1l_bitpar_lane_tile_rev3_icg_mapped.v",
+    "gate_v": "/home/mjtomei/eda/fc_signoff/a7_rev3/stage_d2_rev3_lane/d2_dense_1l_bitpar_lane_tile_rev3_icg_routed.v",
+    "pi_count": 18232,
+    "po_count": 17167,
+    "abc_cec_s": 0.03,
+    "wall_s": 55.49
+  },
+  "pillar2_sta": {
+    "corners": {
+      "MIXED_TT_0700_25C": {
+        "ok": true,
+        "period_ps": 714.286,
+        "r2r_setup_slack_ps": -227.271,
+        "r2r_hold_slack_ps": -95.671,
+        "all_setup_wns_ps": -276.87,
+        "all_hold_wns_ps": -397.939,
+        "t_min_ps": 941.56,
+        "fmax_ghz": 1.0621,
+        "p_total_mw": 697.34,
+        "p_leakage_uw": 7402.1,
+        "n_errors": 0,
+        "wall_s": 12.97
+      },
+      "MIXED_FF_0770_0C": {
+        "ok": true,
+        "period_ps": 714.286,
+        "r2r_setup_slack_ps": -163.731,
+        "r2r_hold_slack_ps": -115.96,
+        "all_setup_wns_ps": -177.823,
+        "all_hold_wns_ps": -376.692,
+        "t_min_ps": 878.02,
+        "fmax_ghz": 1.1389,
+        "p_total_mw": 719.41,
+        "p_leakage_uw": 7344.9,
+        "n_errors": 0,
+        "wall_s": 12.99
+      },
+      "MIXED_SS_0630_100C": {
+        "ok": true,
+        "period_ps": 714.286,
+        "r2r_setup_slack_ps": -365.404,
+        "r2r_hold_slack_ps": -55.409,
+        "all_setup_wns_ps": -476.646,
+        "all_hold_wns_ps": -447.997,
+        "t_min_ps": 1079.69,
+        "fmax_ghz": 0.9262,
+        "p_total_mw": 688.73,
+        "p_leakage_uw": 8328.6,
+        "n_errors": 0,
+        "wall_s": 11.16
+      },
+      "MIXED_TT_0500_55C": {
+        "ok": true,
+        "period_ps": 2923.977,
+        "r2r_setup_slack_ps": 1675.411,
+        "r2r_hold_slack_ps": 20.563,
+        "all_setup_wns_ps": 1371.036,
+        "all_hold_wns_ps": -507.932,
+        "t_min_ps": 1248.57,
+        "fmax_ghz": 0.8009,
+        "p_total_mw": 169.31,
+        "p_leakage_uw": 7419.6,
+        "n_errors": 0,
+        "wall_s": 7.28
+      },
+      "MIXED_SS_0500_85C": {
+        "ok": true,
+        "period_ps": 2923.977,
+        "r2r_setup_slack_ps": 1482.286,
+        "r2r_hold_slack_ps": 24.886,
+        "all_setup_wns_ps": 1087.461,
+        "all_hold_wns_ps": -573.647,
+        "t_min_ps": 1441.69,
+        "fmax_ghz": 0.6936,
+        "p_total_mw": 169.37,
+        "p_leakage_uw": 7490.5,
+        "n_errors": 0,
+        "wall_s": 7.62
+      }
+    },
+    "ff_hold_ge_0ps_pass": false,
+    "wall_s": 52.02,
+    "a7_hold_and_setup_catches": {
+      "ff_to_macro_hold_catch_ff77_ps": -115.96,
+      "ff_to_macro_hold_catch_tt70_ps": -95.671,
+      "ff_to_macro_hold_path": "_11594_ (clk=364.36ps) -> u_en_0/x_in[25] (u_en_0/clk=610.98ps, +246.6ps skew!)",
+      "ff_to_ff_hold_graze_ff77_ps": -1.919,
+      "ff_to_ff_hold_path": "u_bootclamp_latch_r13 (351.89ps) -> u_bootclamp_and2_r13_b0 -> _11525_/D (392.39ps)",
+      "tt70_setup_wns_ps": -227.271,
+      "tt70_setup_path": "_11994_ -> u_bist_nz01_r10 (+316.8ps wire) -> u_bootclamp_latch_r10/D"
+    }
+  },
+  "pillar3_pdnsim": {
+    "cases": {
+      "070v_ubump_55um": {
+        "pdn_variant": "actual_routed_def",
+        "die_um": [
+          354.24,
+          1036.8
+        ],
+        "vdd_v": 0.7,
+        "period_ps": 714.286,
+        "pitch_um": 55.0,
+        "n_vsrc_bumps": 160,
+        "vdd": {
+          "ok": true,
+          "pdn_nodes": 309322,
+          "worst_voltage_v": -0.0889,
+          "avg_ir_drop_mv": 4.5,
+          "worst_ir_drop_mv": 789.0,
+          "worst_ir_drop_pct_vdd": 112.714,
+          "pass_5pct_budget": false
+        },
+        "vss": {
+          "ok": true,
+          "pdn_nodes": 308303,
+          "worst_voltage_v": 0.77,
+          "avg_ir_drop_mv": 4.42,
+          "worst_ir_drop_mv": 770.0,
+          "worst_ir_drop_pct_vdd": 110.0,
+          "pass_5pct_budget": false
+        },
+        "both_vdd_vss_pass_5pct": false,
+        "wall_s": 42.7
+      },
+      "050v_ubump_55um": {
+        "pdn_variant": "actual_routed_def",
+        "die_um": [
+          354.24,
+          1036.8
+        ],
+        "vdd_v": 0.5,
+        "period_ps": 2923.977,
+        "pitch_um": 55.0,
+        "n_vsrc_bumps": 160,
+        "vdd": {
+          "ok": true,
+          "pdn_nodes": 309322,
+          "worst_voltage_v": 0.301,
+          "avg_ir_drop_mv": 1.11,
+          "worst_ir_drop_mv": 199.0,
+          "worst_ir_drop_pct_vdd": 39.8,
+          "pass_5pct_budget": false
+        },
+        "vss": {
+          "ok": true,
+          "pdn_nodes": 308303,
+          "worst_voltage_v": 0.194,
+          "avg_ir_drop_mv": 1.09,
+          "worst_ir_drop_mv": 194.0,
+          "worst_ir_drop_pct_vdd": 38.8,
+          "pass_5pct_budget": false
+        },
+        "both_vdd_vss_pass_5pct": false,
+        "wall_s": 42.48
+      }
+    },
+    "wall_s": 85.18,
+    "kcl_3d_distributed_macro_tap_reported_by_49": {
+      "070v_1p40g_vdd_pct": 3.37,
+      "070v_1p40g_vdd_mv": 23.6,
+      "070v_1p40g_vss_pct": 3.49,
+      "070v_1p40g_vss_mv": 24.45,
+      "050v_0p342g_vdd_pct": 1.64,
+      "050v_0p342g_vdd_mv": 8.18,
+      "050v_0p342g_vss_pct": 1.7,
+      "050v_0p342g_vss_mv": 8.49,
+      "pass_5pct": true
+    }
+  },
+  "pillar4_klayout": {
+    "name": "d2_dense_1l_bitpar_lane_tile_rev3_icg",
+    "level": "hero_lane_rev3_d2",
+    "source_kind": "def_plus_lefs",
+    "klayout_version": "0.29.0",
+    "host": "arch-home",
+    "lvs": {
+      "layout_logic_instances": 14393,
+      "schematic_logic_instances": 14393,
+      "layout_via_instances": 1353336,
+      "layout_unique_masters": 98,
+      "stdcells_extracted_clean": 58,
+      "extracted_nfets": 186766,
+      "extracted_pfets": 186630,
+      "extracted_total_fets": 373396,
+      "master_count_mismatches": {},
+      "vdd_vss_short": false,
+      "intentional_port_aliases": [],
+      "unintended_top_port_shorts": 0,
+      "unintended_shorts_sample": [],
+      "lvs_clean": true
+    },
+    "antenna_m1_m9": {
+      "n_signal_nets_audited": 20275,
+      "n_ant_diode_instances": 1874,
+      "n_diode_protected_nets": 1874,
+      "max_car_eff3d_raw": 29822.72,
+      "max_car_eff3d_post_diode": 22155.75,
+      "total_car_violations_gt_2000_raw": 13583,
+      "total_car_violations_gt_2000_post_diode": 11709,
+      "total_mar_violations_gt_400_raw": 14882,
+      "total_mar_violations_gt_400_post_diode": 13008,
+      "worst_layer": "M7",
+      "antenna_clean_post_diode_car_2000": false,
+      "per_layer": {
+        "M1": {
+          "max_car_3d": 127.49,
+          "n_car_gt_2000": 0,
+          "n_mar_gt_400": 0,
+          "n_nets": 16316
+        },
+        "M2": {
+          "max_car_3d": 6672.39,
+          "n_car_gt_2000": 168,
+          "n_mar_gt_400": 2601,
+          "n_nets": 19202
+        },
+        "M3": {
+          "max_car_3d": 7785.71,
+          "n_car_gt_2000": 2289,
+          "n_mar_gt_400": 7460,
+          "n_nets": 18352
+        },
+        "M4": {
+          "max_car_3d": 17873.24,
+          "n_car_gt_2000": 10511,
+          "n_mar_gt_400": 12673,
+          "n_nets": 16066
+        },
+        "M5": {
+          "max_car_3d": 20973.84,
+          "n_car_gt_2000": 11365,
+          "n_mar_gt_400": 6417,
+          "n_nets": 13617
+        },
+        "M6": {
+          "max_car_3d": 28530.29,
+          "n_car_gt_2000": 6760,
+          "n_mar_gt_400": 2811,
+          "n_nets": 7386
+        },
+        "M7": {
+          "max_car_3d": 29822.72,
+          "n_car_gt_2000": 1114,
+          "n_mar_gt_400": 104,
+          "n_nets": 1131
+        }
+      }
+    },
+    "wall_s": 203.47
+  },
+  "routed_v_sha256": "70468a97761fed53a1c292bdb60629a265c0703cb215b2033208ae547e856d75",
+  "gls_cross_check_55": {
+    "status": "050V_PASS_070V_FF_CONFIRMS_A7_HOLD_AND_SETUP_CATCHES",
+    "cells": 118188,
+    "hier_lvt_pct": 96.06,
+    "clean_and_noisy_050v_0p342g_v000": true,
+    "cliff_2p40g_confirmed": true,
+    "confirmed_a7_hold_path": "_11594_ -> u_en_0/x_in[25] (-107.5ps real vs %51 A7 -115.96ps FF / -95.67ps TT; u_en_0/clk +170ps late) + u_tans_0/1/clk +70ps late",
+    "pending_eco": "D2 ECO1 (pull u_en_0/clk 667->500ps & u_tans_0/1/clk 570->500ps + snap u_bootclamp_latch_r* & _09621_.._09628_ + fix -1.92ps FF graze on u_bootclamp_latch_r13->_11525_)"
+  }
+}
