@@ -132,46 +132,44 @@ FP4-equivalent).
 
 ================================================================================
 PAPER 4 (NATURE ELECTRONICS / JSSC / ISSCC / DAC)
-Zero-Parameter BSIM-Verified Analog CMOS MLPs: GPU-Accelerated PPA-Aware
-Backpropagation, Full-Chip GDSII Tapeout Signoff, and Parametric Yield Across
-130 nm, 65 nm, and 7 nm
+Zero-Parameter BSIM-Verified Analog CMOS Networks: GPU-Accelerated PPA-Aware
+Backpropagation, Full-Chip GDSII Signoff, and High-Sigma Parametric Yield Across
+130 nm and 7 nm
 ================================================================================
 
-Published digital, compute-in-memory (CIM), all-analog CMOS, and hardwired
-combinational logic-gate accelerators targeting MNIST either serialize inference
-across hundreds to thousands of clock cycles and include analog-to-digital
-conversions or plateau in accuracy and energy-delay efficiency. Unrolled,
-clockless analog CMOS can evaluate a network in a single nanosecond-scale
-voltage-settling wave without clocks or inter-layer ADCs. Prior analog CMOS
-efforts relied on approximate analytical transistor models, slow gradient-free
-search, or spatially replicated convolutional fabrics that burned tens to
-hundreds of nanojoules and lacked full-chip post-layout SPICE parametric yield
-verification.
+Unrolled hardwired digital accelerators such as DiffLogic and FPGA LUT networks
+eliminate the cycle serialization and inter-layer ADCs of clocked
+compute-in-memory and spiking chips, yet remain constrained by Boolean gate
+abstraction (~0.25 to 0.5 effective weight bits per transistor). Computing
+directly in analog transistor physics packs an order of magnitude more weight
+information per device in a single nanosecond-scale wave, but -- as early FPGA
+and programmable transistor-array hardware-evolution studies showed -- raw
+analog circuits suffer severe PVT/mismatch yield collapse, fragile sensitivity
+to layout parasitics, and training methods that failed to scale beyond tens of
+devices without per-chip re-evolution.
 
-We introduce a zero-fitted-parameter GPU circuit simulator (BSIM-LUT v2) paired
-with a PPA-aware backpropagation engine to train PVT-tolerant sparse analog CMOS
-multi-layer perceptrons (MLPs) directly on exact foundry BSIM4 and BSIM-CMG
-physics across 130 nm (SKY130A), 65 nm (PTM65), and 7 nm (ASAP7). We validate
-the GPU solver directly against monolithic ngspice across all 13 extreme foundry
-corners, achieving 0.03 mV DC voltage RMSE, 0.00% to -0.23% DC power error, and
-+0.09% to -4.48% digit-to-digit 95% settling-delay error with zero empirical
-fudge factors. Backpropagating accuracy, energy, delay, and PVT-margin losses
-through this differentiable physics engine -- while locking every crossbar
-synapse to a uniform matched channel length (Matched-L) and quantizing widths
-via straight-through estimation to integer unit fingers -- enables clockless
-MLPs that go one layer below Boolean logic to pack ~3.1 effective weight bits
-per transistor vs. ~0.25 to 0.5 for hardwired DiffLogic (6x to 12x denser).
+We pair a zero-fitted-parameter foundry circuit simulator with a PPA- and
+yield-aware backpropagation engine to train PVT-tolerant sparse analog CMOS
+networks directly on BSIM4 (130 nm SKY130A) and BSIM-CMG (7 nm ASAP7) physics.
+Incorporating first-principles layout RC and differentiable PDN IR-drop
+modeling, the simulator matches monolithic ngspice across all 8 extreme corners
+(0.03 mV DC RMSE, <=0.23% power error, -1.97% to -3.68% schematic delay error)
+and tracks closed post-R+C+Cc SPICE within 7.6% in both latency and energy. Our
+synthesis flow combines uniform-length integer-finger synapses (~3.1 effective
+weight bits/FET), folded center-fed layouts, two-layer locally connected spatial
+crossbars with passive wire-shorted ensembling, and voltage-matched Vt selection
+at the analog minimum-energy voltage while maintaining production-grade yield.
 
-On the same 130 nm SKY130 PDK, our 7,632-transistor analog MLP matches hardwired
-combinational DiffLogic's 97% accuracy using 20x to 40x fewer transistors while
-beating it simultaneously on closed post-R+C+Cc energy and latency (2.4x lower
-energy [0.84 nJ vs. ~2.0 nJ] and 2.3x lower latency [10.29 ns worst-corner
-SS@125 C vs. 23.9 ns]). We implement cascades and ensembling to scale to 99.1%
-accuracy while outperforming even raw 65 nm digital and CIM silicon despite a
-two-node handicap. We close full-chip GDSII layouts on 130 nm SKY130A and 7 nm
-ASAP7, achieving digital-grade 100% (50/50) post-R+C+Cc joint accuracy-and-power
-yield on SKY130A mlp64 across all five corners, -40 C to 125 C, +/-5% Vdd, and
-native Pelgrom mismatch. ngspice-47 parametric yield signoff across all three
-nodes cross-checked in Xyce further confirms exact GPU-LUT-to-SPICE class
-agreement, 100% ensemble accuracy yield across all three nodes, and 100% / 96% /
-92% joint accuracy-and-power yield on SKY130A / ASAP7 / PTM65.
+In simulation, our closed 0-DRC / 100%-LVS post-R+C+Cc 130 nm (SKY130A) silicon
+Pareto dominates published full-system 10-class MNIST accelerators across 130
+nm, 65 nm, 28 nm, 22 nm, and 10 nm (as well as FPGAs) on energy, latency, and
+accuracy. We use passive wire-shorted ensembles to improve both accuracy and
+yield, reaching up to 99% accuracy with 5.5 to 11.0 nines (4.5-sigma to
+6.7-sigma) Importance-Sampled wafer yield at >=98.0%. To eliminate static DC
+fight current, we also study a zero-DC charge-domain architecture using balanced
+differential switched-capacitor MoM arrays and multi-Vt StrongARM comparators,
+trading ~0.5% to 1.0% accuracy (97.5% to 98.0%) for picojoule operation: closed
+130 nm SKY130A silicon reaches 75.5 pJ and 14.0 ns in 2.11 mm^2 (2,819 FETs:
+26.5x lower energy, 45x lower EDP, and 53x to 106x fewer FETs than DiffLogic).
+High yield for both designs persists to ASAP7 with the expected decrease in
+energy and latency (down to 3.95 pJ and 1.00 ns).

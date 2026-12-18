@@ -225,13 +225,13 @@ td.c, th.c { text-align: center; }
 
   <h3 class="subsec">A. Custom 1-Fin Leaf Cells &amp; 124-Cell Multi-V SPICE Library</h3>
   <ul class="bullets">
-    <li><b>Mirror adders, compressors, &amp; squarers (Table I, Fig. 2a):</b> <code>FA24_1F_CUST</code> (24&times;1F, 14 CPP, 0.204 &mu;m<sup>2</sup>) eliminates diffusion breaks and delivers 0.533 fJ @ 0.70 V / 0.242 fJ @ 0.45 V; <code>MIRROR1F_POP15_4_GDS</code> (282 FETs, 2.51 &mu;m<sup>2</sup>) and <code>POP7_3</code> implement wire-only ternary popcount trees; <code>B4_PPGEN_16T</code> (12 CPP, 0.175 &mu;m<sup>2</sup>) replaces Wallace squarers at 14.8&times; smaller area.</li>
-    <li><b>Zero-contention quad flip-flop (<code>TCFF_1F_QUAD_CUST</code>):</b> 66 FETs across 2 rows (0.153 &mu;m<sup>2</sup>/bit) eliminates ratioed internal nodes, passing <b>100% (20/20) Monte Carlo down to 0.30 V</b> (0.40 V SLVT 522 ps; 0.45 V RVT 0.389 fJ/bit) and 200/200 FF hold checks at 40 ps skew with +1&times; <code>HB4xp67</code>. All 103 stock + 21 custom GDS cells were SPICE-recharacterized via <code>ngspice-42</code> across 0.70/0.55/0.50/0.45/0.40/0.34 V.</li>
+    <li><b>Mirror adders, compressors, &amp; squarers (Table I, Figs. 2a, 3a):</b> <code>FA24_1F_CUST</code> (24&times;1F, 14 CPP, 0.204 &mu;m<sup>2</sup>) eliminates diffusion breaks and delivers 0.533 fJ @ 0.70 V / 0.242 fJ @ 0.45 V; <code>MIRROR1F_POP15_4_GDS</code> (282 FETs, 2.51 &mu;m<sup>2</sup>) and <code>POP7_3</code> implement wire-only ternary popcount trees; <code>B4_PPGEN_16T</code> (12 CPP, 0.175 &mu;m<sup>2</sup>) replaces Wallace squarers at 14.8&times; smaller area.</li>
+    <li><b>Zero-contention quad flip-flop (<code>TCFF_1F_QUAD_CUST</code>, Fig. 2b):</b> 66 FETs across 2 rows (0.153 &mu;m<sup>2</sup>/bit) eliminates ratioed internal nodes, passing <b>100% (20/20) Monte Carlo down to 0.30 V</b> (0.40 V SLVT 522 ps; 0.45 V RVT 0.389 fJ/bit) and 200/200 FF hold checks at 40 ps skew with +1&times; <code>HB4xp67</code>. All 103 stock + 21 custom GDS cells were SPICE-recharacterized via <code>ngspice-42</code> across 0.70/0.55/0.50/0.45/0.40/0.34 V.</li>
   </ul>
 
   <h3 class="subsec">B. Weight-Baked Fabric Comparison: BitPar_TDM1 vs. BitSer_TDM4</h3>
   <ul class="bullets">
-    <li><b>Post-P&amp;R reversal (Fig. 2b):</b> Hardening both families at 0 DRC with native 3D <code>.spef</code> proves single-cycle tiled <code>BitPar_TDM1</code> (2.67&ndash;2.89 GHz @ 0.70 V, 0.294&ndash;0.375 &mu;m<sup>2</sup>/(wt&middot;Gtok/s)) beats bit-serial <code>BitSer_TDM4</code> CSE (0.69&ndash;1.33 GHz, 1.72&ndash;3.00 &mu;m<sup>2</sup>/(wt&middot;Gtok/s)) by <b>4.59&ndash;10.18&times;</b> in area/throughput and <b>2.1&ndash;2.8&times;</b> in fJ/wt.</li>
+    <li><b>Post-P&amp;R reversal (Fig. 3b):</b> Hardening both families at 0 DRC with native 3D <code>.spef</code> proves single-cycle tiled <code>BitPar_TDM1</code> (2.67&ndash;2.89 GHz @ 0.70 V, 0.294&ndash;0.375 &mu;m<sup>2</sup>/(wt&middot;Gtok/s)) beats bit-serial <code>BitSer_TDM4</code> CSE (0.69&ndash;1.33 GHz, 1.72&ndash;3.00 &mu;m<sup>2</sup>/(wt&middot;Gtok/s)) by <b>4.59&ndash;10.18&times;</b> in area/throughput and <b>2.1&ndash;2.8&times;</b> in fJ/wt.</li>
   </ul>
 
   <div class="tbl-wrap">
@@ -251,6 +251,219 @@ td.c, th.c { text-align: center; }
       </tbody>
     </table>
   </div>
+
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 258" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <rect x="0" y="0" width="920" height="258" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+      <!-- Panel A: FA24_1F_CUST Zero-Diffusion-Break 24-FET Mirror Full Adder -->
+      <rect x="10" y="10" width="444" height="238" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="18" y="25" font-size="9.0" font-weight="700" fill="#1B365D">(a) Zero-Diffusion-Break 1-Fin Mirror Full Adder (FA24_1F_CUST, 14 CPP)</text>
+      <text x="18" y="36" font-size="6.9" fill="#475569">24&times;1F continuous Euler-path diffusions (0 DB) &middot; 0.204 &mu;m&sup2; &middot; 0.533 fJ @ 0.70 V &rarr; 0.242 fJ @ 0.45 V</text>
+
+      <!-- VDD and VSS rails -->
+      <line x1="34" y1="50" x2="438" y2="50" stroke="#DC2626" stroke-width="1.6"/>
+      <text x="30" y="53" text-anchor="end" font-size="6.8" font-weight="700" fill="#DC2626">VDD</text>
+      <line x1="34" y1="196" x2="438" y2="196" stroke="#475569" stroke-width="1.6"/>
+      <text x="30" y="199" text-anchor="end" font-size="6.8" font-weight="700" fill="#475569">VSS</text>
+
+      <!-- Carry Mirror Network Box -->
+      <rect x="40" y="56" width="144" height="134" rx="3" fill="#F8FAFC" stroke="#1B365D" stroke-width="0.9" stroke-dasharray="3,2"/>
+      <text x="112" y="67" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">Carry Mirror (10&times;1F)</text>
+
+      <!-- PMOS Carry Pull-up: (A || B) in series with Ci, || (A & B) -->
+      <!-- Left branch: A, B parallel -> Ci -> Co_b -->
+      <line x1="72" y1="50" x2="72" y2="74" stroke="#DC2626" stroke-width="1.1"/>
+      <line x1="56" y1="74" x2="88" y2="74" stroke="#0E6B6E" stroke-width="1.1"/>
+      <!-- P(A) & P(B) -->
+      <rect x="49" y="76" width="14" height="13" rx="1.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.9"/>
+      <text x="56" y="85" text-anchor="middle" font-size="6.2" font-weight="700" fill="#065F46">A</text>
+      <rect x="81" y="76" width="14" height="13" rx="1.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.9"/>
+      <text x="88" y="85" text-anchor="middle" font-size="6.2" font-weight="700" fill="#065F46">B</text>
+      <line x1="56" y1="89" x2="56" y2="94" stroke="#0E6B6E" stroke-width="1.1"/>
+      <line x1="88" y1="89" x2="88" y2="94" stroke="#0E6B6E" stroke-width="1.1"/>
+      <line x1="56" y1="94" x2="88" y2="94" stroke="#0E6B6E" stroke-width="1.1"/>
+      <line x1="72" y1="94" x2="72" y2="99" stroke="#0E6B6E" stroke-width="1.1"/>
+      <rect x="64" y="99" width="16" height="13" rx="1.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.9"/>
+      <text x="72" y="108" text-anchor="middle" font-size="6.0" font-weight="700" fill="#065F46">Ci</text>
+      <line x1="72" y1="112" x2="72" y2="122" stroke="#0E6B6E" stroke-width="1.2"/>
+
+      <!-- Right PMOS branch: A series B -->
+      <line x1="128" y1="50" x2="128" y2="76" stroke="#DC2626" stroke-width="1.1"/>
+      <rect x="121" y="76" width="14" height="13" rx="1.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.9"/>
+      <text x="128" y="85" text-anchor="middle" font-size="6.2" font-weight="700" fill="#065F46">A</text>
+      <line x1="128" y1="89" x2="128" y2="99" stroke="#0E6B6E" stroke-width="1.1"/>
+      <rect x="121" y="99" width="14" height="13" rx="1.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.9"/>
+      <text x="128" y="108" text-anchor="middle" font-size="6.2" font-weight="700" fill="#065F46">B</text>
+      <line x1="128" y1="112" x2="128" y2="122" stroke="#0E6B6E" stroke-width="1.2"/>
+
+      <!-- Co_b node -->
+      <line x1="72" y1="122" x2="196" y2="122" stroke="#1B365D" stroke-width="1.8"/>
+      <circle cx="128" cy="122" r="2.4" fill="#1B365D"/>
+      <rect x="142" y="114" width="36" height="15" rx="2" fill="#FEF3C7" stroke="#D97706" stroke-width="0.8"/>
+      <text x="160" y="124" text-anchor="middle" font-size="6.6" font-weight="700" fill="#92400E">Co_b</text>
+
+      <!-- Mirror NMOS Pull-down (exact dual!) -->
+      <line x1="72" y1="122" x2="72" y2="133" stroke="#1B365D" stroke-width="1.1"/>
+      <rect x="64" y="133" width="16" height="13" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+      <text x="72" y="142" text-anchor="middle" font-size="6.0" font-weight="700" fill="#1E3A8A">Ci</text>
+      <line x1="72" y1="146" x2="72" y2="152" stroke="#1B365D" stroke-width="1.1"/>
+      <line x1="56" y1="152" x2="88" y2="152" stroke="#1B365D" stroke-width="1.1"/>
+      <rect x="49" y="155" width="14" height="13" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+      <text x="56" y="164" text-anchor="middle" font-size="6.2" font-weight="700" fill="#1E3A8A">A</text>
+      <rect x="81" y="155" width="14" height="13" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+      <text x="88" y="164" text-anchor="middle" font-size="6.2" font-weight="700" fill="#1E3A8A">B</text>
+      <line x1="56" y1="168" x2="56" y2="174" stroke="#1B365D" stroke-width="1.1"/>
+      <line x1="88" y1="168" x2="88" y2="174" stroke="#1B365D" stroke-width="1.1"/>
+      <line x1="56" y1="174" x2="88" y2="174" stroke="#1B365D" stroke-width="1.1"/>
+      <line x1="72" y1="174" x2="72" y2="196" stroke="#475569" stroke-width="1.1"/>
+
+      <line x1="128" y1="122" x2="128" y2="133" stroke="#1B365D" stroke-width="1.1"/>
+      <rect x="121" y="133" width="14" height="13" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+      <text x="128" y="142" text-anchor="middle" font-size="6.2" font-weight="700" fill="#1E3A8A">A</text>
+      <line x1="128" y1="146" x2="128" y2="155" stroke="#1B365D" stroke-width="1.1"/>
+      <rect x="121" y="155" width="14" height="13" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+      <text x="128" y="164" text-anchor="middle" font-size="6.2" font-weight="700" fill="#1E3A8A">B</text>
+      <line x1="128" y1="168" x2="128" y2="196" stroke="#475569" stroke-width="1.1"/>
+
+      <!-- Sum Mirror Network Box (10x1F) -->
+      <rect x="196" y="56" width="154" height="134" rx="3" fill="#F8FAFC" stroke="#0E6B6E" stroke-width="0.9" stroke-dasharray="3,2"/>
+      <text x="273" y="67" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0E6B6E">Sum Mirror (10&times;1F)</text>
+
+      <!-- PMOS Sum: (A||B||Ci) series Co_b || (A&B&Ci) -->
+      <line x1="234" y1="50" x2="234" y2="73" stroke="#DC2626" stroke-width="1.1"/>
+      <rect x="206" y="74" width="56" height="14" rx="1.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.9"/>
+      <text x="234" y="83.5" text-anchor="middle" font-size="6.0" font-weight="700" fill="#065F46">A || B || Ci</text>
+      <line x1="234" y1="88" x2="234" y2="97" stroke="#0E6B6E" stroke-width="1.1"/>
+      <rect x="218" y="97" width="32" height="14" rx="1.5" fill="#FEF3C7" stroke="#D97706" stroke-width="0.9"/>
+      <text x="234" y="106.5" text-anchor="middle" font-size="6.0" font-weight="700" fill="#92400E">Co_b</text>
+      <line x1="234" y1="111" x2="234" y2="122" stroke="#0E6B6E" stroke-width="1.1"/>
+
+      <line x1="312" y1="50" x2="312" y2="74" stroke="#DC2626" stroke-width="1.1"/>
+      <rect x="284" y="74" width="56" height="37" rx="1.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.9"/>
+      <text x="312" y="88" text-anchor="middle" font-size="6.0" font-weight="700" fill="#065F46">A &middot; B &middot; Ci</text>
+      <text x="312" y="101" text-anchor="middle" font-size="5.6" fill="#0E6B6E">(3-stack 1F)</text>
+      <line x1="312" y1="111" x2="312" y2="122" stroke="#0E6B6E" stroke-width="1.1"/>
+
+      <!-- S_b node -->
+      <line x1="234" y1="122" x2="366" y2="122" stroke="#0E6B6E" stroke-width="1.8"/>
+      <circle cx="312" cy="122" r="2.4" fill="#0E6B6E"/>
+      <text x="358" y="117" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">S_b</text>
+
+      <!-- NMOS Sum dual -->
+      <line x1="234" y1="122" x2="234" y2="133" stroke="#1B365D" stroke-width="1.1"/>
+      <rect x="218" y="133" width="32" height="14" rx="1.5" fill="#FEF3C7" stroke="#D97706" stroke-width="0.9"/>
+      <text x="234" y="142.5" text-anchor="middle" font-size="6.0" font-weight="700" fill="#92400E">Co_b</text>
+      <line x1="234" y1="147" x2="234" y2="156" stroke="#1B365D" stroke-width="1.1"/>
+      <rect x="206" y="156" width="56" height="14" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+      <text x="234" y="165.5" text-anchor="middle" font-size="6.0" font-weight="700" fill="#1E3A8A">A || B || Ci</text>
+      <line x1="234" y1="170" x2="234" y2="196" stroke="#475569" stroke-width="1.1"/>
+
+      <line x1="312" y1="122" x2="312" y2="133" stroke="#1B365D" stroke-width="1.1"/>
+      <rect x="284" y="133" width="56" height="37" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+      <text x="312" y="147" text-anchor="middle" font-size="6.0" font-weight="700" fill="#1E3A8A">A &middot; B &middot; Ci</text>
+      <text x="312" y="160" text-anchor="middle" font-size="5.6" fill="#1B365D">(3-stack 1F)</text>
+      <line x1="312" y1="170" x2="312" y2="196" stroke="#475569" stroke-width="1.1"/>
+
+      <!-- 2x Output Inverters (4x1F) -->
+      <polygon points="366,112 366,132 384,122" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.3"/>
+      <circle cx="387" cy="122" r="2.5" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.1"/>
+      <line x1="390" y1="122" x2="424" y2="122" stroke="#0E6B6E" stroke-width="1.5"/>
+      <text x="428" y="124.5" font-size="7.2" font-weight="700" fill="#0E6B6E">S</text>
+
+      <!-- Co_b inverter routed below -->
+      <path d="M 160,129 L 160,185 L 358,185 L 358,162 L 366,162" fill="none" stroke="#D97706" stroke-width="1.1" stroke-dasharray="2,2"/>
+      <polygon points="366,152 366,172 384,162" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.3"/>
+      <circle cx="387" cy="162" r="2.5" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.1"/>
+      <line x1="390" y1="162" x2="424" y2="162" stroke="#1B365D" stroke-width="1.5"/>
+      <text x="428" y="164.5" font-size="7.2" font-weight="700" fill="#1B365D">Co</text>
+
+      <!-- Bottom Euler-path legend -->
+      <rect x="20" y="206" width="424" height="33" rx="2.5" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="232" y="219" text-anchor="middle" font-size="6.8" font-weight="700" fill="#065F46">Shared 1-Fin PMOS (green) &amp; NMOS (blue) Diffusions: 0 Dummy Poly Breaks &rarr; 2.43 fF C_sig</text>
+      <text x="232" y="231" text-anchor="middle" font-size="6.5" fill="#1E293B">Same 0-DB mirror kernel builds POP7_3 (100 FETs) &amp; POP15_4 (282 FETs, 2.76 fJ @ 0.45 V)</text>
+
+      <!-- Panel B: TCFF_1F_QUAD 0.30 V Zero-Contention Transmission-Gate Flip-Flop -->
+      <rect x="466" y="10" width="444" height="238" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="474" y="25" font-size="9.0" font-weight="700" fill="#1B365D">(b) 0.30 V Zero-Contention Quad Flip-Flop (TCFF_1F_QUAD, 1 of 4 Bits)</text>
+      <text x="474" y="36" font-size="6.9" fill="#475569">66 FETs / 4 bits (0.153 &mu;m&sup2;/bit) &middot; Tristate feedback eliminates ratioed write fights &rarr; 100% MC @ 0.30 V</text>
+
+      <!-- Master Latch Box -->
+      <rect x="480" y="54" width="184" height="106" rx="3" fill="#EFF6FF" stroke="#1B365D" stroke-width="1.0"/>
+      <text x="572" y="66" text-anchor="middle" font-size="7.0" font-weight="700" fill="#1B365D">Master Latch (Zero-Contention)</text>
+
+      <!-- Input D -> TG1 -->
+      <text x="476" y="97" text-anchor="end" font-size="7.2" font-weight="700" fill="#1B365D">D</text>
+      <line x1="478" y1="94" x2="504" y2="94" stroke="#1B365D" stroke-width="1.5"/>
+      <!-- TG1 bowtie symbol -->
+      <polygon points="504,86 504,102 520,94" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.2"/>
+      <polygon points="520,86 520,102 504,94" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.2"/>
+      <text x="512" y="82" text-anchor="middle" font-size="5.8" font-weight="700" fill="#0E6B6E">CKB/CK</text>
+      <line x1="520" y1="94" x2="554" y2="94" stroke="#1B365D" stroke-width="1.5"/>
+
+      <!-- Forward Inv I1 -->
+      <polygon points="554,84 554,104 574,94" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.3"/>
+      <circle cx="577" cy="94" r="2.6" fill="#FFFFFF" stroke="#1B365D" stroke-width="1.1"/>
+      <line x1="580" y1="94" x2="626" y2="94" stroke="#1B365D" stroke-width="1.5"/>
+      <text x="602" y="88" text-anchor="middle" font-size="6.2" font-weight="700" fill="#1B365D">M_n</text>
+
+      <!-- Tristate Clocked Feedback Inverter (below I1, goes right-to-left) -->
+      <line x1="602" y1="94" x2="602" y2="132" stroke="#D97706" stroke-width="1.2"/>
+      <line x1="602" y1="132" x2="584" y2="132" stroke="#D97706" stroke-width="1.2"/>
+      <rect x="546" y="121" width="38" height="22" rx="2" fill="#FEF3C7" stroke="#D97706" stroke-width="1.1"/>
+      <text x="565" y="131" text-anchor="middle" font-size="5.9" font-weight="700" fill="#92400E">C&sup2;MOS</text>
+      <text x="565" y="139" text-anchor="middle" font-size="5.4" fill="#B45309">CK-gated</text>
+      <line x1="546" y1="132" x2="534" y2="132" stroke="#D97706" stroke-width="1.2"/>
+      <line x1="534" y1="132" x2="534" y2="94" stroke="#D97706" stroke-width="1.2"/>
+      <circle cx="534" cy="94" r="2.3" fill="#D97706"/>
+      <text x="572" y="154" text-anchor="middle" font-size="5.9" font-weight="700" fill="#92400E">OFF during D capture (0 fight!)</text>
+
+      <!-- Slave Latch Box -->
+      <rect x="676" y="54" width="204" height="106" rx="3" fill="#F0FDF4" stroke="#0E6B6E" stroke-width="1.0"/>
+      <text x="778" y="66" text-anchor="middle" font-size="7.0" font-weight="700" fill="#065F46">Slave Latch + Hold-Safe Output</text>
+
+      <!-- TG2 between Master and Slave -->
+      <line x1="626" y1="94" x2="684" y2="94" stroke="#1B365D" stroke-width="1.5"/>
+      <polygon points="684,86 684,102 700,94" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.2"/>
+      <polygon points="700,86 700,102 684,94" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.2"/>
+      <text x="692" y="82" text-anchor="middle" font-size="5.8" font-weight="700" fill="#0E6B6E">CK/CKB</text>
+      <line x1="700" y1="94" x2="730" y2="94" stroke="#0E6B6E" stroke-width="1.5"/>
+
+      <!-- Forward Inv I2 -->
+      <polygon points="730,84 730,104 750,94" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.3"/>
+      <circle cx="753" cy="94" r="2.6" fill="#FFFFFF" stroke="#0E6B6E" stroke-width="1.1"/>
+      <line x1="756" y1="94" x2="796" y2="94" stroke="#0E6B6E" stroke-width="1.5"/>
+
+      <!-- Slave Tristate Feedback -->
+      <line x1="774" y1="94" x2="774" y2="132" stroke="#D97706" stroke-width="1.2"/>
+      <line x1="774" y1="132" x2="760" y2="132" stroke="#D97706" stroke-width="1.2"/>
+      <rect x="722" y="121" width="38" height="22" rx="2" fill="#FEF3C7" stroke="#D97706" stroke-width="1.1"/>
+      <text x="741" y="131" text-anchor="middle" font-size="5.9" font-weight="700" fill="#92400E">C&sup2;MOS</text>
+      <text x="741" y="139" text-anchor="middle" font-size="5.4" fill="#B45309">CKB-gated</text>
+      <line x1="722" y1="132" x2="712" y2="132" stroke="#D97706" stroke-width="1.2"/>
+      <line x1="712" y1="132" x2="712" y2="94" stroke="#D97706" stroke-width="1.2"/>
+      <circle cx="712" cy="94" r="2.3" fill="#D97706"/>
+
+      <!-- Output Buffer + Q -->
+      <rect x="796" y="82" width="54" height="24" rx="2.5" fill="#0E6B6E"/>
+      <text x="823" y="93" text-anchor="middle" font-size="6.1" font-weight="700" fill="#FFFFFF">Out Inv</text>
+      <text x="823" y="102" text-anchor="middle" font-size="5.5" fill="#CCFBF1">(+HB4 opt)</text>
+      <line x1="850" y1="94" x2="892" y2="94" stroke="#0E6B6E" stroke-width="1.6"/>
+      <text x="896" y="97" font-size="7.2" font-weight="700" fill="#0E6B6E">Q</text>
+
+      <!-- Shared Quad Clock Driver Bar -->
+      <rect x="480" y="168" width="400" height="26" rx="2.5" fill="#F1F5F9" stroke="#64748B" stroke-width="0.9"/>
+      <text x="680" y="179" text-anchor="middle" font-size="6.7" font-weight="700" fill="#1E293B">Shared 4-Bit Local Clock Spine (2&times; Inv amortizes CLK cap 4&times; across bits [0..3])</text>
+      <text x="680" y="189" text-anchor="middle" font-size="6.1" fill="#475569">0.70 V: 47.8 ps / 0.976 fJ/b &middot; 0.45 V: 0.389 fJ/b &middot; 0.30 V: 20/20 MC PASS &middot; 200/200 FF 40 ps hold PASS</text>
+
+      <!-- Bottom Scan/DFT synergy callout -->
+      <rect x="480" y="206" width="400" height="33" rx="2.5" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="680" y="219" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1E3A8A">Scan/DFT Synergy: AO22x1 + TCFF_1F_QUAD adds only +14.25% cell area (100% fault cov)</text>
+      <text x="680" y="231" text-anchor="middle" font-size="6.5" fill="#334155">3.1&times; smaller area &amp; 6.8&times; lower scan power than conventional DFFHQN scan chains</text>
+    </svg>
+    <figcaption><b>Fig. 2: Custom 1-fin transistor topologies eliminate diffusion breaks and ratioed write contention, enabling 0.242 fJ mirror addition at 0.45 V and 100% Monte Carlo flip-flop operation down to 0.30 V.</b> (a) Transistor-level schematic of the 24&times;1F zero-diffusion-break mirror full adder (<code>FA24_1F_CUST</code>, 14 CPP, 0.204 &mu;m<sup>2</sup>, 2.43 fF <i>C</i><sub>sig</sub>), whose continuous Euler-path mirror kernel also builds <code>POP7_3</code> and <code>POP15_4</code>. (b) Bit-slice transistor schematic of the 4-bit shared-clock zero-contention flip-flop (<code>TCFF_1F_QUAD</code>, 66 FETs / 4 bits) using tristate C<sup>2</sup>MOS feedback to remove ratioed internal fights at sub-0.40 V supplies.</figcaption>
+  </figure>
 
   <figure class="fig">
     
@@ -310,44 +523,111 @@ td.c, th.c { text-align: center; }
   <text x="706" y="179" text-anchor="middle" font-size="7.7" fill="#475569">0.70 V SLVT native 3D .spef: BitPar wins 4.6-10.2x area/tput &amp; 2.1-2.8x energy.</text>
 </svg>
 
-    <figcaption><b>Fig. 2: Custom 1-fin leaf cells scale quadratically to 0.45 V (0.40&ndash;0.45&times; energy), and post-route physical layout proves tiled bit-parallel fabrics beat bit-serial CSE by 4.6&times;&ndash;10.2&times; in area/throughput.</b> (a) Post-layout <code>ngspice-42</code> energy scaling of custom 1-fin cells from 0.70 V to 0.45 V. (b) Full ASAP7 place-and-route comparison of bit-parallel (<code>BitPar_TDM1</code>) vs. bit-serial (<code>BitSer_TDM4</code>) across five ternary weight matrices.</figcaption>
+    <figcaption><b>Fig. 3: Custom 1-fin leaf cells scale quadratically to 0.45 V (0.40&ndash;0.45&times; energy), and post-route physical layout proves tiled bit-parallel fabrics beat bit-serial CSE by 4.6&times;&ndash;10.2&times; in area/throughput.</b> (a) Post-layout <code>ngspice-42</code> energy scaling of custom 1-fin cells from 0.70 V to 0.45 V. (b) Full ASAP7 place-and-route comparison of bit-parallel (<code>BitPar_TDM1</code>) vs. bit-serial (<code>BitSer_TDM4</code>) across five ternary weight matrices.</figcaption>
   </figure>
 
   <!-- ==================== IV. COMPACT-V2 8T SRAM ==================== -->
   <h2 class="sec" id="s4"><span>IV. Compact-v2 Dual-Vt 8T SRAM Compiler with Capacitive Wordline Boost</span><span class="pg">~1.75 pp.</span></h2>
   <ul class="bullets">
-    <li><b>Bitcell compaction &amp; dual-Vt partitioning (Fig. 3a):</b> Compacting the 8T layout from a 2.00&times; first pass down to <b>2-CPP &times; 13 fins (<code>0.03791 &mu;m&sup2; = 1.300&times; 6T</code>)</b> places 6 RVT devices in the storage latch (suppressing standby leakage) and 2 LVT devices in the decoupled single-ended read stack (driving 256-row read bitlines with zero read-disturb current).</li>
-    <li><b>Single-rail 0.50 V closure via capacitive WL-boost (Fig. 3b, Table II):</b> Adding an 8-fin LVT capacitive boost (+120&ndash;127 mV on WWL, verified with <code>&sigma;_C = 5%</code>) eliminates dual-rail <code>VDDM</code> routing while achieving <b>9.58&sigma; (55&deg;C) / 9.37&sigma; (90&deg;C) RSNM</b> (100% 4 Mb yield vs. 0% for 6T), <b>12.77&sigma; / 11.77&sigma; 256-row RBL margin</b>, and <b>6.09&sigma; / 6.27&sigma; write margin</b> (99.77&ndash;99.92% 4 Mb yield) across 120,000 BSIM4 IS trials.</li>
+    <li><b>Bitcell compaction &amp; dual-Vt partitioning (Fig. 4a):</b> Compacting the 8T layout from a 2.00&times; first pass down to <b>2-CPP &times; 13 fins (<code>0.03791 &mu;m&sup2; = 1.300&times; 6T</code>)</b> places 6 RVT devices in the storage latch (suppressing standby leakage) and 2 LVT devices in the decoupled single-ended read stack (driving 256-row read bitlines with zero read-disturb current).</li>
+    <li><b>Single-rail 0.50 V closure via capacitive WL-boost (Fig. 4b, Table II):</b> Adding an 8-fin LVT capacitive boost (+120&ndash;127 mV on WWL, verified with <code>&sigma;_C = 5%</code>) eliminates dual-rail <code>VDDM</code> routing while achieving <b>9.58&sigma; (55&deg;C) / 9.37&sigma; (90&deg;C) RSNM</b> (100% 4 Mb yield vs. 0% for 6T), <b>12.77&sigma; / 11.77&sigma; 256-row RBL margin</b>, and <b>6.09&sigma; / 6.27&sigma; write margin</b> (99.77&ndash;99.92% 4 Mb yield) across 120,000 BSIM4 IS trials.</li>
   </ul>
 
   <figure class="fig">
     
 <svg viewBox="0 0 920 198" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
   <rect x="0" y="0" width="920" height="198" fill="#FAFCFE" rx="4"/>
-  <!-- Left: Dual-Vt Compact-v2 8T Bitcell Schematic Block -->
+  <!-- Left: True Transistor-Level Dual-Vt 8T Bitcell + Cap WL-Boost Schematic -->
   <rect x="8" y="8" width="446" height="182" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
-  <text x="18" y="23" font-size="10.0" font-weight="700" fill="#1B365D">(a) Compact-v2 Dual-Vt 8T Bitcell (2-CPP x 13-Fin = 0.03791 um², 1.30x 6T)</text>
-  <!-- Cross-coupled RVT storage core -->
-  <rect x="24" y="42" width="214" height="84" fill="#F4F7FA" stroke="#1B365D" stroke-width="1.3" rx="3"/>
-  <text x="131" y="57" text-anchor="middle" font-size="8.8" font-weight="700" fill="#1B365D">6T RVT Storage Latch (Low Leakage)</text>
-  <text x="131" y="72" text-anchor="middle" font-size="8.0" fill="#334155">2x PU (1F RVT) + 2x PD (1F RVT)</text>
-  <text x="131" y="85" text-anchor="middle" font-size="8.0" fill="#334155">2x Write PG (1F RVT) on WWL / WBL</text>
-  <rect x="36" y="95" width="190" height="22" fill="#FEF7EC" stroke="#B45309" rx="2"/>
-  <text x="131" y="109" text-anchor="middle" font-size="7.9" font-weight="700" fill="#9A3412">+120-127 mV Cap WL-Boost (8f LVT)</text>
+  <text x="16" y="21" font-size="9.2" font-weight="700" fill="#1B365D">(a) Dual-Vt 8T Bitcell Schematic (1.30&times; 6T) + Capacitive WL-Boost</text>
 
-  <!-- Decoupled LVT Read Port -->
-  <rect x="256" y="42" width="184" height="84" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.3" rx="3"/>
-  <text x="348" y="57" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0E6B6E">Decoupled 2T LVT Read Port</text>
-  <text x="348" y="72" text-anchor="middle" font-size="8.0" fill="#334155">RD_N (1F LVT) gated by Q_B</text>
-  <text x="348" y="85" text-anchor="middle" font-size="8.0" fill="#334155">RWL_PG (1F LVT) -> RBL (256 rows)</text>
-  <text x="348" y="100" text-anchor="middle" font-size="8.0" font-weight="700" fill="#0E6B6E">Zero Read-Disturb Current!</text>
-  <text x="348" y="114" text-anchor="middle" font-size="7.7" fill="#475569">C_rbl = 0.0144 fF/row | C_q = 0.10 fF</text>
-  <line x1="238" y1="84" x2="256" y2="84" stroke="#0E6B6E" stroke-width="1.5"/>
+  <!-- 6T RVT Core Box -->
+  <rect x="16" y="28" width="268" height="118" rx="2.5" fill="#F8FAFC" stroke="#1B365D" stroke-width="0.9" stroke-dasharray="3,2"/>
+  <text x="150" y="38" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">6T RVT Storage Core (Low Leakage, 1F RVT)</text>
 
-  <rect x="24" y="136" width="416" height="44" fill="#F8FAFC" stroke="#CBD5E1" rx="2"/>
-  <text x="32" y="150" font-size="8.0" font-weight="700" fill="#1B365D">Array Compiler Closure (12 Macros, 451.4 KB, 29.9M FinFETs):</text>
-  <text x="32" y="162" font-size="7.8" fill="#334155">0 BEOL DRC · 8/8 LVS · 0 interior M4-M6 blockage · 1.262x aggregate 6T area (-35% vs v1 8T).</text>
-  <text x="32" y="174" font-size="7.8" fill="#0E6B6E">Single-rail 0.50 V operation without dual-rail VDDM complexity (120,000 BSIM4 IS trials).</text>
+  <!-- VDD / VSS inside 6T -->
+  <line x1="78" y1="49" x2="222" y2="49" stroke="#DC2626" stroke-width="1.3"/>
+  <text x="150" y="46.5" text-anchor="middle" font-size="5.6" font-weight="700" fill="#DC2626">VDD (0.50 V Single-Rail)</text>
+  <line x1="78" y1="132" x2="222" y2="132" stroke="#475569" stroke-width="1.3"/>
+
+  <!-- WBL (left) & WBLB (right) vertical rails -->
+  <line x1="30" y1="46" x2="30" y2="132" stroke="#1B365D" stroke-width="1.3"/>
+  <text x="30" y="141" text-anchor="middle" font-size="5.8" font-weight="700" fill="#1B365D">WBL</text>
+  <line x1="270" y1="46" x2="270" y2="132" stroke="#1B365D" stroke-width="1.3"/>
+  <text x="270" y="141" text-anchor="middle" font-size="5.8" font-weight="700" fill="#1B365D">WBLB</text>
+
+  <!-- WWL horizontal boosted wire -->
+  <line x1="38" y1="64" x2="262" y2="64" stroke="#D97706" stroke-width="1.3"/>
+  <text x="150" y="61.5" text-anchor="middle" font-size="6.0" font-weight="700" fill="#B45309">WWL (+120&ndash;127 mV boost)</text>
+
+  <!-- Write PG_L (M5) -->
+  <rect x="44" y="75" width="22" height="16" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+  <text x="55" y="85.5" text-anchor="middle" font-size="5.8" font-weight="700" fill="#1E3A8A">PG_L</text>
+  <line x1="55" y1="64" x2="55" y2="75" stroke="#D97706" stroke-width="1.1"/>
+  <line x1="30" y1="83" x2="44" y2="83" stroke="#1B365D" stroke-width="1.2"/>
+  <line x1="66" y1="83" x2="100" y2="83" stroke="#1B365D" stroke-width="1.3"/>
+
+  <!-- Left Inv (PU_L + PD_L) -> Q -->
+  <line x1="100" y1="49" x2="100" y2="54" stroke="#DC2626" stroke-width="1.1"/>
+  <rect x="88" y="54" width="24" height="15" rx="1.5" fill="#FEE2E2" stroke="#B91C1C" stroke-width="0.8"/>
+  <text x="100" y="64" text-anchor="middle" font-size="5.6" font-weight="700" fill="#991B1B">PU_L</text>
+  <line x1="100" y1="69" x2="100" y2="104" stroke="#1B365D" stroke-width="1.3"/>
+  <circle cx="100" cy="83" r="2.6" fill="#1B365D"/>
+  <text x="86" y="95" text-anchor="end" font-size="6.5" font-weight="700" fill="#1B365D">Q</text>
+  <rect x="88" y="104" width="24" height="15" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.8"/>
+  <text x="100" y="114" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">PD_L</text>
+  <line x1="100" y1="119" x2="100" y2="133" stroke="#475569" stroke-width="1.1"/>
+
+  <!-- Right Inv (PU_R + PD_R) -> QB -->
+  <line x1="200" y1="49" x2="200" y2="54" stroke="#DC2626" stroke-width="1.1"/>
+  <rect x="188" y="54" width="24" height="15" rx="1.5" fill="#FEE2E2" stroke="#B91C1C" stroke-width="0.8"/>
+  <text x="200" y="64" text-anchor="middle" font-size="5.6" font-weight="700" fill="#991B1B">PU_R</text>
+  <line x1="200" y1="69" x2="200" y2="104" stroke="#1B365D" stroke-width="1.3"/>
+  <circle cx="200" cy="83" r="2.6" fill="#1B365D"/>
+  <text x="216" y="95" font-size="6.5" font-weight="700" fill="#0E6B6E">QB</text>
+  <rect x="188" y="104" width="24" height="15" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.8"/>
+  <text x="200" y="114" text-anchor="middle" font-size="5.6" font-weight="700" fill="#1E3A8A">PD_R</text>
+  <line x1="200" y1="119" x2="200" y2="133" stroke="#475569" stroke-width="1.1"/>
+
+  <!-- Cross-couple X wires between Q and QB -->
+  <line x1="100" y1="83" x2="188" y2="111" stroke="#64748B" stroke-width="1.0"/>
+  <line x1="200" y1="83" x2="112" y2="111" stroke="#64748B" stroke-width="1.0"/>
+
+  <!-- Write PG_R (M6) -->
+  <rect x="234" y="75" width="22" height="16" rx="1.5" fill="#DBEAFE" stroke="#1B365D" stroke-width="0.9"/>
+  <text x="245" y="85.5" text-anchor="middle" font-size="5.8" font-weight="700" fill="#1E3A8A">PG_R</text>
+  <line x1="245" y1="64" x2="245" y2="75" stroke="#D97706" stroke-width="1.1"/>
+  <line x1="200" y1="83" x2="234" y2="83" stroke="#1B365D" stroke-width="1.2"/>
+  <line x1="256" y1="83" x2="270" y2="83" stroke="#1B365D" stroke-width="1.2"/>
+
+  <!-- Decoupled 2T LVT Read Port (M7, M8) -->
+  <rect x="292" y="28" width="154" height="118" rx="2.5" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.2"/>
+  <text x="369" y="38" text-anchor="middle" font-size="6.8" font-weight="700" fill="#065F46">Decoupled 2T LVT Read Port</text>
+
+  <!-- RBL vertical rail -->
+  <line x1="428" y1="46" x2="428" y2="132" stroke="#0E6B6E" stroke-width="1.5"/>
+  <text x="428" y="141" text-anchor="middle" font-size="6.0" font-weight="700" fill="#0E6B6E">RBL</text>
+
+  <!-- RWL -> RWL_PG (M8) -> RD_N (M7) -> VSS -->
+  <text x="302" y="65" font-size="6.2" font-weight="700" fill="#0E6B6E">RWL</text>
+  <line x1="322" y1="62" x2="352" y2="62" stroke="#0E6B6E" stroke-width="1.2"/>
+  <rect x="352" y="53" width="44" height="18" rx="1.5" fill="#0E6B6E"/>
+  <text x="374" y="64.5" text-anchor="middle" font-size="6.0" font-weight="700" fill="#FFFFFF">RWL_PG</text>
+  <line x1="396" y1="62" x2="428" y2="62" stroke="#0E6B6E" stroke-width="1.4"/>
+  <line x1="374" y1="71" x2="374" y2="96" stroke="#0E6B6E" stroke-width="1.4"/>
+
+  <!-- QB drives RD_N gate (ZERO disturb current!) -->
+  <path d="M 200,83 L 222,102 L 352,102" fill="none" stroke="#0E6B6E" stroke-width="1.4"/>
+  <rect x="352" y="94" width="44" height="18" rx="1.5" fill="#0E6B6E"/>
+  <text x="374" y="105.5" text-anchor="middle" font-size="6.0" font-weight="700" fill="#FFFFFF">RD_N (1F)</text>
+  <line x1="374" y1="112" x2="374" y2="127" stroke="#475569" stroke-width="1.4"/>
+  <line x1="354" y1="127" x2="394" y2="127" stroke="#475569" stroke-width="1.4"/>
+  <text x="364" y="140" text-anchor="middle" font-size="5.6" font-weight="700" fill="#065F46">0 Read-Disturb (9.37&sigma;)</text>
+
+  <!-- Bottom Capacitive WL-Boost Driver Bar -->
+  <rect x="16" y="151" width="430" height="33" rx="2.5" fill="#FEF3C7" stroke="#D97706" stroke-width="0.9"/>
+  <text x="231" y="163" text-anchor="middle" font-size="6.8" font-weight="700" fill="#92400E">8-Fin LVT Capacitive WL-Boost (C_boost &rarr; WWL): +120&ndash;127 mV Single-Rail Write Assist</text>
+  <text x="231" y="175" text-anchor="middle" font-size="6.3" fill="#78350F">12 Macros (451.4 KB, 29.9M FinFETs, 0 BEOL DRC, 0 M4&ndash;M6 blockage, 1.262&times; 6T) &middot; &ge;1.41 GHz @ 0.50 V</text>
 
   <!-- Right: 0.50 V Sigma Margins vs 6T (120K BSIM4 IS) -->
   <rect x="466" y="8" width="446" height="182" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
@@ -374,7 +654,7 @@ td.c, th.c { text-align: center; }
   <text x="706" y="180" text-anchor="middle" font-size="7.6" fill="#0E6B6E" font-weight="700">100.00% RSNM &amp; RBL 4 Mb yield | 99.77-99.92% WM 4 Mb yield at 0.50 V.</text>
 </svg>
 
-    <figcaption><b>Fig. 3: A 1.30&times;-6T dual-Vt 8T bitcell with +120&ndash;127 mV capacitive wordline boost lifts 0.50 V single-rail 4 Mb yield from 0% (6T) to 100% (9.37&sigma; RSNM and 6.09&ndash;6.27&sigma; write margin).</b> (a) 2-CPP&times;13-fin dual-Vt 8T bitcell topology (RVT storage latch + LVT decoupled read port). (b) 120,000-trial BSIM4 importance-sampled statistical noise margins at 0.50 V compared against conventional 6T failure.</figcaption>
+    <figcaption><b>Fig. 4: A 1.30&times;-6T dual-Vt 8T bitcell with +120&ndash;127 mV capacitive wordline boost lifts 0.50 V single-rail 4 Mb yield from 0% (6T) to 100% (9.37&sigma; RSNM and 6.09&ndash;6.27&sigma; write margin).</b> (a) 2-CPP&times;13-fin dual-Vt 8T bitcell topology (RVT storage latch + LVT decoupled read port). (b) 120,000-trial BSIM4 importance-sampled statistical noise margins at 0.50 V compared against conventional 6T failure.</figcaption>
   </figure>
 
   <div class="tbl-wrap">
@@ -398,7 +678,7 @@ td.c, th.c { text-align: center; }
   <h2 class="sec" id="s5"><span>V. Variation-Aware Near-Threshold Yield: BSIM4 OCV &amp; Boot-Time Clamping BIST</span><span class="pg">~1.75 pp.</span></h2>
   <ul class="bullets">
     <li><b>144K-trial BSIM4 OCV audit &amp; non-clampable re-pipelining (Table III):</b> High-N MPFP importance sampling across 6 hardened macros proves lognormal 4.8&sigma; underestimates 0.50 V synchronous BSIM4 tails by +7.7&ndash;19.7% (<code>wg_w1 = 2.345&times;</code> vs. 1.959&times; LN). Adding +1 stage to the 3 non-clampable control/coding macros (<code>ExactNorm p7</code> 2.69 GHz, <code>Softmax p11</code> 2.76 GHz, <code>tANS p8</code> 2.74 GHz; 28/28 + 14/14 SDF-GLS) prevents them from dominating the shared synchronous clock.</li>
-    <li><b>Hardened self-compare clamping BIST (Fig. 4, Table III):</b> <code>u0_gpu_w1_r0_c0_bootclamp</code> (71.82&times;71.82 &mu;m = 5,158 &mu;m<sup>2</sup>, 15,756 cells, 0 DRC, +0.62% lane area) compares each row's mission FF against a relaxed reference <code>TCFF</code> via anti-aliasing logic <code>(q_ref^y_out)|q_ref_n</code> during a &lt;0.10 &mu;s boot burst over 4 pins (zero per-die PLL/ROM or voltage loops), latching slow outlier rows to 0 via 384 <code>AND2</code> gates. Verified across <b>27,910 BSIM4 transients</b> (<code>0/42,624</code> escapes, <code>escape prob. &le; 7.97&times;10<sup>&minus;7</sup></code> @ 0.50 V harsh) and 9/9 3-PVT IEEE-1497 SDF-GLS, cutting 0.50 V whole-design area <b>&minus;14.9% to &minus;24.6%</b> at 99.95% yield.</li>
+    <li><b>Hardened self-compare clamping BIST (Fig. 5, Table III):</b> <code>u0_gpu_w1_r0_c0_bootclamp</code> (71.82&times;71.82 &mu;m = 5,158 &mu;m<sup>2</sup>, 15,756 cells, 0 DRC, +0.62% lane area) compares each row's mission FF against a relaxed reference <code>TCFF</code> via anti-aliasing logic <code>(q_ref^y_out)|q_ref_n</code> during a &lt;0.10 &mu;s boot burst over 4 pins (zero per-die PLL/ROM or voltage loops), latching slow outlier rows to 0 via 384 <code>AND2</code> gates. Verified across <b>27,910 BSIM4 transients</b> (<code>0/42,624</code> escapes, <code>escape prob. &le; 7.97&times;10<sup>&minus;7</sup></code> @ 0.50 V harsh) and 9/9 3-PVT IEEE-1497 SDF-GLS, cutting 0.50 V whole-design area <b>&minus;14.9% to &minus;24.6%</b> at 99.95% yield.</li>
   </ul>
 
   <figure class="fig">
@@ -466,7 +746,7 @@ td.c, th.c { text-align: center; }
   </g>
 </svg>
 
-    <figcaption><b>Fig. 4: A 5,158 &mu;m<sup>2</sup> (+0.62% lane) self-compare boot-time clamping BIST macro absorbs non-Gaussian 0.50 V BSIM4 tails with zero escapes across 42,624 trials, cutting whole-design area by 14.9%&ndash;24.6%.</b> (a) Hardened boot-time clamping BIST circuit (4 pins, &lt;0.10 &mu;s boot test, single fixed clock). (b) 144K-trial BSIM4 4.8&sigma; delay excess over lognormal (+3.2%&ndash;19.7%) juxtaposed with boot-clamped synchronous area savings from 0.70 V down to 0.50 V.</figcaption>
+    <figcaption><b>Fig. 5: A 5,158 &mu;m<sup>2</sup> (+0.62% lane) self-compare boot-time clamping BIST macro absorbs non-Gaussian 0.50 V BSIM4 tails with zero escapes across 42,624 trials, cutting whole-design area by 14.9%&ndash;24.6%.</b> (a) Hardened boot-time clamping BIST circuit (4 pins, &lt;0.10 &mu;s boot test, single fixed clock). (b) 144K-trial BSIM4 4.8&sigma; delay excess over lognormal (+3.2%&ndash;19.7%) juxtaposed with boot-clamped synchronous area savings from 0.70 V down to 0.50 V.</figcaption>
   </figure>
 
   <div class="tbl-wrap">
@@ -487,8 +767,8 @@ td.c, th.c { text-align: center; }
   <!-- ==================== VI. PG_HDR & ATTN/LAGS IPS ==================== -->
   <h2 class="sec" id="s6"><span>VI. Overdrive Power Gating (PG_HDR) &amp; Hardened Attention/LAGS Primitives</span><span class="pg">~1.25 pp.</span></h2>
   <ul class="bullets">
-    <li><b>High-Vt overdrive sleep headers (Table IV, Fig. 5):</b> <code>PG_HDR_16F_CUST</code> (10 CPP, 0.1458 &mu;m<sup>2</sup>, 8&times;2F PMOS) driven with &minus;0.20 V overdrive (<code>RVT_OVD</code>, <code>&Delta;V_eff = 220 mV</code>) cuts standby leakage <b>1,550&ndash;1,850&times;</b> (10<sup>220/68</sup> = 1,719&times;), wakes in <b>0.46 ns</b> at 0.40 V SLVT with <b>0.78% p99 rail droop</b> (&le;1.63% worst), enabling fast single-cut (<code>1c</code>, 3.83 ns hop) low-batch serving without standby burn.</li>
-    <li><b>8T-SRAM-folded recurrence &amp; self-timed handshakes (Table IV):</b> Hardening <code>IP1_GDN_4a</code> (pulsed latch, 328.9 &mu;m<sup>2</sup>, 58 fJ @ 0.40 V), <code>IP2_GDN_4c</code> (401.2 &mu;m<sup>2</sup> integrating 16&times; <code>SRAM8T_1F_BIT</code>, 76 fJ @ 0.40 V), and self-timed <code>IP3_LAGS_CCA12</code> (56.8 &mu;m<sup>2</sup>, 4.5 fJ) slashes 10B recurrence overhead from +85.9% (DFF) to +1.54% area / +4.69% energy.</li>
+    <li><b>High-Vt overdrive sleep headers (Table IV, Fig. 6):</b> <code>PG_HDR_16F_CUST</code> (10 CPP, 0.1458 &mu;m<sup>2</sup>, 8&times;2F PMOS) driven with &minus;0.20 V overdrive (<code>RVT_OVD</code>, <code>&Delta;V_eff = 220 mV</code>) cuts standby leakage <b>1,550&ndash;1,850&times;</b> (10<sup>220/68</sup> = 1,719&times;), wakes in <b>0.46 ns</b> at 0.40 V SLVT with <b>0.78% p99 rail droop</b> (&le;1.63% worst), enabling fast single-cut (<code>1c</code>, 3.83 ns hop) low-batch serving without standby burn.</li>
+    <li><b>8T-SRAM-folded recurrence &amp; self-timed handshakes (Table IV, Fig. 7):</b> Hardening <code>IP1_GDN_4a</code> (pulsed latch, 328.9 &mu;m<sup>2</sup>, 58 fJ @ 0.40 V), <code>IP2_GDN_4c</code> (401.2 &mu;m<sup>2</sup> integrating 16&times; <code>SRAM8T_1F_BIT</code>, 76 fJ @ 0.40 V), and self-timed <code>IP3_LAGS_CCA12</code> (56.8 &mu;m<sup>2</sup>, 4.5 fJ) slashes 10B recurrence overhead from +85.9% (DFF) to +1.54% area / +4.69% energy.</li>
   </ul>
 
   <div class="tbl-wrap">
@@ -625,14 +905,117 @@ td.c, th.c { text-align: center; }
       <text x="688" y="210" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1E3A8A">0.70 V LVT load: 0.113 ns wake, 0.20% IR drop, 142.6&times; cut (8.71 fJ/hdr)</text>
       <text x="688" y="222" text-anchor="middle" font-size="6.7" fill="#334155">0.40 V SLVT + RVT_OVD: 0.46 ns wake (&lt;12% of 3.83 ns 1c stage hop), &le;1.63% worst droop, 1,550&ndash;1,850&times; cut</text>
     </svg>
-    <figcaption><b>Fig. 5: Driving a compact 10-CPP high-V<sub>t</sub> RVT PMOS sleep header (<code>PG_HDR_16F_CUST</code>, 0.1458 &mu;m<sup>2</sup>) with &minus;0.20 V gate overdrive (<code>RVT_OVD</code>) cuts standby leakage 1,550&times;&ndash;1,850&times; while slashing 0.40 V SLVT wake-up time 4.3&times; (1.99 &rarr; 0.46 ns) and rail droop 6.7&times; (5.25% &rarr; 0.78% p99).</b> (a) Power-gating topology and local 2&times; decap protecting fast single-cut (<code>1c</code>) SLVT/LVT stages during 96&ndash;99% low-batch idle cycles. (b) Post-layout ASAP7 SPICE wake-up trajectories comparing &minus;0.20 V overdrive against standard 0 V header drive (Table IV).</figcaption>
+    <figcaption><b>Fig. 6: Driving a compact 10-CPP high-V<sub>t</sub> RVT PMOS sleep header (<code>PG_HDR_16F_CUST</code>, 0.1458 &mu;m<sup>2</sup>) with &minus;0.20 V gate overdrive (<code>RVT_OVD</code>) cuts standby leakage 1,550&times;&ndash;1,850&times; while slashing 0.40 V SLVT wake-up time 4.3&times; (1.99 &rarr; 0.46 ns) and rail droop 6.7&times; (5.25% &rarr; 0.78% p99).</b> (a) Power-gating topology and local 2&times; decap protecting fast single-cut (<code>1c</code>) SLVT/LVT stages during 96&ndash;99% low-batch idle cycles. (b) Post-layout ASAP7 SPICE wake-up trajectories comparing &minus;0.20 V overdrive against standard 0 V header drive (Table IV).</figcaption>
+  </figure>
+
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 206" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <rect x="0" y="0" width="920" height="206" fill="#FAFBFC" rx="5" stroke="#CBD5E1"/>
+
+      <!-- Panel A: 4x-Folded 8T-SRAM Recurrence Macro Schematic (IP2_GDN_4c) -->
+      <rect x="10" y="10" width="540" height="186" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="20" y="25" font-size="9.0" font-weight="700" fill="#1B365D">(a) 4&times;-Folded 8T-SRAM Recurrence Macro (IP2_GDN_4c_Lazy4Tile, 401.2 &mu;m&sup2;)</text>
+      <text x="20" y="36" font-size="6.9" fill="#475569">Folds 4 spatial GDN state tiles onto 16&times; SRAM8T_1F_BIT + 4&times; shared pulsed latches (76 fJ @ 0.40 V)</text>
+
+      <!-- 4x Time-Multiplexed Inputs -->
+      <rect x="22" y="54" width="76" height="92" rx="3" fill="#EFF6FF" stroke="#1B365D" stroke-width="1.0"/>
+      <text x="60" y="68" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">4 Spatial</text>
+      <text x="60" y="78" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">GDN Tiles</text>
+      <text x="60" y="94" text-anchor="middle" font-size="6.1" fill="#334155">Tile 0 (t&#8320;)</text>
+      <text x="60" y="106" text-anchor="middle" font-size="6.1" fill="#334155">Tile 1 (t&#8321;)</text>
+      <text x="60" y="118" text-anchor="middle" font-size="6.1" fill="#334155">Tile 2 (t&#8322;)</text>
+      <text x="60" y="130" text-anchor="middle" font-size="6.1" fill="#334155">Tile 3 (t&#8323;)</text>
+
+      <!-- 4:1 MUX -->
+      <line x1="98" y1="100" x2="122" y2="100" stroke="#1B365D" stroke-width="1.5"/>
+      <polygon points="122,74 122,126 154,116 154,84" fill="#DBEAFE" stroke="#1B365D" stroke-width="1.2"/>
+      <text x="137" y="102" text-anchor="middle" font-size="6.6" font-weight="700" fill="#1B365D">4:1</text>
+
+      <!-- Shared 1-Fin Recurrence ALU (Decay + Update) -->
+      <line x1="154" y1="100" x2="180" y2="100" stroke="#1B365D" stroke-width="1.5"/>
+      <rect x="180" y="64" width="126" height="72" rx="3.5" fill="#F0FDF4" stroke="#0E6B6E" stroke-width="1.3"/>
+      <text x="243" y="80" text-anchor="middle" font-size="7.3" font-weight="700" fill="#065F46">Shared 1-Fin GDN ALU</text>
+      <text x="243" y="93" text-anchor="middle" font-size="6.4" fill="#0E6B6E">s_t = &alpha;&middot;s_{t&minus;1} + k_t&middot;v_t</text>
+      <text x="243" y="106" text-anchor="middle" font-size="6.2" fill="#334155">4&times; Pulsed LAT + POP7_3</text>
+      <text x="243" y="120" text-anchor="middle" font-size="6.1" font-weight="700" fill="#065F46">2.50 ns 3D-.spef</text>
+
+      <!-- Read/Write Loop to 16x SRAM8T_1F_BIT State Bank -->
+      <line x1="306" y1="84" x2="352" y2="84" stroke="#0E6B6E" stroke-width="1.5"/>
+      <polygon points="349,80.5 356,84 349,87.5" fill="#0E6B6E"/>
+      <text x="331" y="79" text-anchor="middle" font-size="5.9" font-weight="700" fill="#0E6B6E">Write s_t</text>
+
+      <line x1="356" y1="116" x2="310" y2="116" stroke="#D97706" stroke-width="1.5"/>
+      <polygon points="313,112.5 306,116 313,119.5" fill="#D97706"/>
+      <text x="331" y="126" text-anchor="middle" font-size="5.9" font-weight="700" fill="#B45309">Read s_{t&minus;1}</text>
+
+      <rect x="356" y="54" width="178" height="92" rx="3.5" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
+      <text x="445" y="70" text-anchor="middle" font-size="7.4" font-weight="700" fill="#92400E">16&times; SRAM8T_1F_BIT</text>
+      <text x="445" y="82" text-anchor="middle" font-size="6.4" fill="#78350F">Dual-Vt 1.30&times;-6T State Bank</text>
+      <rect x="368" y="90" width="74" height="20" rx="2" fill="#FFFFFF" stroke="#D97706" stroke-width="0.8"/>
+      <text x="405" y="103" text-anchor="middle" font-size="6.0" font-weight="700" fill="#92400E">RVT Storage</text>
+      <rect x="448" y="90" width="74" height="20" rx="2" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="0.8"/>
+      <text x="485" y="103" text-anchor="middle" font-size="6.0" font-weight="700" fill="#065F46">LVT 0-Disturb Rd</text>
+      <text x="445" y="124" text-anchor="middle" font-size="6.2" font-weight="700" fill="#065F46">Single-Rail 0.40&ndash;0.50 V</text>
+      <text x="445" y="136" text-anchor="middle" font-size="6.0" fill="#78350F">Replaces 64&times; DFFs per macro!</text>
+
+      <rect x="22" y="156" width="512" height="30" rx="2.5" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="278" y="169" text-anchor="middle" font-size="6.8" font-weight="700" fill="#065F46">Companion Self-Timed Handshake: IP3_LAGS_SelfTimed (11&times; CELEM_1F + 12&times; CCA_BIT, 56.8 &mu;m&sup2;, 4.5 fJ)</text>
+      <text x="278" y="180" text-anchor="middle" font-size="6.4" fill="#1E293B">0 DRC &middot; 3D .spef verified &middot; Zero simulation errors across 0.40&ndash;0.70 V</text>
+
+      <!-- Panel B: 10B-Scale Recurrence Area & Energy Overhead Collapse -->
+      <rect x="560" y="10" width="350" height="186" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="570" y="25" font-size="9.0" font-weight="700" fill="#1B365D">(b) 10B-Scale Recurrence Overhead Collapse (%)</text>
+      <text x="570" y="36" font-size="6.9" fill="#475569">8T-SRAM folding shrinks wafer area tax 55.8&times; (+85.9% &rarr; +1.54%)</text>
+
+      <line x1="654" y1="50" x2="654" y2="156" stroke="#64748B"/>
+      <line x1="654" y1="156" x2="896" y2="156" stroke="#64748B"/>
+      <!-- Scale: 0..100% -> x=654..894 (2.40 px/%) -->
+      <g stroke="#E2E8F0" stroke-dasharray="2,2">
+        <line x1="714" y1="50" x2="714" y2="156"/>
+        <line x1="774" y1="50" x2="774" y2="156"/>
+        <line x1="834" y1="50" x2="834" y2="156"/>
+        <line x1="894" y1="50" x2="894" y2="156"/>
+      </g>
+      <g font-size="6.6" fill="#475569" text-anchor="middle">
+        <text x="654" y="167">0%</text>
+        <text x="714" y="167">25%</text>
+        <text x="774" y="167">50%</text>
+        <text x="834" y="167">75%</text>
+        <text x="894" y="167">100%</text>
+      </g>
+
+      <!-- Naive DFF INT8: +85.9% area (206px), +26.4% E (63px) -->
+      <text x="649" y="69" text-anchor="end" font-size="6.9" font-weight="700" fill="#B91C1C">Naive DFF</text>
+      <rect x="654" y="57" width="206" height="11" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>
+      <text x="863" y="65.5" font-size="6.3" font-weight="700" fill="#B91C1C">+85.9% A</text>
+      <rect x="654" y="70" width="63" height="9" fill="#94A3B8"/>
+      <text x="721" y="77.5" font-size="6.1" fill="#475569">+26.4% E</text>
+
+      <!-- IP1_GDN_4a Pulsed Latch: +4.77% A (11.4px), +3.19% E (7.7px) -->
+      <text x="649" y="104" text-anchor="end" font-size="6.9" font-weight="700" fill="#1B365D">IP1 Pulsed LAT</text>
+      <rect x="654" y="92" width="12" height="11" fill="#1B365D"/>
+      <text x="670" y="100.5" font-size="6.4" font-weight="700" fill="#1B365D">+4.77% A (18&times;&darr;)</text>
+      <rect x="654" y="105" width="8" height="9" fill="#64748B"/>
+      <text x="666" y="112.5" font-size="6.1" fill="#475569">+3.19% E</text>
+
+      <!-- IP2_GDN_4c 8T-SRAM Folded: +1.54% A (4px), +4.69% E (11px) -->
+      <text x="649" y="139" text-anchor="end" font-size="7.0" font-weight="700" fill="#0E6B6E">IP2 8T-Folded</text>
+      <rect x="654" y="127" width="5" height="11" fill="#0E6B6E"/>
+      <text x="663" y="135.5" font-size="6.6" font-weight="700" fill="#0E6B6E">+1.54% Area (55.8&times;&darr;!)</text>
+      <rect x="654" y="140" width="11" height="9" fill="#0284C7"/>
+      <text x="669" y="147.5" font-size="6.2" font-weight="700" fill="#0369A1">+4.69% Energy</text>
+
+      <text x="735" y="185" text-anchor="middle" font-size="6.7" font-weight="700" fill="#0E6B6E">Makes 10B&ndash;110B constant-memory waferscale feasible!</text>
+    </svg>
+    <figcaption><b>Fig. 7: Folding four spatial recurrence tiles onto 16 custom dual-V<sub>t</sub> 8T SRAM bitcells (<code>IP2_GDN_4c_Lazy4Tile</code>, 401.2 &mu;m<sup>2</sup>) slashes 10B-scale recurrence area overhead 55.8&times; (from +85.9% DFF down to +1.54% area / +4.69% energy).</b> (a) Time-multiplexed 4-tile recurrence architecture sharing a single 1-fin GDN ALU and 16&times; <code>SRAM8T_1F_BIT</code> state bank, paired with self-timed <code>IP3_LAGS</code> completion detection. (b) Wafer-level area and energy overhead collapse across naive DFF, pulsed-latch <code>IP1_GDN_4a</code>, and 8T-folded <code>IP2_GDN_4c</code> (Table IV).</figcaption>
   </figure>
 
   <!-- ==================== VII. SIGNOFF & POST-LAYOUT SPICE ==================== -->
   <h2 class="sec" id="s7"><span>VII. Physical Implementation, Post-Layout SPICE, &amp; 5-Pillar Signoff</span><span class="pg">~1.75 pp.</span></h2>
   <ul class="bullets">
-    <li><b>Stitched post-layout SPICE &amp; 0.461&times; sub-Vt scaling (Fig. 6):</b> On a 3,350-FinFET post-P&amp;R slice (203 routed insts, 378 <code>.spef</code> caps), <code>ngspice-42</code> matches RTL <b>40/40 (100%) bit-exact</b> from 0.70 V (2.00 GHz) down to 0.492 V (0.59 GHz); measured BSIM4 energy is 0.80&times; OpenSTA (19.8% conservative), and the 0.50 V/0.70 V energy ratio is <b>0.461&times;</b> (beating ideal <code>V<sup>2</sup> = 0.510&times;</code> due to reduced short-circuit current). A 20-cycle stitched 7-stage datapath (2,201 nets, 53.5 pF) passes 13/13 corners under IR droop + 3&sigma; <code>V<sub>th</sub></code> + p95 RC.</li>
-    <li><b>Five-pillar open-source signoff, 32-PC full-chip &amp; 16-lane bank closure, &amp; all-37-app 3D-<code>.spef</code> VCD+SDF power (Table V, Figs. 7&ndash;8):</b> Across 587 weight-baked macros (9.72 GB GDS), 12 8T SRAMs, the 165K-cell controller, and <b>two full 0-DRC pseudo-channel banks</b> (975K-cell <code>NC-1</code> + newly closed <b>1.18M-cell <code>NC-2</code></b> <code>NC-2</code> pseudo-channel bank: 1.835 mm<sup>2</sup>, 0 DRC, 0 antennas across 44,608 nets, A13 clock MPW +56.46 ps / 13.54 ps DCD, +65.93 ps worst hold MET, 6/6 PVT+noisy-clk/IO PASS + 1/1 overclock cliff, 6/6 bit-exact 128b neural CRCs): <b>8/8 LEC</b> (83,679 cones), <b>12/12 KLayout LVS</b> (1.71M FinFETs, 0 shorts), <b>35/35 SS STA</b>, <b>PDNSim 55 &mu;m microbump IR drop</b> of 3.31% @ 0.70 V / 1.97% @ 0.50 V on <code>NC-1</code> (<b>10.1&times; better</b> than 150 &mu;m C4's 33.6% fail; M5&ndash;M7 ECO cut lane drop 29&times;), <b>1,828 live all-37-app 3D-<code>.spef</code> VCD+SDF replays</b> proving real <code>.sdf</code> differential glitch of 1.5&ndash;7.4%, switching spread 0.723&ndash;1.175&times;, 50 ps <code>di/dt = 6.4&ndash;94.4 A/ns/PC</code>, and mandatory per-lane ICG (7.3&times; power cut vs. coarse bank gating), <b>newly closed physical per-lane <code>ICGx4</code> 8T tiles</b> (<code>d2_dense_1l_bitpar_lane_tile_8t_icg</code> [80,749 cells, 0.291 mm<sup>2</sup>] &amp; <code>u0_k2_1l_lane_tile_8t_icg</code> [99,984 cells, 0.067 mm<sup>2</sup>]: 0 DRC, 14/14 4-phase SDF-GLS with 0/0 gated edges, <b>253,289&times;&ndash;279,493&times;</b> dynamic cut on <code>NC-3</code> [<code>di/dt</code> 64,881&rarr;0.43 mA/ns, &lt;0.1 mW across 632 lanes] and 17k&ndash;19k&times; on <code>NC-1</code>), <b>14/14 SDF-GLS closed <code>M=1024</code> nibble coder macros</b> (<code>blk_nibble_softmax_p11_m1024</code> 2.914 GHz @ 0.70 V / <b>1.487 GHz @ 0.50 V = +197 MHz faster than M=64</b>; <code>blk_tans4b_p8_m1024</code> 2.912 / 1.372 GHz), physical unified-controller <code>3&times; ICGx2</code> ctrl gating (22.13% FFs gated), plus a 100%-coverage Scan/DFT pilot using <code>AO22x1 + TCFF_1F_QUAD</code> adding only <b>+14.25% cell area</b> (3.1&times; smaller and 6.8&times; lower power than standard <code>DFFHQN</code> scan). Commercial foundry last-mile items (Calibre/PrimeTime SI/RedHawk-SC, antenna diode ECOs on 21,921 nets, chip-wide scan stitch, 2-flop 0.77 V hold fix, 55 &mu;m bump PDN closure on <code>NC-2</code> bank) remain explicitly disclosed as pre-tapeout work.</li>
+    <li><b>Stitched post-layout SPICE &amp; 0.461&times; sub-Vt scaling (Fig. 8):</b> On a 3,350-FinFET post-P&amp;R slice (203 routed insts, 378 <code>.spef</code> caps), <code>ngspice-42</code> matches RTL <b>40/40 (100%) bit-exact</b> from 0.70 V (2.00 GHz) down to 0.492 V (0.59 GHz); measured BSIM4 energy is 0.80&times; OpenSTA (19.8% conservative), and the 0.50 V/0.70 V energy ratio is <b>0.461&times;</b> (beating ideal <code>V<sup>2</sup> = 0.510&times;</code> due to reduced short-circuit current). A 20-cycle stitched 7-stage datapath (2,201 nets, 53.5 pF) passes 13/13 corners under IR droop + 3&sigma; <code>V<sub>th</sub></code> + p95 RC.</li>
+    <li><b>Five-pillar open-source signoff, 32-PC full-chip &amp; 16-lane bank closure, &amp; all-37-app 3D-<code>.spef</code> VCD+SDF power (Table V, Figs. 9&ndash;10):</b> Across 587 weight-baked macros (9.72 GB GDS), 12 8T SRAMs, the 165K-cell controller, and <b>two full 0-DRC pseudo-channel banks</b> (975K-cell <code>NC-1</code> + newly closed <b>1.18M-cell <code>NC-2</code></b> <code>NC-2</code> pseudo-channel bank: 1.835 mm<sup>2</sup>, 0 DRC, 0 antennas across 44,608 nets, A13 clock MPW +56.46 ps / 13.54 ps DCD, +65.93 ps worst hold MET, 6/6 PVT+noisy-clk/IO PASS + 1/1 overclock cliff, 6/6 bit-exact 128b neural CRCs): <b>8/8 LEC</b> (83,679 cones), <b>12/12 KLayout LVS</b> (1.71M FinFETs, 0 shorts), <b>35/35 SS STA</b>, <b>PDNSim 55 &mu;m microbump IR drop</b> of 3.31% @ 0.70 V / 1.97% @ 0.50 V on <code>NC-1</code> (<b>10.1&times; better</b> than 150 &mu;m C4's 33.6% fail; M5&ndash;M7 ECO cut lane drop 29&times;), <b>1,828 live all-37-app 3D-<code>.spef</code> VCD+SDF replays</b> proving real <code>.sdf</code> differential glitch of 1.5&ndash;7.4%, switching spread 0.723&ndash;1.175&times;, 50 ps <code>di/dt = 6.4&ndash;94.4 A/ns/PC</code>, and mandatory per-lane ICG (7.3&times; power cut vs. coarse bank gating), <b>newly closed physical per-lane <code>ICGx4</code> 8T tiles</b> (<code>d2_dense_1l_bitpar_lane_tile_8t_icg</code> [80,749 cells, 0.291 mm<sup>2</sup>] &amp; <code>u0_k2_1l_lane_tile_8t_icg</code> [99,984 cells, 0.067 mm<sup>2</sup>]: 0 DRC, 14/14 4-phase SDF-GLS with 0/0 gated edges, <b>253,289&times;&ndash;279,493&times;</b> dynamic cut on <code>NC-3</code> [<code>di/dt</code> 64,881&rarr;0.43 mA/ns, &lt;0.1 mW across 632 lanes] and 17k&ndash;19k&times; on <code>NC-1</code>), <b>14/14 SDF-GLS closed <code>M=1024</code> nibble coder macros</b> (<code>blk_nibble_softmax_p11_m1024</code> 2.914 GHz @ 0.70 V / <b>1.487 GHz @ 0.50 V = +197 MHz faster than M=64</b>; <code>blk_tans4b_p8_m1024</code> 2.912 / 1.372 GHz), physical unified-controller <code>3&times; ICGx2</code> ctrl gating (22.13% FFs gated), plus a 100%-coverage Scan/DFT pilot using <code>AO22x1 + TCFF_1F_QUAD</code> adding only <b>+14.25% cell area</b> (3.1&times; smaller and 6.8&times; lower power than standard <code>DFFHQN</code> scan). Commercial foundry last-mile items (Calibre/PrimeTime SI/RedHawk-SC, antenna diode ECOs on 21,921 nets, chip-wide scan stitch, 2-flop 0.77 V hold fix, 55 &mu;m bump PDN closure on <code>NC-2</code> bank) remain explicitly disclosed as pre-tapeout work.</li>
   </ul>
 
   <figure class="fig">
@@ -640,7 +1023,7 @@ td.c, th.c { text-align: center; }
       <img src="assets/hbm_phy_7nm_e2e_waveforms_070v_vs_055v.png" alt="Post-layout 0.70V vs 0.55V SPICE transient waveforms">
       <img src="assets/hbm_phy_7nm_e2e_hold_40ps_hb4_comparison.png" alt="40ps skew hold comparison with TCFF and HB4">
     </div>
-    <figcaption><b>Fig. 6: Stitched post-layout <code>ngspice-42</code> waveforms match RTL 40/40 bit-exact down to 0.492 V with 0.461&times; sub-threshold energy scaling (beating ideal <i>V</i><sup>2</sup>) and 200/200 fast-corner hold closure at 40 ps skew.</b> (Left) 0.70 V vs. 0.55 V post-PEX transient waveforms on a 3,350-FinFET slice. (Right) 0.77 V 0&deg;C FF hold-race verification comparing standard flops vs. zero-contention <code>TCFF_1F_QUAD</code> + <code>HB4xp67</code>.</figcaption>
+    <figcaption><b>Fig. 8: Stitched post-layout <code>ngspice-42</code> waveforms match RTL 40/40 bit-exact down to 0.492 V with 0.461&times; sub-threshold energy scaling (beating ideal <i>V</i><sup>2</sup>) and 200/200 fast-corner hold closure at 40 ps skew.</b> (Left) 0.70 V vs. 0.55 V post-PEX transient waveforms on a 3,350-FinFET slice. (Right) 0.77 V 0&deg;C FF hold-race verification comparing standard flops vs. zero-contention <code>TCFF_1F_QUAD</code> + <code>HB4xp67</code>.</figcaption>
   </figure>
 
   <div class="tbl-wrap">
@@ -741,7 +1124,7 @@ td.c, th.c { text-align: center; }
         <text x="696" y="254"><tspan font-weight="700" fill="#0E6B6E">Scan/DFT:</tspan> +14.25% cell area (100% cov pilot)</text>
       </g>
     </svg>
-    <figcaption><b>Fig. 7: Physical layout closure spans custom 1-fin leaf cells, dual-V<sub>t</sub> 8T SRAMs, a 7.08 mm<sup>2</sup> 16-lane gated <code>NC-3</code> bank (1.486M SDF cells), and a DRC/BEOL-clean 27.98 mm<sup>2</sup> 32-PC full-chip top (31.27M equivalent cells).</b> (a) Scaled 32-PC full-chip floorplan (<code>hbm3e_u0_1tbs_rev2_icg</code>, 11.014 &times; 2.540 mm, 394.34 MB GDSII, 0 TritonRoute / 0 KLayout BEOL DRC). (b) 5-level zero-blackbox 16-lane <code>pc_bank_d2_bp_rev2_icg</code> floorplan verifying exact 1/16 linear gating (+0.38%). (c) Custom hardened 7 nm leaf primitives. (d) Sealed v5.1 pre-silicon chip-characteristics summary.</figcaption>
+    <figcaption><b>Fig. 9: Physical layout closure spans custom 1-fin leaf cells, dual-V<sub>t</sub> 8T SRAMs, a 7.08 mm<sup>2</sup> 16-lane gated <code>NC-3</code> bank (1.486M SDF cells), and a DRC/BEOL-clean 27.98 mm<sup>2</sup> 32-PC full-chip top (31.27M equivalent cells).</b> (a) Scaled 32-PC full-chip floorplan (<code>hbm3e_u0_1tbs_rev2_icg</code>, 11.014 &times; 2.540 mm, 394.34 MB GDSII, 0 TritonRoute / 0 KLayout BEOL DRC). (b) 5-level zero-blackbox 16-lane <code>pc_bank_d2_bp_rev2_icg</code> floorplan verifying exact 1/16 linear gating (+0.38%). (c) Custom hardened 7 nm leaf primitives. (d) Sealed v5.1 pre-silicon chip-characteristics summary.</figcaption>
   </figure>
 
   <figure class="fig">
@@ -769,11 +1152,11 @@ td.c, th.c { text-align: center; }
   <text x="122.4" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.70V</text>
   <rect x="152.4" y="71.6" width="17.5" height="94.4" fill="#1B365D"/><text x="161.2" y="69.6" text-anchor="middle" font-size="5.6" fill="#1B365D">205</text>
   <rect x="171.4" y="160.9" width="17.5" height="5.1" fill="#0E6B6E"/><text x="180.2" y="158.9" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">253k&times;</text>
-  <text x="170.6" y="175" text-anchor="middle" font-size="5.8" fill="#334155" font-weight="700" fill="#0E6B6E">NC-3</text>
+  <text x="170.6" y="175" text-anchor="middle" font-size="5.8" font-weight="700" fill="#0E6B6E">NC-3</text>
   <text x="170.6" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.50V</text>
   <rect x="200.6" y="66.0" width="17.5" height="100.0" fill="#1B365D"/><text x="209.4" y="64.0" text-anchor="middle" font-size="5.6" fill="#1B365D">444</text>
   <rect x="219.6" y="156.1" width="17.5" height="9.9" fill="#0E6B6E"/><text x="228.4" y="154.1" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">279k&times;</text>
-  <text x="218.8" y="175" text-anchor="middle" font-size="5.8" fill="#334155" font-weight="700" fill="#0E6B6E">NC-3</text>
+  <text x="218.8" y="175" text-anchor="middle" font-size="5.8" font-weight="700" fill="#0E6B6E">NC-3</text>
   <text x="218.8" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.70V</text>
   <rect x="248.8" y="62.5" width="17.5" height="103.5" fill="#1B365D"/><text x="257.6" y="60.5" text-anchor="middle" font-size="5.6" fill="#1B365D">725</text>
   <rect x="267.8" y="161.0" width="17.5" height="5.0" fill="#0E6B6E"/><text x="276.6" y="159.0" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">902k&times;</text>
@@ -785,11 +1168,11 @@ td.c, th.c { text-align: center; }
   <text x="315.2" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.70V</text>
   <rect x="345.2" y="53.0" width="17.5" height="113.0" fill="#1B365D"/><text x="354.0" y="51.0" text-anchor="middle" font-size="5.6" fill="#1B365D">2.7k</text>
   <rect x="364.2" y="161.0" width="17.5" height="5.0" fill="#0E6B6E"/><text x="373.0" y="159.0" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">3.38M&times;</text>
-  <text x="363.4" y="175" text-anchor="middle" font-size="5.8" fill="#334155" font-weight="700" fill="#0E6B6E">NC-5</text>
+  <text x="363.4" y="175" text-anchor="middle" font-size="5.8" font-weight="700" fill="#0E6B6E">NC-5</text>
   <text x="363.4" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.50V</text>
   <rect x="393.4" y="47.8" width="17.5" height="118.2" fill="#1B365D"/><text x="402.2" y="45.8" text-anchor="middle" font-size="5.6" fill="#1B365D">5.6k</text>
   <rect x="412.4" y="156.1" width="17.5" height="9.9" fill="#0E6B6E"/><text x="421.2" y="154.1" text-anchor="middle" font-size="5.5" font-weight="700" fill="#0E6B6E">3.55M&times;</text>
-  <text x="411.6" y="175" text-anchor="middle" font-size="5.8" fill="#334155" font-weight="700" fill="#0E6B6E">NC-5</text>
+  <text x="411.6" y="175" text-anchor="middle" font-size="5.8" font-weight="700" fill="#0E6B6E">NC-5</text>
   <text x="411.6" y="182" text-anchor="middle" font-size="5.3" fill="#64748B">.70V</text>
   <text x="232" y="196" text-anchor="middle" font-size="6.3" font-weight="700" fill="#0E6B6E">Linear: 2L (+0.004%) &middot; 4L (+0.08%) &middot; 8L (+0.04%) &middot; 16L NC-3 (+0.38%) &middot; 256L (86 &mu;W)</text>
   <text x="232" y="207" text-anchor="middle" font-size="6.3" fill="#475569">9/9 Hero ICGx4 drops sealed &middot; 68/70 SDF-GLS (+BUG-19 note) &middot; 99.90&ndash;99.96% CTS gated</text>
@@ -806,7 +1189,7 @@ td.c, th.c { text-align: center; }
     <rect x="524" y="133.6" width="24" height="32.4" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="536" y="131.1" text-anchor="middle" font-size="6.4" fill="#B91C1C">6.5W</text>  <rect x="550" y="153.5" width="24" height="12.5" fill="#0E6B6E"/>  <text x="562" y="151.0" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">2.0W</text>  <text x="549" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-1</text>  <text x="549" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(3.2x)</text>  <rect x="598" y="114.9" width="24" height="51.1" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="610" y="112.4" text-anchor="middle" font-size="6.4" fill="#B91C1C">18.9W</text>  <rect x="624" y="137.7" width="24" height="28.3" fill="#0E6B6E"/>  <text x="636" y="135.2" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">5.1W</text>  <text x="623" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-2</text>  <text x="623" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(3.7x)</text>  <rect x="672" y="102.7" width="24" height="63.3" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="684" y="100.2" text-anchor="middle" font-size="6.4" fill="#B91C1C">38.2W</text>  <rect x="698" y="129.1" width="24" height="36.9" fill="#0E6B6E"/>  <text x="710" y="126.6" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">8.4W</text>  <text x="697" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-3</text>  <text x="697" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(4.6x)</text>  <rect x="746" y="79.3" width="24" height="86.7" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="758" y="76.8" text-anchor="middle" font-size="6.4" fill="#B91C1C">147.0W</text>  <rect x="772" y="106.9" width="24" height="59.1" fill="#0E6B6E"/>  <text x="784" y="104.4" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">30.1W</text>  <text x="771" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-4</text>  <text x="771" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(4.9x)</text>  <rect x="820" y="55.6" width="24" height="110.4" fill="#FCA5A5" stroke="#B91C1C" stroke-width="0.6"/>  <text x="832" y="53.1" text-anchor="middle" font-size="6.4" fill="#B91C1C">576.1W</text>  <rect x="846" y="84.0" width="24" height="82.0" fill="#0E6B6E"/>  <text x="858" y="81.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">111.9W</text>  <text x="845" y="178" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">NC-5</text>  <text x="845" y="188" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">(5.1x)</text>
   <text x="688" y="207" text-anchor="middle" font-size="6.9" fill="#334155">165K ctrl leak (0.63V SS 100&deg;C): SLVT 15.1 mW &rarr; LVT 2.37 mW (6.4&times;) &rarr; RVT 0.347 mW (43.5&times;)</text>
 </svg>
-    <figcaption><b>Fig. 8: Physical per-lane <code>ICGx4</code> 8T silicon across all 9/9 Hero drops (<code>NC-1/3/4/5</code> + 2/4/8/16/256-lane hierarchies) proves 17k&ndash;3.55M&times; dynamic energy collapse and +0.004%&ndash;+0.38% linear proportionality, while multi-V<sub>t</sub> LVT cuts 90&deg;C pass-through standby 3.2&times;&ndash;5.1&times; (43.5&times; on RVT controller logic).</b> (a) Full-hierarchy 3D-<code>.spef</code> VCD+SDF active vs. gated dynamic energy across all 4/4 Hero <code>ICGx4</code> 8T lanes: <code>NC-1</code> (99,984 cells), <code>NC-3</code> (80,749 cells), <code>NC-4</code> (107,100 cells), and <code>NC-5</code> (112,233 cells, 2.57 mm<sup>2</sup>, 99.96% CTS gated), plus multi-lane proportional scaling across 2L <code>NC-4</code> (+0.004%), 4L <code>NC-3</code> (+0.08%), 8L <code>NC-1</code> bank (+0.04%), 16L 1.486M-cell <code>NC-3</code> bank (<code>1/16 = 0.06275</code>, +0.38%, &minus;96.24% PT), and 256L 32-PC top (86 &mu;W idle lanes; 68/70 SDF-GLS + <code>BUG-19</code> 4&ndash;6 ps 0.50 V hold advisory). (b) Full-chip 0.50 V 90&deg;C standby power comparing SLVT vs. LVT across all five codecs.</figcaption>
+    <figcaption><b>Fig. 10: Physical per-lane <code>ICGx4</code> 8T silicon across all 9/9 Hero drops (<code>NC-1/3/4/5</code> + 2/4/8/16/256-lane hierarchies) proves 17k&ndash;3.55M&times; dynamic energy collapse and +0.004%&ndash;+0.38% linear proportionality, while multi-V<sub>t</sub> LVT cuts 90&deg;C pass-through standby 3.2&times;&ndash;5.1&times; (43.5&times; on RVT controller logic).</b> (a) Full-hierarchy 3D-<code>.spef</code> VCD+SDF active vs. gated dynamic energy across all 4/4 Hero <code>ICGx4</code> 8T lanes: <code>NC-1</code> (99,984 cells), <code>NC-3</code> (80,749 cells), <code>NC-4</code> (107,100 cells), and <code>NC-5</code> (112,233 cells, 2.57 mm<sup>2</sup>, 99.96% CTS gated), plus multi-lane proportional scaling across 2L <code>NC-4</code> (+0.004%), 4L <code>NC-3</code> (+0.08%), 8L <code>NC-1</code> bank (+0.04%), 16L 1.486M-cell <code>NC-3</code> bank (<code>1/16 = 0.06275</code>, +0.38%, &minus;96.24% PT), and 256L 32-PC top (86 &mu;W idle lanes; 68/70 SDF-GLS + <code>BUG-19</code> 4&ndash;6 ps 0.50 V hold advisory). (b) Full-chip 0.50 V 90&deg;C standby power comparing SLVT vs. LVT across all five codecs.</figcaption>
   </figure>
 
   <figure class="fig">
@@ -868,7 +1251,7 @@ td.c, th.c { text-align: center; }
   <text x="688" y="196" text-anchor="middle" font-size="6.9" font-weight="700" fill="#1B365D">Zero-extrapolation 5-seed M=1024 sweep across 1,247,232 512 B blocks (0 round-trip errors)</text>
   <text x="688" y="208" text-anchor="middle" font-size="6.7" fill="#475569">Graceful quadratic degradation confirms no brittle cliff even at 25% clamped rows</text>
 </svg>
-    <figcaption><b>Fig. 9: Voltage-scaled BIST guardbands (+20/+35/+165 ps) eliminate timing escapes (0/42,624, 4.57&ndash;4.80&sigma;) under &minus;5 to &minus;15 mV IR droop, while bit-exact <code>M=1024</code> fault-aware clamping degrades gracefully all the way to 77% clamped rows.</b> (a) SPICE escape reliability vs. guardband across 0.70 V, 0.55 V, and 0.50 V. (b) Zero-extrapolation 5-seed bit-exact <code>M=1024</code> clamp sweep across 1,247,232 512 B blocks (0 round-trip mismatches), confirming only +0.007&ndash;0.032 bpb penalty inside the 99.95%-yield operating zone.</figcaption>
+    <figcaption><b>Fig. 11: Voltage-scaled BIST guardbands (+20/+35/+165 ps) eliminate timing escapes (0/42,624, 4.57&ndash;4.80&sigma;) under &minus;5 to &minus;15 mV IR droop, while bit-exact <code>M=1024</code> fault-aware clamping degrades gracefully all the way to 77% clamped rows.</b> (a) SPICE escape reliability vs. guardband across 0.70 V, 0.55 V, and 0.50 V. (b) Zero-extrapolation 5-seed bit-exact <code>M=1024</code> clamp sweep across 1,247,232 512 B blocks (0 round-trip mismatches), confirming only +0.007&ndash;0.032 bpb penalty inside the 99.95%-yield operating zone.</figcaption>
   </figure>
 
   <figure class="fig">
@@ -903,7 +1286,7 @@ td.c, th.c { text-align: center; }
   <text x="688" y="196" text-anchor="middle" font-size="6.9" font-weight="700" fill="#1B365D">OpenSTA overestimates FSM ctrl 4.1&ndash;4.8&times; &amp; ReLU&sup2; head +38%, yet underestimates matvecs</text>
   <text x="688" y="208" text-anchor="middle" font-size="6.7" fill="#475569">Top labels = differential .sdf glitch (4&ndash;5% balanced popcount vs. 18&ndash;21% deep norm/softmax)</text>
 </svg>
-    <figcaption><b>Fig. 10: Extracted 3D-<code>.spef</code> clock-tree repair slashes single-net RC delay up to 360&times; and eliminates 330 ps <code>BUFx24</code> DCD collapse, while real SDF-VCD replays reveal 4.1&ndash;4.8&times; vectorless OpenSTA overestimation on FSM controllers and 4%&ndash;21% topology-dependent glitch.</b> (a) Largest single clock-net delay before vs. after H-tree + even-count <code>INVx13</code> repair. (b) Vectorless OpenSTA (&alpha;=0.25) vs. real CPU and GPU SDF-VCD energy per cycle and differential glitch percentages at 0.70 V.</figcaption>
+    <figcaption><b>Fig. 12: Extracted 3D-<code>.spef</code> clock-tree repair slashes single-net RC delay up to 360&times; and eliminates 330 ps <code>BUFx24</code> DCD collapse, while real SDF-VCD replays reveal 4.1&ndash;4.8&times; vectorless OpenSTA overestimation on FSM controllers and 4%&ndash;21% topology-dependent glitch.</b> (a) Largest single clock-net delay before vs. after H-tree + even-count <code>INVx13</code> repair. (b) Vectorless OpenSTA (&alpha;=0.25) vs. real CPU and GPU SDF-VCD energy per cycle and differential glitch percentages at 0.70 V.</figcaption>
   </figure>
 
   <!-- ==================== VIII. STATE-OF-THE-ART COMPARISON ==================== -->
