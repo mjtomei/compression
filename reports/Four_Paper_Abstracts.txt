@@ -27,21 +27,29 @@ clamping BIST that achieves 99.95% whole-design yield, our smallest routed codec
 (NC-1 at 0.70 V) spans 3.42 mm^2 at 7 nm for a 128 GB/s PCIe/CXL 3.0 link up to
 28.19 to 40.12 mm^2 per HBM stack for 1.0 to 1.5 TB/s/stack GPU interfaces.
 
-We pair the codecs with a unified non-blocking 512-byte-block controller
-(dual-bank 8T cache, per-lane clock gating cutting CPU power 7.3x vs. coarse
-gating, and adaptive latency- and bandwidth-aware pass-through), evaluated
-across 37 CPU/GPU applications in 3,840 live RTL co-simulations and mapped onto
-five bandwidth-right-sized system architectures, delivering up to 1.96x CPU
-speedup, zero GPU regressions, and 2x LLM GPU consolidation. Every architectural
-result is anchored in physical 7 nm silicon closure. All components and chip top
-are placed, routed, and post-layout SDF-annotated gate-level verified with zero
-DRC errors, with power measured via post-layout replays across all 37
-applications. Instrumenting this cross-layer co-design process across 35 logged
-iterations and calibrating against published agile-ASIC tapeouts and a
-conservative bottom-up parametric model yields 61x to 103x human-hour leverage,
-17x to 26x wall-clock compression over a conventional team following the same
-design path, and 4.0x to 5.1x wall-clock compression over a team building only a
-single-codec academic prototype.
+We pair the codecs with a unified non-blocking 512-byte cache controller
+offering adaptive 64B/512B block sizing and selective compression. On its own,
+the uncompressed adaptive 64B+512B mode delivers 1.95x (DDR5) and 2.49x to 2.53x
+(CXL 3.0) speedup over a direct-mapped 64B HBM cache. Using live RTL
+co-simulations for GPU kernels and controller validation and an RTL-calibrated
+cycle-accurate simulator for full-scale multi-core server sweeps mapped onto
+five bandwidth-right-sized system architectures (with silicon-derived decode
+latencies of 168 to 553 ns), a 64-core server with a 16 GB HBM3E cache achieves
+a 2.63x to 3.90x speedup when backed by CXL 3.0 memory and 1.39x to 2.24x when
+backed by DDR5 relative to the adaptive uncompressed baseline. On CXL 3.0, NC-1
+avoids regressions across the 16 to 64 GB sweep (min 0.99x, including 1.00x on
+incompressible crypto). GPUs achieve up to 1.18x on LLM kernels (0/1,120
+performance regressions) and 2x LLM GPU consolidation.
+
+Every architectural result is anchored in physical 7 nm silicon closure: all
+components and the chip top are placed, routed, and post-layout SDF-annotated
+gate-level verified with zero DRC errors, with power measured via post-layout
+replays across all 37 applications. Instrumenting this cross-layer co-design
+process across 35 logged iterations and calibrating against published
+agile-ASIC tapeouts and a conservative bottom-up parametric model yields 61x to
+103x human-hour leverage, 17x to 26x wall-clock compression over a conventional
+team following the same design path, and 4.0x to 5.1x wall-clock compression
+over a team building only a single-codec academic prototype.
 
 ================================================================================
 PAPER 2 (ISCA / MICRO / ASPLOS)
