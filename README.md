@@ -14,4 +14,4 @@ A bottom-up hardware–software co-design program spanning machine learning and 
 ## Repository
 
 - **Map and signoff reports:** [`REPO_MAP.md`](REPO_MAP.md) · [`SIGNOFF_REPORTS.md`](SIGNOFF_REPORTS.md)
-- **Related essay:** [Coherence and Machine Minds (PDF)](https://github.com/mjtomei/coherence/blob/main/magazine/Coherence-and-Machine-Minds.pdf) ([`mjtomei/coherence`](https://github.com/mjtomei/coherence))
+- **First principles ethical grounding for AI work:** [Coherence and Machine Minds (PDF)](https://github.com/mjtomei/coherence/blob/main/magazine/Coherence-and-Machine-Minds.pdf) ([`mjtomei/coherence`](https://github.com/mjtomei/coherence))
