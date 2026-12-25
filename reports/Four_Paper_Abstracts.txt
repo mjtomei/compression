@@ -33,13 +33,14 @@ speedup across all 21 CPU workloads over a direct-mapped 64B HBM cache backed
 by DDR5 and CXL 3.0 respectively. Using live RTL co-simulations for GPU kernels
 and controller validation and an RTL-calibrated cycle-accurate simulator for
 multi-core simulations (with closed-design-derived decode latencies of 195 to
-878 ns), a 64-core machine with a 16 GB HBM3E cache achieves a 2.43x to 3.90x
-speedup on compressible workloads when backed by CXL 3.0 memory and 1.39x to
-2.24x when backed by DDR5 relative to the adaptive uncompressed baseline.
-Across the full 16 to 64 GB CXL 3.0 sweep (including random-access graph and
-incompressible crypto), NC-1 avoids regressions (min 0.99x speedup). GPUs
-achieve up to 1.18x on LLM kernels with zero performance regressions as well as
-2x LLM GPU consolidation.
+878 ns), a 64-core machine with a 16 GB HBM3E cache achieves 1.00x to 3.90x
+speedup on compressible 32 GB workloads when backed by CXL 3.0 memory (2.43x to
+3.90x excluding random-access graph, which peaks at 1.42x at 24 GB) and 1.00x
+to 2.24x when backed by DDR5 (1.39x to 2.24x excluding random-access graph)
+relative to the adaptive uncompressed baseline. Across the full 16 to 64 GB CXL
+3.0 sweep (including random-access graph and incompressible crypto), NC-1
+avoids regressions (min 0.99x speedup). GPUs achieve up to 1.18x on LLM kernels
+with zero performance regressions as well as 2x LLM GPU consolidation.
 
 Every architectural result is anchored in physical 7 nm closure: the controller,
 leaf macros, 8T SRAMs, per-lane gated tiles across NC-1/NC-3/NC-4/NC-5, full
