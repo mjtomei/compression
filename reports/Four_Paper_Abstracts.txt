@@ -28,17 +28,18 @@ mm^2 per HBM stack for 1.0 to 1.5 TB/s/stack GPU interfaces.
 
 We pair the codecs with a unified non-blocking 512-byte cache controller
 offering adaptive 64B/512B block sizing and selective compression. On its own,
-the uncompressed adaptive 64B+512B mode delivers 1.95x and 2.53x speedup over a
-direct-mapped 64B HBM cache backed by DDR5 and CXL 3.0 respectively. Using live
-RTL co-simulations for GPU kernels and controller validation and an
-RTL-calibrated cycle-accurate simulator for full-scale multi-core simulations
-(with simulation-derived decode latencies of 195 to 878 ns), a 64-core machine
-with a 16 GB HBM3E cache achieves a 2.43x to 3.90x speedup when backed by CXL
-3.0 memory and 1.39x to 2.24x when backed by DDR5 relative to the adaptive
-uncompressed baseline. On CXL 3.0, NC-1 avoids regressions across the 16 to 64
-GB sweep (min 0.99x, including 1.00x on incompressible crypto). GPUs achieve up
-to 1.18x on LLM kernels with zero performance regressions and 2x LLM GPU
-consolidation.
+the uncompressed adaptive 64B+512B mode delivers 1.95x and 2.53x geomean
+speedup across all 21 CPU workloads over a direct-mapped 64B HBM cache backed
+by DDR5 and CXL 3.0 respectively. Using live RTL co-simulations for GPU kernels
+and controller validation and an RTL-calibrated cycle-accurate simulator for
+full-scale multi-core simulations (with simulation-derived decode latencies of
+195 to 878 ns), a 64-core machine with a 16 GB HBM3E cache achieves a 2.43x to
+3.90x speedup on compressible spatial workloads at 2x HBM capacity when backed
+by CXL 3.0 memory and 1.39x to 2.24x when backed by DDR5 relative to the
+adaptive uncompressed baseline. Across the full 16 to 64 GB CXL 3.0 sweep
+(including random-access graph and incompressible crypto), NC-1 avoids
+regressions (min 0.99x, with 1.00x parity on crypto). GPUs achieve up to 1.18x
+on LLM kernels with zero performance regressions and 2x LLM GPU consolidation.
 
 Every architectural result is anchored in physical 7 nm closure: the controller,
 leaf macros, 8T SRAMs, per-lane gated tiles across NC-1/NC-3/NC-4/NC-5, full
