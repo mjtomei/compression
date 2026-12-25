@@ -5,7 +5,10 @@ KLayout 0.29.0 batch script for Track A Pillar 4:
 Env vars: TRACKA_P4_CFG, TRACKA_P4_OUT
 """
 import json, math, os, re, time
-import pya
+try:
+    import pya
+except ImportError:
+    import klayout.db as pya
 
 cfg = json.load(open(os.environ["TRACKA_P4_CFG"]))
 out_path = os.environ["TRACKA_P4_OUT"]

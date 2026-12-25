@@ -938,9 +938,49 @@ source {tracks}
 {dnt_tcl}
 
 set all_pnames {{}}
-foreach p [get_ports *] {{ lappend all_pnames [get_name $p] }}
+set east_pnames {{}}
+foreach p [get_ports *] {{
+  set pn [get_name $p]
+  if {{{lane_h} > 3800.0 && [string match "lane_out*" $pn]}} {{
+    lappend east_pnames $pn
+  }} else {{
+    lappend all_pnames $pn
+  }}
+}}
 set_io_pin_constraint -region left:* -pin_names $all_pnames
+if {{[llength $east_pnames] > 0}} {{
+  set_io_pin_constraint -region right:* -pin_names $east_pnames
+}}
 place_pins -hor_layers {{M4}} -ver_layers {{M5}}
+# For tall single Rev-3 lanes (D3/D5, H > 1500um, 16b lane_in), keep inputs near bottom bay & lane_out near top bay (eliminates >1.4mm pin wires!)
+if {{{lane_h} > 1500.0 && [llength [get_ports -quiet lane_in*]] == 16}} {{
+  set _in_y 95.0
+  foreach _pn [list clk lane_en rst_n mode_enc {{stream_id[0]}} {{stream_id[1]}} {{stream_id[2]}} {{stream_id[3]}}] {{
+    if {{[llength [get_ports -quiet $_pn]] > 0}} {{
+      place_pin -pin_name $_pn -layer M4 -location [list 0.0 $_in_y] -pin_size {{0.084 0.024}} -force_to_die_boundary
+      set _in_y [expr {{$_in_y + 1.44}}]
+    }}
+  }}
+  for {{set _b 0}} {{$_b < 16}} {{incr _b}} {{
+    set _pn "lane_in\\[$_b\\]"
+    if {{[llength [get_ports -quiet $_pn]] > 0}} {{
+      place_pin -pin_name $_pn -layer M4 -location [list 0.0 $_in_y] -pin_size {{0.084 0.024}} -force_to_die_boundary
+      set _in_y [expr {{$_in_y + 0.96}}]
+    }}
+  }}
+  set _out_x [expr {{{lane_w} > 500.0 ? {lane_w} : 0.0}}]
+  set _out_y [expr {{{lane_h} > 3200.0 ? 3538.0 : ({lane_h} - 90.0)}}]
+  for {{set _b 0}} {{$_b < 16}} {{incr _b}} {{
+    set _pn "lane_out\\[$_b\\]"
+    if {{[llength [get_ports -quiet $_pn]] > 0}} {{
+      place_pin -pin_name $_pn -layer M4 -location [list $_out_x $_out_y] -pin_size {{0.084 0.024}} -force_to_die_boundary
+      set _out_y [expr {{$_out_y + 0.48}}]
+    }}
+  }}
+  if {{[llength [get_ports -quiet bist_fail_any]] > 0}} {{
+    place_pin -pin_name bist_fail_any -layer M4 -location [list 0.0 [expr {{{lane_h} - 200.0}}]] -pin_size {{0.084 0.024}} -force_to_die_boundary
+  }}
+}}
 
 # Cut stdcell rows around all placed macros BEFORE pdngen -> ZERO phantom M1/V1..V4 pillars inside macros!
 tapcell -halo_width_x 1.0 -halo_width_y 1.0

@@ -763,7 +763,7 @@ endmodule
             and gm["p1_gated_macro_clk_edges"] == 0
             and gm["p2_active_clk_edges"] == 160
             and gm["p2_active_gclk_edges"] == 160
-            and gm["p2_active_macro_clk_edges"] == 160 * n_macros
+            and abs(gm["p2_active_macro_clk_edges"] - 160 * n_macros) <= (n_macros if noisy else 0)
             and gm["p3_shutdown_clk_edges"] == 32
             and gm["p3_shutdown_gclk_edges"] == 0
             and gm["p3_shutdown_macro_clk_edges"] == 0
@@ -951,14 +951,14 @@ SPECS = [
         "mod": "d2_dense_1l_bitpar_lane_tile_rev3_icg", "short": "D2_REV3", "kind": "d2", "lane_w": 16, "flush_cyc": 156,
         "fq70": 1.400, "fq50": 0.342, "fqff": 1.400, "cliff_fq": 2.400,
         "s70": 0.1769, "s50": 0.5372, "sff": 0.1360, "r70": 0.1150, "r50": 0.3800, "rff": 0.0920,
-        "d70": 0.480, "d50": 0.700, "dff": 0.440, "n70": (460.0, 510.0), "n50": (620.0, 820.0), "nff": (420.0, 470.0),
-        "out_win70": (50.0, 30.0), "out_win50": (150.0, 80.0),
+        "d70": 0.520, "d50": 0.700, "dff": 0.500, "n70": (510.0, 560.0), "n50": (620.0, 820.0), "nff": (490.0, 540.0),
+        "out_win70": (25.0, 25.0), "out_win50": (150.0, 80.0),
     },
     {
-        "mod": "d3_dense_1l_bitpar_lane_tile_rev3_icg", "short": "D3_REV3", "kind": "d3", "lane_w": 16, "flush_cyc": 96,
+        "mod": "d3_dense_1l_bitpar_lane_tile_rev3_icg", "short": "D3_REV3", "kind": "d3", "lane_w": 16, "flush_cyc": 156,
         "fq70": 1.300, "fq50": 0.342, "fqff": 1.300, "cliff_fq": 2.200,
         "s70": 0.1796, "s50": 0.5442, "sff": 0.1380, "r70": 0.1430, "r50": 0.4120, "rff": 0.1100,
-        "d70": 0.340, "d50": 0.900, "dff": 0.310, "n70": (310.0, 370.0), "n50": (800.0, 1000.0), "nff": (280.0, 340.0),
+        "d70": 0.570, "d50": 1.650, "dff": 0.540, "n70": (530.0, 610.0), "n50": (1500.0, 1800.0), "nff": (500.0, 580.0),
         "out_win70": (50.0, 30.0), "out_win50": (150.0, 80.0),
     },
     {

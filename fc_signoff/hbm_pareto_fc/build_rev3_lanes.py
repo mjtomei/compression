@@ -123,6 +123,11 @@ def make_real_timing_macro_lib(src_lib: Path, dst_lib: Path) -> Path:
                 'values ("8.0, 8.0", "8.0, 8.0")',
                 'values ("70.0, 70.0", "70.0, 70.0")',
             )
+        elif cname == "blk_exactnorm_96_p7_u60":
+            blk = blk.replace(
+                'values ("8.0, 8.0", "8.0, 8.0")',
+                'values ("65.0, 65.0", "65.0, 65.0")',
+            )
         out.append(blk)
         pos = end
     out.append(txt[pos:])
@@ -569,7 +574,10 @@ def build_d2_rev3_icg(threads: int):
             f"  INVx13_ASAP7_75t_SL u_ht_{hn}_0 (.A({src}), .Y(clk_{hn}_a));",
             f"  INVx13_ASAP7_75t_SL u_ht_{hn}_1 (.A(clk_{hn}_a), .Y(clk_{hn}));",
         ]
-        ht_pl += [(f"u_ht_{hn}_0", 7.56, hy), (f"u_ht_{hn}_1", 9.72, hy)]
+        if hn == "hb_p1":
+            ht_pl += [(f"u_ht_{hn}_0", 45.0, 221.0), (f"u_ht_{hn}_1", 105.0, 221.0)]
+        else:
+            ht_pl += [(f"u_ht_{hn}_0", 7.56, hy), (f"u_ht_{hn}_1", 9.72, hy)]
 
     # Macro leaves (11 pairs) cleanly in open H-channels below each macro row
     mac_leaves = [
@@ -786,11 +794,11 @@ def build_d3_rev3_icg(threads: int):
         v.append(f"  INVx13_ASAP7_75t_SL u_ht_lf_{tname}_0 (.A(clk_cf_{tname}), .Y(clk_{tname}_p));")
         v.append(f"  INVx13_ASAP7_75t_SL u_ht_lf_{tname}_1 (.A(clk_{tname}_p), .Y(clk_{tname}));")
         if tname == "top_en":
-            ht_pl.append((f"u_ht_lf_{tname}_0", 140.0, 2829.0))
-            ht_pl.append((f"u_ht_lf_{tname}_1", 143.24, 2829.0))
+            ht_pl.append((f"u_ht_lf_{tname}_0", 70.0, 2829.0))
+            ht_pl.append((f"u_ht_lf_{tname}_1", 140.0, 2829.0))
         elif tname == "top_sm":
-            ht_pl.append((f"u_ht_lf_{tname}_0", 110.0, 2911.0))
-            ht_pl.append((f"u_ht_lf_{tname}_1", 113.24, 2911.0))
+            ht_pl.append((f"u_ht_lf_{tname}_0", 60.0, 2911.0))
+            ht_pl.append((f"u_ht_lf_{tname}_1", 135.0, 2911.0))
         else:
             ht_pl.append((f"u_ht_lf_{tname}_0", 8.64, ytgt))
             ht_pl.append((f"u_ht_lf_{tname}_1", 10.80, ytgt))
@@ -830,7 +838,10 @@ def build_d3_rev3_icg(threads: int):
                 f"  INVx13_ASAP7_75t_SL u_ht_{nm}_0 (.A({src}), .Y(clk_{nm}_a));",
                 f"  INVx13_ASAP7_75t_SL u_ht_{nm}_1 (.A(clk_{nm}_a), .Y(clk_{nm}));",
             ]
-            ht_pl += [(f"u_ht_{nm}_0", px, py), (f"u_ht_{nm}_1", round(px + 3.24, 2), py)]
+            if (not vert) and px > 120.0:
+                ht_pl += [(f"u_ht_{nm}_0", round(0.5 * px, 2), round(py - 1.08, 2)), (f"u_ht_{nm}_1", px, py)]
+            else:
+                ht_pl += [(f"u_ht_{nm}_0", px, py), (f"u_ht_{nm}_1", round(px + 3.24, 2), py)]
             pg_clks[gn].append(f"clk_{nm}")
 
     emit_pipe_reg(v, pg_clks["p_bot"][0], "rst_n", "lane_in",   "lane_in_q",   16, "u_pipe_in")
@@ -995,13 +1006,36 @@ def build_d5_rev3_icg(threads: int):
         v.append(f"  INVx13_ASAP7_75t_SL u_ht_lf_{tname}_r1 (.A(clk_{tname}_rp), .Y(clk_{tname}_r));")
         if tname == "top_en":
             ht_pl += [
-                (f"u_ht_lf_{tname}_l0", 115.0, ytgt), (f"u_ht_lf_{tname}_l1", 230.0, ytgt),
+                (f"u_ht_lf_{tname}_l0", 100.0, ytgt), (f"u_ht_lf_{tname}_l1", 194.0, ytgt),
                 (f"u_ht_lf_{tname}_r0", 180.0, ych + 4.0), (f"u_ht_lf_{tname}_r1", 360.0, yr1 + 4.0),
+            ]
+        elif tname == "top_hd":
+            ht_pl += [
+                (f"u_ht_lf_{tname}_l0",  70.0, ytgt), (f"u_ht_lf_{tname}_l1", 140.0, ytgt),
+                (f"u_ht_lf_{tname}_r0", 250.0, ych),  (f"u_ht_lf_{tname}_r1", 495.0, yr1),
             ]
         elif tname == "top_sm":
             ht_pl += [
                 (f"u_ht_lf_{tname}_l0",   8.64, ytgt), (f"u_ht_lf_{tname}_l1",  10.80, ytgt),
-                (f"u_ht_lf_{tname}_r0", 290.0, ych),   (f"u_ht_lf_{tname}_r1", 570.0, yr1),
+                (f"u_ht_lf_{tname}_r0", 260.0, ych),   (f"u_ht_lf_{tname}_r1", 505.0, yr1),
+            ]
+        elif tname == "mv_r0":
+            # u_mv48_0/1 clk pins are at Y=1239.5 (X=15.9, 371.8) -> every hop <= 490um!
+            ht_pl += [
+                (f"u_ht_lf_{tname}_l0",   8.64,  755.0), (f"u_ht_lf_{tname}_l1",   8.64, 1235.0),
+                (f"u_ht_lf_{tname}_r0", 360.0,   271.0), (f"u_ht_lf_{tname}_r1", 360.0,   760.0),
+            ]
+        elif tname == "mv_r1":
+            # u_mv48_2/3 clk pins are at Y=2296.9 (X=15.9, 371.8) -> every hop <= 490um!
+            ht_pl += [
+                (f"u_ht_lf_{tname}_l0",   8.64, 1810.0), (f"u_ht_lf_{tname}_l1",   8.64, 2292.0),
+                (f"u_ht_lf_{tname}_r0", 360.0,  1321.0), (f"u_ht_lf_{tname}_r1", 360.0,  1810.0),
+            ]
+        elif tname == "mv_r2":
+            # u_mv48_4/5 clk pins are at Y=3347.9 (X=15.9, 371.8) -> every hop <= 490um!
+            ht_pl += [
+                (f"u_ht_lf_{tname}_l0",   8.64, 2860.0), (f"u_ht_lf_{tname}_l1",   8.64, 3343.0),
+                (f"u_ht_lf_{tname}_r0", 360.0,  2374.0), (f"u_ht_lf_{tname}_r1", 360.0,  2860.0),
             ]
         else:
             ht_pl += [
@@ -1012,6 +1046,11 @@ def build_d5_rev3_icg(threads: int):
 
     pipe_groups = [
         ("p_bot",  "clk_cf_bot",    1,  30.0,  220.0),
+        # Forward-going UP-trunk ctrl pipeline (bot -> r1 -> r2 -> top) uses even clk_up stages for beneficial skew!
+        ("p_cu0",  "clk_up[2]",     1,  30.0,  250.0),
+        ("p_cu1",  "clk_up[6]",     1,  30.0, 1320.0),
+        ("p_cu2",  "clk_up[10]",    1,  30.0, 2372.0),
+        ("p_cu3",  "clk_up[14]",    1, 560.0, 3432.0),
         ("p_mv0l", "clk_cf_mv_r0",  4,  30.0,  275.0),
         ("p_mv0r", "clk_cf_mv_r0",  4, 400.0,  275.0),
         ("p_mv1l", "clk_cf_mv_r1",  4,  30.0, 1325.0),
@@ -1044,15 +1083,21 @@ def build_d5_rev3_icg(threads: int):
                 f"  INVx13_ASAP7_75t_SL u_ht_{nm}_0 (.A({src}), .Y(clk_{nm}_a));",
                 f"  INVx13_ASAP7_75t_SL u_ht_{nm}_1 (.A(clk_{nm}_a), .Y(clk_{nm}));",
             ]
-            ht_pl += [(f"u_ht_{nm}_0", px, py), (f"u_ht_{nm}_1", round(px + 3.24, 2), py)]
+            if gn == "p_cu3":
+                ht_pl += [(f"u_ht_{nm}_0", 280.0, round(py - 1.08, 2)), (f"u_ht_{nm}_1", 560.0, py)]
+            elif (not vert) and px > 120.0:
+                ht_pl += [(f"u_ht_{nm}_0", round(0.5 * px, 2), round(py - 1.08, 2)), (f"u_ht_{nm}_1", px, py)]
+            else:
+                ht_pl += [(f"u_ht_{nm}_0", px, py), (f"u_ht_{nm}_1", round(px + 3.24, 2), py)]
             pg_clks[gn].append(f"clk_{nm}")
 
     emit_pipe_reg(v, pg_clks["p_bot"][0],  "rst_n", "lane_in",   "lane_in_q",   16, "u_pipe_in")
     emit_pipe_reg(v, pg_clks["p_bot"][0],  "rst_n", "mode_enc",  "mode_enc_q",   1, "u_pipe_me")
     emit_pipe_reg(v, pg_clks["p_bot"][0],  "rst_n", "stream_id", "stream_id_q",  4, "u_pipe_sid")
-    emit_pipe_reg(v, pg_clks["p_mv1l"][0], "rst_n", "{mode_enc_q, stream_id_q, lane_in_q}", "ctrl_r1_q", 21, "u_pipe_cr1")
-    emit_pipe_reg(v, pg_clks["p_mv2l"][0], "rst_n", "ctrl_r1_q", "ctrl_r2_q", 21, "u_pipe_cr2")
-    emit_pipe_reg(v, pg_clks["p_out"][0],  "rst_n", "ctrl_r2_q", "ctrl_top_q", 21, "u_pipe_ctop")
+    emit_pipe_reg(v, pg_clks["p_cu0"][0],  "rst_n", "{mode_enc, stream_id, lane_in}", "ctrl_u0_q", 21, "u_pipe_cu0")
+    emit_pipe_reg(v, pg_clks["p_cu1"][0],  "rst_n", "ctrl_u0_q", "ctrl_r1_q", 21, "u_pipe_cr1")
+    emit_pipe_reg(v, pg_clks["p_cu2"][0],  "rst_n", "ctrl_r1_q", "ctrl_r2_q", 21, "u_pipe_cr2")
+    emit_pipe_reg(v, pg_clks["p_cu3"][0],  "rst_n", "ctrl_r2_q", "ctrl_top_q", 21, "u_pipe_ctop")
 
     v += [
         "  wire [63:0] rec_rd, cp_rd; wire [47:0] rom_rd;",
@@ -1138,7 +1183,7 @@ def build_d2_quad_rev3_icg(threads: int):
     lane_lef = clefs / f"{lane_master}.lef"
     assert lane_lef.exists(), f"Missing {lane_lef}"
     lefs = {lane_master: lane_lef}
-    quad_w, quad_h = 371.520, 4199.040
+    quad_w, quad_h = 375.840, 4199.040
     y_step = 1045.440
     placements = [(f"u_l{k}", lane_master, 12.960, round(8.640 + k * y_step, 3), "R0") for k in range(4)]
     m_c = re.search(r"PIN clk\b.*?RECT\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)", lane_lef.read_text(), re.S)
@@ -1178,7 +1223,7 @@ def build_d2_quad_rev3_icg(threads: int):
     return run_rev3_tile(
         "d2_dense_1l_bp", quad_name, quad_w, quad_h, lefs, [], placements, "\n".join(v),
         threads=threads, period_070_ps=714.3, period_050_ps=2924.0,
-        ht_placements=ht_pl, max_wl=300, tall_mode=True, max_tran=220.0, m5_pitch=2.880,
+        ht_placements=ht_pl, max_wl=300, tall_mode=True, max_tran=220.0,
     )
 
 
@@ -1201,9 +1246,9 @@ def build_d3_dual_rev3_icg(threads: int):
     y_bot = 6.480
     ht_pl = [
         ("u_ht_trk_0", 177.12, y_bot), ("u_ht_trk_1", 185.76, y_bot),
-        ("u_ht_l0_0",   90.72, y_bot), ("u_ht_l0_1",    4.32, y_bot),
-        ("u_ht_l0_2",    4.32, round(y_bot + 0.50 * (lane_clk_y - y_bot), 3)),
-        ("u_ht_l0_3",    4.32, round(lane_clk_y, 3)),
+        ("u_ht_l0_0",   90.72, y_bot), ("u_ht_l0_1",    6.48, y_bot),
+        ("u_ht_l0_2",    6.48, round(y_bot + 0.50 * (lane_clk_y - y_bot), 3)),
+        ("u_ht_l0_3",    6.48, round(lane_clk_y, 3)),
         ("u_ht_l1_0",  272.16, y_bot), ("u_ht_l1_1",  362.88, y_bot),
         ("u_ht_l1_2",  362.88, round(y_bot + 0.50 * (lane_clk_y - y_bot), 3)),
         ("u_ht_l1_3",  362.88, round(lane_clk_y, 3)),

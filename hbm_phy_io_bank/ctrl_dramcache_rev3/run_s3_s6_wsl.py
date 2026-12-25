@@ -95,6 +95,7 @@ set_load 2.0 [all_outputs]
 source {ASAP}/setRC.tcl
 set_wire_rc -signal -layer M4
 set_wire_rc -clock  -layer M5
+set_false_path -from [get_ports rst_n]
 set_false_path -hold -from [all_inputs]
 set_false_path -hold -to [all_outputs]
 
@@ -218,6 +219,7 @@ set non_clk [lsearch -inline -all -not -exact [all_inputs] [get_ports clk]]
 set_input_delay 40.0 -clock clk $non_clk
 set_output_delay 40.0 -clock clk [all_outputs]
 set_load 2.0 [all_outputs]
+set_false_path -from [get_ports rst_n]
 puts "=== S5_PRE_SWAP_070V_SLVT ===" ; flush stdout
 report_wns
 report_tns
@@ -263,6 +265,7 @@ set non_clk [lsearch -inline -all -not -exact [all_inputs] [get_ports clk]]
 set_input_delay 80.0 -clock clk $non_clk
 set_output_delay 80.0 -clock clk [all_outputs]
 set_load 2.0 [all_outputs]
+set_false_path -from [get_ports rst_n]
 puts "=== S5_PRE_SWAP_050V_SLVT ===" ; flush stdout
 report_wns
 report_tns
@@ -365,13 +368,14 @@ set non_clk [lsearch -inline -all -not -exact [all_inputs] [get_ports clk]]
 set_input_delay 40.0 -clock clk $non_clk
 set_output_delay 40.0 -clock clk [all_outputs]
 set_load 2.0 [all_outputs]
+set_false_path -from [get_ports rst_n]
 
-# Iterative 0.70V auto-revert for any LVT cell touching a path with slack < +5ps @ 755ps!
+# Iterative 0.70V auto-revert for any LVT cell touching a reg-to-reg path with slack < +15ps @ 755ps!
 for {{set iter 0}} {{$iter < 6}} {{incr iter}} {{
-  set paths [find_timing_paths -from [all_registers] -to [all_registers] -path_delay max -group_count 300]
+  set paths [find_timing_paths -from [all_registers] -to [all_registers] -path_delay max -endpoint_count 1 -group_count 500]
   set rev_cnt 0
   foreach p $paths {{
-    if {{([$p slack] * 1e12) >= 5.0}} {{ continue }}
+    if {{([$p slack] * 1e12) >= 15.0}} {{ continue }}
     set pth [$p path]
     foreach pin [$pth pins] {{
       set pname [get_full_name $pin]
@@ -417,11 +421,12 @@ set non_clk [lsearch -inline -all -not -exact [all_inputs] [get_ports clk]]
 set_input_delay 80.0 -clock clk $non_clk
 set_output_delay 80.0 -clock clk [all_outputs]
 set_load 2.0 [all_outputs]
+set_false_path -from [get_ports rst_n]
 
 set db [ord::get_db]; set blk [[$db getChip] getBlock]
 # Auto-revert any LVT cell touching a 0.50V path with slack < +20ps @ 1510ps (guarantees LVT is NEVER 0.50V crit path!)
 for {{set iter 0}} {{$iter < 6}} {{incr iter}} {{
-  set paths [find_timing_paths -from [all_registers] -to [all_registers] -path_delay max -group_count 300]
+  set paths [find_timing_paths -from [all_registers] -to [all_registers] -path_delay max -endpoint_count 1 -group_count 500]
   set rev_cnt 0
   foreach p $paths {{
     if {{([$p slack] * 1e12) >= 20.0}} {{ continue }}
@@ -487,6 +492,7 @@ set non_clk [lsearch -inline -all -not -exact [all_inputs] [get_ports clk]]
 set_input_delay 30.0 -clock clk $non_clk
 set_output_delay 30.0 -clock clk [all_outputs]
 set_load 2.0 [all_outputs]
+set_false_path -from [get_ports rst_n]
 set_false_path -hold -from [all_inputs]
 set_false_path -hold -to [all_outputs]
 puts "=== S5_FINAL_077V_FF_HOLD_MIXED_LVT_SLVT ===" ; flush stdout

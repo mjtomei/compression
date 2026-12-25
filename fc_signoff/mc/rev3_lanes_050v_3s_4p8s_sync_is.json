@@ -1,0 +1,978 @@
+{
+  "audit": "Rev-3 MIXED_LVT_SLVT 0.50V 55C 3.0-sigma & 4.8-sigma Sync IS Audit (4 Hero Lanes + 4 Core Leaves)",
+  "host": "spark-424d (0% windows-wsl compute)",
+  "methodology": "BSIM4 v4.8.2 ngspice-42 true per-stage MIXED_LVT_SLVT + TCFF_1F_QUAD_CUST PEX + unit-verified SPEF RC; N_crude=2,000 + Unbiased Full-Dimensional MPFP IS N_IS=2,000 (sigma_Vth_g=15mV, sigma_loc=28mV/sqrt(n_fins))",
+  "vdd_v": 0.5,
+  "temp_c": 55.0,
+  "started_utc": "2026-12-18T17:09:39Z",
+  "blocks": {
+    "u0_k2_1l_lane_tile_rev3_icg": {
+      "kind": "hero_lane",
+      "routed_v_sha256": "f7d744c4",
+      "spec_min_ghz": 0.342,
+      "arch2_target_ghz": 0.4311,
+      "overall_equals_worst_lvt": false,
+      "paths": {
+        "max_050v_overall": {
+          "startpoint": "_4897_",
+          "endpoint": "u_sm0",
+          "sta_t_min_ps": 1212.667,
+          "sta_tt_fmax_ghz": 0.8246,
+          "data_delay_sta_ps": 1009.6095,
+          "spice_td0_ps": 474.265,
+          "n_stages_total": 4,
+          "n_comb_stages": 2,
+          "n_slvt_stages": 3,
+          "n_lvt_stages": 0,
+          "lvt_gates_on_path": [],
+          "sigma_ln": 0.075393,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.2719,
+          "ocv_3p0s_empirical": 1.2911,
+          "fmax_3p0s_lognorm_ghz": 0.6483,
+          "fmax_3p0s_empirical_ghz": 0.6387,
+          "ocv_4p8s_sync_is": 1.6126,
+          "ocv_4p8s_lognorm": 1.4567,
+          "fmax_4p8s_sync_ghz": 0.5113,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.0249,
+            "p_fail": 3.6618724385292026e-05,
+            "sigma_eff": 3.9655,
+            "ess_fail": 142.5,
+            "n_hits": 993,
+            "n_is": 2000
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": true,
+          "wall_s": 21.9
+        },
+        "max_050v_lvt_any": {
+          "startpoint": "_4315_",
+          "endpoint": "u_tans0",
+          "sta_t_min_ps": 752.8108,
+          "sta_tt_fmax_ghz": 1.3284,
+          "data_delay_sta_ps": 477.3286,
+          "spice_td0_ps": 517.727,
+          "n_stages_total": 3,
+          "n_comb_stages": 1,
+          "n_slvt_stages": 1,
+          "n_lvt_stages": 1,
+          "lvt_gates_on_path": [
+            {
+              "inst": "_2444_",
+              "cell": "CKINVDCx14_ASAP7_75t_L",
+              "delay_ps": 96.86
+            }
+          ],
+          "sigma_ln": 0.091651,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.3396,
+          "ocv_3p0s_empirical": 1.4023,
+          "fmax_3p0s_lognorm_ghz": 0.9916,
+          "fmax_3p0s_empirical_ghz": 0.9473,
+          "ocv_4p8s_sync_is": 1.7491,
+          "ocv_4p8s_lognorm": 1.5798,
+          "fmax_4p8s_sync_ghz": 0.7595,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.1216,
+            "p_fail": 2.811540965768345e-05,
+            "sigma_eff": 4.0281,
+            "ess_fail": 107.4,
+            "n_hits": 968,
+            "n_is": 2000
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": true,
+          "wall_s": 21.4
+        }
+      },
+      "summary": {
+        "worst_sta_tt_ghz": 0.8246,
+        "worst_fmax_3p0s_ghz": 0.6483,
+        "worst_fmax_3p0s_emp_ghz": 0.6387,
+        "worst_fmax_4p8s_sync_ghz": 0.5113,
+        "pass_3p0s_0p342g": true,
+        "pass_4p8s_0p342g": true,
+        "pass_4p8s_arch2_0p4311g": true
+      }
+    },
+    "d2_dense_1l_bitpar_lane_tile_rev3_icg": {
+      "kind": "hero_lane",
+      "routed_v_sha256": "9c03221bc9c2",
+      "spec_min_ghz": 0.342,
+      "arch2_target_ghz": null,
+      "overall_equals_worst_lvt": false,
+      "paths": {
+        "max_050v_overall": {
+          "startpoint": "_11861_",
+          "endpoint": "u_bootclamp_latch_r25",
+          "sta_t_min_ps": 840.2146,
+          "sta_tt_fmax_ghz": 1.1902,
+          "data_delay_sta_ps": 802.3225,
+          "spice_td0_ps": 646.506,
+          "n_stages_total": 11,
+          "n_comb_stages": 9,
+          "n_slvt_stages": 11,
+          "n_lvt_stages": 0,
+          "lvt_gates_on_path": [],
+          "sigma_ln": 0.079777,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.2974,
+          "ocv_3p0s_empirical": 1.2975,
+          "fmax_3p0s_lognorm_ghz": 0.9174,
+          "fmax_3p0s_empirical_ghz": 0.9173,
+          "ocv_4p8s_sync_is": 1.5874,
+          "ocv_4p8s_lognorm": 1.4978,
+          "fmax_4p8s_sync_ghz": 0.7498,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.4009,
+            "p_fail": 1.0249503417738429e-05,
+            "sigma_eff": 4.2594,
+            "ess_fail": 232.6,
+            "n_hits": 1084,
+            "n_is": 2000
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 76.1
+        },
+        "max_050v_lvt_any": {
+          "startpoint": "u_bist_ref_r38",
+          "endpoint": "u_bist_ref_r38",
+          "sta_t_min_ps": 774.0962,
+          "sta_tt_fmax_ghz": 1.2918,
+          "data_delay_sta_ps": 749.1805,
+          "spice_td0_ps": 1282.451,
+          "n_stages_total": 6,
+          "n_comb_stages": 4,
+          "n_slvt_stages": 2,
+          "n_lvt_stages": 4,
+          "lvt_gates_on_path": [
+            {
+              "inst": "_08710_",
+              "cell": "NOR2x2_ASAP7_75t_L",
+              "delay_ps": 223.86
+            },
+            {
+              "inst": "_08711_",
+              "cell": "A2O1A1Ixp33_ASAP7_75t_L",
+              "delay_ps": 151.61
+            },
+            {
+              "inst": "repeater81",
+              "cell": "BUFx6f_ASAP7_75t_L",
+              "delay_ps": 79.11
+            },
+            {
+              "inst": "_08712_",
+              "cell": "CKINVDCx20_ASAP7_75t_L",
+              "delay_ps": 18.45
+            }
+          ],
+          "sigma_ln": 0.183088,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.7612,
+          "ocv_3p0s_empirical": 1.9138,
+          "fmax_3p0s_lognorm_ghz": 0.7335,
+          "fmax_3p0s_empirical_ghz": 0.675,
+          "ocv_4p8s_sync_is": 3.2322,
+          "ocv_4p8s_lognorm": 2.4487,
+          "fmax_4p8s_sync_ghz": 0.3997,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 3.9497,
+            "p_fail": 5.0832271912176285e-05,
+            "sigma_eff": 3.8866,
+            "ess_fail": 249.3,
+            "n_hits": 1032,
+            "n_is": 2000
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 84.5
+        },
+        "max_050v_from_11065_invx1_l_hold_fix": {
+          "startpoint": "_11065_",
+          "endpoint": "u_en_1",
+          "sta_t_min_ps": 449.012,
+          "sta_tt_fmax_ghz": 2.2271,
+          "spice_td0_ps": 162.875,
+          "n_slvt_stages": 1,
+          "n_lvt_stages": 1,
+          "lvt_gates_on_path": [
+            {
+              "inst": "_05990_",
+              "cell": "INVx1_ASAP7_75t_L",
+              "delay_ps": 118.5
+            }
+          ],
+          "sigma_ln": 0.123211,
+          "ocv_3p0s_lognorm": 1.4919,
+          "ocv_3p0s_empirical": 1.6849,
+          "fmax_3p0s_lognorm_ghz": 1.4928,
+          "fmax_3p0s_empirical_ghz": 1.3218,
+          "ocv_4p8s_sync_is": 2.7475,
+          "fmax_4p8s_sync_ghz": 0.8106,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 3.5952,
+            "p_fail": 0.0002292855580713446,
+            "sigma_eff": 3.5039,
+            "ess_fail": 205.7,
+            "n_hits": 1034,
+            "n_is": 2000
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true
+        }
+      },
+      "summary": {
+        "worst_sta_tt_ghz": 1.1902,
+        "worst_fmax_3p0s_ghz": 0.7335,
+        "worst_fmax_3p0s_emp_ghz": 0.675,
+        "worst_fmax_4p8s_sync_ghz": 0.3997,
+        "pass_3p0s_0p342g": true,
+        "pass_4p8s_0p342g": true,
+        "pass_4p8s_arch2_0p4311g": null
+      },
+      "spef_sha256": "240b5447d027"
+    },
+    "d3_dense_1l_bitpar_lane_tile_rev3_icg": {
+      "kind": "hero_lane",
+      "routed_v_sha256": "30a3b70c",
+      "spec_min_ghz": 0.342,
+      "arch2_target_ghz": null,
+      "overall_equals_worst_lvt": false,
+      "paths": {
+        "max_050v_overall": {
+          "startpoint": "_09465_",
+          "endpoint": "u_bist_ref_r57",
+          "sta_t_min_ps": 908.4109,
+          "sta_tt_fmax_ghz": 1.1008,
+          "data_delay_sta_ps": 935.1538,
+          "spice_td0_ps": 618.891,
+          "n_stages_total": 9,
+          "n_comb_stages": 7,
+          "n_slvt_stages": 9,
+          "n_lvt_stages": 0,
+          "lvt_gates_on_path": [],
+          "sigma_ln": 0.078981,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.2897,
+          "ocv_3p0s_empirical": 1.3034,
+          "fmax_3p0s_lognorm_ghz": 0.8535,
+          "fmax_3p0s_empirical_ghz": 0.8446,
+          "ocv_4p8s_sync_is": 1.6176,
+          "ocv_4p8s_lognorm": 1.4867,
+          "fmax_4p8s_sync_ghz": 0.6805,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.229,
+            "p_fail": 2.4327428593641523e-05,
+            "sigma_eff": 4.062,
+            "ess_fail": 171.6,
+            "n_hits": 1093,
+            "n_is": 2000
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 66.4
+        },
+        "max_050v_lvt_any": {
+          "startpoint": "u_bist_ref_r4",
+          "endpoint": "u_bist_ref_r4",
+          "sta_t_min_ps": 787.8018,
+          "sta_tt_fmax_ghz": 1.2694,
+          "data_delay_sta_ps": 769.5091,
+          "spice_td0_ps": 1272.819,
+          "n_stages_total": 7,
+          "n_comb_stages": 5,
+          "n_slvt_stages": 2,
+          "n_lvt_stages": 5,
+          "lvt_gates_on_path": [
+            {
+              "inst": "_06517_",
+              "cell": "NOR2x2_ASAP7_75t_L",
+              "delay_ps": 186.56
+            },
+            {
+              "inst": "repeater1700",
+              "cell": "BUFx16f_ASAP7_75t_L",
+              "delay_ps": 97.38
+            },
+            {
+              "inst": "_06518_",
+              "cell": "A2O1A1Ixp33_ASAP7_75t_L",
+              "delay_ps": 111.53
+            },
+            {
+              "inst": "_06519_",
+              "cell": "INVx11_ASAP7_75t_L",
+              "delay_ps": 35.39
+            },
+            {
+              "inst": "repeater1326",
+              "cell": "BUFx16f_ASAP7_75t_L",
+              "delay_ps": 44.84
+            }
+          ],
+          "sigma_ln": 0.164164,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.6667,
+          "ocv_3p0s_empirical": 1.8171,
+          "fmax_3p0s_lognorm_ghz": 0.7616,
+          "fmax_3p0s_empirical_ghz": 0.6986,
+          "ocv_4p8s_sync_is": 2.8974,
+          "ocv_4p8s_lognorm": 2.2397,
+          "fmax_4p8s_sync_ghz": 0.4381,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 3.9819,
+            "p_fail": 5.453533289854526e-05,
+            "sigma_eff": 3.8695,
+            "ess_fail": 216.0,
+            "n_hits": 1067,
+            "n_is": 2000
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 89.7
+        }
+      },
+      "summary": {
+        "worst_sta_tt_ghz": 1.1008,
+        "worst_fmax_3p0s_ghz": 0.7616,
+        "worst_fmax_3p0s_emp_ghz": 0.6986,
+        "worst_fmax_4p8s_sync_ghz": 0.4381,
+        "pass_3p0s_0p342g": true,
+        "pass_4p8s_0p342g": true,
+        "pass_4p8s_arch2_0p4311g": null
+      }
+    },
+    "d5_dense_1l_bitpar_lane_tile_rev3_icg": {
+      "kind": "hero_lane",
+      "routed_v_sha256": "d512ec06",
+      "spec_min_ghz": 0.342,
+      "arch2_target_ghz": null,
+      "overall_equals_worst_lvt": true,
+      "paths": {
+        "max_050v_overall": {
+          "startpoint": "u_copy_sram",
+          "endpoint": "u_hfv3_ctrl",
+          "sta_t_min_ps": 1250.8554,
+          "sta_tt_fmax_ghz": 0.7995,
+          "data_delay_sta_ps": 1037.2552,
+          "spice_td0_ps": 427.494,
+          "n_stages_total": 4,
+          "n_comb_stages": 2,
+          "n_slvt_stages": 0,
+          "n_lvt_stages": 2,
+          "lvt_gates_on_path": [
+            {
+              "inst": "repeater283",
+              "cell": "BUFx16f_ASAP7_75t_L",
+              "delay_ps": 85.05
+            },
+            {
+              "inst": "repeater282",
+              "cell": "BUFx16f_ASAP7_75t_L",
+              "delay_ps": 90.42
+            }
+          ],
+          "sigma_ln": 0.068413,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.2393,
+          "ocv_3p0s_empirical": 1.2694,
+          "fmax_3p0s_lognorm_ghz": 0.6451,
+          "fmax_3p0s_empirical_ghz": 0.6298,
+          "ocv_4p8s_sync_is": 1.4826,
+          "ocv_4p8s_lognorm": 1.4018,
+          "fmax_4p8s_sync_ghz": 0.5393,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.272,
+            "p_fail": 1.4798466417542094e-05,
+            "sigma_eff": 4.1765,
+            "ess_fail": 152.7,
+            "n_hits": 1042,
+            "n_is": 1998
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 16.1
+        },
+        "max_050v_ff2ff": {
+          "startpoint": "_13044_",
+          "endpoint": "u_bootclamp_latch_r89",
+          "sta_t_min_ps": 949.4963,
+          "sta_tt_fmax_ghz": 1.0532,
+          "data_delay_sta_ps": 974.3721,
+          "spice_td0_ps": 1301.031,
+          "n_stages_total": 10,
+          "n_comb_stages": 8,
+          "n_slvt_stages": 10,
+          "n_lvt_stages": 0,
+          "lvt_gates_on_path": [],
+          "sigma_ln": 0.074035,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.2633,
+          "ocv_3p0s_empirical": 1.2746,
+          "fmax_3p0s_lognorm_ghz": 0.8337,
+          "fmax_3p0s_empirical_ghz": 0.8263,
+          "ocv_4p8s_sync_is": 1.5275,
+          "ocv_4p8s_lognorm": 1.4434,
+          "fmax_4p8s_sync_ghz": 0.6895,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.3149,
+            "p_fail": 1.320203231738079e-05,
+            "sigma_eff": 4.2025,
+            "ess_fail": 299.8,
+            "n_hits": 1036,
+            "n_is": 2000
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 114.3
+        },
+        "max_050v_ff2ff_lvt": {
+          "startpoint": "_13056_",
+          "endpoint": "u_bist_ref_r92",
+          "sta_t_min_ps": 893.4356,
+          "sta_tt_fmax_ghz": 1.1193,
+          "data_delay_sta_ps": 932.1103,
+          "spice_td0_ps": 1093.019,
+          "n_stages_total": 11,
+          "n_comb_stages": 9,
+          "n_slvt_stages": 3,
+          "n_lvt_stages": 8,
+          "lvt_gates_on_path": [
+            {
+              "inst": "_13056_",
+              "cell": "DFFHQNx1_ASAP7_75t_L",
+              "delay_ps": 173.65
+            },
+            {
+              "inst": "_07570_",
+              "cell": "CKINVDCx20_ASAP7_75t_L",
+              "delay_ps": 54.95
+            },
+            {
+              "inst": "_09863_",
+              "cell": "A2O1A1Ixp33_ASAP7_75t_L",
+              "delay_ps": 99.0
+            },
+            {
+              "inst": "repeater459",
+              "cell": "BUFx6f_ASAP7_75t_L",
+              "delay_ps": 73.15
+            },
+            {
+              "inst": "repeater458",
+              "cell": "BUFx6f_ASAP7_75t_L",
+              "delay_ps": 30.26
+            },
+            {
+              "inst": "repeater457",
+              "cell": "BUFx6f_ASAP7_75t_L",
+              "delay_ps": 20.33
+            },
+            {
+              "inst": "repeater456",
+              "cell": "BUFx6f_ASAP7_75t_L",
+              "delay_ps": 19.5
+            },
+            {
+              "inst": "_09864_",
+              "cell": "INVx1_ASAP7_75t_L",
+              "delay_ps": 12.98
+            }
+          ],
+          "sigma_ln": 0.10043,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.3863,
+          "ocv_3p0s_empirical": 1.4247,
+          "fmax_3p0s_lognorm_ghz": 0.8074,
+          "fmax_3p0s_empirical_ghz": 0.7856,
+          "ocv_4p8s_sync_is": 2.3548,
+          "ocv_4p8s_lognorm": 1.661,
+          "fmax_4p8s_sync_ghz": 0.4753,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.0571,
+            "p_fail": 7.251427513852335e-05,
+            "sigma_eff": 3.7994,
+            "ess_fail": 168.7,
+            "n_hits": 1099,
+            "n_is": 1978
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 125.8
+        },
+        "max_050v_lvt_any": {
+          "identical_to": "max_050v_overall"
+        }
+      },
+      "summary": {
+        "worst_sta_tt_ghz": 0.7995,
+        "worst_fmax_3p0s_ghz": 0.6451,
+        "worst_fmax_3p0s_emp_ghz": 0.6298,
+        "worst_fmax_4p8s_sync_ghz": 0.4753,
+        "pass_3p0s_0p342g": true,
+        "pass_4p8s_0p342g": true,
+        "pass_4p8s_arch2_0p4311g": null
+      }
+    },
+    "blk_exactnorm_96_p7_u60": {
+      "kind": "core_leaf",
+      "routed_v_sha256": "0d7928f4",
+      "spec_min_ghz": 0.342,
+      "arch2_target_ghz": null,
+      "overall_equals_worst_lvt": true,
+      "paths": {
+        "max_050v_overall": {
+          "startpoint": "u_c3_97",
+          "endpoint": "u_c4_142",
+          "sta_t_min_ps": 859.5765,
+          "sta_tt_fmax_ghz": 1.1634,
+          "data_delay_sta_ps": 805.2083,
+          "spice_td0_ps": 775.435,
+          "n_stages_total": 17,
+          "n_comb_stages": 15,
+          "n_slvt_stages": 16,
+          "n_lvt_stages": 1,
+          "lvt_gates_on_path": [
+            {
+              "inst": "u_gm4t_2_6",
+              "cell": "BUFx4f_ASAP7_75t_L",
+              "delay_ps": 71.48
+            }
+          ],
+          "sigma_ln": 0.114327,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.47,
+          "ocv_3p0s_empirical": 1.4898,
+          "fmax_3p0s_lognorm_ghz": 0.7914,
+          "fmax_3p0s_empirical_ghz": 0.7809,
+          "ocv_4p8s_sync_is": 2.0275,
+          "ocv_4p8s_lognorm": 1.8059,
+          "fmax_4p8s_sync_ghz": 0.5738,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.4224,
+            "p_fail": 1.7643555017413387e-05,
+            "sigma_eff": 4.1364,
+            "ess_fail": 234.8,
+            "n_hits": 1222,
+            "n_is": 1996
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 188.4
+        },
+        "max_050v_lvt_any": {
+          "identical_to": "max_050v_overall"
+        }
+      },
+      "summary": {
+        "worst_sta_tt_ghz": 1.1634,
+        "worst_fmax_3p0s_ghz": 0.7914,
+        "worst_fmax_3p0s_emp_ghz": 0.7809,
+        "worst_fmax_4p8s_sync_ghz": 0.5738,
+        "pass_3p0s_0p342g": true,
+        "pass_4p8s_0p342g": true,
+        "pass_4p8s_arch2_0p4311g": null
+      }
+    },
+    "blk_nibble_softmax_p11_m1024": {
+      "kind": "core_leaf",
+      "routed_v_sha256": "971b5284",
+      "spec_min_ghz": 0.342,
+      "arch2_target_ghz": null,
+      "overall_equals_worst_lvt": true,
+      "paths": {
+        "max_050v_overall": {
+          "startpoint": "u_c6_92",
+          "endpoint": "u_c7_21",
+          "sta_t_min_ps": 879.2742,
+          "sta_tt_fmax_ghz": 1.1373,
+          "data_delay_sta_ps": 786.7656,
+          "spice_td0_ps": 1067.387,
+          "n_stages_total": 14,
+          "n_comb_stages": 12,
+          "n_slvt_stages": 2,
+          "n_lvt_stages": 12,
+          "lvt_gates_on_path": [
+            {
+              "inst": "_22673_",
+              "cell": "XOR2x1_ASAP7_75t_L",
+              "delay_ps": 55.48
+            },
+            {
+              "inst": "_22674_",
+              "cell": "NAND2x1_ASAP7_75t_L",
+              "delay_ps": 26.96
+            },
+            {
+              "inst": "_22691_",
+              "cell": "AOI21x1_ASAP7_75t_L",
+              "delay_ps": 44.07
+            },
+            {
+              "inst": "_22698_",
+              "cell": "AO21x1_ASAP7_75t_L",
+              "delay_ps": 38.0
+            },
+            {
+              "inst": "_22701_",
+              "cell": "NAND2x1_ASAP7_75t_L",
+              "delay_ps": 34.59
+            },
+            {
+              "inst": "_22712_",
+              "cell": "AOI21x1_ASAP7_75t_L",
+              "delay_ps": 57.44
+            },
+            {
+              "inst": "_22722_",
+              "cell": "OAI21x1_ASAP7_75t_L",
+              "delay_ps": 44.99
+            },
+            {
+              "inst": "_22732_",
+              "cell": "AOI21xp5_ASAP7_75t_L",
+              "delay_ps": 61.44
+            },
+            {
+              "inst": "_22742_",
+              "cell": "AOI21xp5_ASAP7_75t_L",
+              "delay_ps": 34.35
+            },
+            {
+              "inst": "_22744_",
+              "cell": "XNOR2xp5_ASAP7_75t_L",
+              "delay_ps": 58.31
+            },
+            {
+              "inst": "_22745_",
+              "cell": "XOR2x2_ASAP7_75t_L",
+              "delay_ps": 75.59
+            },
+            {
+              "inst": "_22751_",
+              "cell": "OAI221xp5_ASAP7_75t_L",
+              "delay_ps": 142.42
+            }
+          ],
+          "sigma_ln": 0.164874,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.7385,
+          "ocv_3p0s_empirical": 1.8102,
+          "fmax_3p0s_lognorm_ghz": 0.6542,
+          "fmax_3p0s_empirical_ghz": 0.6283,
+          "ocv_4p8s_sync_is": 2.8391,
+          "ocv_4p8s_lognorm": 2.3392,
+          "fmax_4p8s_sync_ghz": 0.4006,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.4438,
+            "p_fail": 4.959180469301736e-05,
+            "sigma_eff": 3.8926,
+            "ess_fail": 4.8,
+            "n_hits": 1235,
+            "n_is": 1997
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 217.3
+        },
+        "max_050v_lvt_any": {
+          "identical_to": "max_050v_overall"
+        }
+      },
+      "summary": {
+        "worst_sta_tt_ghz": 1.1373,
+        "worst_fmax_3p0s_ghz": 0.6542,
+        "worst_fmax_3p0s_emp_ghz": 0.6283,
+        "worst_fmax_4p8s_sync_ghz": 0.4006,
+        "pass_3p0s_0p342g": true,
+        "pass_4p8s_0p342g": true,
+        "pass_4p8s_arch2_0p4311g": null
+      }
+    },
+    "blk_tans4b_p8_m1024": {
+      "kind": "core_leaf",
+      "routed_v_sha256": "ed8135c5",
+      "spec_min_ghz": 0.342,
+      "arch2_target_ghz": null,
+      "overall_equals_worst_lvt": true,
+      "paths": {
+        "max_050v_overall": {
+          "startpoint": "u_c1_4",
+          "endpoint": "u_c2_13",
+          "sta_t_min_ps": 877.9842,
+          "sta_tt_fmax_ghz": 1.139,
+          "data_delay_sta_ps": 840.2375,
+          "spice_td0_ps": 1459.253,
+          "n_stages_total": 18,
+          "n_comb_stages": 16,
+          "n_slvt_stages": 2,
+          "n_lvt_stages": 16,
+          "lvt_gates_on_path": [
+            {
+              "inst": "u_sym1_0_1",
+              "cell": "BUFx4f_ASAP7_75t_L",
+              "delay_ps": 45.37
+            },
+            {
+              "inst": "_3909_",
+              "cell": "NOR2x2_ASAP7_75t_L",
+              "delay_ps": 50.4
+            },
+            {
+              "inst": "_3928_",
+              "cell": "AND3x2_ASAP7_75t_L",
+              "delay_ps": 79.16
+            },
+            {
+              "inst": "_3995_",
+              "cell": "AO22x1_ASAP7_75t_L",
+              "delay_ps": 44.49
+            },
+            {
+              "inst": "_3996_",
+              "cell": "AOI221xp5_ASAP7_75t_L",
+              "delay_ps": 26.61
+            },
+            {
+              "inst": "_3999_",
+              "cell": "NAND2xp5_ASAP7_75t_L",
+              "delay_ps": 47.14
+            },
+            {
+              "inst": "_4004_",
+              "cell": "OAI22x1_ASAP7_75t_L",
+              "delay_ps": 63.21
+            },
+            {
+              "inst": "_4698_",
+              "cell": "OAI22xp5_ASAP7_75t_L",
+              "delay_ps": 63.98
+            },
+            {
+              "inst": "_4700_",
+              "cell": "AOI22xp5_ASAP7_75t_L",
+              "delay_ps": 41.28
+            },
+            {
+              "inst": "_4703_",
+              "cell": "OAI21xp5_ASAP7_75t_L",
+              "delay_ps": 39.11
+            },
+            {
+              "inst": "_4704_",
+              "cell": "AOI22xp5_ASAP7_75t_L",
+              "delay_ps": 23.45
+            },
+            {
+              "inst": "_4705_",
+              "cell": "OAI221xp5_ASAP7_75t_L",
+              "delay_ps": 50.02
+            },
+            {
+              "inst": "_4707_",
+              "cell": "AO21x2_ASAP7_75t_L",
+              "delay_ps": 76.78
+            },
+            {
+              "inst": "repeater537",
+              "cell": "BUFx12f_ASAP7_75t_L",
+              "delay_ps": 38.86
+            },
+            {
+              "inst": "_4736_",
+              "cell": "NAND2xp5_ASAP7_75t_L",
+              "delay_ps": 24.19
+            },
+            {
+              "inst": "_4737_",
+              "cell": "AOI21xp5_ASAP7_75t_L",
+              "delay_ps": 46.53
+            }
+          ],
+          "sigma_ln": 0.168749,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.7537,
+          "ocv_3p0s_empirical": 1.8564,
+          "fmax_3p0s_lognorm_ghz": 0.6495,
+          "fmax_3p0s_empirical_ghz": 0.6136,
+          "ocv_4p8s_sync_is": 2.8798,
+          "ocv_4p8s_lognorm": 2.3762,
+          "fmax_4p8s_sync_ghz": 0.3955,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.4009,
+            "p_fail": 2.4576460295239925e-05,
+            "sigma_eff": 4.0596,
+            "ess_fail": 88.9,
+            "n_hits": 1169,
+            "n_is": 1999
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 331.8
+        },
+        "max_050v_lvt_any": {
+          "identical_to": "max_050v_overall"
+        }
+      },
+      "summary": {
+        "worst_sta_tt_ghz": 1.139,
+        "worst_fmax_3p0s_ghz": 0.6495,
+        "worst_fmax_3p0s_emp_ghz": 0.6136,
+        "worst_fmax_4p8s_sync_ghz": 0.3955,
+        "pass_3p0s_0p342g": true,
+        "pass_4p8s_0p342g": true,
+        "pass_4p8s_arch2_0p4311g": null
+      }
+    },
+    "u0_gpu_w1_r0_c0_bootclamp": {
+      "kind": "core_leaf",
+      "routed_v_sha256": "bc8a7fe7",
+      "spec_min_ghz": 0.342,
+      "arch2_target_ghz": null,
+      "overall_equals_worst_lvt": true,
+      "paths": {
+        "max_050v_overall": {
+          "startpoint": "u_c3_122",
+          "endpoint": "u_c4_36",
+          "sta_t_min_ps": 879.4805,
+          "sta_tt_fmax_ghz": 1.137,
+          "data_delay_sta_ps": 831.1759,
+          "spice_td0_ps": 1289.537,
+          "n_stages_total": 13,
+          "n_comb_stages": 11,
+          "n_slvt_stages": 3,
+          "n_lvt_stages": 10,
+          "lvt_gates_on_path": [
+            {
+              "inst": "_08436_",
+              "cell": "XOR2x1_ASAP7_75t_L",
+              "delay_ps": 74.62
+            },
+            {
+              "inst": "_08444_",
+              "cell": "XOR2x1_ASAP7_75t_L",
+              "delay_ps": 43.8
+            },
+            {
+              "inst": "_08445_",
+              "cell": "AND3x1_ASAP7_75t_L",
+              "delay_ps": 64.44
+            },
+            {
+              "inst": "_08448_",
+              "cell": "A2O1A1Ixp33_ASAP7_75t_L",
+              "delay_ps": 101.81
+            },
+            {
+              "inst": "_08452_",
+              "cell": "NOR2xp67_ASAP7_75t_L",
+              "delay_ps": 71.64
+            },
+            {
+              "inst": "_08453_",
+              "cell": "OAI21x1_ASAP7_75t_L",
+              "delay_ps": 52.65
+            },
+            {
+              "inst": "_08457_",
+              "cell": "A2O1A1Ixp33_ASAP7_75t_L",
+              "delay_ps": 134.36
+            },
+            {
+              "inst": "repeater1086",
+              "cell": "BUFx4f_ASAP7_75t_L",
+              "delay_ps": 84.77
+            },
+            {
+              "inst": "_08458_",
+              "cell": "NOR2xp67_ASAP7_75t_L",
+              "delay_ps": 29.79
+            },
+            {
+              "inst": "_08465_",
+              "cell": "NOR2xp33_ASAP7_75t_L",
+              "delay_ps": 45.96
+            }
+          ],
+          "sigma_ln": 0.180692,
+          "sigma_ln_ci95_half_pct": 3.1,
+          "ocv_3p0s_lognorm": 1.8193,
+          "ocv_3p0s_empirical": 1.8866,
+          "fmax_3p0s_lognorm_ghz": 0.625,
+          "fmax_3p0s_empirical_ghz": 0.6027,
+          "ocv_4p8s_sync_is": 3.1985,
+          "ocv_4p8s_lognorm": 2.5186,
+          "fmax_4p8s_sync_ghz": 0.3555,
+          "is_4p8s_diagnostics": {
+            "beta_mpfp": 4.3364,
+            "p_fail": 2.622695802403798e-05,
+            "sigma_eff": 4.0444,
+            "ess_fail": 152.7,
+            "n_hits": 1176,
+            "n_is": 1999
+          },
+          "pass_3p0s_vs_0p342g": true,
+          "pass_4p8s_vs_0p342g": true,
+          "pass_4p8s_vs_arch2_0p4311g": null,
+          "wall_s": 364.0
+        },
+        "max_050v_lvt_any": {
+          "identical_to": "max_050v_overall"
+        }
+      },
+      "summary": {
+        "worst_sta_tt_ghz": 1.137,
+        "worst_fmax_3p0s_ghz": 0.625,
+        "worst_fmax_3p0s_emp_ghz": 0.6027,
+        "worst_fmax_4p8s_sync_ghz": 0.3555,
+        "pass_3p0s_0p342g": true,
+        "pass_4p8s_0p342g": true,
+        "pass_4p8s_arch2_0p4311g": null
+      }
+    }
+  },
+  "updated_utc": "2026-12-18T18:09:46Z",
+  "elapsed_sec": 364.0,
+  "completed_utc": "2026-12-18T18:09:46Z",
+  "eco_tag": "FINAL_ZERO_DRC_SWAPMASTER_PLUS_DFF_L2SL_POLISH_13OF13_PASS",
+  "pre_eco_baseline_json": "/home/matt/compression/fc_signoff/mc/rev3_lanes_050v_3s_4p8s_sync_is_pre_eco.json",
+  "lec_vt_stripped_exact_identical_8of8": true,
+  "summary_rollup": {
+    "n_blocks_audited": 8,
+    "n_paths_evaluated": 14,
+    "all_paths_3p0s_pass_0p342g": true,
+    "all_paths_4p8s_pass_0p342g": true,
+    "u0_all_paths_4p8s_pass_arch2_0p4311g": true,
+    "u0_worst_4p8s_ghz": 0.5113,
+    "d2_worst_4p8s_ghz": 0.3997,
+    "d3_worst_4p8s_ghz": 0.4381,
+    "d5_worst_4p8s_ghz": 0.4753,
+    "exactnorm_4p8s_ghz": 0.5738,
+    "softmax_4p8s_ghz": 0.4006,
+    "tans4b_4p8s_ghz": 0.3955,
+    "bootclamp_4p8s_ghz": 0.3555,
+    "ctrl_rev3_eco11b_4p8s_050v_ghz": 0.5037,
+    "ctrl_rev3_eco11b_4p8s_070v_ghz": 1.0777,
+    "total_rev3_blocks_sealed_4p8s_pass": "9/9 (4 Hero Lanes + 4 Core Leaves + pc_hbm3e_ctrl_rev3)"
+  },
+  "dff_l_remaining_u0_d2_d3": {
+    "u0": 0,
+    "d2": 0,
+    "d3": 0
+  }
+}

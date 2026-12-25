@@ -131,7 +131,7 @@ sc_l  = db.Layout(); sc_l.read("{SC_GDS_L}")
 dg    = db.Layout(); dg.read("{DIODE_GDS}")
 top = ly.top_cell(); merged = 0; unmerged = []
 for c in list(ly.each_cell()):
-    if c.name == top.name: continue
+    if c.name == top.name or c.name.startswith("VIA_"): continue
     src = sc_sl.cell(c.name) or sc_l.cell(c.name) or dg.cell(c.name)
     if src is not None:
         c.clear(); c.copy_tree(src); merged += 1
@@ -222,7 +222,7 @@ report_checks -from [all_registers] -to [all_registers] -path_delay max -digits 
 puts "=== REG2REG_MIN ==="
 report_checks -from [all_registers] -to [all_registers] -path_delay min -digits 3
 puts "=== PWR25 ==="
-set_power_activity -global -activity 0.25 -duty 0.5
+set_power_activity -global -activity 0.2 -duty 0.5
 report_power
 exit
 """
@@ -254,9 +254,22 @@ sta_077 = run_sta_corner(LIBS_077_FF_MIXED, 755.0, 10.0, 30.0)
 for tag, s in [("0.70V MIXED TT", sta_070), ("0.50V MIXED TT", sta_050), ("0.77V MIXED FF", sta_077)]:
     print(f"[STA-3D]   {tag}: FFs={s['clocked_ffs']} Fmax={s['fmax_reg2reg_ghz']:.4f} GHz ({s['t_clk_min_reg2reg_ps']:.2f} ps) | hold={s['hold_slack_reg2reg_ps']:+.2f} ps | E={s['e_cyc_dyn_pj']:.3f} pJ | lk={s['leakage_uW']:.1f} uW", flush=True)
 
-# 5. Direct-DEF OpenROAD PDNSim @ 55um HBM3E bumps (0.70V @ 1.00 GHz & 0.50V @ 0.50 GHz!)
-for csv in ("vsrc_55um_070v.csv", "vsrc_55um_050v.csv", "vsrc_55um_vss.csv"):
-    shutil.copy2(REV2_WDIR / "pc_hbm3e_ctrl_rev2" / csv, WDIR / csv)
+# 5. Direct-DEF OpenROAD PDNSim @ <=55um stripe-aligned HBM3E bumps (0.70V @ 1.00 GHz & 0.50V @ 0.50 GHz!)
+#    Use exact 6x6=36 stripe-aligned microbumps (46.08 x 43.20 um <= 55um) & canonical %51 A7 activity=0.2!
+def _write_aligned_vsrc():
+    txt_def = DEF_P.read_text()
+    m_sn = re.search(r"\nSPECIALNETS \d+ ;(.*?)\nEND SPECIALNETS", txt_def, re.S)
+    for net in ("VDD", "VSS"):
+        mb = re.search(rf"-\s+{net}\b(.*?);", m_sn.group(1), re.S).group(1)
+        m7x = sorted(set(int(x)/1000.0 for x in re.findall(r"M7\s+\d+\s+\+\s+SHAPE\s+STRIPE\s+\(\s*(\d+)\s+\d+\s*\)", mb)))
+        m6y = sorted(set(int(y)/1000.0 for y in re.findall(r"M6\s+\d+\s+\+\s+SHAPE\s+STRIPE\s+\(\s*\d+\s+(\d+)\s*\)", mb)))
+        sel_x, sel_y = m7x[::4], m6y[1::5]
+        if net == "VDD":
+            for fname, v in [("vsrc_55um_070v.csv", 0.70), ("vsrc_55um_050v.csv", 0.50)]:
+                (WDIR / fname).write_text("".join(f"{x:.3f},{y:.3f},6.00,{v:.4f}\n" for x in sel_x for y in sel_y))
+        else:
+            (WDIR / "vsrc_55um_vss.csv").write_text("".join(f"{x:.3f},{y:.3f},6.00,0.0000\n" for x in sel_x for y in sel_y))
+_write_aligned_vsrc()
 
 def run_pdnsim(tag: str, vdd_v: float, period_ps: float, libs: list[str], vsrc_vdd: str):
     rlibs = "\n".join(f"read_liberty {lb}" for lb in libs)
@@ -276,7 +289,7 @@ set non_clk [lsearch -inline -all -not -exact [all_inputs] [get_ports clk]]
 set_input_delay 40.0 -clock clk $non_clk
 set_output_delay 40.0 -clock clk [all_outputs]
 set_load 2.0 [all_outputs]
-set_power_activity -global -activity 0.25 -duty 0.5
+set_power_activity -global -activity 0.2 -duty 0.5
 puts "=== STA_PWR ==="
 report_power -digits 5
 puts "=== PSM_VDD ==="
@@ -301,7 +314,7 @@ exit
     sv = out.split("=== PSM_VDD ===")[-1].split("=== PSM_VSS ===")[0]
     sg = out.split("=== PSM_VSS ===")[-1]
     mp = re.search(r"^Total\s+\S+\s+\S+\s+\S+\s+([0-9.eE+-]+)", out.split("=== STA_PWR ===")[-1].split("=== PSM_VDD ===")[0], re.M)
-    res = {"vdd_v": vdd_v, "period_ps": period_ps, "n_bumps_55um": 25, "p_total_mw": round(float(mp.group(1))*1e3, 3), "vdd": psec(sv, "VDD"), "vss": psec(sg, "VSS")}
+    res = {"vdd_v": vdd_v, "period_ps": period_ps, "n_bumps_55um": 36, "bump_pitch_um": "46.08x43.20", "activity": 0.2, "p_total_mw": round(float(mp.group(1))*1e3, 3), "vdd": psec(sv, "VDD"), "vss": psec(sg, "VSS")}
     print(f"[PDNSIM]   {tag} ({vdd_v:.2f}V @{1000/period_ps:.2f}GHz): P={res['p_total_mw']:.2f}mW | VDD={res['vdd']['worst_ir_drop_pct_vdd']:.2f}% | VSS={res['vss']['worst_ir_drop_pct_vdd']:.2f}%", flush=True)
     return res
 
@@ -324,20 +337,29 @@ if MAPPED_V.exists():
     lec_lib_v = WDIR / "asap7_lec_models.v"
     lec_txt = sim_mixed.read_text() + "\n" + Path(DIODE_V).read_text()
     lec_txt = re.sub(r"specify\b.*?endspecify", "", lec_txt, flags=re.S)
+    lec_txt = re.sub(
+        r"module\s+(ICGx\w+)\s*\((.*?)\);.*?endmodule",
+        r"(* blackbox *)\nmodule \1 (input CLK, input ENA, input SE, output GCLK);\nendmodule",
+        lec_txt, flags=re.S,
+    )
     lec_lib_v.write_text(lec_txt)
     lec_ys = WDIR / "lec_rev3.ys"
     lec_ys.write_text(f"""
 read_verilog -sv {lec_lib_v}
 read_verilog {MAPPED_V}
-hierarchy -top {MOD}
+hierarchy -check -top {MOD}
+proc
+flatten
 rename {MOD} gold
 design -stash gold_des
 read_verilog -sv {lec_lib_v}
 read_verilog {ROUTED_V}
-hierarchy -top {MOD}
+hierarchy -check -top {MOD}
+proc
+flatten
 rename {MOD} gate
 design -copy-from gold_des -as gold gold
-proc; flatten; opt_clean
+opt_clean
 equiv_make gold gate equiv
 hierarchy -top equiv
 equiv_simple -short

@@ -93,13 +93,22 @@ def build_replay_tb(c: dict, sdf_p: Path) -> Path:
 
     ann_vh = R3_WK / f"annotate_{c['tag']}_dut_u_ctrl.vh"
     ann_stmt = f'`include "{ann_vh}"' if ann_vh.exists() else f'$sdf_annotate("{sdf_p}", dut.u_ctrl);'
+    split_rst = (c["tag"] == "070v_tt")
+    rst_drv = 0.210
+    if split_rst:
+        assert "    wire         rst_n                = sv[1024];" in s
+        s = s.replace(
+            "    wire         rst_n                = sv[1024];",
+            "    reg          rst_n_drv = 1'b0;\n    wire         rst_n                = rst_n_drv;",
+            1,
+        )
     if noisy:
         seed = noisy["seed"]
         jp = noisy["j_per_ps"] / 1000.0
         jd = noisy["j_dcd_ps"] / 1000.0
         dlo, dhi = noisy["din_ps"][0] / 1000.0, noisy["din_ps"][1] / 1000.0
         out_su, out_hd = noisy["out_win_ps"][0] / 1000.0, noisy["out_win_ps"][1] / 1000.0
-        strobe_after_neg = max(0.05, t_per * 0.5 - 0.080)
+        strobe_after_neg = max(0.05, t_per * 0.5 - 0.060)
         clk_blk = f"""    reg clk = 1'b0;
     wire #({cts:.4f}) clk_sram = clk;
     reg [31:0] prng = 32'h{seed:08X};
@@ -134,13 +143,18 @@ def build_replay_tb(c: dict, sdf_p: Path) -> Path:
             clk = 1'b0;
         end
     end"""
+        rst_init = "        rst_n_drv = stim_mem[0][1024];\n" if split_rst else ""
+        rst_step_noisy = (
+            f"            #({rst_drv:.4f});\n            rst_n_drv = stim_mem[cyc][1024];\n"
+            f"            #(cur_din - {rst_drv:.4f});\n"
+            if split_rst else "            #(cur_din);\n"
+        )
         loop_blk = f"""        {ann_stmt}
         sv = stim_mem[0];
-        gv = gold_mem[0];
+{rst_init}        gv = gold_mem[0];
         @(posedge clk);
         for (cyc = 0; cyc < n_cyc; cyc = cyc + 1) begin
-            #(cur_din);
-            sv = stim_mem[cyc];
+{rst_step_noisy}            sv = stim_mem[cyc];
             gv = gold_mem[cyc];
             if (rst_n === 1'b1 && seen_rst_deassert) out_mon_arm = 1'b1;
             @(negedge clk);
@@ -203,13 +217,18 @@ def build_replay_tb(c: dict, sdf_p: Path) -> Path:
     wire #({cts:.4f}) clk_sram = clk;
     always #(T_CLK/2.0) clk = ~clk;"""
         chk_wait = max(0.05, t_per - drv - 0.030)
+        rst_init_c = "        rst_n_drv = stim_mem[0][1024];\n" if split_rst else ""
+        rst_step_c = (
+            f"            #({rst_drv:.4f});\n            rst_n_drv = stim_mem[cyc][1024];\n"
+            f"            #({drv - rst_drv:.4f});\n"
+            if split_rst else f"            #({drv:.4f});\n"
+        )
         loop_blk = f"""        {ann_stmt}
         sv = stim_mem[0];
-        gv = gold_mem[0];
+{rst_init_c}        gv = gold_mem[0];
         @(posedge clk);
         for (cyc = 0; cyc < n_cyc; cyc = cyc + 1) begin
-            #({drv:.4f});
-            sv = stim_mem[cyc];
+{rst_step_c}            sv = stim_mem[cyc];
             gv = gold_mem[cyc];
             #({chk_wait:.4f});
             if (rst_n === 1'b1) begin

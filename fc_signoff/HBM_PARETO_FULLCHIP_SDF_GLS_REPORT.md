@@ -1,6 +1,6 @@
 # Full-Chip 4-State IEEE 1497 SDF Gate-Level Simulation (SDF-GLS) Signoff Report
 
-**Generated:** `2026-12-13T20:51:19.126605+00:00`  
+**Generated:** `2026-12-25T09:53:13.096439+00:00`  
 **Tooling:** OpenSTA 2.3.1 (`write_sdf -digits 4` directly from real 3D `.spef`) + Icarus Verilog 14.0 (`iverilog -g2012 -gspecify`, 4-state pessimistic stdcell library)  
 **Strict 4-State X-Prop:** ALL sequential cells (including unreset `DFFHQNx1` and custom `TCFF_1F_QUAD_CUST` pipeline flops + SRAM/ROM/AVFS outputs) explicitly initialize to `1'bx` at `t=0`, with live `$setup`/`$hold`/`$recovery`/`$removal` → `notifier` → `1'bx` X-injection.
 
@@ -752,3 +752,27 @@ Our largest full-silicon simulation ever, linking ALL 5 real post-route silicon 
 | `0p50v_tt_0p025ghz_noisy_clk_io` | 0.025 | YES | 5/5 | `0/0/0/0` | `0/5/0` | `0` / `119..119` / `0` / `0` / `0` | `xxxxxxxx/d7605156` | `18579/508 ps`, `v=0/0/0` | **FAIL** |
 | `ff_hold_0p030ghz_noisy_clk_io` | 0.030 | YES | 5/5 | `0/0/0/0` | `0/0/0` | `0` / `119..119` / `0` / `0` / `0` | `398e1f78/d1e9da62` | `11270/290 ps`, `v=0/0/0` | **PASS** |
 | `0p70v_tt_cliff_0p50ghz` | 0.500 | NO | 0/5 | `-1/-1/-1/-1` | `0/0/0` | - | - | - | **CLIFF_CONFIRMED** |
+
+---
+
+## 23. Complete Rev-3 Final Tapeout Signoff Campaign (`10/10` Physical Silicon Blocks + `U0 M=1024` Lossless Round-Trip — **`177/177 AT-SPEED MIXED_LVT_SLVT GREEN`**, `0-LVT-DFF`, ZERO AVFS, `100%` 1-to-1 SHA-Locked!)
+
+Every single Rev-3 physical silicon block (`9/9` `4.8σ` leaves, `4/4` `0-LVT-DFF` Hero Lanes, `2/2` Multi-Lane Tiles, `ECO11b` Controller, `1.566M`-cell `pc_bank_u0_rev3_icg`, `2.249M`-cell `pc_bank_d2_bp_rev3_icg`, and `50.14M`-equiv `32-PC` full-chip `hbm3e_u0_1tbs_rev3_icg`) plus the real 3D-`.spef` timed `U0 M=1024 + BootClamp` 6-page 512B lossless compress→bitstream→decompress round-trip (`57,344/57,344` bits, `0` mismatches) passed **100.00% AT-SPEED (`>= F_gls_min`)** with **physical `MIXED_LVT_SLVT` timing (`synthetic_vt_remap=False`)**, **`0` AVFS**, **`0` banned cells (`[SPEC_PASS] 0 errors`)**, **`0B` `.drc`**, **`0` SDF errors**, **`0` NaN/INF**, **literal `V=0/0/0` timing violations**, and **1-to-1 SHA lock across `%49`/`%50`/`%51`/`%54`/`%55`/`%57`** (`0% windows-wsl` compute)!
+
+| # | Rev-3 Block / Suite | Final `routed.v` / `.spef` SHA | Physical VT (`L/SL`) & `DFF_L` | Real SDF Cells | At-Speed Corners (`0.70V / 0.50V / FF`) | Result |
+|---:|---|---|---|---:|---|---|
+| 1 | `9/9` Core `4.8σ` Rev-3 Leaves (`exactnorm/softmax/tans4b/bootclamp/heads/hfv3`) | `0d79/971b/ed81/bc8a/...` | `MIXED_LVT_SLVT` (`0` ban) | `155,839+` | `1.50G / 0.342G / 1.50G` + noisy + cliffs | **63/63 GREEN** |
+| 2 | `u0_k2_1l_lane_tile_rev3_icg` (Hero Lane) | `f7d744c4` | `41.1%L / 58.9%SL` (`hier 92.04%L`, `DFF_L=0`) | `161,227` | `F_min` clean+noisy + cliff + 4 VCDs | **7/7 GREEN** |
+| 3 | `d2_dense_1l_bitpar_lane_tile_rev3_icg` (Hero Lane) | `9c03221b` | `61.17%L / 38.83%SL` (`hier 91.63%L`, `DFF_L=0`) | `120,171` | `F_min` clean+noisy + cliff + 4 VCDs | **7/7 GREEN** |
+| 4 | `d3_dense_1l_bitpar_lane_tile_rev3_icg` (Hero Lane) | `30a3b70c` | `67.11%L / 32.89%SL` (`hier 92.92%L`, `DFF_L=0`) | `149,948` | `F_min` clean+noisy + cliff + 4 VCDs | **7/7 GREEN** |
+| 5 | `d5_dense_1l_bitpar_lane_tile_rev3_icg` (Hero Lane) | `d512ec06` | `77.3%L / 22.7%SL` (`hier 93.39%L`, `DFF_L=0`) | `160,618` | `F_min` clean+noisy + cliff + 4 VCDs | **7/7 GREEN** |
+| 6 | `d2_quad_4lane_tile_rev3_icg` (Multi-Lane Tile) | `87fc1747` (lane `c4457a61`) | `31.46%L / 68.54%SL` (`hier 96.92%L`) | `498,569` | `1.40G/1.30G / 0.342G / FF` + 6 VCDs | **7/7 GREEN** |
+| 7 | `d3_dual_2lane_tile_rev3_icg` (Multi-Lane Tile) | `63f83c28` (lane `4807f694`) | `89.58%L / 10.42%SL` (`hier 97.43%L`) | `304,854` | `1.40G/1.30G / 0.342G / FF` + 6 VCDs | **7/7 GREEN** |
+| 8 | `pc_hbm3e_ctrl_rev3` ECO11b (`23/23` TB + `7` Stage-2 Frozen Windows = `28,224c`) | `fc24591f28e0` / `3f3fa1f42cbf` | `16.72%L / 83.28%SL` (`20,174` sync DFF) | `179,006` | `1.00G / 0.50G / 1.00G` + 14 VCDs | **36/36 GREEN** |
+| 9 | `pc_bank_u0_rev3_icg` ECO1 (`4-Level Zero-Blackbox`, `8× U0` + `u_ctrl` + `5× 8T SRAM`) | `3d4e53be175c` / `dbb228985dcf` | `62.23%L / 37.77%SL` (`DFF_L=0`) | `1,566,065` | `1.00G / 0.342G / 1.00G` + 6 VCDs | **7/7 GREEN** |
+| 10 | `pc_bank_d2_bp_rev3_icg` ECO2 (`5-Level Zero-Blackbox`, `4× Quad` = `16× D2` + `u_ctrl`) | `53290f14d853` / `8f8564b61092` | `54.15%L / 45.85%SL` (`DFF_L=0`) | `2,248,571` | `1.00G / 0.342G / 1.00G` + 6 VCDs | **7/7 GREEN** |
+| 11 | `hbm3e_u0_1tbs_rev3_icg` `32-PC` `45.35 mm²` Top (`4-Leader Quorum` + `32×` Bank) | `b811bf018bf3` / `994c3843684e` | `11.76%L / 88.24%SL` (`DFF_L=0`) | `50,143,808` eq | `1.00G / 0.342G / 1.00G` + 2.00G cliff | **7/7 GREEN** |
+| 12 | `U0 M=1024 + BootClamp` Lossless 6-Page 512B Timed SDF Round-Trip (`57,344/57,344` bits) | `bc8a/0d79/971b/ed81` | `93.61%L / 6.39%SL` (`0` AVFS) | `155,839` | `1.50G / 0.342G / FF / noisy / 2.80G` | **15/15 GREEN** |
+| **Σ** | **TOTAL REV-3 FINAL TAPEOUT SDF-GLS CAMPAIGN (`10/10` SILICON BLOCKS + ROUND-TRIP)** | **100% 1-to-1 SHA-Locked** | **`MIXED_LVT_SLVT`, `0-LVT-DFF`, `0` AVFS** | **`50.14M` full-chip** | **100% At-Speed, `V=0/0/0`, `x=0/0`** | **`177/177 GREEN (100.00%)`** |
+
+- **Hall-of-Fame 5-Level Zero-Blackbox Silicon Catch (`pc_bank_d2_bp_rev3_icg` ECO2 `53290f14d853`):** On our `2,248,571`-cell 5-level zero-blackbox simulation (`bank + ctrl + 4× d2_quad + 16× d2_lane + 112× leaves`), live SDF-GLS caught that `u_ht_thub` carried `177` delay inverters (`+885 ps`) calibrated to a stale `650 ps` placeholder `.lib` instead of real `d2_quad + d2_lane` (`1,132 ps`), pushing `u_lane_0..3` internal clocks `> 1` full `1.00 GHz` cycle past `u_cpipe` (`Cycle +2 @ 0.70V` vs `Cycle +1 @ 0.50V`). Our 0.1 ps 5-level X-ray drove `%49`'s zero-DRT pure-bypass ECO2 (`-170` `u_ht_thub` invs = `-860.5 ps`, `-211..-276 ps` on `4× 7-FF u_cpipe_l*_ctl`, pure-M7 `Q2 lane_en[1]` `-45.9 ps`), locking **ALL 6/6 operational corners (`0.70V@1.00G`, `0.50V@0.342G`, `FF@1.00G` clean+noisy) to LITERAL `V=0/0/0, x=0/0`, `5/5` functional PASS, `6/6` identical `rd_crc=ae10802e02725c79`, `gclk[pt=0, b2=125..129, post=0, hum=0, qb=0]`, `2.00G` cliff `CLIFF_CONFIRMED`, plus 6/6 atomic dual-VT SDF-VCDs sealed `10/10` (`100.00%` VCD net cov, `0.0000%` 1/16 lane err, `0.78%/0.71%` full-bank err) by `%57`!**

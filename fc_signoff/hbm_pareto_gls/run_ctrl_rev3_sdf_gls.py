@@ -399,7 +399,9 @@ def build_sdf_tb(out_tb: Path, sdf_p: Path | None, cfg: dict, is_rtl: bool = Fal
     )
     assert n == 1, "Failed clk generator replacement"
 
-    # 4. Replace #0.02 BFM drive delays
+    # 4. Replace #0.02 BFM drive delays (dedicated rst_n sync reset phase on 0.70V to respect
+    #    both rst_n min-hold 151ps and its 8-stage reset tree into _326116_!)
+    rst_drv_ns = min(drv_ns, 0.210) if (not is_rtl and cfg.get("tag") == "070v_tt") else drv_ns
     if noisy:
         for pat, rep in [
             (r"(host_req_\w+|host_wdata\w*|host_rdata_ready)\s*<=\s*#0\.02", r"\1 <= #(d_g0)"),
@@ -409,8 +411,12 @@ def build_sdf_tb(out_tb: Path, sdf_p: Path | None, cfg: dict, is_rtl: bool = Fal
             (r"(csr_\w+|cfg_\w+|compact_\w+)\s*<=\s*#0\.02", r"\1 <= #(d_g4)"),
         ]:
             s = re.sub(pat, rep, s)
+        if not is_rtl and cfg.get("tag") == "070v_tt":
+            s = re.sub(r"\brst_n\s*<=\s*#0\.02", f"rst_n <= #({rst_drv_ns:.4f})", s)
         s = s.replace("<= #0.02", "<= #(d_g5)")
     else:
+        if not is_rtl and cfg.get("tag") == "070v_tt":
+            s = re.sub(r"\brst_n\s*<=\s*#0\.02", f"rst_n <= #({rst_drv_ns:.4f})", s)
         s = s.replace("<= #0.02", f"<= #({drv_ns:.4f})")
 
     # 5. Inject per-bucket $sdf_annotate + explicit t=0 1'bx boot check
@@ -447,10 +453,11 @@ def build_sdf_tb(out_tb: Path, sdf_p: Path | None, cfg: dict, is_rtl: bool = Fal
         1,
     )
     if noisy:
-        assert "        rst_n <= #(d_g5) 1'b1;\n        repeat (2) @(posedge clk);" in s
+        rst_tok = f"#({rst_drv_ns:.4f})" if (not is_rtl and cfg.get("tag") == "070v_tt") else "#(d_g5)"
+        assert f"        rst_n <= {rst_tok} 1'b1;\n        repeat (2) @(posedge clk);" in s
         s = s.replace(
-            "        rst_n <= #(d_g5) 1'b1;\n        repeat (2) @(posedge clk);",
-            "        rst_n <= #(d_g5) 1'b1;\n        repeat (2) @(posedge clk); out_mon_arm = 1'b1;",
+            f"        rst_n <= {rst_tok} 1'b1;\n        repeat (2) @(posedge clk);",
+            f"        rst_n <= {rst_tok} 1'b1;\n        repeat (2) @(posedge clk); out_mon_arm = 1'b1;",
             1,
         )
 

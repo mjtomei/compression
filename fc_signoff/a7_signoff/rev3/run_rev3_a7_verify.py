@@ -18,26 +18,29 @@ import argparse
 import json
 import os
 import re
+import shutil
+import socket
 import subprocess
 import time
 from pathlib import Path
 
-BASE = Path("/home/mjtomei/eda/fc_signoff/a7_rev3")
-A7_HERO4 = Path("/home/mjtomei/eda/fc_signoff/a7_hero4")
-MIXED_070 = Path("/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/rev3_mixed_vt_libs")
+EDA = Path("/home/matt/eda") if Path("/home/matt/eda").exists() else Path("/home/mjtomei/eda")
+BASE = EDA / "fc_signoff/a7_rev3"
+A7_HERO4 = EDA / "fc_signoff/a7_hero4"
+MIXED_070 = EDA / "fc_signoff/hbm_pareto_fc/rev3_mixed_vt_libs"
 MIXED_050 = BASE / "libs_mixed_050v"
 SS_0630 = BASE / "libs_ss_0630"
-ANT_KIT = Path("/home/mjtomei/eda/fc_signoff/hbm_pareto_fc/antenna_kit")
-OR_ENV = Path("/home/mjtomei/eda/openroad_env")
+ANT_KIT = EDA / "fc_signoff/hbm_pareto_fc/antenna_kit"
+OR_ENV = EDA / "openroad_env"
 STA_BIN = str(OR_ENV / "bin/sta")
 OR_BIN = str(OR_ENV / "bin/openroad")
-SET_RC = "/home/mjtomei/eda/OpenROAD-flow-scripts/flow/platforms/asap7/setRC.tcl"
-SC_GDS_SL = "/home/mjtomei/eda/OpenROAD-flow-scripts/flow/platforms/asap7/gds/asap7sc7p5t_28_SL_220121a.gds"
-SC_GDS_L = "/home/mjtomei/eda/OpenROAD-flow-scripts/flow/platforms/asap7/gds/asap7sc7p5t_28_L_220121a.gds"
-CUST_GDS = "/home/mjtomei/eda/fc_signoff/cells/gds/v5_custom_cells_ASAP7.gds"
-ANT_LEF = str(A7_HERO4 / "antenna_kit/ant_diode_2f_cust.lef")
-ANT_LIB_070 = str(A7_HERO4 / "antenna_kit/ant_diode_2f_cust_070v.lib")
-ANT_LIB_050 = str(A7_HERO4 / "antenna_kit/ant_diode_2f_cust_050v.lib")
+SET_RC = str(EDA / "OpenROAD-flow-scripts/flow/platforms/asap7/setRC.tcl")
+SC_GDS_SL = str(EDA / "OpenROAD-flow-scripts/flow/platforms/asap7/gds/asap7sc7p5t_28_SL_220121a.gds")
+SC_GDS_L = str(EDA / "OpenROAD-flow-scripts/flow/platforms/asap7/gds/asap7sc7p5t_28_L_220121a.gds")
+CUST_GDS = str(EDA / "fc_signoff/cells/gds/v5_custom_cells_ASAP7.gds")
+ANT_LEF = str(ANT_KIT / "ant_diode_2f_cust.lef") if (ANT_KIT / "ant_diode_2f_cust.lef").exists() else str(A7_HERO4 / "antenna_kit/ant_diode_2f_cust.lef")
+ANT_LIB_070 = str(ANT_KIT / "ant_diode_2f_cust_070v.lib") if (ANT_KIT / "ant_diode_2f_cust_070v.lib").exists() else str(A7_HERO4 / "antenna_kit/ant_diode_2f_cust_070v.lib")
+ANT_LIB_050 = str(ANT_KIT / "ant_diode_2f_cust_050v.lib") if (ANT_KIT / "ant_diode_2f_cust_050v.lib").exists() else str(A7_HERO4 / "antenna_kit/ant_diode_2f_cust_050v.lib")
 
 BANNED_CELL_REGEXES = [
     r"DFFASRHQN",
@@ -187,7 +190,7 @@ def run_pillar1_lec(cfg, wdir: Path):
     if not gold_v or not Path(gold_v).exists():
         return {"status": "SKIPPED_NO_GOLD_V", "gold_v": gold_v}
     gate_v = cfg["routed_v"]
-    ref = A7_HERO4 / "ref"
+    ref = (BASE / "ref") if (BASE / "ref/asap7_comb.v").exists() else (A7_HERO4 / "ref")
     comb_v = ref / "asap7_comb.v"
     cust_v = ref / "v5_custom_cells_behav.v"
     macros = _parse_lib_macros(cfg.get("macro_libs_070", []))
@@ -364,7 +367,7 @@ def corner_libs(cname: str, extra_070: list, extra_050: list):
             str(SS_0630 / "asap7sc7p5t_AO_LVT_SS_nldm_211120.lib"),
             str(SS_0630 / "asap7sc7p5t_OA_LVT_SS_nldm_211120.lib"),
             str(SS_0630 / "asap7sc7p5t_SEQ_LVT_SS_nldm_220123.lib"),
-            "/home/mjtomei/eda/fc_signoff/cells/lib/v5_custom_cells_SLVT_SS_0630_85C.lib",
+            str(EDA / "fc_signoff/cells/lib/v5_custom_cells_SLVT_SS_0630_85C.lib"),
             ANT_LIB_070,
         ] + extra_070
     if cname == "MIXED_TT_0500_55C":
@@ -375,7 +378,7 @@ def corner_libs(cname: str, extra_070: list, extra_050: list):
             str(MIXED_050 / "asap7_used71_LVT_TT_0500_55C_L.lib"),
             str(MIXED_050 / "asap7_supp_comb_0500_LVT_L.lib"),
             str(MIXED_050 / "asap7_supp_seq_0500_LVT_L.lib"),
-            "/home/mjtomei/eda/fc_signoff/cells/lib/v5_custom_cells_SLVT_TT_0500_55C.lib",
+            str(EDA / "fc_signoff/cells/lib/v5_custom_cells_SLVT_TT_0500_55C.lib"),
             ANT_LIB_050,
         ] + extra_050
     if cname == "MIXED_SS_0500_85C":
@@ -386,7 +389,7 @@ def corner_libs(cname: str, extra_070: list, extra_050: list):
             str(MIXED_050 / "asap7_used71_LVT_SS_0500_85C_L.lib"),
             str(MIXED_050 / "asap7_supp_comb_0500_LVT_SS_L.lib"),
             str(MIXED_050 / "asap7_supp_seq_0500_LVT_SS_L.lib"),
-            "/home/mjtomei/eda/fc_signoff/cells/lib/v5_custom_cells_SLVT_SS_0500_85C.lib",
+            str(EDA / "fc_signoff/cells/lib/v5_custom_cells_SLVT_SS_0500_85C.lib"),
             ANT_LIB_050,
         ] + extra_050
     raise ValueError(cname)
@@ -611,7 +614,11 @@ def run_pillar4_klayout(cfg, wdir: Path):
     env = os.environ.copy()
     env["TRACKA_P4_CFG"] = str(p4_cfg)
     env["TRACKA_P4_OUT"] = str(p4_out)
-    p = subprocess.run(["klayout", "-b", "-r", str(BASE / "klayout_tracka_p4.py")], capture_output=True, text=True, timeout=2400, env=env)
+    if shutil.which("klayout"):
+        cmd = ["klayout", "-b", "-r", str(BASE / "klayout_tracka_p4.py")]
+    else:
+        cmd = [str(EDA / "layout_venv/bin/python"), str(BASE / "klayout_tracka_p4.py")]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=2400, env=env)
     print(p.stdout.strip(), flush=True)
     if p.returncode != 0 or not p4_out.exists():
         print("KLAYOUT STDERR:", p.stderr[-800:], flush=True)
@@ -627,7 +634,7 @@ def main():
     cfg = json.loads(Path(args.cfg).read_text())
     wdir = Path(args.cfg).parent
     out_path = wdir / f"{cfg['name']}_rev3_a7.json"
-    res = json.loads(out_path.read_text()) if out_path.exists() else {"name": cfg["name"], "level": cfg["level"], "host": "arch-home", "spec": "rev3_signoff_spec_v1.0_mixed_lvt_slvt"}
+    res = json.loads(out_path.read_text()) if out_path.exists() else {"name": cfg["name"], "level": cfg["level"], "host": socket.gethostname(), "spec": "rev3_signoff_spec_v1.0_mixed_lvt_slvt"}
     ps = set(args.pillars.split(","))
     if "0" in ps:
         print(f"=== [{cfg['name']}] Gate 0: MIXED_LVT_SLVT + Banned-Cell Regex Audit ===", flush=True)

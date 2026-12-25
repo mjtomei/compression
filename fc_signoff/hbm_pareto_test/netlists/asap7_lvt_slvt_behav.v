@@ -52,6 +52,24 @@ module ICGx2_ASAP7_75t_SL (output wire GCLK, input wire CLK, input wire ENA, inp
   assign GCLK = CLK & en_lat;
 endmodule
 
+module ICGx4_ASAP7_75t_SL (output wire GCLK, input wire CLK, input wire ENA, input wire SE);
+  reg en_lat;
+  always @(*) if (!CLK) en_lat = ENA | SE;
+  assign GCLK = CLK & en_lat;
+endmodule
+
+module ICGx4_ASAP7_75t_L (output wire GCLK, input wire CLK, input wire ENA, input wire SE);
+  reg en_lat;
+  always @(*) if (!CLK) en_lat = ENA | SE;
+  assign GCLK = CLK & en_lat;
+endmodule
+
+module ICGx4_ASAP7_75t_R (output wire GCLK, input wire CLK, input wire ENA, input wire SE);
+  reg en_lat;
+  always @(*) if (!CLK) en_lat = ENA | SE;
+  assign GCLK = CLK & en_lat;
+endmodule
+
 
 module DFFASRHQNx1_ASAP7_75t_R (output reg QN, input wire D, input wire RESETN, input wire SETN, input wire CLK);
   always @(posedge CLK or negedge RESETN or negedge SETN) begin

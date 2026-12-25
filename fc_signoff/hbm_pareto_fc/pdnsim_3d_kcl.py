@@ -392,7 +392,13 @@ def solve_3d_kcl(dump_path: Path, pwr_w: dict, vsrc_csv: Path, net: str, vdd_v: 
     is_bump = np.zeros(N, dtype=bool)
     if bump_nodes:
         is_bump[list(bump_nodes)] = True
-    free_idx = np.flatnonzero(~is_bump)
+    from scipy.sparse.csgraph import connected_components
+    _, comp_labels = connected_components(G_full, directed=False)
+    bump_comps = set(int(c) for c in comp_labels[is_bump])
+    in_bump_comp = np.array([int(c) in bump_comps for c in comp_labels], dtype=bool)
+    float_i = float(np.abs(I_vec[~in_bump_comp]).sum())
+    assert float_i < 1e-12, f"[{net}] Floating PDN island carries {float_i*1e3:.4f}mA current!"
+    free_idx = np.flatnonzero((~is_bump) & in_bump_comp)
     I_f = I_vec[free_idx]
     G_ff = G_full[free_idx][:, free_idx].tocsr()
     # Add tiny diagonal only to strictly isolated 0-degree nodes so G_ff stays well-conditioned SPD
