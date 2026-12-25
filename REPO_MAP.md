@@ -7,7 +7,7 @@
 | [`hbm_phy_io_bank/`](hbm_phy_io_bank/) | Hardened Rev-2 & Rev-3 (`pc_hbm3e_ctrl_rev3`) non-blocking 512 B HBM/CXL cache controller RTL and physical builds |
 | [`hbm_sys_sim/`](hbm_sys_sim/) & [`gpu_fullsys_sim/`](gpu_fullsys_sim/) | Live Verilator RTL co-simulation harnesses, 64-core 16 GB HBM3E cycle-accurate server simulator, and Ramulator 2.0 / Accel-Sim calibration scripts |
 | [`attn_hardening/`](attn_hardening/) | `0.6B` `131K` Mamba-2 + shared-bank `INT4` YOCO attention validation and pre-RTL fixed-point hardening |
-| [`design_process_exhibit/`](design_process_exhibit/) | Cross-layer iteration telemetry (`35` iterations, `70.3 h` active human) and external agile-ASIC / PERT counterfactual calibration |
+| [`design_process_exhibit/`](design_process_exhibit/) | Cross-layer iteration telemetry (`40` iterations, `78.2 h` active human across `27.9 d`) and external agile-ASIC / PERT counterfactual calibration |
 | [`session_transcripts.tar.xz`](session_transcripts.tar.xz) | Full agent session transcripts & tmux windows archive |
 | [`results/`](results/) | Sealed JSON result datasets backing paper tables, figures, and signoff gates |
 | [`vllm_lossless_mdl/`](vllm_lossless_mdl/) | Online/offline lossless BF16 LLM weight compression MDL benchmarks |
