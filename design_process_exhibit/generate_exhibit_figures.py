@@ -117,8 +117,8 @@ def make_main_exhibit(timing, ledger, cov, fitm):
     )
     fig.text(
         0.5, 0.935,
-        f"Pairs with Monograph Fig. 1 (4-level feedback loop)  •  Measured logs: {cov['agy_sessions_included']} AGY + 1 Claude sessions (excl. waferscale/analog), {cov['git_commits_total']} git commits (Nov 27 – Dec 11, 2026)  •  External-Anchored & PERT Models in Panel D",
-        ha="center", va="center", fontsize=7.6, color="#4B5563",
+        f"Pairs with Monograph Fig. 1 (4-level feedback loop)  •  Measured logs: {cov['agy_sessions_included']} AGY + {cov['claude_sessions_included']} Claude sessions (excl. waferscale/analog/curriculum), {cov['git_commits_total']} git commits (Nov 27 – Dec 25, 2026)  •  Final Rev-3",
+        ha="center", va="center", fontsize=7.5, color="#4B5563",
     )
 
     # =========================================================================
@@ -138,8 +138,8 @@ def make_main_exhibit(timing, ledger, cov, fitm):
 
     display_x = [ev["day_offset"] for ev in ledger]
     for i in range(1, len(display_x)):
-        if display_x[i] - display_x[i - 1] < 0.11:
-            display_x[i] = display_x[i - 1] + 0.11
+        if display_x[i] - display_x[i - 1] < 0.16:
+            display_x[i] = display_x[i - 1] + 0.16
 
     for ev, dx in zip(ledger, display_x):
         y0, y1 = layer_y_span(ev)
@@ -163,25 +163,25 @@ def make_main_exhibit(timing, ledger, cov, fitm):
         return "?", 0.0, 1.5
 
     callouts = [
-        ("DiffLogic", (0.12, 1.38), "DI-01: LUT/DiffLogic\n→ HashFormer"),
-        ("Gen-1", (1.30, 0.22), "DI-02: Gen-1\nASAP7 P&R"),
-        ("HashFormerV3 Lock-In", (2.10, 2.38), "DI-04: HashFormerV3\n(A4 + ReLU² + Copy)"),
-        ("Multi-Stream HBM-MoE", (4.55, 3.12), "DI-07/08: MoE Killed\n+ 124-Cell SPICE Rechar"),
-        ("Bit-Serial", (3.85, 0.22), "DI-12/13: BitSer→BitPar\n+ BUG-01 ECO (19m)"),
-        ("BUG-03", (4.95, 1.72), "DI-15: BUG-03..05\n6-Tile H-Tree (2.2 h)"),
-        ("Top-Level 32-PC", (5.95, 0.85), "DI-17: BUG-08a/b\nZero-DCD Top Clock"),
-        ("Regime-2 Paused", (6.50, -0.37), "DI-19/20: 1.66B Deadlock\n→ Unified 512B Rev-2"),
-        ("Compact v2 8T", (7.45, 2.48), "DI-22..25: 6T→8T→v2 8T,\nAVFS Drop & A7 Signoff"),
-        ("Stage-4 Holistic", (9.20, -0.37), "DI-28..31: BUG-17 ECO,\nStage-4 & 32-PC Closure"),
-        ("Worst-Case Power", (11.75, -0.37), "DI-32: Right-Sizing,\n37-App VCD + 1,888 Veril."),
-        ("Abandoned Un-Gated", (11.55, 2.32), "DI-33/34: Abandoned Un-Gated\n→ Physical ICGx4 (56/56) + BUG-18"),
+        ("DiffLogic", (0.2, 1.38), "DI-01: LUT/DiffLogic\n→ HashFormer"),
+        ("Gen-1", (1.6, 0.22), "DI-02: Gen-1\nASAP7 P&R"),
+        ("HashFormerV3 Lock-In", (2.4, 2.38), "DI-04: HashFormerV3\n(A4 + ReLU² + Copy)"),
+        ("Multi-Stream HBM-MoE", (6.5, 3.12), "DI-07/08: MoE Killed +\n124-Cell SPICE Rechar"),
+        ("Bit-Serial", (4.5, 0.22), "DI-12..15: BitPar + BUG-01\n(19m) + 6-Tile H-Tree"),
+        ("Regime-2 Paused", (6.9, -0.37), "DI-17..20: Zero-DCD Top,\n1.66B Deadlock → Rev-2"),
+        ("Compact v2 8T", (11.5, 2.36), "DI-22..30: 6T→8T→v2 8T,\nAVFS Drop, A7 & Stage-4"),
+        ("Worst-Case Power", (13.3, -0.37), "DI-32..34: Right-Sizing, 37-App\nVCD, Physical ICGx4 + BUG-18"),
+        ("Rev-2 Retired", (17.2, 3.10), "DI-36/37: Rev-2 PDN+Ant\n→ Rev-3 Dual-VT Spec Lock"),
+        ("16GB HBM Capacity", (19.6, 0.24), "DI-38: Stage-K6 Ctrl +\n64c 16GB HBM Cliff"),
+        ("1-Fin LVT DFF", (20.8, 2.34), "DI-39: 4.8σ 1-Fin LVT DFF\nCliff → 0-LVT-DFF (16/16 A7)"),
+        ("Final Rev-3 10/10", (22.6, -0.37), "DI-40: 10/10 Sealed (177/177\nGLS, 108 Power, Round-Trip)"),
     ]
     for sub, (tx, ty), label in callouts:
         _, ex, yt = find_ev_x(sub)
         axA.annotate(
             label, xy=(ex, yt), xytext=(tx, ty),
-            fontsize=6.2, color="#1F2937", fontweight="medium",
-            bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#CBD5E1", lw=0.6, alpha=0.95),
+            fontsize=5.9, color="#1F2937", fontweight="medium",
+            bbox=dict(boxstyle="round,pad=0.17", fc="white", ec="#CBD5E1", lw=0.6, alpha=0.95),
             arrowprops=dict(arrowstyle="-", color="#64748B", lw=0.62, shrinkA=1, shrinkB=4),
             zorder=8,
         )
@@ -189,13 +189,16 @@ def make_main_exhibit(timing, ledger, cov, fitm):
     axA.set_yticks([0, 1, 2, 3])
     axA.set_yticklabels(["Computer Arch &\nSystem Sim", "Physical Layout &\nMicroarchitecture", "Circuits &\nVariation", "ML Architecture"])
     axA.set_ylim(-0.58, 3.72)
-    axA.set_xlim(-0.2, 14.55)
-    axA.set_xticks(range(0, 15))
-    axA.set_xticklabels([f"D{d}\n{lbl}" for d, lbl in enumerate([
-        "N27", "N28", "N29", "N30", "D1", "D2",
-        "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11"
-    ])], fontsize=6.4)
-    axA.set_xlabel(f"Elapsed Project Timeline ({timing['elapsed_days']:.2f} Calendar Days = {timing['elapsed_hours']:.1f} h; Cutoff Dec 11 08:15 CST)")
+    axA.set_xlim(-0.4, 29.3)
+    day_labels = [
+        "N27", "N28", "N29", "N30", "D1", "D2", "D3", "D4", "D5", "D6",
+        "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15", "D16",
+        "D17", "D18", "D19", "D20", "D21", "D22", "D23", "D24", "D25",
+    ]
+    ticks_A = list(range(0, 29, 2))
+    axA.set_xticks(ticks_A)
+    axA.set_xticklabels([f"D{d}\n{day_labels[d]}" for d in ticks_A], fontsize=6.4)
+    axA.set_xlabel(f"Elapsed Project Timeline ({timing['elapsed_days']:.2f} Calendar Days = {timing['elapsed_hours']:.1f} h / 3.99 Wks; Cutoff Dec 25 10:22 CST)")
     axA.grid(axis="x", linestyle=":", color="#CBD5E1", linewidth=0.6)
     axA.spines["top"].set_visible(False)
     axA.spines["right"].set_visible(False)
@@ -242,36 +245,38 @@ def make_main_exhibit(timing, ledger, cov, fitm):
     axB.bar(x + w, w_hrs, width=w, color=C_STEEL, label=f"Aggregate Parallel Worker-Hrs (g=10m) — {w_tot:.1f} h", zorder=3)
 
     axB.set_ylabel("Hours per Calendar Day (CST)")
-    axB.set_xticks(x)
-    axB.set_xticklabels([d.replace("11-", "N").replace("12-", "D") for d in dates], fontsize=6.6)
-    axB.set_xlabel("Calendar Day (CST, Nov 27 – Dec 11)")
+    ticks_B = list(range(0, len(dates), 2))
+    axB.set_xticks(ticks_B)
+    axB.set_xticklabels([dates[i].replace("11-", "N").replace("12-", "D") for i in ticks_B], fontsize=6.5)
+    axB.set_xlabel("Calendar Day (CST, Nov 27 – Dec 25; Autonomous Rev-3 Closure Dec 15–25)")
     axB.set_ylim(0, 74)
     axB.grid(axis="y", linestyle=":", color="#CBD5E1", linewidth=0.6, zorder=0)
     axB.spines["top"].set_visible(False)
 
+    max_conc = max(p_conc)
     axB2 = axB.twinx()
-    axB2.plot(x, p_conc, color=C_CRIMSON, marker="o", markersize=4.4, linewidth=1.6, linestyle="-",
-              label="Peak 5-min Active AGY Sessions (max=10)", zorder=5)
+    axB2.plot(x, p_conc, color=C_CRIMSON, marker="o", markersize=3.6, linewidth=1.4, linestyle="-",
+              label=f"Peak 5-min Active AGY Sessions (max={max_conc})", zorder=5)
     axB2.set_ylabel("Peak Concurrent Sessions", color=C_CRIMSON)
     axB2.tick_params(axis="y", labelcolor=C_CRIMSON)
-    axB2.set_ylim(0, 12.8)
+    axB2.set_ylim(0, 16.5)
     axB2.spines["top"].set_visible(False)
 
     h1, l1 = axB.get_legend_handles_labels()
     h2, l2 = axB2.get_legend_handles_labels()
-    axB.legend(h1 + h2, l1 + l2, loc="upper left", frameon=True, facecolor="white", edgecolor="#E2E8F0", fontsize=6.5, borderpad=0.30)
+    axB.legend(h1 + h2, l1 + l2, loc="upper left", frameon=True, facecolor="white", edgecolor="#E2E8F0", fontsize=6.3, borderpad=0.28)
 
     mc = timing["message_classification"]
     inf = timing["matt_active_human_hours_sensitivity"]["naive_unfiltered_inflation_pct"]
     axB.text(
-        0.02, 0.67,
+        0.62, 0.96,
         f"Human vs. dispatch separation:\n"
         f"• {mc['combined_human_turns']:,} human turns ({100*mc['combined_human_turns']/(mc['combined_human_turns']+mc['combined_inter_agent_dispatches']):.1f}%)\n"
         f"• {mc['combined_inter_agent_dispatches']:,} inter-agent ({100*mc['combined_inter_agent_dispatches']/(mc['combined_human_turns']+mc['combined_inter_agent_dispatches']):.1f}%)\n"
-        f"  (Dec 7: 161 vs 557)\n"
+        f"• Rev-3 (Dec 11–25): +7.9h human,\n  +136.7h agent (17.3:1)\n"
         f"Unfiltered inflates +{inf:.1f}%",
-        transform=axB.transAxes, ha="left", va="top", fontsize=6.4, color="#1F2937",
-        bbox=dict(boxstyle="round,pad=0.25", fc="#FFFBEB", ec="#D97706", lw=0.65),
+        transform=axB.transAxes, ha="left", va="top", fontsize=6.1, color="#1F2937",
+        bbox=dict(boxstyle="round,pad=0.24", fc="#FFFBEB", ec="#D97706", lw=0.65),
     )
 
     # =========================================================================
@@ -286,7 +291,7 @@ def make_main_exhibit(timing, ledger, cov, fitm):
     y_pos = np.array([3.0, 2.0, 1.0, 0.0])
     labels_C = [
         "Elapsed Project\nWall-Clock Span",
-        f"Aggregate Parallel\nWorker-Hours\n({cov['agy_sessions_included']} AGY + 1 Claude)",
+        f"Aggregate Parallel\nWorker-Hours\n({cov['agy_sessions_included']} AGY + {cov['claude_sessions_included']} Claude)",
         "Wall-Clock Active\nAgent Union\n(≥1 AGY active)",
         "Matt Active Human\nInteraction Time\n(AGY + Claude)",
     ]
@@ -331,7 +336,7 @@ def make_main_exhibit(timing, ledger, cov, fitm):
 
     axC.set_yticks(y_pos)
     axC.set_yticklabels(labels_C)
-    axC.set_xlim(0, 565)
+    axC.set_xlim(0, 980)
     axC.set_ylim(-0.62, 3.55)
     axC.set_xlabel("Hours (Distinct, Non-Interchangeable Measured Denominators)")
     axC.grid(axis="x", linestyle=":", color="#CBD5E1", linewidth=0.6, zorder=0)
@@ -340,7 +345,7 @@ def make_main_exhibit(timing, ledger, cov, fitm):
 
     axC.text(
         0.00, -0.185,
-        "Activity proxy (not engineer-hours): tmux compression group has 11 prior project windows / 28 panes (+1 exhibit pane); peak active concurrency was 10 sessions.",
+        "Activity proxy (not engineer-hours): tmux compression group has 11+ core project windows (peak active concurrency = 14 sessions on Dec 12).",
         transform=axC.transAxes, ha="left", va="top", fontsize=6.5, color="#475569", style="italic",
     )
 
@@ -388,9 +393,9 @@ def make_main_exhibit(timing, ledger, cov, fitm):
 
         lbl_top = f"Ext-Lit B0: {ext0:.1f}×  |  PERT B0: {m0:.1f}× ({corr0[0]:.0f}–{corr0[1]:.0f}×)"
         if idx == 0:
-            axD.text(230.0, y + 0.28, lbl_top, ha="right", va="bottom", fontsize=6.5, fontweight="bold", color="#111827")
+            axD.text(280.0, y + 0.28, lbl_top, ha="right", va="bottom", fontsize=6.4, fontweight="bold", color="#111827")
         else:
-            axD.text(np.sqrt(m0 * ext0), y + 0.28, lbl_top, ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#111827")
+            axD.text(np.sqrt(m0 * ext0), y + 0.28, lbl_top, ha="center", va="bottom", fontsize=6.4, fontweight="bold", color="#111827")
 
         # B1 correlated band + PERT circle + Ext-Lit B1 hollow star
         axD.plot([corr1[0], corr1[1]], [y - 0.16, y - 0.16], color=col, lw=2.8, solid_capstyle="round", alpha=0.30, zorder=4)
@@ -398,15 +403,15 @@ def make_main_exhibit(timing, ledger, cov, fitm):
         axD.scatter(ext1, y - 0.16, marker="*", s=78, color="white", edgecolor="#111827", lw=0.9, zorder=7)
         lbl_bot = f"B1 linear: {m1:.1f}× PERT | {ext1:.1f}× Ext-Lit"
         if idx == 0:
-            axD.text(115.0, y - 0.30, lbl_bot, ha="right", va="top", fontsize=6.2, color="#4B5563")
+            axD.text(145.0, y - 0.30, lbl_bot, ha="right", va="top", fontsize=6.1, color="#4B5563")
         else:
-            axD.text(np.sqrt(m1 * ext1), y - 0.30, lbl_bot, ha="center", va="top", fontsize=6.2, color="#4B5563")
+            axD.text(np.sqrt(m1 * ext1), y - 0.30, lbl_bot, ha="center", va="top", fontsize=6.1, color="#4B5563")
 
     axD.set_yticks(yD)
     axD.set_yticklabels(labels_D)
-    axD.set_xlim(2.6, 255)
+    axD.set_xlim(2.2, 310)
     axD.set_ylim(-0.68, 2.75)
-    axD.set_xticks([3, 5, 10, 20, 40, 80, 160])
+    axD.set_xticks([3, 5, 10, 20, 40, 80, 160, 250])
     axD.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
     axD.set_xlabel("Speedup / Leverage Multiplier (×, Log Scale; Comparable Denominators Only)")
     axD.grid(axis="x", linestyle=":", color="#D6CCC2", linewidth=0.7, zorder=0)
@@ -425,14 +430,14 @@ def make_main_exhibit(timing, ledger, cov, fitm):
 
     axD.text(
         0.00, -0.185,
-        "Primary external anchor: Hammer/EPOCHS/Piton/Celerity HW OLS + non-HW PERT; conservative bottom-up PERT discounts HW 37–52% for prototype scope.",
+        "Primary external anchor: Hammer/EPOCHS/Piton/Celerity HW OLS + non-HW PERT; conservative bottom-up PERT discounts HW 33–54% for prototype scope.",
         transform=axD.transAxes, ha="left", va="top", fontsize=6.0, color="#7C2D12", style="italic",
     )
 
     fig.text(
         0.068, 0.012,
-        f"*Note: {lc['substantial_relayout_or_eco_passes']} of {lc['total_distinct_iterations']} events involve substantial physical layout/re-layout passes ({pt.get('Re-Layout / Silicon ECO', 0)} primary + {lc['substantial_relayout_or_eco_passes'] - pt.get('Re-Layout / Silicon ECO', 0)} dual-tagged); {lc['closure_backtracks']} are closure backtracks catching 27+ bugs (BUG-01..18, BUG-R2-01..09). Draft exhibit.",
-        fontsize=6.7, color="#6B7280",
+        f"*Note: {lc['substantial_relayout_or_eco_passes']} of {lc['total_distinct_iterations']} events involve substantial physical layout/re-layout passes ({pt.get('Re-Layout / Silicon ECO', 0)} primary + {lc['substantial_relayout_or_eco_passes'] - pt.get('Re-Layout / Silicon ECO', 0)} dual-tagged); {lc['closure_backtracks']} are closure backtracks catching 30+ bugs/cliffs (BUG-01..18, BUG-R2-01..09, R2-B06b, PDN, 1-fin LVT DFF). Final Rev-3.",
+        fontsize=6.5, color="#6B7280",
     )
 
     for ext in ("png", "svg", "pdf"):
@@ -455,14 +460,14 @@ def make_companion_figure(timing, fitm):
     ax1.set_title("A. Parametric PERT Effort by Work Package (B0 vs. B1 Linear & Observed)", loc="left", pad=9, fontsize=8.9)
     wps = fitm["parametric_work_packages"]
     short_wp_names = [
-        "WP-1 (C=1.15): ML Arch & 40-Fold LOO",
-        "WP-2 (C=1.35): 124-Cell SPICE & MC",
+        "WP-1 (C=1.15): ML Arch, 40-Fold LOO",
+        "WP-2 (C=1.35): Dual-VT SPICE & 4.8σ IS",
         "WP-3 (C=1.30): 6T→8T→v2 8T SRAM",
-        "WP-4 (C=1.25): 587 Macros & P&R/ECOs",
-        "WP-5 (C=1.25): Ctrl Rev-1→2, GLS, VCD",
-        "WP-6 (C=1.20): Arch Dev & CPU/GPU Sim",
-        "WP-7 (C=1.15): Sync, Monograph, Audit",
-        "WP-8 (C=0.85): A7 Signoff (LEC/LVS/IR)",
+        "WP-4 (C=1.25): Rev-1→2→3 10/10 P&R",
+        "WP-5 (C=1.25): Ctrl R1→3, 177 GLS, VCD",
+        "WP-6 (C=1.20): Arch, 16GB Cliff & Sim",
+        "WP-7 (C=1.15): Sync, Monograph, Papers",
+        "WP-8 (C=0.90): A7 16-Blk LEC/LVS/PDN",
     ]
     all_labels = short_wp_names + [
         "OBS: Combined Active (Human+Agent)",
@@ -502,18 +507,18 @@ def make_companion_figure(timing, fitm):
     t0 = fitm["PERT_totals"]["B0_path_matched"]
     t1 = fitm["PERT_totals"]["B1_oracle_spec_linear"]
     ax1.text(
-        52.2, 1.75,
-        f"PARAMETRIC PERT TOTALS:\n"
+        67.0, 1.75,
+        f"PARAMETRIC PERT TOTALS (REV-3 FINAL):\n"
         f"• B0: {t0['PERT_expected_pw']:.1f} pw (±2σ: {t0['PERT_95pct_indep_pw'][0]:.0f}–{t0['PERT_95pct_indep_pw'][1]:.0f}; corr {t0['correlated_low_O_pw']:.0f}–{t0['correlated_high_P_pw']:.0f})\n"
         f"• B1 Linear (○): {t1['PERT_expected_pw']:.1f} pw (corr {t1['correlated_low_O_pw']:.0f}–{t1['correlated_high_P_pw']:.0f})",
         ha="right", va="bottom", fontsize=6.4, fontweight="bold", color="#7C2D12",
         bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=C_CF_BORDER, lw=0.7),
     )
-    ax1.text(52.2, 1.32, "↓ MEASURED LOGS (1 pw = 40 h)", ha="right", va="top", fontsize=6.8, fontweight="bold", color=C_NAVY)
+    ax1.text(67.0, 1.32, "↓ MEASURED LOGS (1 pw = 40 h)", ha="right", va="top", fontsize=6.8, fontweight="bold", color=C_NAVY)
 
     ax1.set_yticks(y)
     ax1.set_yticklabels(all_labels, fontsize=7.1)
-    ax1.set_xlim(0, 53.0)
+    ax1.set_xlim(0, 68.0)
     ax1.set_ylim(-0.55, len(all_labels) - 0.35)
     ax1.set_xlabel("Effort in Person-Weeks (PERT E=(O+4M+P)/6; whiskers show correlated O–P)")
     ax1.grid(axis="x", linestyle=":", color="#CBD5E1", linewidth=0.6, zorder=0)
@@ -526,7 +531,7 @@ def make_companion_figure(timing, fitm):
     mat = np.array([[sens[f"gap_{g}m"][f"pad_{p}m"] for p in pads] for g in gaps])
     bursts = [sens[f"gap_{g}m"]["bursts"] for g in gaps]
 
-    im = ax2.imshow(mat, cmap="YlOrBr", aspect="auto", vmin=30, vmax=90)
+    im = ax2.imshow(mat, cmap="YlOrBr", aspect="auto", vmin=35, vmax=112)
     for i in range(len(gaps)):
         for j in range(len(pads)):
             val = mat[i, j]
@@ -536,7 +541,7 @@ def make_companion_figure(timing, fitm):
                 ha="center", va="center",
                 fontsize=7.7 if is_base else 7.5,
                 fontweight="bold" if is_base else "normal",
-                color="white" if val > 68 else "#111827",
+                color="white" if val > 80 else "#111827",
             )
             if is_base:
                 rect = mpatches.Rectangle((j - 0.48, i - 0.48), 0.96, 0.96, fill=False, edgecolor=C_NAVY, lw=2.3, zorder=5)
@@ -590,7 +595,7 @@ def make_empirical_fit_figure(fitm):
     offsets_A = {
         "Hammer Small Test-Chip (Low)": (-14, 22),
         "Hammer Small Test-Chip (High)": (-54, 16),
-        "WaterSerpent (22-core 16nm)": (12, -4),
+        "WaterSerpent (22-core 16nm)": (-56, -18),
         "Eagle (9-core 16nm Baseline)": (8, -24),
         "Piton (25-core 32nm PD Phase)": (-82, 8),
     }

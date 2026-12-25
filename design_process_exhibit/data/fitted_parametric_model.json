@@ -1,0 +1,880 @@
+{
+  "empirical_literature_fits": {
+    "complexity_index_definition": {
+      "formula": "I_comp = F_breadth * D_vert * F_reuse * F_scope,  where D_vert = F_node * (1 + 0.20*(H - 1)) * F_custom * F_verif",
+      "two_axes": "Separates Horizontal Subsystem Breadth (F_breadth: 0.45 for a single specialized codec IP with 32-PC chip top closed for NC-1/U0 only + D2 bank / D3 dual / D5 lane, vs 1.00-1.50 for multi-core SoCs) from Vertical Physical/Circuit/Signoff Depth (D_vert: 3.47-4.28 for 7nm sub-Vt dual-VT, 4L/5L hierarchy, 124-cell SPICE rechar + 4.8sigma ngspice-42 Sync IS, custom 8T SRAM, interior PDN, antenna repair, and 177/177 SDF-GLS / 16-blk A7)."
+    },
+    "pd_fit": {
+      "formula": "E_PD (pm) = 12.27 * (I_comp)^0.901",
+      "alpha": 12.271,
+      "beta": 0.901,
+      "r_squared_log": 0.9761,
+      "rmse_log": 0.1331,
+      "n_points": 5,
+      "benchmarks": [
+        {
+          "name": "Hammer Small Test-Chip (Low)",
+          "source": "Liew et al., DAC 2022",
+          "pm": 4.0,
+          "breadth_f": 0.45,
+          "node_f": 1.1,
+          "hier": 2,
+          "custom_f": 1.0,
+          "verif_f": 1.0,
+          "reuse_f": 0.5,
+          "scope_f": 1.0,
+          "notes": "Single domain-specific accel IP, 28/16nm, 2L hier, high Hammer reuse",
+          "I_comp": 0.297,
+          "D_vert": 1.32,
+          "pw": 17.3,
+          "pred_pm": 4.11,
+          "resid_pct": 2.8
+        },
+        {
+          "name": "Hammer Small Test-Chip (High)",
+          "source": "Liew et al., DAC 2022",
+          "pm": 8.0,
+          "breadth_f": 0.55,
+          "node_f": 1.25,
+          "hier": 2,
+          "custom_f": 1.0,
+          "verif_f": 1.0,
+          "reuse_f": 0.65,
+          "scope_f": 1.0,
+          "notes": "Domain-specific accel IP, 16nm FinFET, 2L hier, moderate Hammer reuse",
+          "I_comp": 0.5363,
+          "D_vert": 1.5,
+          "pw": 34.7,
+          "pred_pm": 7.0,
+          "resid_pct": -12.5
+        },
+        {
+          "name": "WaterSerpent (22-core 16nm)",
+          "source": "Liew et al., DAC 2022",
+          "pm": 10.0,
+          "breadth_f": 1.0,
+          "node_f": 1.25,
+          "hier": 3,
+          "custom_f": 1.05,
+          "verif_f": 1.05,
+          "reuse_f": 0.5,
+          "scope_f": 1.0,
+          "notes": "22-core tiled RISC-V SoC, 16nm, 3L hier, mature Hammer plugin reuse",
+          "I_comp": 0.9647,
+          "D_vert": 1.9294,
+          "pw": 43.3,
+          "pred_pm": 11.88,
+          "resid_pct": 18.8
+        },
+        {
+          "name": "Eagle (9-core 16nm Baseline)",
+          "source": "Liew et al., DAC 2022",
+          "pm": 22.0,
+          "breadth_f": 1.0,
+          "node_f": 1.25,
+          "hier": 3,
+          "custom_f": 1.1,
+          "verif_f": 1.05,
+          "reuse_f": 0.95,
+          "scope_f": 1.0,
+          "notes": "9-core SoC + vector/accel, 16nm, 3L hier, initial low-reuse baseline",
+          "I_comp": 1.9202,
+          "D_vert": 2.0213,
+          "pw": 95.3,
+          "pred_pm": 22.09,
+          "resid_pct": 0.4
+        },
+        {
+          "name": "Piton (25-core 32nm PD Phase)",
+          "source": "Wentzlaff/Balkind, HotChips",
+          "pm": 24.0,
+          "breadth_f": 1.15,
+          "node_f": 1.0,
+          "hier": 3,
+          "custom_f": 1.1,
+          "verif_f": 1.1,
+          "reuse_f": 1.0,
+          "scope_f": 1.0,
+          "notes": "25-core manycore + chipset, 32nm SOI, 3L hier, 6m x ~6-8 PhDs @ ~0.6 FTE",
+          "I_comp": 1.9481,
+          "D_vert": 1.694,
+          "pw": 104.0,
+          "pred_pm": 22.38,
+          "resid_pct": -6.8
+        }
+      ],
+      "our_project_pd_prediction": {
+        "B1_linear": {
+          "I_comp": 0.7058,
+          "D_vert": 3.4668,
+          "pred_pm": 8.97,
+          "pred_pw": 38.8,
+          "band_1sigma_pw": [
+            34.0,
+            44.4
+          ]
+        },
+        "B0_path_matched": {
+          "I_comp": 1.1195,
+          "D_vert": 3.4668,
+          "pred_pm": 13.59,
+          "pred_pw": 58.9,
+          "band_1sigma_pw": [
+            51.5,
+            67.3
+          ]
+        }
+      }
+    },
+    "pd_fit_hammer_direct_only": {
+      "note": "Sensitivity fit using ONLY the 4 directly reported person-month values from Liew et al. (DAC 2022), excluding FTE-converted Piton PD.",
+      "formula": "E_PD_direct (pm) = 11.93 * (I_comp)^0.865",
+      "alpha": 11.929,
+      "beta": 0.865,
+      "r_squared_log": 0.9698,
+      "rmse_log": 0.1494,
+      "n_points": 4,
+      "our_project_pd_prediction": {
+        "B1_linear_pw": 38.2,
+        "B0_path_matched_pw": 57.0
+      }
+    },
+    "full_hw_fit": {
+      "formula": "E_HW (pm) = 32.76 * (I_comp)^0.982",
+      "alpha": 32.76,
+      "beta": 0.982,
+      "r_squared_log": 0.9889,
+      "rmse_log": 0.1139,
+      "n_points": 4,
+      "benchmarks": [
+        {
+          "name": "Hammer Small Agile SoC (Mid)",
+          "source": "Liew et al., DAC 2022 + Wilson 56% verif",
+          "pm": 14.0,
+          "breadth_f": 0.5,
+          "node_f": 1.2,
+          "hier": 2,
+          "custom_f": 1.0,
+          "verif_f": 1.0,
+          "reuse_f": 0.55,
+          "scope_f": 1.0,
+          "notes": "~6 pm PD + ~8 pm RTL/verif (6-8 mo small-team tapeout)",
+          "I_comp": 0.396,
+          "D_vert": 1.44,
+          "pw": 60.7,
+          "pred_pm": 13.19,
+          "resid_pct": -5.8
+        },
+        {
+          "name": "EPOCHS-1 (12nm ESP, 23 Accels)",
+          "source": "Carloni et al., Columbia ESP",
+          "pm": 28.0,
+          "breadth_f": 1.15,
+          "node_f": 1.25,
+          "hier": 3,
+          "custom_f": 1.1,
+          "verif_f": 1.05,
+          "reuse_f": 0.42,
+          "scope_f": 1.0,
+          "notes": "4 RISC-V + 23 HLS accels, 35 clk/23 pwr domains, heavy ESP/HLS reuse (<30 pm)",
+          "I_comp": 0.9763,
+          "D_vert": 2.0213,
+          "pw": 121.3,
+          "pred_pm": 32.0,
+          "resid_pct": 14.3
+        },
+        {
+          "name": "Piton (32nm 25-core Pre-Si)",
+          "source": "Wentzlaff/Balkind, HotChips",
+          "pm": 67.0,
+          "breadth_f": 1.15,
+          "node_f": 1.0,
+          "hier": 3,
+          "custom_f": 1.1,
+          "verif_f": 1.15,
+          "reuse_f": 0.95,
+          "scope_f": 1.0,
+          "notes": "14m pre-Si (8m RTL/Verif + 6m PD) x ~8 avg PhDs @ 0.6 FTE",
+          "I_comp": 1.9348,
+          "D_vert": 1.771,
+          "pw": 290.3,
+          "pred_pm": 62.64,
+          "resid_pct": -6.5
+        },
+        {
+          "name": "Celerity (16nm 511-core Pre-Si)",
+          "source": "Davidson et al., IEEE Micro",
+          "pm": 100.0,
+          "breadth_f": 1.5,
+          "node_f": 1.25,
+          "hier": 4,
+          "custom_f": 1.15,
+          "verif_f": 1.15,
+          "reuse_f": 0.78,
+          "scope_f": 1.0,
+          "notes": "511-core 3-tier SoC (Rocket+496-core+HLS NN), 9m x ~20 grad/faculty @ 0.56 FTE",
+          "I_comp": 3.0946,
+          "D_vert": 2.645,
+          "pw": 433.3,
+          "pred_pm": 99.34,
+          "resid_pct": -0.7
+        }
+      ],
+      "our_project_hw_prediction": {
+        "scope_note": "Covers hardware implementation WPs (WP-2 124-cell SPICE/MC + WP-3 8T SRAM + WP-4 P&R + WP-5 RTL/Verif/GLS + WP-8 A7), excluding ML research (WP-1), full-system arch sim (WP-6), and monograph/audit (WP-7).",
+        "B1_linear": {
+          "I_comp": 0.8404,
+          "D_vert": 4.2757,
+          "pred_pm": 27.62,
+          "pred_pw": 119.7,
+          "band_1sigma_pw": [
+            106.8,
+            134.1
+          ]
+        },
+        "B0_path_matched": {
+          "I_comp": 1.3507,
+          "D_vert": 4.2757,
+          "pred_pm": 44.01,
+          "pred_pw": 190.7,
+          "band_1sigma_pw": [
+            170.2,
+            213.7
+          ]
+        }
+      }
+    }
+  },
+  "external_anchored_estimates": {
+    "framing_note": "Primary external literature anchor (Hammer DAC'22, EPOCHS-1, Piton, Celerity) paired with our conservative bottom-up parametric PERT model. Bottom-up PERT sits 33-54% below external HW fits because our open-source prototype stops short of full commercial tapeout verification (34.4% verif share vs Wilson 53-57%, dft_required=False, and 32-PC chip top closed for NC-1/U0 only).",
+    "External_HW_Only_Strict_Scope_LowerBound": {
+      "scope": "Hardware WPs ONLY (WP-2..5+8) from Fit B OLS, excluding ML (WP-1), full-sys arch (WP-6), and monograph (WP-7); compared against FULL-project measured hours (conservative scope asymmetry).",
+      "B0_pw": 190.7,
+      "B0_1sigma_pw": [
+        170.2,
+        213.7
+      ],
+      "B0_cal_wks": 52.97,
+      "B0_human_hr_mult": 97.6,
+      "B0_wall_clock_mult": 13.3,
+      "B0_active_hr_mult": 15.8,
+      "B1_pw": 119.7,
+      "B1_1sigma_pw": [
+        106.8,
+        134.1
+      ],
+      "B1_cal_wks": 31.83,
+      "B1_human_hr_mult": 61.2,
+      "B1_wall_clock_mult": 8.0,
+      "B1_active_hr_mult": 9.9
+    },
+    "External_PD_Anchored_Full_Stack": {
+      "scope": "External Hammer+Piton PD Fit A for WP-4+8 + Conservative Bottom-Up PERT for WP-1,2,3,5,6,7.",
+      "B0_pw": 152.2,
+      "B0_cal_wks": 46.01,
+      "B0_human_hr_mult": 77.9,
+      "B0_wall_clock_mult": 11.5,
+      "B0_active_hr_mult": 12.6,
+      "B1_pw": 95.3,
+      "B1_cal_wks": 26.95,
+      "B1_human_hr_mult": 48.8,
+      "B1_wall_clock_mult": 6.8,
+      "B1_active_hr_mult": 7.9
+    },
+    "External_Full_HW_Anchored_Full_Stack": {
+      "scope": "External Pre-Si HW Fit B for WP-2..5+8 + Conservative Bottom-Up PERT for non-HW WP-1,6,7 (45.4 pw B0 / 27.9 pw B1).",
+      "non_hw_PERT_B0_pw": 45.4,
+      "non_hw_PERT_B1_pw": 27.9,
+      "B0_pw": 236.1,
+      "B0_cal_wks": 66.07,
+      "B0_human_hr_mult": 120.8,
+      "B0_wall_clock_mult": 16.6,
+      "B0_active_hr_mult": 19.5,
+      "B1_pw": 147.6,
+      "B1_cal_wks": 39.46,
+      "B1_human_hr_mult": 75.5,
+      "B1_wall_clock_mult": 9.9,
+      "B1_active_hr_mult": 12.2
+    }
+  },
+  "parametric_work_packages": [
+    {
+      "wp": "WP-1",
+      "name": "ML Architecture Exploration, Pivots & 40-Fold Corpus Validation",
+      "C_wp": 1.15,
+      "C_rationale": "HW-constrained arithmetic (W1.58xA4+ReLU^2+ExactNorm+FT_BootClamp) adds 1.15x coupling vs unconstrained ML.",
+      "items": [
+        {
+          "item": "Major ML architecture generations/pivots (DiffLogic/LUT -> HashFormerV1..V3 -> MoE -> Pure-Dense)",
+          "N": 4,
+          "unit": "arch pivots",
+          "r": [
+            0.75,
+            1.25,
+            2.25
+          ],
+          "in_B1_N": 1
+        },
+        {
+          "item": "Hardware-aware & fault-tolerant training mechanisms (ExactNorm+ShiftRescale, FT_BootClamp, 5-pt ladder)",
+          "N": 3,
+          "unit": "mechanisms",
+          "r": [
+            0.4,
+            0.7,
+            1.2
+          ],
+          "in_B1_N": 3
+        },
+        {
+          "item": "Clean deduplicated real-memtrace corpora + 40-fold LOO (21 CPU + 19 GPU)",
+          "N": 2,
+          "unit": "corpora+LOO",
+          "r": [
+            0.5,
+            0.85,
+            1.5
+          ],
+          "in_B1_N": 2
+        },
+        {
+          "item": "Bit-exact E1 M=1024 HW coder & BIST-clamped round-trip eval (25.18 GB + 2.02M blocks)",
+          "N": 1,
+          "unit": "suite",
+          "r": [
+            0.4,
+            0.75,
+            1.3
+          ],
+          "in_B1_N": 1
+        },
+        {
+          "item": "External neural baseline benchmarks on exact CPU-21 binary corpus + held-out WL audit",
+          "N": 1,
+          "unit": "audit suite",
+          "r": [
+            0.25,
+            0.45,
+            0.8
+          ],
+          "in_B1_N": 1
+        }
+      ],
+      "B0": {
+        "O": 6.73,
+        "M": 11.5,
+        "P": 20.35,
+        "PERT": 12.18,
+        "sigma": 2.27
+      },
+      "B1": {
+        "O": 4.14,
+        "M": 7.19,
+        "P": 12.59,
+        "PERT": 7.58,
+        "sigma": 1.41
+      }
+    },
+    {
+      "wp": "WP-2",
+      "name": "124-Cell Multi-V SPICE Rechar (103 Stock + 21 Custom) & High-Sigma BSIM4 MC",
+      "C_wp": 1.35,
+      "C_rationale": "7nm sub-Vt (0.70->0.34V) multi-corner BSIM4 physics & rare-event 4.8sigma importance sampling (1.35x vs nominal).",
+      "items": [
+        {
+          "item": "Multi-V SPICE .lib char flow + collision-free Dual-VT MIXED_LVT_SLVT libs & per-VT 55/90C leakage scaling",
+          "N": 1.5,
+          "unit": "flows",
+          "r": [
+            1.0,
+            1.6,
+            2.5
+          ],
+          "in_B1_N": 1.5
+        },
+        {
+          "item": "Stock ASAP7 std cells (103) + custom GDS cells (21) characterized (amortized scripted rate)",
+          "N": 124,
+          "unit": "cells",
+          "r": [
+            0.015,
+            0.025,
+            0.04
+          ],
+          "in_B1_N": 124
+        },
+        {
+          "item": "BSIM4 Monte Carlo campaigns (2k + 144k IS + B2 + Rev-3 S9 8k SPICE clamps + 12-blk direct ngspice-42 4.8sigma Sync IS)",
+          "N": 3,
+          "unit": "MC campaigns",
+          "r": [
+            0.8,
+            1.4,
+            2.25
+          ],
+          "in_B1_N": 2
+        }
+      ],
+      "B0": {
+        "O": 7.78,
+        "M": 13.1,
+        "P": 20.87,
+        "PERT": 13.5,
+        "sigma": 2.18
+      },
+      "B1": {
+        "O": 6.7,
+        "M": 11.21,
+        "P": 17.83,
+        "PERT": 11.56,
+        "sigma": 1.86
+      }
+    },
+    {
+      "wp": "WP-3",
+      "name": "Custom 6T -> 8T -> Compact v2 8T SRAM/ROM Compiler & 48-Corner Char",
+      "C_wp": 1.3,
+      "C_rationale": "Sub-Vt 0.50V read-stability / SNM physics + capacitive WL boost driver (1.30x vs nominal SRAM).",
+      "items": [
+        {
+          "item": "Distinct custom bitcell topologies designed, laid out & BSIM4-verified (6T HD, 8T Pass 1, Compact v2 8T)",
+          "N": 3,
+          "unit": "bitcells",
+          "r": [
+            0.75,
+            1.35,
+            2.25
+          ],
+          "in_B1_N": 1
+        },
+        {
+          "item": "Parameterized SRAM/ROM/replica array compiler & macro instances (amortized across 39 compiled macros)",
+          "N": 3,
+          "unit": "array passes",
+          "r": [
+            0.45,
+            0.9,
+            1.55
+          ],
+          "in_B1_N": 1.5
+        }
+      ],
+      "B0": {
+        "O": 4.68,
+        "M": 8.78,
+        "P": 14.82,
+        "PERT": 9.1,
+        "sigma": 1.69
+      },
+      "B1": {
+        "O": 1.85,
+        "M": 3.51,
+        "P": 5.95,
+        "PERT": 3.64,
+        "sigma": 0.68
+      }
+    },
+    {
+      "wp": "WP-4",
+      "name": "Macro Hardening, 587 Baked Macros & Rev-1->Rev-2->Rev-3 Physical MIXED_LVT_SLVT Layout/ECOs",
+      "C_wp": 1.25,
+      "C_rationale": "4L/5L hierarchy (1.60) x 7nm sub-Vt dual-VT (1.48) x custom/587-baked (1.20) x OpenROAD reuse (0.60) x open-source scope (0.78) ~ 1.25x.",
+      "items": [
+        {
+          "item": "Unique macro/lane/bank/top P&R templates (Gen-1..BitPar, Rev-2+8T+ICGx4+PDN, Rev-3 repiped M=1024/bootclamp leaves, 10/10 MIXED_LVT_SLVT blocks: D5 1-lane, D3 2-lane, D2 1-PC 5L bank, U0 1-PC bank & SINGLE NC-1/U0-only 50.14M-equiv 32-PC top)",
+          "N": 13,
+          "unit": "unique templates",
+          "r": [
+            0.45,
+            0.75,
+            1.25
+          ],
+          "in_B1_N": 7
+        },
+        {
+          "item": "Sharded trained GPU-weight-baked macro compiler & QA (587 instances; amortized scripted rate)",
+          "N": 587,
+          "unit": "baked macros",
+          "r": [
+            0.0025,
+            0.0045,
+            0.008
+          ],
+          "in_B1_N": 587
+        },
+        {
+          "item": "Substantial physical re-layout / PDN / antenna / ICGx4 / 0-LVT-DFF swapMaster ECO passes (20 passes across Rev-1->Rev-2 PDN->Rev-3 10/10 sealed)",
+          "N": 20,
+          "unit": "ECO passes",
+          "r": [
+            0.3,
+            0.55,
+            0.95
+          ],
+          "in_B1_N": 4
+        }
+      ],
+      "B0": {
+        "O": 16.65,
+        "M": 29.24,
+        "P": 49.93,
+        "PERT": 30.59,
+        "sigma": 5.55
+      },
+      "B1": {
+        "O": 7.27,
+        "M": 12.61,
+        "P": 21.56,
+        "PERT": 13.21,
+        "sigma": 2.38
+      }
+    },
+    {
+      "wp": "WP-5",
+      "name": "Controller RTL/PnR (Rev-1->2->3 ECO11b), 177/177 SDF-GLS, 108/108 Strict-VT Power & Lossless Round-Trip",
+      "C_wp": 1.25,
+      "C_rationale": "4-state 3D-SPEF SDF-GLS across 10/10 Rev-3 hierarchy (50.14M-equiv top) + strict-VT power + timed lossless round-trip + Wilson 47% debug reality (1.25x).",
+      "items": [
+        {
+          "item": "Full HBM3E controller RTL + PnR generations (Rev-1 Tri-Mode; Unified 512B Rev-2; Rev-3 Stage-K6 ECO11b 1.3375G/0.9283G MIXED_LVT_SLVT)",
+          "N": 3,
+          "unit": "controllers",
+          "r": [
+            1.2,
+            2.0,
+            3.2
+          ],
+          "in_B1_N": 1
+        },
+        {
+          "item": "Independent verification & power harnesses (32-PC, Rev-2 GLS+37-app VCD, check_rev3_signoff.py + 177/177 Rev-3 GLS, 108/108 --strict-vt power + 169 leaves, 36/36+15/15 timed lossless round-trip)",
+          "N": 9,
+          "unit": "signoff suites",
+          "r": [
+            0.6,
+            1.1,
+            1.85
+          ],
+          "in_B1_N": 6.5
+        },
+        {
+          "item": "Tracked post-route / RTL bug-debug & physical cliff closures (BUG-01..18, BUG-R2-01..09, R2-B06b, M5-M9 PDN, 1-fin LVT DFF cliff)",
+          "N": 30,
+          "unit": "bugs closed",
+          "r": [
+            0.06,
+            0.12,
+            0.22
+          ],
+          "in_B1_N": 10
+        }
+      ],
+      "B0": {
+        "O": 13.5,
+        "M": 24.38,
+        "P": 41.06,
+        "PERT": 25.34,
+        "sigma": 4.59
+      },
+      "B1": {
+        "O": 7.12,
+        "M": 12.94,
+        "P": 21.78,
+        "PERT": 13.44,
+        "sigma": 2.44
+      }
+    },
+    {
+      "wp": "WP-6",
+      "name": "Computer Architecture Invention, 5-Hero Lock, 16GB HBM Capacity Cliff & Stage-K6 Verilator Co-Sim",
+      "C_wp": 1.2,
+      "C_rationale": "Dual-platform (64c CPU 16GB HBM+DDR5/CXL + GPU serving/training + CXL AIC) + cycle-accurate RTL Verilator ABI & BW-limiter co-design (1.20x).",
+      "items": [
+        {
+          "item": "System memory architectures & specs (Regime-1/2, CPU 10-variant, GPU HBM, Rev-2, Right-Sized 5-Hero v5.0, Rev-3 Stage-K6 16GB HBM + Q4 64B/512B baseline)",
+          "N": 5.5,
+          "unit": "arch specs",
+          "r": [
+            0.75,
+            1.3,
+            2.1
+          ],
+          "in_B1_N": 3.0
+        },
+        {
+          "item": "Full-system simulator builds & patches (Ramulator2/O3+CXL, Accel-Sim SM90+NVBit, Stage 1-4 Verilator ABI)",
+          "N": 3,
+          "unit": "sim stacks",
+          "r": [
+            0.9,
+            1.65,
+            2.65
+          ],
+          "in_B1_N": 2.5
+        },
+        {
+          "item": "Major closed-loop campaigns (cache-line, Stage-4 zero-proxy, 1,888-run BW-limiter, 1,642-run Rev-3 Stage-K6 + 64c 16GB capacity cliff)",
+          "N": 4,
+          "unit": "major campaigns",
+          "r": [
+            0.45,
+            0.8,
+            1.3
+          ],
+          "in_B1_N": 2.5
+        }
+      ],
+      "B0": {
+        "O": 10.35,
+        "M": 18.36,
+        "P": 29.64,
+        "PERT": 18.9,
+        "sigma": 3.21
+      },
+      "B1": {
+        "O": 6.75,
+        "M": 12.03,
+        "P": 19.41,
+        "PERT": 12.38,
+        "sigma": 2.11
+      }
+    },
+    {
+      "wp": "WP-7",
+      "name": "Cross-Layer Coordination, Rework Handoffs, Monograph, Dual Paper Outlines & GitHub/Audit Closure",
+      "C_wp": 1.15,
+      "C_rationale": "4-discipline cross-layer integration across 40 iterations & 10 reversals (Brooks coordination overhead 1.15x).",
+      "items": [
+        {
+          "item": "Cross-layer design reviews & reversal handoffs across 4 stack levels (40 iterations / 10 reversals incl. Rev-2->Rev-3)",
+          "N": 10,
+          "unit": "major reviews",
+          "r": [
+            0.25,
+            0.5,
+            0.9
+          ],
+          "in_B1_N": 2
+        },
+        {
+          "item": "Monograph (LaTeX + HTML/SVG explorer), Rev-3 Arch+Circuits paper outlines/schematics, GitHub Pages & WEAKNESSES.md audit",
+          "N": 1.6,
+          "unit": "deliverables",
+          "r": [
+            2.5,
+            4.3,
+            7.2
+          ],
+          "in_B1_N": 1.3
+        }
+      ],
+      "B0": {
+        "O": 7.47,
+        "M": 13.66,
+        "P": 23.6,
+        "PERT": 14.29,
+        "sigma": 2.69
+      },
+      "B1": {
+        "O": 4.31,
+        "M": 7.58,
+        "P": 12.83,
+        "PERT": 7.91,
+        "sigma": 1.42
+      }
+    },
+    {
+      "wp": "WP-8",
+      "name": "A7 Open-Source Dual-VT Physical & Formal Signoff (Rev-2 + Rev-3 16/16 LEC/LVS, Interior M5-M9 PDN, repair_antennas)",
+      "C_wp": 0.9,
+      "C_rationale": "Open-source tool scope discount (0.90x vs commercial Calibre/PrimeTime/RedHawk; closes 16/16 Dual-VT LEC/LVS, interior PDN & chip-wide antenna repair; DFT omitted).",
+      "items": [
+        {
+          "item": "Open-source signoff pillars across Rev-2 & Rev-3 16-block matrix (16/16 Dual-VT LEC, 16/16 KLayout Dual-VT LVS, 5-corner Dual-VT OpenSTA, interior M5-M9 PDN <5% IR, chip-wide repair_antennas)",
+          "N": 10,
+          "unit": "signoff pillars",
+          "r": [
+            0.55,
+            0.95,
+            1.55
+          ],
+          "in_B1_N": 7.5
+        }
+      ],
+      "B0": {
+        "O": 4.95,
+        "M": 8.55,
+        "P": 13.95,
+        "PERT": 8.85,
+        "sigma": 1.5
+      },
+      "B1": {
+        "O": 3.71,
+        "M": 6.41,
+        "P": 10.46,
+        "PERT": 6.64,
+        "sigma": 1.12
+      }
+    }
+  ],
+  "PERT_totals": {
+    "B0_path_matched": {
+      "correlated_low_O_pw": 72.1,
+      "mode_M_pw": 127.6,
+      "PERT_expected_pw": 132.8,
+      "correlated_high_P_pw": 214.2,
+      "PERT_sigma_indep_pw": 9.19,
+      "PERT_95pct_indep_pw": [
+        114.4,
+        151.1
+      ]
+    },
+    "B1_oracle_spec_linear": {
+      "correlated_low_O_pw": 41.9,
+      "mode_M_pw": 73.5,
+      "PERT_expected_pw": 76.4,
+      "correlated_high_P_pw": 122.4,
+      "PERT_sigma_indep_pw": 5.03,
+      "PERT_95pct_indep_pw": [
+        66.3,
+        86.4
+      ]
+    }
+  },
+  "external_fit_cross_check": {
+    "PD_WP4_plus_WP8": {
+      "bottom_up_B0_PERT_pw": 39.4,
+      "external_Hammer_fit_B0_pw": 58.9,
+      "external_Hammer_fit_B0_1sigma_pw": [
+        51.5,
+        67.3
+      ],
+      "bottom_up_B1_PERT_pw": 19.9,
+      "external_Hammer_fit_B1_pw": 38.8,
+      "external_Hammer_fit_B1_1sigma_pw": [
+        34.0,
+        44.4
+      ]
+    },
+    "Full_Hardware_WP2_to_WP5_plus_WP8": {
+      "bottom_up_B0_PERT_pw": 87.4,
+      "external_SoC_fit_B0_pw": 190.7,
+      "external_SoC_fit_B0_1sigma_pw": [
+        170.2,
+        213.7
+      ],
+      "bottom_up_B1_PERT_pw": 48.5,
+      "external_SoC_fit_B1_pw": 119.7,
+      "external_SoC_fit_B1_1sigma_pw": [
+        106.8,
+        134.1
+      ]
+    },
+    "Wilson_verification_share_check": {
+      "our_hw_verif_signoff_share_pct": 34.4,
+      "wilson_industry_benchmark_pct": "53-57% (56% in 2020; 47% debug share in 2024)",
+      "interpretation": "Our verification/signoff share (34.4% of HW WPs) is below commercial industry's 53-57%, quantitatively reflecting our explicit caveat that open-source prototype signoff omits commercial foundry checks (DFT/ATPG, dynamic IR/EM/SI) and closes full 32-PC chip top for NC-1/U0 only."
+    }
+  },
+  "critical_path_calendar_model": {
+    "formula": "T_cal = T_serial + max(0, E_tot - 1.5*T_serial) / (N_team * eta),  eta = 1 / (1 + c_comm*(N_team - 1))",
+    "N_team": 5.5,
+    "c_comm": {
+      "low": 0.05,
+      "base": 0.07,
+      "high": 0.1
+    },
+    "eta": {
+      "low_friction": 0.816,
+      "base": 0.76,
+      "high_friction": 0.69
+    },
+    "T_serial_wk": {
+      "B0": [
+        10.5,
+        15.0,
+        21.0
+      ],
+      "B1": [
+        4.5,
+        6.5,
+        9.5
+      ]
+    },
+    "B0_calendar_weeks": {
+      "low": 23.05,
+      "PERT_base": 41.37,
+      "high": 69.17
+    },
+    "B1_calendar_weeks": {
+      "low": 12.33,
+      "PERT_base": 22.44,
+      "high": 38.01
+    }
+  },
+  "fitted_speedups_vs_observed": {
+    "observed": {
+      "elapsed_days": 27.92,
+      "matt_active_h": {
+        "tight": 53.14,
+        "base": 78.19,
+        "loose": 108.77
+      },
+      "combined_active_h": {
+        "low": 273.14,
+        "base": 484.28,
+        "high": 628.38
+      }
+    },
+    "B0_PERT": {
+      "human_hr_mult": 67.9,
+      "human_hr_PERT_95pct_indep": [
+        58.5,
+        77.3
+      ],
+      "human_hr_correlated_range": [
+        36.9,
+        109.6
+      ],
+      "human_hr_joint_envelope": [
+        26.5,
+        161.2
+      ],
+      "wall_clock_mult": 10.4,
+      "wall_clock_range": [
+        5.8,
+        17.3
+      ],
+      "active_hr_mult": 11.0,
+      "active_hr_correlated_range": [
+        6.0,
+        17.7
+      ]
+    },
+    "B1_PERT": {
+      "human_hr_mult": 39.1,
+      "human_hr_PERT_95pct_indep": [
+        33.9,
+        44.2
+      ],
+      "human_hr_correlated_range": [
+        21.4,
+        62.6
+      ],
+      "human_hr_joint_envelope": [
+        15.4,
+        92.1
+      ],
+      "wall_clock_mult": 5.6,
+      "wall_clock_range": [
+        3.1,
+        9.5
+      ],
+      "active_hr_mult": 6.3,
+      "active_hr_correlated_range": [
+        3.5,
+        10.1
+      ]
+    }
+  }
+}

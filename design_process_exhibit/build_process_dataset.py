@@ -29,7 +29,10 @@ from datetime import datetime, timedelta, timezone
 REPO = "/home/matt/compression"
 BRAIN_DIR = "/home/matt/.gemini/antigravity-cli/brain"
 DB_PATH = "/home/matt/.gemini/antigravity-cli/conversation_summaries.db"
-CLAUDE_SESSION = "/home/matt/.claude/projects/-home-matt-compression/d9c51f8b-81ed-4c95-8063-9355c8ff83fe.jsonl"
+CLAUDE_SESSIONS = [
+    "/home/matt/.claude/projects/-home-matt-compression/d9c51f8b-81ed-4c95-8063-9355c8ff83fe.jsonl",
+    "/home/matt/.claude/projects/-home-matt-compression/b403a450-eca5-4af4-8924-93d1673d7b61.jsonl",
+]
 THIS_CID = "efd729fe-d803-4e42-b73c-804019fe848d"
 EXCLUDED_WAFERSCALE_CIDS = {
     "875f507a-aeb5-4426-940f-e32fe9f09b2e",  # compression-waferscale (Via-Only V4 LLM macros)
@@ -38,25 +41,69 @@ EXCLUDED_WAFERSCALE_CIDS = {
     "2bb3be11-f160-42c2-833a-01b9330a115c",  # Subagent of 42fb713a: Waferscale LM survey (Paper 2)
     "5ae6dba8-1687-46bd-81ce-0cde329cf653",  # Subagent of 42fb713a: Waferscale LM audit (Paper 2)
     "d30a60c1-c181-419f-80d5-d393415ad44e",  # Subagent of 42fb713a: Analog CMOS / transistor audit (Paper 4)
+    "6e6f0104-f9a0-4470-b150-496cbc17524e",  # Wafer-Scale Attention 7nm Hardening (13:attn-hardening)
+    "4758f50c-8c90-4506-886b-f7ae66dfc409",  # Active Learning For LLMs (14:cirriculum)
 }
 # Session e3821dca (hashformer-attention) switched after 2026-12-08T22:25:00Z to 0.6B/150M waferscale LLM attention experiments
 SESSION_CUTOFF_OVERRIDES = {
     "e3821dca-df6c-4488-8c70-49c948e7fc4b": datetime(2026, 12, 8, 22, 25, 0, tzinfo=timezone.utc).timestamp(),
 }
-# Individual off-project (transistor / waferscale) prompts inside multi-paper writeup session 42fb713a
+# Individual off-project (transistor / waferscale / attention-hardening) prompts inside shared sessions
 EXCLUDED_OFFPROJECT_PROMPTS = {
-    ("42fb713a", "2026-12-09T17:54:03"),  # transistor abstract request
-    ("42fb713a", "2026-12-10T03:54:55"),  # transistor outline variation request
-    ("42fb713a", "2026-12-10T16:27:58"),  # transistor work applied to waferscale
-    ("42fb713a", "2026-12-10T16:38:02"),  # waferscale power question
-    ("42fb713a", "2026-12-10T16:41:34"),  # transistor vs ternary waferscale neuron density
-    ("42fb713a", "2026-12-10T16:47:23"),  # waferscale/transistor future work wrap-up
-    ("42fb713a", "2026-12-10T16:51:17"),  # log waferscale future work & copy abstracts
+    # Dec 9-10 pure transistor / waferscale prompts in 42fb713a
+    ("42fb713a", "2026-12-09T17:54:03"),
+    ("42fb713a", "2026-12-10T03:54:55"),
+    ("42fb713a", "2026-12-10T16:27:58"),
+    ("42fb713a", "2026-12-10T16:38:02"),
+    ("42fb713a", "2026-12-10T16:41:34"),
+    ("42fb713a", "2026-12-10T16:47:23"),
+    ("42fb713a", "2026-12-10T16:51:17"),
+    # Dec 11-12 pure transistor & waferscale-attention prompts in 42fb713a
+    ("42fb713a", "2026-12-11T20:19:45"),
+    ("42fb713a", "2026-12-11T20:20:48"),
+    ("42fb713a", "2026-12-11T20:30:41"),
+    ("42fb713a", "2026-12-11T20:47:33"),
+    ("42fb713a", "2026-12-11T20:51:16"),
+    ("42fb713a", "2026-12-11T20:51:59"),
+    ("42fb713a", "2026-12-12T02:57:01"),
+    ("42fb713a", "2026-12-12T02:58:34"),
+    ("42fb713a", "2026-12-12T03:05:01"),
+    ("42fb713a", "2026-12-12T03:06:44"),
+    ("42fb713a", "2026-12-12T03:08:20"),
+    ("42fb713a", "2026-12-12T12:53:00"),
+    ("42fb713a", "2026-12-12T13:15:01"),
+    ("42fb713a", "2026-12-12T13:17:23"),
+    ("42fb713a", "2026-12-12T13:18:06"),
+    ("42fb713a", "2026-12-12T13:26:18"),
+    ("42fb713a", "2026-12-12T13:29:31"),
+    # Dec 15 waferscale attention hardening launch in 3f332589
+    ("3f332589", "2026-12-15T23:23:32"),
+    # Dec 16 pure transistor paper rewrite burst in 42fb713a (keeping #3657 circuits schematics)
+    ("42fb713a", "2026-12-16T13:43:32"),
+    ("42fb713a", "2026-12-16T13:47:07"),
+    ("42fb713a", "2026-12-16T13:48:15"),
+    ("42fb713a", "2026-12-16T13:50:13"),
+    ("42fb713a", "2026-12-16T13:54:53"),
+    ("42fb713a", "2026-12-16T14:12:09"),
+    ("42fb713a", "2026-12-16T14:20:52"),
+    ("42fb713a", "2026-12-16T17:50:37"),
+    ("42fb713a", "2026-12-16T17:55:55"),
+    # Dec 18 pure transistor / Thompson abstract burst in 42fb713a (before #3990 compression switch)
+    ("42fb713a", "2026-12-18T12:47:37"),
+    ("42fb713a", "2026-12-18T12:50:11"),
+    ("42fb713a", "2026-12-18T12:52:40"),
+    ("42fb713a", "2026-12-18T12:53:25"),
+    ("42fb713a", "2026-12-18T12:54:50"),
+    ("42fb713a", "2026-12-18T12:56:42"),
+    ("42fb713a", "2026-12-18T13:11:40"),
+    ("42fb713a", "2026-12-18T13:14:44"),
+    ("42fb713a", "2026-12-18T13:15:56"),
+    ("42fb713a", "2026-12-18T13:18:15"),
 }
 OUT_DATA = os.path.join(REPO, "design_process_exhibit", "data")
 
 CST = timezone(timedelta(hours=-6))
-CUTOFF_UTC = datetime(2026, 12, 11, 14, 15, 0, tzinfo=timezone.utc)
+CUTOFF_UTC = datetime(2026, 12, 25, 16, 22, 0, tzinfo=timezone.utc)
 CUTOFF_TS = CUTOFF_UTC.timestamp()
 
 
@@ -797,6 +844,111 @@ def build_sourced_event_ledger():
             ],
             "transcript_anchors": ["42fb713a#2446", "42fb713a#2641", "42fb713a#2760", "42fb713a#2780"],
         },
+        {
+            "date_cst": "2026-12-11 to 2026-12-13",
+            "timestamp_utc": "2026-12-11T23:55:00Z",
+            "type": "Re-Layout / Silicon ECO",
+            "is_reversal": False,
+            "is_substantial_relayout": True,
+            "is_closure_backtrack": True,
+            "direction": "Signoff (A7) -> Circuits / Layout",
+            "upward_feedback": True,
+            "title": "Rev-2 Full Physical Tapeout ECO Wave: Real Interior M5-M9 PDN (<5% IR), Chip-Wide repair_antennas & R2-B06b FF Hold (10/11 Blocks, 99/99 SDF-GLS)",
+            "trigger": "Matt audited RC extraction & PDN closure (3f332589#7449/#7478/#7494); A7 PDNSim exposed that previous lane/bank/top TCLs placed M7 straps only at left/right edges without interior M5/M6 straps, plus R2-B06b -20.98ps FF hold on pc_hbm3e_ctrl_rev2 and un-repaired antennas.",
+            "outcome": "Re-closed pc_hbm3e_ctrl_rev2 and 10/11 Rev-2 blocks with interior M5-M9 PDN (1.82%/1.72% IR on 32-PC top), chip-wide repair_antennas, FF hold closure, and 99/99 V=0/0/0 SDF-GLS (archived at commit b00fd30).",
+            "turnaround_note": "~42 h multi-host PDN+Antenna+Hold re-closure across 10/11 blocks",
+            "git_commits": ["b00fd30"],
+            "artifacts": [
+                "fc_signoff/HBM_PARETO_FULLCHIP_SDF_GLS_REPORT.md",
+                "fc_signoff/A7_OPENSOURCE_SIGNOFF_REPORT.md",
+            ],
+            "transcript_anchors": ["3f332589#7494", "3f332589#7498", "319039d4#5565", "3f332589#7641"],
+        },
+        {
+            "date_cst": "2026-12-13",
+            "timestamp_utc": "2026-12-13T13:47:00Z",
+            "type": "Reversal",
+            "is_reversal": True,
+            "is_substantial_relayout": True,
+            "is_closure_backtrack": True,
+            "direction": "Audit (Monograph) -> Full Stack",
+            "upward_feedback": True,
+            "title": "Rev-2 Retired -> Full Rev-3 Spec Lock (REV3_SIGNOFF_SPEC.json): True Physical MIXED_LVT_SLVT, 0-AVFS, 1GHz Stage-K6 Ctrl & Machine-Checked Gatekeeper",
+            "trigger": "Independent audit exposed (1) uncompressed 512B cache beating Rev-2 compressed cache due to victim-buffer/pipelining/0.4535GHz ctrl limits, (2) silent leaf timing regressions, (3) synthetic VT remapping in earlier power vs physical dual-VT silicon, and (4) lingering AVFS canary wrappers.",
+            "outcome": "Retired Rev-2 and locked formal Rev-3 spec (REV3_SIGNOFF_SPEC.json + check_rev3_signoff.py): true physical MIXED_LVT_SLVT (timing_vt==power_vt, synthetic_vt_remap=False), 0 AVFS, 1.3375G/0.9283G pc_hbm3e_ctrl_rev3 (ECO11b), repiped M=1024 coders/exactnorm/bootclamp, S9 +80ps SPICE clamps (8,000 trials, 0 escapes), and full 10-block re-closure.",
+            "turnaround_note": "~10 h audit-to-spec lock, gatekeeper, S9 SPICE & 49/49 MIXED_LVT_SLVT leaves (4463e09)",
+            "git_commits": ["4463e09", "4524308"],
+            "artifacts": [
+                "REV3_SIGNOFF_SPEC.json",
+                "STAGE4_REV3_HOLISTIC_SIGNOFF_REPORT.md",
+                "fc_signoff/A7_REV3_OPENSOURCE_SIGNOFF_REPORT.md",
+            ],
+            "transcript_anchors": ["3f332589#7986", "1acf48d7#3866", "1acf48d7#3899", "3f332589#8044"],
+        },
+        {
+            "date_cst": "2026-12-14 to 2026-12-18",
+            "timestamp_utc": "2026-12-14T12:41:29Z",
+            "type": "Cross-Layer Iteration",
+            "is_reversal": False,
+            "is_substantial_relayout": False,
+            "is_closure_backtrack": True,
+            "direction": "Arch -> Microarch",
+            "upward_feedback": True,
+            "title": "Rev-3 Stage-K6 Controller & Realistic 64-Core 16GB HBM Capacity-Cliff Study (1,642 Live Verilator Runs Across GPU, CPU & Hero-5 CXL AIC)",
+            "trigger": "Matt questioned downsized 8 MB CPU HBM cache modeling (1acf48d7#4971-#4987) and required beating the Q4 uncompressed 64B+512B adaptive baseline with realistic multi-core capacity-cliff working sets + Rev-3 pipeline latency.",
+            "outcome": "Validated 64-core 16 GB HBM capacity cliff vs Uncomp_2Mode (CXL3 @32GB: U0 2.63-3.90x, D2 1.95-2.88x; DDR5 @32GB: U0 1.39-2.24x; AES 1.00x) alongside 1,120 GPU (min 0.9802x, 1.50T clean), 334 CPU, and 188 Hero-5 CXL 3.0 AIC (D5 2.34x, D3 2.35x vs DM) live Verilator Stage-K6 runs.",
+            "turnaround_note": "~12 h simulator upgrade + 1,642 live Verilator runs (4524308, 22abed3)",
+            "git_commits": ["4524308", "22abed3"],
+            "artifacts": [
+                "STAGE4_REV3_HOLISTIC_SIGNOFF_REPORT.md",
+                "results/stage4_rev3_holistic_signoff.json",
+            ],
+            "transcript_anchors": ["1acf48d7#4936", "1acf48d7#4987", "42fb713a#3990"],
+        },
+        {
+            "date_cst": "2026-12-16 to 2026-12-24",
+            "timestamp_utc": "2026-12-18T16:49:00Z",
+            "type": "Re-Layout / Silicon ECO",
+            "is_reversal": False,
+            "is_substantial_relayout": True,
+            "is_closure_backtrack": True,
+            "direction": "Signoff / MC -> Circuits / Layout",
+            "upward_feedback": True,
+            "title": "BSIM4 0.50V 1-Fin LVT DFF Master-Latch Cliff Uncovered by Direct ngspice-42 4.8sigma Sync IS -> 0-LVT-DFF Promotion & swapMaster Closure (16/16 A7)",
+            "trigger": "Direct ngspice-42 4.8sigma Sync Importance Sampling (N_crude=2,000 + N_IS=2,000) with unit-exact SPEF RC caught a physical 1-fin LVT DFFHQNx1_ASAP7_75t_L pass-gate vs keeper contention cliff at 0.50V.",
+            "outcome": "Executed footprint-identical 0-DRC DFF_L -> DFF_SL promotion (0-LVT-DFF) + O(V) 0.50V pin-slack swapMaster: closed 16/16 Dual-VT LEC PROVEN_EQUIV, 16/16 KLayout LVS CLEAN, 12/12 0.50V 3.0sigma PASS, and 9/9 Core Blocks 4.8sigma PASS (U0 +18.6% above Arch-2), documenting 3/3 wrapper pure-SLVT 4.8sigma ceilings.",
+            "turnaround_note": "Multi-day autonomous ngspice-42 4.8sigma IS + 0-DRC swapMaster closure wave",
+            "git_commits": ["dc4ba78"],
+            "artifacts": [
+                "fc_signoff/A7_REV3_OPENSOURCE_SIGNOFF_REPORT.md",
+                "results/a7_rev3_opensource_signoff_suite.json",
+                "fc_signoff/mc/pc_bank_d2_bp_rev3_050v_3s_4p8s_sync_is.json",
+            ],
+            "transcript_anchors": ["3f332589#9418", "3f332589#9462", "3f332589#9556"],
+        },
+        {
+            "date_cst": "2026-12-23 to 2026-12-25",
+            "timestamp_utc": "2026-12-24T11:46:00Z",
+            "type": "Re-Layout / Silicon ECO",
+            "is_reversal": False,
+            "is_substantial_relayout": True,
+            "is_closure_backtrack": True,
+            "direction": "Full-Stack Silicon -> Arch",
+            "upward_feedback": True,
+            "title": "Final Rev-3 10/10 Real MIXED_LVT_SLVT Silicon Signoff: 177/177 SDF-GLS, 108/108 Strict-VT Power & 36/36+15/15 Timed Lossless Round-Trip (50.14M-Equiv Top)",
+            "trigger": "Final SHA-locked closure of all 10 Rev-3 physical blocks + Matt directive (3f332589#10453/#10463) to prove end-to-end compression & decompression bit-exactness directly on the closed post-route netlists.",
+            "outcome": "Sealed 10/10 Rev-3 blocks (u0/d2/d3/d5 lanes, d2_quad, d3_dual, pc_hbm3e_ctrl_rev3 ECO11b, pc_bank_u0, 5-level pc_bank_d2, 45.35mm2 50.14M-equiv 32-PC top): 177/177 SDF-GLS GREEN, 108/108 live --strict-vt SDF-VCD power + 169/169 leaves (33K-2.56M x ICGx4 cut), 36/36 post-route whole-bank lossless round-trip (147,456b, 0 errs) & 15/15 timed 3D-SPEF SDF round-trip (155,839 cells, 100% sw_ref).",
+            "turnaround_note": "~22 h from Matt end-to-end round-trip directive to sealed commit dc4ba78",
+            "git_commits": ["dc4ba78"],
+            "artifacts": [
+                "STAGE4_REV3_HOLISTIC_SIGNOFF_REPORT.md",
+                "fc_signoff/HBM_PARETO_REV3_MIXED_VT_SILICON_POWER_REPORT.md",
+                "fc_signoff/HBM_PARETO_FULLCHIP_SDF_GLS_REPORT.md",
+                "results/rev3_u0_m1024_sdf_lossless_roundtrip.json",
+                "results/rev3_whole_bank_u0_lossless_roundtrip.json",
+            ],
+            "transcript_anchors": ["3f332589#10453", "3f332589#10463", "3f332589#10869"],
+        },
     ]
     return events
 
@@ -961,8 +1113,8 @@ def build_counterfactual_model(
         "assumptions": {
             "person_week_hours": 40,
             "reference_team_size": "5-6 experienced specialists (ML, custom circuits/MC, SRAM/layout, P&R, RTL/verif, physical signoff, computer architecture)",
-            "scope_boundary": "Matched strictly to documented open-source ASAP7/OpenROAD/ngspice/KLayout/Yosys/Verilator/Accel-Sim research-prototype scope (INCLUDING the A7 5-pillar open-source signoff suite). Explicitly EXCLUDES commercial foundry PDK signoff, Calibre/PrimeTime-SI/RedHawk-SC golden tools, antenna diode ECO repair, chip-wide scan/DFT/ATPG, unified single-GDS top closure across NC-2..5 + CPU weights, dynamic IR/EM/crosstalk/CMP fill/ESD, and post-silicon bring-up.",
-            "maturity_placement": "Approximately 65-75% of the way from a typical academic architecture paper to a commercial foundry IP hard-macro tapeout: exceeds typical academic work in verification/formal/LVS/MC/scale, while leaving the ~25-35% commercial foundry PDK/signoff/top-integration last mile open.",
+            "scope_boundary": "Matched strictly to documented open-source ASAP7/OpenROAD/ngspice/KLayout/Yosys/Verilator/Accel-Sim Rev-3 research-prototype scope (10/10 SHA-locked MIXED_LVT_SLVT blocks: 32-PC full-chip top closed for NC-1/U0 only; D2 closed to 1-PC 5L bank; D3 to 2-lane dual tile; D5 to 1-lane tile; shared pc_hbm3e_ctrl_rev3; interior M5-M9 PDN; chip-wide repair_antennas; 16/16 Dual-VT LEC/LVS). Explicitly EXCLUDES commercial foundry PDK/golden signoff (Calibre/PrimeTime-SI/RedHawk-SC), scan DFT/ATPG (dft_required=False), full chip-top physical integration for D2/D3/D5, CPU-corpus weight baking across all codecs, dynamic IR/EM/crosstalk/CMP fill/ESD, and post-silicon bring-up.",
+            "maturity_placement": "Qualitative boundary (no unmeasured readiness percentage claimed): exceeds typical academic architecture papers in physical/formal/MC/GLS depth while stopping short of commercial foundry tapeout (reflected quantitatively in 34.4% hardware verification share vs. Wilson Research Group 53-57%).",
             "epistemic_label": "COUNTERFACTUAL MODEL (assumption-driven engineering estimate; NOT measured telemetry).",
         },
         "work_packages": wps,
@@ -1126,12 +1278,14 @@ def main():
             "t_end": step_times[-1] if step_times else None,
         }
 
-    # Parse Claude Code compression session up to CUTOFF_TS
+    # Parse Claude Code compression sessions up to CUTOFF_TS (excluding 7791acfa waferscale attention session)
     claude_user_msgs = []
     claude_step_times = []
     claude_lines = 0
-    if os.path.exists(CLAUDE_SESSION):
-        with open(CLAUDE_SESSION, "r", errors="replace") as f:
+    for cpath in CLAUDE_SESSIONS:
+        if not os.path.exists(cpath):
+            continue
+        with open(cpath, "r", errors="replace") as f:
             for line in f:
                 try:
                     obj = json.loads(line)
@@ -1239,6 +1393,16 @@ def main():
         ("dd5c2933", "2026-12-10T01:40:32"),
         ("3790dd35", "2026-12-10T01:38:22"),
         ("3790dd35", "2026-12-10T01:40:33"),
+        # Post-Dec-11 multi-line tmux paste-buffer continuations & escaped DONE dispatches
+        ("3f332589", "2026-12-12T13:23:14"),
+        ("1acf48d7", "2026-12-11T23:49:48"),
+        ("42fb713a", "2026-12-11T23:50:41"),
+        ("cb5d3c7b", "2026-12-11T23:58:35"),
+        ("4eeab4d9", "2026-12-12T00:01:22"),
+        ("ad68e999", "2026-12-11T23:58:32"),
+        ("319039d4", "2026-12-12T00:09:56"),
+        ("dd5c2933", "2026-12-11T23:58:58"),
+        ("3790dd35", "2026-12-11T23:58:17"),
     }
     force_collision = {
         ("3f332589", "2026-12-05T23:01:41"),
@@ -1515,7 +1679,7 @@ def main():
         "cutoff_utc": fmt_utc(CUTOFF_TS),
         "cutoff_cst": fmt_cst(CUTOFF_TS),
         "agy_sessions_included": len(session_stats),
-        "claude_sessions_included": 1,
+        "claude_sessions_included": 2,
         "git_commits_total": len(git_commits),
         "git_first_commit_date": git_commits[0]["date"] if git_commits else "",
         "git_last_commit_date": git_commits[-1]["date"] if git_commits else "",
@@ -1542,11 +1706,11 @@ def main():
         },
         "explicit_exclusions": [
             "Current analysis session efd729fe.",
-            "Waferscale / hardcoded-LLM & analog-transistor side-track sessions (6 sessions excluded: 875f507a compression-waferscale, cbd1f9d5 Hardware LLM Batching And Throughput, 5577a94c Ternary LLM Training Cost Estimation, plus 3 post-Dec-8 d=1 subagents 2bb3be11 & 5ae6dba8 [Waferscale LM Paper 2] and d30a60c1 [Analog CMOS Paper 4]).",
-            "Post-Dec-8 0.6B/150M waferscale LLM attention activity in e3821dca (truncated at 2026-12-08T22:25:00Z) and 7 pure transistor/waferscale prompts inside multi-paper writeup session 42fb713a.",
+            "Waferscale / hardcoded-LLM, analog-transistor & LLM-curriculum side-track sessions (8 AGY sessions excluded: 875f507a, cbd1f9d5, 5577a94c, 6e6f0104 [Wafer-Scale Attention 7nm Hardening], 4758f50c [Active Learning For LLMs], plus 3 d=1 subagents 2bb3be11, 5ae6dba8 [Waferscale LM Paper 2] and d30a60c1 [Analog CMOS Paper 4]; plus 1 Claude Code session 7791acfa [waferscale attention report]).",
+            "Post-Dec-8 0.6B/150M waferscale LLM attention activity in e3821dca (truncated at 2026-12-08T22:25:00Z) and 44 pure transistor/waferscale prompts inside multi-paper writeup session 42fb713a & 3f332589.",
             "Unrelated transistor-evolution session d516dde3 (/home/matt/transistor).",
             "Compression benchmark corpus files data/{agy,claude,codex}_transcript.txt.",
-            "External Colab GPU / WSL compute time is reflected only via session step timestamps, never billed as human hours.",
+            "External Colab GPU / windows-wsl / arch-home background EDA compute time is reflected only via active agent step timestamps, never billed as human hours.",
         ],
     }
     with open(os.path.join(OUT_DATA, "evidence_coverage.json"), "w") as f:

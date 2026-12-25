@@ -100,13 +100,13 @@ def run_empirical_fits():
         b["pred_pm"] = round(float(yh), 2)
         b["resid_pct"] = round(100.0 * (float(yh) - b["pm"]) / b["pm"], 1)
 
-    # Evaluate PD fit on OUR specialized HBM codec IP (WP-4 + WP-8, through Dec 11 right-sizing & physical ICGx4 re-layout):
-    # Horizontal breadth: 0.45 (single codec IP + controller, parameterized across 5 sizes — much narrower than a full multi-core SoC)
-    # Vertical depth: 7nm sub-Vt (1.45), 4L hier (1.60), custom/587-baked (1.20), A7+56/56 ICGx4 SDF-GLS (1.18) -> D_vert = 3.29
-    # Reuse: scripted OpenROAD templates (0.55 linear B1 w/ ICGx4 hero set; 0.80 path-matched B0 w/ 17 layout/ECO passes & un-gated abandonment)
-    # Scope: open-source ASAP7 prototype incl. 32-PC full-chip + 5/5 8T + 4/4 hero ICGx4 (0.70 vs commercial foundry Calibre/RedHawk tapeout)
-    our_pd_I_lin, our_pd_D = complexity_index(0.45, 1.45, 4, 1.20, 1.18, 0.55, 0.70)
-    our_pd_I_path, _ = complexity_index(0.45, 1.45, 4, 1.20, 1.18, 0.80, 0.70)
+    # Evaluate PD fit on OUR specialized HBM codec IP (WP-4 + WP-8, through Dec 25 Rev-3 10/10 MIXED_LVT_SLVT closure):
+    # Horizontal breadth: 0.45 (single codec IP family + controller; 32-PC chip top closed for NC-1/U0 only, plus D2 1-PC bank, D3 2-lane tile & D5 1-lane tile — narrower than a multi-core SoC)
+    # Vertical depth: 7nm sub-Vt dual-VT (1.48), 4L/5L hier (1.60), custom/587-baked (1.20), A7 16-blk Dual-VT + 177/177 GLS + PDN + antenna (1.22) -> D_vert = 3.47
+    # Reuse: scripted OpenROAD templates (0.58 linear B1 w/ Rev-3 dual-VT + PDN + antenna; 0.92 path-matched B0 w/ 3 full physical gens Rev-1->Rev-2->Rev-3 & 21 layout/ECO passes)
+    # Scope: open-source ASAP7 prototype w/ 10/10 SHA-locked blocks (32-PC 50.14M-equiv top for NC-1/U0 only; D2 1-PC bank; D3 2-lane; D5 1-lane), interior M5-M9 PDN, repair_antennas & 16/16 Dual-VT LEC/LVS (0.78 vs commercial foundry tapeout)
+    our_pd_I_lin, our_pd_D = complexity_index(0.45, 1.48, 4, 1.20, 1.22, 0.58, 0.78)
+    our_pd_I_path, _ = complexity_index(0.45, 1.48, 4, 1.20, 1.22, 0.92, 0.78)
     pred_pd_lin_pm = alpha_pd * (our_pd_I_lin ** beta_pd)
     pred_pd_path_pm = alpha_pd * (our_pd_I_path ** beta_pd)
 
@@ -175,20 +175,20 @@ def run_empirical_fits():
         b["pred_pm"] = round(float(yh), 2)
         b["resid_pct"] = round(100.0 * (float(yh) - b["pm"]) / b["pm"], 1)
 
-    # Evaluate Full-Hardware fit on OUR Silicon/Circuit/RTL/Verif/Signoff stack (WP-2 + WP-3 + WP-4 + WP-5 + WP-8, through Dec 11):
+    # Evaluate Full-Hardware fit on OUR Silicon/Circuit/RTL/Verif/Signoff stack (WP-2 + WP-3 + WP-4 + WP-5 + WP-8, through Dec 25 Rev-3):
     # Horizontal breadth: 0.45 (single codec IP + controller, not a general-purpose multi-core SoC)
-    # Vertical depth: 7nm sub-Vt (1.45), 4L hier (1.60), 124-cell SPICE rechar + 8T SRAM + BSIM4 MC (1.45), A7+56/56 ICGx4 SDF-GLS+37-app VCD (1.18) -> D_vert = 3.97
-    # Reuse: scripted OpenROAD/Python generators (0.53 linear B1; 0.78 path-matched B0 w/ 9 reversals, abandoned un-gated silicon & 27 bugs)
-    # Scope: open-source ASAP7 prototype incl. 32-PC 0-DRC + 56/56 ICGx4 (0.70 vs commercial foundry tapeout)
-    our_hw_I_lin, our_hw_D = complexity_index(0.45, 1.45, 4, 1.45, 1.18, 0.53, 0.70)
-    our_hw_I_path, _ = complexity_index(0.45, 1.45, 4, 1.45, 1.18, 0.78, 0.70)
+    # Vertical depth: 7nm sub-Vt dual-VT (1.48), 4L/5L hier (1.60), 124-cell SPICE + 8T SRAM + 4.8sigma ngspice-42 Sync IS (1.48), A7 16-blk + 177/177 GLS + 108/108 strict-VT power + timed round-trip (1.22) -> D_vert = 4.28
+    # Reuse: scripted OpenROAD/Python generators (0.56 linear B1; 0.90 path-matched B0 w/ 3 full gens Rev-1->Rev-2->Rev-3, 10 reversals & 30 tracked bugs/cliffs)
+    # Scope: open-source ASAP7 prototype w/ 10/10 Rev-3 dual-VT + PDN + antenna + 16/16 LEC/LVS + timed lossless round-trip (0.78 vs commercial foundry tapeout)
+    our_hw_I_lin, our_hw_D = complexity_index(0.45, 1.48, 4, 1.48, 1.22, 0.56, 0.78)
+    our_hw_I_path, _ = complexity_index(0.45, 1.48, 4, 1.48, 1.22, 0.90, 0.78)
     pred_hw_lin_pm = alpha_s * (our_hw_I_lin ** beta_s)
     pred_hw_path_pm = alpha_s * (our_hw_I_path ** beta_s)
 
     return {
         "complexity_index_definition": {
             "formula": "I_comp = F_breadth * D_vert * F_reuse * F_scope,  where D_vert = F_node * (1 + 0.20*(H - 1)) * F_custom * F_verif",
-            "two_axes": "Separates Horizontal Subsystem Breadth (F_breadth: 0.45 for a single specialized codec IP vs 1.00-1.50 for multi-core SoCs) from Vertical Physical/Circuit/Signoff Depth (D_vert: 3.20-3.87 for 7nm sub-Vt, 4L hierarchy, 124-cell SPICE rechar, custom 8T SRAM, and 3D-SPEF SDF-GLS/A7).",
+            "two_axes": "Separates Horizontal Subsystem Breadth (F_breadth: 0.45 for a single specialized codec IP with 32-PC chip top closed for NC-1/U0 only + D2 bank / D3 dual / D5 lane, vs 1.00-1.50 for multi-core SoCs) from Vertical Physical/Circuit/Signoff Depth (D_vert: 3.47-4.28 for 7nm sub-Vt dual-VT, 4L/5L hierarchy, 124-cell SPICE rechar + 4.8sigma ngspice-42 Sync IS, custom 8T SRAM, interior PDN, antenna repair, and 177/177 SDF-GLS / 16-blk A7).",
         },
         "pd_fit": {
             "formula": f"E_PD (pm) = {alpha_pd:.2f} * (I_comp)^{beta_pd:.3f}",
@@ -294,9 +294,9 @@ def build_parametric_unit_rate_model():
             "C_wp": 1.35,
             "C_rationale": "7nm sub-Vt (0.70->0.34V) multi-corner BSIM4 physics & rare-event 4.8sigma importance sampling (1.35x vs nominal).",
             "items": [
-                {"item": "Multi-V SPICE .lib characterization flow setup + QA (TT/SS, SLVT/LVT, 4 voltages)", "N": 1, "unit": "flow", "r": (1.00, 1.60, 2.50), "in_B1_N": 1},
+                {"item": "Multi-V SPICE .lib char flow + collision-free Dual-VT MIXED_LVT_SLVT libs & per-VT 55/90C leakage scaling", "N": 1.5, "unit": "flows", "r": (1.00, 1.60, 2.50), "in_B1_N": 1.5},
                 {"item": "Stock ASAP7 std cells (103) + custom GDS cells (21) characterized (amortized scripted rate)", "N": 124, "unit": "cells", "r": (0.015, 0.025, 0.040), "in_B1_N": 124},
-                {"item": "BSIM4 Monte Carlo campaigns (2k initial + 144k high-N IS + B2 bpb-area-yield + AVFS drop)", "N": 2, "unit": "MC campaigns", "r": (0.80, 1.40, 2.25), "in_B1_N": 1},
+                {"item": "BSIM4 Monte Carlo campaigns (2k + 144k IS + B2 + Rev-3 S9 8k SPICE clamps + 12-blk direct ngspice-42 4.8sigma Sync IS)", "N": 3, "unit": "MC campaigns", "r": (0.80, 1.40, 2.25), "in_B1_N": 2},
             ],
         },
         {
@@ -311,54 +311,54 @@ def build_parametric_unit_rate_model():
         },
         {
             "wp": "WP-4",
-            "name": "Macro Hardening, 587 Weight-Baked Macros & Multi-Pass Physical Layout/ECOs",
+            "name": "Macro Hardening, 587 Baked Macros & Rev-1->Rev-2->Rev-3 Physical MIXED_LVT_SLVT Layout/ECOs",
             "C_wp": 1.25,
-            "C_rationale": "4L hierarchy (1.60) x 7nm sub-Vt (1.45) x custom/587-baked (1.20) x OpenROAD reuse (0.65) x open-source scope (0.65) ~ 1.25x.",
+            "C_rationale": "4L/5L hierarchy (1.60) x 7nm sub-Vt dual-VT (1.48) x custom/587-baked (1.20) x OpenROAD reuse (0.60) x open-source scope (0.78) ~ 1.25x.",
             "items": [
-                {"item": "Unique macro/lane/bank/top P&R templates (Gen-1 CSE, LAGS, BitPar, exactnorm, coder, lane, bank, 32-PC top, Rev-2+8T banks, physical ICGx4 hero family)", "N": 10, "unit": "unique templates", "r": (0.45, 0.75, 1.25), "in_B1_N": 6},
+                {"item": "Unique macro/lane/bank/top P&R templates (Gen-1..BitPar, Rev-2+8T+ICGx4+PDN, Rev-3 repiped M=1024/bootclamp leaves, 10/10 MIXED_LVT_SLVT blocks: D5 1-lane, D3 2-lane, D2 1-PC 5L bank, U0 1-PC bank & SINGLE NC-1/U0-only 50.14M-equiv 32-PC top)", "N": 13, "unit": "unique templates", "r": (0.45, 0.75, 1.25), "in_B1_N": 7},
                 {"item": "Sharded trained GPU-weight-baked macro compiler & QA (587 instances; amortized scripted rate)", "N": 587, "unit": "baked macros", "r": (0.0025, 0.0045, 0.0080), "in_B1_N": 587},
-                {"item": "Substantial physical re-layout / CTS / H-tree / DCD / 8T-lane / abandoned-to-ICGx4 / BUG-18 ECO passes (14 passes incl. 7/9 ICGx4 closed + 2 converging)", "N": 14, "unit": "ECO passes", "r": (0.30, 0.55, 0.95), "in_B1_N": 3},
+                {"item": "Substantial physical re-layout / PDN / antenna / ICGx4 / 0-LVT-DFF swapMaster ECO passes (20 passes across Rev-1->Rev-2 PDN->Rev-3 10/10 sealed)", "N": 20, "unit": "ECO passes", "r": (0.30, 0.55, 0.95), "in_B1_N": 4},
             ],
         },
         {
             "wp": "WP-5",
-            "name": "Controller RTL/PnR (Rev-1->Rev-2), 32-PC Verif, 56/56 3D-SPEF SDF-GLS & All-37-App VCD Power",
+            "name": "Controller RTL/PnR (Rev-1->2->3 ECO11b), 177/177 SDF-GLS, 108/108 Strict-VT Power & Lossless Round-Trip",
             "C_wp": 1.25,
-            "C_rationale": "4-state 3D-SPEF SDF-GLS across 977k-cell zero-BB bank + 31.2M-equiv 32-PC + 56/56 ICGx4 + 1,828-replay 37-app VCD power + Wilson 47% debug reality (1.25x).",
+            "C_rationale": "4-state 3D-SPEF SDF-GLS across 10/10 Rev-3 hierarchy (50.14M-equiv top) + strict-VT power + timed lossless round-trip + Wilson 47% debug reality (1.25x).",
             "items": [
-                {"item": "Full HBM3E controller RTL + PnR generations (Rev-1 Tri-Mode+allocator+glue; Unified 512B Rev-2 e8afff89)", "N": 2, "unit": "controllers", "r": (1.20, 2.00, 3.20), "in_B1_N": 1},
-                {"item": "Independent verification & power harnesses (32-PC, 977k/1.18M 4-level SDF-GLS, 165k Rev-2 GLS, 120+48 VCD, 1,828-replay All-37-App VCD+SDF avg/peak/di/dt, 56/56 ICGx4 partial-mask SDF-GLS)", "N": 6, "unit": "signoff suites", "r": (0.60, 1.10, 1.85), "in_B1_N": 5.0},
-                {"item": "Tracked post-route / RTL bug-debug & closure cycles (BUG-01..18 + BUG-R2-01..09)", "N": 27, "unit": "bugs closed", "r": (0.06, 0.12, 0.22), "in_B1_N": 9},
+                {"item": "Full HBM3E controller RTL + PnR generations (Rev-1 Tri-Mode; Unified 512B Rev-2; Rev-3 Stage-K6 ECO11b 1.3375G/0.9283G MIXED_LVT_SLVT)", "N": 3, "unit": "controllers", "r": (1.20, 2.00, 3.20), "in_B1_N": 1},
+                {"item": "Independent verification & power harnesses (32-PC, Rev-2 GLS+37-app VCD, check_rev3_signoff.py + 177/177 Rev-3 GLS, 108/108 --strict-vt power + 169 leaves, 36/36+15/15 timed lossless round-trip)", "N": 9, "unit": "signoff suites", "r": (0.60, 1.10, 1.85), "in_B1_N": 6.5},
+                {"item": "Tracked post-route / RTL bug-debug & physical cliff closures (BUG-01..18, BUG-R2-01..09, R2-B06b, M5-M9 PDN, 1-fin LVT DFF cliff)", "N": 30, "unit": "bugs closed", "r": (0.06, 0.12, 0.22), "in_B1_N": 10},
             ],
         },
         {
             "wp": "WP-6",
-            "name": "Computer Architecture Invention, Right-Sized 5-Hero Lock, CPU/GPU Full-System Sim & Live Verilator Co-Sim",
+            "name": "Computer Architecture Invention, 5-Hero Lock, 16GB HBM Capacity Cliff & Stage-K6 Verilator Co-Sim",
             "C_wp": 1.20,
-            "C_rationale": "Dual-platform (64c CPU+CXL + GPU serving/training) + cycle-accurate RTL Verilator ABI & BW-limiter co-design (1.20x).",
+            "C_rationale": "Dual-platform (64c CPU 16GB HBM+DDR5/CXL + GPU serving/training + CXL AIC) + cycle-accurate RTL Verilator ABI & BW-limiter co-design (1.20x).",
             "items": [
-                {"item": "System memory architectures & specs (Regime-1/2 floorplan, CPU DRAM-cache 10-variant, GPU HBM, Unified Rev-2, Right-Sized 5-Hero v5.0 + UCIe)", "N": 5, "unit": "arch specs", "r": (0.75, 1.30, 2.10), "in_B1_N": 2.5},
+                {"item": "System memory architectures & specs (Regime-1/2, CPU 10-variant, GPU HBM, Rev-2, Right-Sized 5-Hero v5.0, Rev-3 Stage-K6 16GB HBM + Q4 64B/512B baseline)", "N": 5.5, "unit": "arch specs", "r": (0.75, 1.30, 2.10), "in_B1_N": 3.0},
                 {"item": "Full-system simulator builds & patches (Ramulator2/O3+CXL, Accel-Sim SM90+NVBit, Stage 1-4 Verilator ABI)", "N": 3, "unit": "sim stacks", "r": (0.90, 1.65, 2.65), "in_B1_N": 2.5},
-                {"item": "Major closed-loop campaigns (cache-line track, D11/D15 + Stage-4 zero-proxy regen, 1,888-run live Verilator token-bucket BW-limiter right-sizing audit)", "N": 3, "unit": "major campaigns", "r": (0.45, 0.80, 1.30), "in_B1_N": 2},
+                {"item": "Major closed-loop campaigns (cache-line, Stage-4 zero-proxy, 1,888-run BW-limiter, 1,642-run Rev-3 Stage-K6 + 64c 16GB capacity cliff)", "N": 4, "unit": "major campaigns", "r": (0.45, 0.80, 1.30), "in_B1_N": 2.5},
             ],
         },
         {
             "wp": "WP-7",
-            "name": "Cross-Layer Coordination, Rework Handoffs, Monograph, Dual Paper Outlines & Audit Closure",
+            "name": "Cross-Layer Coordination, Rework Handoffs, Monograph, Dual Paper Outlines & GitHub/Audit Closure",
             "C_wp": 1.15,
-            "C_rationale": "4-discipline cross-layer integration across 35 iterations & 9 reversals (Brooks coordination overhead 1.15x).",
+            "C_rationale": "4-discipline cross-layer integration across 40 iterations & 10 reversals (Brooks coordination overhead 1.15x).",
             "items": [
-                {"item": "Cross-layer design reviews & reversal handoffs across 4 stack levels (35 iterations / 9 reversals incl. right-sizing & ICGx4 abandonment)", "N": 9, "unit": "major reviews", "r": (0.25, 0.50, 0.90), "in_B1_N": 2},
-                {"item": "Monograph (LaTeX + HTML/SVG layout explorer), Architecture + Circuits HTML paper outlines & WEAKNESSES.md audit", "N": 1.35, "unit": "deliverables", "r": (2.50, 4.30, 7.20), "in_B1_N": 1.2},
+                {"item": "Cross-layer design reviews & reversal handoffs across 4 stack levels (40 iterations / 10 reversals incl. Rev-2->Rev-3)", "N": 10, "unit": "major reviews", "r": (0.25, 0.50, 0.90), "in_B1_N": 2},
+                {"item": "Monograph (LaTeX + HTML/SVG explorer), Rev-3 Arch+Circuits paper outlines/schematics, GitHub Pages & WEAKNESSES.md audit", "N": 1.6, "unit": "deliverables", "r": (2.50, 4.30, 7.20), "in_B1_N": 1.3},
             ],
         },
         {
             "wp": "WP-8",
-            "name": "A7 5-Pillar Open-Source Physical & Formal Signoff (LEC, SS-STA, PDNSim IR, LVS, Antenna, DFT Pilot)",
-            "C_wp": 0.85,
-            "C_rationale": "Open-source tool scope discount (0.85x vs commercial Calibre/PrimeTime/RedHawk full-chip closure; antenna/chip-DFT open).",
+            "name": "A7 Open-Source Dual-VT Physical & Formal Signoff (Rev-2 + Rev-3 16/16 LEC/LVS, Interior M5-M9 PDN, repair_antennas)",
+            "C_wp": 0.90,
+            "C_rationale": "Open-source tool scope discount (0.90x vs commercial Calibre/PrimeTime/RedHawk; closes 16/16 Dual-VT LEC/LVS, interior PDN & chip-wide antenna repair; DFT omitted).",
             "items": [
-                {"item": "Open-source signoff pillars across U0 + Rev-2 (LEC 83k cones, 35-corner SS STA, PDNSim+M7 ECO, 1.71M-FinFET LVS, 167k-net antenna, blk_tans4b DFT pilot)", "N": 6, "unit": "signoff pillars", "r": (0.55, 0.95, 1.55), "in_B1_N": 6},
+                {"item": "Open-source signoff pillars across Rev-2 & Rev-3 16-block matrix (16/16 Dual-VT LEC, 16/16 KLayout Dual-VT LVS, 5-corner Dual-VT OpenSTA, interior M5-M9 PDN <5% IR, chip-wide repair_antennas)", "N": 10, "unit": "signoff pillars", "r": (0.55, 0.95, 1.55), "in_B1_N": 7.5},
             ],
         },
     ]
@@ -429,13 +429,13 @@ def main():
     hw_b1_pw = sum(wps[i]["B1"]["PERT"] for i in (1, 2, 3, 4, 7))
 
     N_team = 5.5
-    cal_b0_low, eta_lo = critical_path_calendar(tot_b0["correlated_low_O_pw"], 8.5, N_team, 0.05)
-    cal_b0_pert, eta_ba = critical_path_calendar(tot_b0["PERT_expected_pw"], 12.0, N_team, 0.07)
-    cal_b0_high, eta_hi = critical_path_calendar(tot_b0["correlated_high_P_pw"], 17.0, N_team, 0.10)
+    cal_b0_low, eta_lo = critical_path_calendar(tot_b0["correlated_low_O_pw"], 10.5, N_team, 0.05)
+    cal_b0_pert, eta_ba = critical_path_calendar(tot_b0["PERT_expected_pw"], 15.0, N_team, 0.07)
+    cal_b0_high, eta_hi = critical_path_calendar(tot_b0["correlated_high_P_pw"], 21.0, N_team, 0.10)
 
-    cal_b1_low, _ = critical_path_calendar(tot_b1["correlated_low_O_pw"], 4.0, N_team, 0.05)
-    cal_b1_pert, _ = critical_path_calendar(tot_b1["PERT_expected_pw"], 5.8, N_team, 0.07)
-    cal_b1_high, _ = critical_path_calendar(tot_b1["correlated_high_P_pw"], 8.5, N_team, 0.10)
+    cal_b1_low, _ = critical_path_calendar(tot_b1["correlated_low_O_pw"], 4.5, N_team, 0.05)
+    cal_b1_pert, _ = critical_path_calendar(tot_b1["PERT_expected_pw"], 6.5, N_team, 0.07)
+    cal_b1_high, _ = critical_path_calendar(tot_b1["correlated_high_P_pw"], 9.5, N_team, 0.10)
 
     # Wilson verification share check on hardware WPs (WP-5 verif/GLS ~65% + WP-8 A7 + MC ~35% of WP-2)
     verif_est_pw = 0.65 * wps[4]["B0"]["PERT"] + wps[7]["B0"]["PERT"] + 0.35 * wps[1]["B0"]["PERT"]
@@ -464,27 +464,27 @@ def main():
     ext_pd_b1 = fits["pd_fit"]["our_project_pd_prediction"]["B1_linear"]
 
     # 1. External HW-Only (strict lower-bound scope vs our full-stack measured hours)
-    cal_exthw_only_b0, _ = critical_path_calendar(ext_hw_b0["pred_pw"], 9.0, N_team, 0.07)
-    cal_exthw_only_b1, _ = critical_path_calendar(ext_hw_b1["pred_pw"], 4.5, N_team, 0.07)
+    cal_exthw_only_b0, _ = critical_path_calendar(ext_hw_b0["pred_pw"], 11.5, N_team, 0.07)
+    cal_exthw_only_b1, _ = critical_path_calendar(ext_hw_b1["pred_pw"], 5.0, N_team, 0.07)
 
     # 2. External Full-HW Fit (WP-2..5+8) + Non-HW PERT (WP-1,6,7)
     ext_full_b0_pw = round(ext_hw_b0["pred_pw"] + non_hw_b0_pw, 1)
     ext_full_b1_pw = round(ext_hw_b1["pred_pw"] + non_hw_b1_pw, 1)
-    cal_ext_full_b0, _ = critical_path_calendar(ext_full_b0_pw, 12.0, N_team, 0.07)
-    cal_ext_full_b1, _ = critical_path_calendar(ext_full_b1_pw, 5.8, N_team, 0.07)
+    cal_ext_full_b0, _ = critical_path_calendar(ext_full_b0_pw, 15.0, N_team, 0.07)
+    cal_ext_full_b1, _ = critical_path_calendar(ext_full_b1_pw, 6.5, N_team, 0.07)
 
     # 3. External Hammer PD Fit (WP-4+8) + Remaining PERT (WP-1,2,3,5,6,7)
     ext_pd_full_b0_pw = round(ext_pd_b0["pred_pw"] + non_pd_b0_pw, 1)
     ext_pd_full_b1_pw = round(ext_pd_b1["pred_pw"] + non_pd_b1_pw, 1)
-    cal_ext_pd_b0, _ = critical_path_calendar(ext_pd_full_b0_pw, 12.0, N_team, 0.07)
-    cal_ext_pd_b1, _ = critical_path_calendar(ext_pd_full_b1_pw, 5.8, N_team, 0.07)
+    cal_ext_pd_b0, _ = critical_path_calendar(ext_pd_full_b0_pw, 15.0, N_team, 0.07)
+    cal_ext_pd_b1, _ = critical_path_calendar(ext_pd_full_b1_pw, 6.5, N_team, 0.07)
 
     external_anchored = {
         "framing_note": (
             "Primary external literature anchor (Hammer DAC'22, EPOCHS-1, Piton, Celerity) paired with "
-            "our conservative bottom-up parametric PERT model. Bottom-up PERT sits 37-48% below external "
+            "our conservative bottom-up parametric PERT model. Bottom-up PERT sits 33-54% below external "
             "HW fits because our open-source prototype stops short of full commercial tapeout verification "
-            "(32.1% verif share vs Wilson 56%)."
+            "(34.4% verif share vs Wilson 53-57%, dft_required=False, and 32-PC chip top closed for NC-1/U0 only)."
         ),
         "External_HW_Only_Strict_Scope_LowerBound": {
             "scope": "Hardware WPs ONLY (WP-2..5+8) from Fit B OLS, excluding ML (WP-1), full-sys arch (WP-6), and monograph (WP-7); compared against FULL-project measured hours (conservative scope asymmetry).",
@@ -515,7 +515,7 @@ def main():
             "B1_active_hr_mult": round((ext_pd_full_b1_pw * 40.0) / act_ba, 1),
         },
         "External_Full_HW_Anchored_Full_Stack": {
-            "scope": "External Pre-Si HW Fit B for WP-2..5+8 + Conservative Bottom-Up PERT for non-HW WP-1,6,7 (35.5 pw B0 / 22.7 pw B1).",
+            "scope": f"External Pre-Si HW Fit B for WP-2..5+8 + Conservative Bottom-Up PERT for non-HW WP-1,6,7 ({round(non_hw_b0_pw, 1)} pw B0 / {round(non_hw_b1_pw, 1)} pw B1).",
             "non_hw_PERT_B0_pw": round(non_hw_b0_pw, 1),
             "non_hw_PERT_B1_pw": round(non_hw_b1_pw, 1),
             "B0_pw": ext_full_b0_pw,
@@ -556,7 +556,7 @@ def main():
             "Wilson_verification_share_check": {
                 "our_hw_verif_signoff_share_pct": verif_share_pct,
                 "wilson_industry_benchmark_pct": "53-57% (56% in 2020; 47% debug share in 2024)",
-                "interpretation": "Our verification/signoff share (~32% of HW WPs) is well below commercial industry's 56%, quantitatively reflecting our explicit caveat that verification is not yet complete to commercial foundry tapeout standard.",
+                "interpretation": f"Our verification/signoff share ({verif_share_pct}% of HW WPs) is below commercial industry's 53-57%, quantitatively reflecting our explicit caveat that open-source prototype signoff omits commercial foundry checks (DFT/ATPG, dynamic IR/EM/SI) and closes full 32-PC chip top for NC-1/U0 only.",
             },
         },
         "critical_path_calendar_model": {
@@ -564,7 +564,7 @@ def main():
             "N_team": N_team,
             "c_comm": {"low": 0.05, "base": 0.07, "high": 0.10},
             "eta": {"low_friction": eta_lo, "base": eta_ba, "high_friction": eta_hi},
-            "T_serial_wk": {"B0": [8.5, 12.0, 17.0], "B1": [4.0, 5.8, 8.5]},
+            "T_serial_wk": {"B0": [10.5, 15.0, 21.0], "B1": [4.5, 6.5, 9.5]},
             "B0_calendar_weeks": {"low": cal_b0_low, "PERT_base": cal_b0_pert, "high": cal_b0_high},
             "B1_calendar_weeks": {"low": cal_b1_low, "PERT_base": cal_b1_pert, "high": cal_b1_high},
         },

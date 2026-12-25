@@ -1,0 +1,446 @@
+{
+  "assumptions": {
+    "person_week_hours": 40,
+    "reference_team_size": "5-6 experienced specialists (ML, custom circuits/MC, SRAM/layout, P&R, RTL/verif, physical signoff, computer architecture)",
+    "scope_boundary": "Matched strictly to documented open-source ASAP7/OpenROAD/ngspice/KLayout/Yosys/Verilator/Accel-Sim Rev-3 research-prototype scope (10/10 SHA-locked MIXED_LVT_SLVT blocks: 32-PC full-chip top closed for NC-1/U0 only; D2 closed to 1-PC 5L bank; D3 to 2-lane dual tile; D5 to 1-lane tile; shared pc_hbm3e_ctrl_rev3; interior M5-M9 PDN; chip-wide repair_antennas; 16/16 Dual-VT LEC/LVS). Explicitly EXCLUDES commercial foundry PDK/golden signoff (Calibre/PrimeTime-SI/RedHawk-SC), scan DFT/ATPG (dft_required=False), full chip-top physical integration for D2/D3/D5, CPU-corpus weight baking across all codecs, dynamic IR/EM/crosstalk/CMP fill/ESD, and post-silicon bring-up.",
+    "maturity_placement": "Qualitative boundary (no unmeasured readiness percentage claimed): exceeds typical academic architecture papers in physical/formal/MC/GLS depth while stopping short of commercial foundry tapeout (reflected quantitatively in 34.4% hardware verification share vs. Wilson Research Group 53-57%).",
+    "epistemic_label": "COUNTERFACTUAL MODEL (assumption-driven engineering estimate; NOT measured telemetry)."
+  },
+  "work_packages": [
+    {
+      "wp": "WP-1",
+      "name": "ML Architecture Exploration, Pivots & 40-Fold Corpus Validation",
+      "roles": "ML Systems / Compression Researcher",
+      "scope": "DiffLogic/LUT/VQ pruning; HashFormerV1->V3 (W1.58xA4+ReLU^2+Tied+Copy); MoE->Pure-Dense pivot; ExactNorm+ShiftRescale; FT_BootClamp training; 21-WL CPU + 19-WL GPU SHA-256 dedup & 40-fold LOO; E1 M=1024 25.18 GB + 2.02M BIST-clamped exact eval.",
+      "low_pw": 6.0,
+      "base_pw": 10.0,
+      "high_pw": 18.0,
+      "b1_linear_pw": 6.0,
+      "b2b_novar_linear_pw": 5.0,
+      "b3_reduced_pw": 5.0,
+      "basis": "Low: ready GPU pipeline; Base: iterative pivots + 40-fold LOO + E1 BIST-clamped; High: multi-researcher rebuilds."
+    },
+    {
+      "wp": "WP-2",
+      "name": "Stock Std-Cell (103) + Custom Cell (21) Multi-V SPICE Rechar & High-Sigma MC",
+      "roles": "Library / Custom Circuit Engineer",
+      "scope": "Full transistor-level SPICE recharacterization of 103/103 used stock ASAP7 std cells (asap7_used71) + 21/21 custom GDS cells (mirror adder, 7:3 counter, 4b TCFF) across 0.70/0.50/0.40/0.34V (TT/SS, SLVT/LVT); 2,000-sample + 144,000-trial IS BSIM4 MC; variable-sigma clamp curves & B2 bpb-area-yield tradeoff; AVFS eval & drop.",
+      "low_pw": 6.0,
+      "base_pw": 10.0,
+      "high_pw": 16.0,
+      "b1_linear_pw": 7.5,
+      "b2b_novar_linear_pw": 1.5,
+      "b3_reduced_pw": 1.0,
+      "basis": "Includes full 124-cell multi-V/multi-corner SPICE .lib recharacterization (stock ASAP7 lacks low-V libs) plus 2 MC campaigns incl. 144k IS tail closure."
+    },
+    {
+      "wp": "WP-3",
+      "name": "Custom 6T->8T->Compact v2 8T SRAM/ROM Compiler & Multi-Corner Char",
+      "roles": "Memory Circuit / Layout Engineer",
+      "scope": "Initial v6-ECO 8T SRAMs; 15 compiled 1:1:1 6T HD SRAM/ROM/replica arrays (507 KB); B11 BSIM4 SNM audit -> full 12-macro Decoupled-Read 8T redesign (2.0x area) -> Compact v2 8T bitcell re-spin (1.30x area, WL boost, 48/48 corners).",
+      "low_pw": 4.5,
+      "base_pw": 9.0,
+      "high_pw": 15.5,
+      "b1_linear_pw": 5.0,
+      "b2b_novar_linear_pw": 2.0,
+      "b3_reduced_pw": 2.0,
+      "basis": "Updated +1 pw Base to capture the Compact v2 8T bitcell re-spin (2.0x -> 1.30x area) & 48-corner char."
+    },
+    {
+      "wp": "WP-4",
+      "name": "Macro Hardening, 587 Weight-Baked Macros & Multi-Pass Layout/ECOs",
+      "roles": "Physical Design (P&R) Engineer(s)",
+      "scope": "Gen-1 CSE + 2.1M full-flow; LAGS->BitPar_TDM1 switch; v6-ECO + v2 leaf macros; 587/587 GPU-weight-baked macros; B2+A8 BootClamp/normalizer; E1 M=1024 coder; bank/top + BUG-03..08b (6-tile H-tree + 264x INVx13 zero-DCD top) + Compact v2 8T baked lanes (BUG-15/16).",
+      "low_pw": 9.0,
+      "base_pw": 15.5,
+      "high_pw": 26.5,
+      "b1_linear_pw": 9.5,
+      "b2b_novar_linear_pw": 7.5,
+      "b3_reduced_pw": 4.5,
+      "basis": "Updated +1.5 pw Base for BUG-08a/b zero-DCD top clock rebuild & Compact v2 8T baked-lane re-layouts (BUG-15/16)."
+    },
+    {
+      "wp": "WP-5",
+      "name": "Controller RTL/PnR (Rev-1->Rev-2), 32-PC Verif, SDF-GLS & All-5 VCD Power",
+      "roles": "RTL Design & Verification Engineer(s)",
+      "scope": "Tri-Mode cap_bw + allocator + N-way glue; Unified 512B Rev-2 RTL + PnR (e8afff89) + BUG-17 ICGx4 clock-root ECO; 4-state post-route verif; 32-PC 1 TB/s; 836k-cell bank & 165k-cell Rev-2 3D-SPEF SDF-GLS; 120+48-replay & All-5 full-chip VCD power; 26+ RTL/netlist bugs (BUG-01..17, BUG-R2-01..09).",
+      "low_pw": 8.0,
+      "base_pw": 14.5,
+      "high_pw": 24.5,
+      "b1_linear_pw": 9.0,
+      "b2b_novar_linear_pw": 7.5,
+      "b3_reduced_pw": 5.0,
+      "basis": "Updated +1.5 pw Base for BUG-10..14 deadlocks, BUG-17 Rev-2 ECO + 28/28 SDF-GLS, and All-5 Rev-2/8T VCD power."
+    },
+    {
+      "wp": "WP-6",
+      "name": "Computer Architecture Invention, CPU/GPU Full-System Sim & Stage 1-4 Verilator Co-Sim",
+      "roles": "Computer Architect / Performance Modeling Engineer",
+      "scope": "System-architecture invention & co-design: Regime 1 (PHY/base-die) vs Regime 2 (I/O chiplet + shoreline package floorplan); 64c CPU compressed HBM DRAM-cache in front of DDR5/CXL (10 architectural variants); GPU flat compressed HBM serving/training (Llama-3-70B/405B, adaptive bypass, N_MSHR=32, 32KB DBC); Unified Rev-2 spec; Ramulator2/O3 + patched Accel-Sim + NVBit traces + Stage 1-4 live Verilator RTL co-sim (incl. D11/D15 & zero-proxy e8afff89/M=1024 BIST-clamped regen).",
+      "low_pw": 8.0,
+      "base_pw": 14.0,
+      "high_pw": 22.0,
+      "b1_linear_pw": 9.0,
+      "b2b_novar_linear_pw": 8.0,
+      "b3_reduced_pw": 4.5,
+      "basis": "Credits both original computer-architecture development (CPU DRAM-cache + GPU HBM + Regime-2 package floorplanning + Unified Rev-2 spec) and simulator/Verilator co-sim infrastructure."
+    },
+    {
+      "wp": "WP-7",
+      "name": "Cross-Layer Coordination, Rework Handoffs, Monograph & Audit Closure",
+      "roles": "Tech Lead / All Specialists",
+      "scope": "Cross-discipline spec reviews across 4 layers & 7 reversals; 27-page LaTeX + interactive HTML monograph & layout explorer; independent WEAKNESSES.md audit & closure tracking.",
+      "low_pw": 5.0,
+      "base_pw": 9.0,
+      "high_pw": 16.0,
+      "b1_linear_pw": 5.0,
+      "b2b_novar_linear_pw": 4.5,
+      "b3_reduced_pw": 4.0,
+      "basis": "Low: co-located tiger team; Base: reviews + full monograph/explorer/audit; High: siloed handoff queues."
+    },
+    {
+      "wp": "WP-8",
+      "name": "Open-Source Physical & Formal Signoff Suite (A7: LEC, SS-STA, IR+PDN ECO, LVS, Antenna, DFT Pilot)",
+      "roles": "Physical Verification / Signoff Engineer",
+      "scope": "Formal LEC (Yosys/ABC, 8/8 blocks, 83,679 cones); 35/35 native-SPEF SS slow-corner OpenSTA; PDNSim static IR-drop (7.9M-node top, catching & fixing M7 PDN bug); KLayout hierarchical LVS (12/12 clean, 1.71M FinFETs on Rev-2); 167k-net M1-M9 antenna audit; blk_tans4b 100% scan/DFT pilot.",
+      "low_pw": 3.0,
+      "base_pw": 5.0,
+      "high_pw": 8.0,
+      "b1_linear_pw": 5.0,
+      "b2b_novar_linear_pw": 5.0,
+      "b3_reduced_pw": 0.0,
+      "basis": "New dedicated WP capturing the 5-pillar open-source A7 signoff suite (previously omitted); B3 academic single-point drops A7."
+    }
+  ],
+  "totals": {
+    "effort_person_weeks": {
+      "low": 49.5,
+      "base": 87.0,
+      "high": 146.5
+    },
+    "effort_engineer_hours": {
+      "low": 1980.0,
+      "base": 3480.0,
+      "high": 5860.0
+    },
+    "calendar_weeks_5to6_team": {
+      "low": 15.0,
+      "base": 24.0,
+      "high": 42.0
+    },
+    "calendar_days_5to6_team": {
+      "low": 105.0,
+      "base": 168.0,
+      "high": 294.0
+    }
+  },
+  "comparable_speedup_ratios": {
+    "wall_clock_schedule_compression": {
+      "formula": "Counterfactual Team Calendar Days / Observed Elapsed Wall-Clock Days",
+      "observed_denominator_days": 27.92,
+      "observed_denominator_weeks": 3.99,
+      "low": 3.8,
+      "base": 6.0,
+      "high": 10.5
+    },
+    "human_effort_leverage": {
+      "formula": "Counterfactual Human Engineer-Hours / Observed Matt Active Human Hours (AGY+Claude)",
+      "observed_denominator_hours": {
+        "tight_G5m_p2m": 53.14,
+        "base_G15m_p2m": 78.19,
+        "loose_G30m_p5m": 108.77
+      },
+      "at_base_human_hours": {
+        "low": 25.3,
+        "base": 44.5,
+        "high": 74.9
+      },
+      "joint_uncertainty_envelope": {
+        "min_lowCF_over_highHuman": 18.2,
+        "base_over_base": 44.5,
+        "max_highCF_over_lowHuman": 110.3
+      }
+    },
+    "total_active_execution_hour_ratio": {
+      "formula": "Counterfactual Human Engineer-Hours / (Observed Active Human Hours + Aggregate Parallel Agent-Hours)",
+      "observed_denominator_hours": {
+        "low_bound": 273.14,
+        "base_G15m_g10m": 484.28,
+        "high_bound": 628.38
+      },
+      "at_base_total_active_hours": {
+        "low": 4.1,
+        "base": 7.2,
+        "high": 12.1
+      },
+      "joint_uncertainty_envelope": {
+        "min_lowCF_over_highActive": 3.2,
+        "base_over_base": 7.2,
+        "max_highCF_over_lowActive": 21.5
+      }
+    }
+  },
+  "alternative_baselines": {
+    "B0_path_matched_full_scope": {
+      "label": "B0. Path-Matched Full Co-Design (incl. 7 reversals & A7)",
+      "same_scope_comparable": true,
+      "effort_person_weeks": {
+        "low": 49.5,
+        "base": 87.0,
+        "high": 146.5
+      },
+      "effort_engineer_hours": {
+        "low": 1980.0,
+        "base": 3480.0,
+        "high": 5860.0
+      },
+      "calendar_weeks": {
+        "low": 15.0,
+        "base": 24.0,
+        "high": 42.0
+      },
+      "calendar_days": {
+        "low": 105.0,
+        "base": 168.0,
+        "high": 294.0
+      },
+      "wall_clock_multiplier": {
+        "low": 3.8,
+        "base": 6.0,
+        "high": 10.5
+      },
+      "human_hour_multiplier_at_base": {
+        "low": 25.3,
+        "base": 44.5,
+        "high": 74.9
+      },
+      "human_hour_joint_envelope": {
+        "min": 18.2,
+        "base": 44.5,
+        "max": 110.3
+      },
+      "total_active_hour_multiplier_at_base": {
+        "low": 4.1,
+        "base": 7.2,
+        "high": 12.1
+      },
+      "total_active_hour_joint_envelope": {
+        "min": 3.2,
+        "base": 7.2,
+        "max": 21.5
+      }
+    },
+    "B1_oracle_spec_linear_same_ip": {
+      "label": "B1. Standard Linear ('Oracle-Spec'), Same Final IP (zero detours)",
+      "same_scope_comparable": true,
+      "note": "Conservative lower-bound floor assuming a team magically knew the converged final spec up front without paying for any of the 7 reversals.",
+      "effort_person_weeks": {
+        "low": 32.0,
+        "base": 56.0,
+        "high": 96.0
+      },
+      "effort_engineer_hours": {
+        "low": 1280.0,
+        "base": 2240.0,
+        "high": 3840.0
+      },
+      "calendar_weeks": {
+        "low": 10.0,
+        "base": 16.0,
+        "high": 27.0
+      },
+      "calendar_days": {
+        "low": 70.0,
+        "base": 112.0,
+        "high": 189.0
+      },
+      "wall_clock_multiplier": {
+        "low": 2.5,
+        "base": 4.0,
+        "high": 6.8
+      },
+      "human_hour_multiplier_at_base": {
+        "low": 16.4,
+        "base": 28.6,
+        "high": 49.1
+      },
+      "human_hour_joint_envelope": {
+        "min": 11.8,
+        "base": 28.6,
+        "max": 72.3
+      },
+      "total_active_hour_multiplier_at_base": {
+        "low": 2.6,
+        "base": 4.6,
+        "high": 7.9
+      },
+      "total_active_hour_joint_envelope": {
+        "min": 2.0,
+        "base": 4.6,
+        "max": 14.1
+      }
+    },
+    "B2a_no_variation_path_matched": {
+      "label": "B2a. No Variation / 0.70V Nominal Only (path-matched; reduced scope)",
+      "same_scope_comparable": false,
+      "note": "Asymmetric scope (our observed hours include variation work omitted here). Technically breaks HBM3E break-even energy at 0.70V or 7nm U0 base-die fit at 0.55V.",
+      "effort_person_weeks": {
+        "low": 35.0,
+        "base": 63.0,
+        "high": 108.0
+      },
+      "effort_engineer_hours": {
+        "low": 1400.0,
+        "base": 2520.0,
+        "high": 4320.0
+      },
+      "calendar_weeks": {
+        "low": 11.0,
+        "base": 18.0,
+        "high": 31.0
+      },
+      "calendar_days": {
+        "low": 77.0,
+        "base": 126.0,
+        "high": 217.0
+      },
+      "wall_clock_multiplier": {
+        "low": 2.8,
+        "base": 4.5,
+        "high": 7.8
+      },
+      "human_hour_multiplier_at_base": {
+        "low": 17.9,
+        "base": 32.2,
+        "high": 55.3
+      },
+      "human_hour_joint_envelope": {
+        "min": 12.9,
+        "base": 32.2,
+        "max": 81.3
+      },
+      "total_active_hour_multiplier_at_base": {
+        "low": 2.9,
+        "base": 5.2,
+        "high": 8.9
+      },
+      "total_active_hour_joint_envelope": {
+        "min": 2.2,
+        "base": 5.2,
+        "max": 15.8
+      }
+    },
+    "B2b_no_variation_linear": {
+      "label": "B2b. No Variation / 0.70V Nominal Only (linear; reduced scope)",
+      "same_scope_comparable": false,
+      "note": "Asymmetric scope; drops both detours and variation/low-V/8T SRAM.",
+      "effort_person_weeks": {
+        "low": 24.0,
+        "base": 41.0,
+        "high": 70.0
+      },
+      "effort_engineer_hours": {
+        "low": 960.0,
+        "base": 1640.0,
+        "high": 2800.0
+      },
+      "calendar_weeks": {
+        "low": 8.0,
+        "base": 12.0,
+        "high": 21.0
+      },
+      "calendar_days": {
+        "low": 56.0,
+        "base": 84.0,
+        "high": 147.0
+      },
+      "wall_clock_multiplier": {
+        "low": 2.0,
+        "base": 3.0,
+        "high": 5.3
+      },
+      "human_hour_multiplier_at_base": {
+        "low": 12.3,
+        "base": 21.0,
+        "high": 35.8
+      },
+      "human_hour_joint_envelope": {
+        "min": 8.8,
+        "base": 21.0,
+        "max": 52.7
+      },
+      "total_active_hour_multiplier_at_base": {
+        "low": 2.0,
+        "base": 3.4,
+        "high": 5.8
+      },
+      "total_active_hour_joint_envelope": {
+        "min": 1.5,
+        "base": 3.4,
+        "max": 10.3
+      }
+    },
+    "B3_reduced_single_point_nc1": {
+      "label": "B3. Reduced-Spec Single-Point NC-1 (stock cells, 0.70V, 3 macros, no A7)",
+      "same_scope_comparable": false,
+      "note": "Asymmetric scope; typical small academic prototype. Even this stripped-down spec requires more calendar & human time than our full 5-point stack.",
+      "effort_person_weeks": {
+        "low": 15.0,
+        "base": 26.0,
+        "high": 46.5
+      },
+      "effort_engineer_hours": {
+        "low": 600.0,
+        "base": 1040.0,
+        "high": 1860.0
+      },
+      "calendar_weeks": {
+        "low": 5.0,
+        "base": 8.0,
+        "high": 14.0
+      },
+      "calendar_days": {
+        "low": 35.0,
+        "base": 56.0,
+        "high": 98.0
+      },
+      "wall_clock_multiplier": {
+        "low": 1.3,
+        "base": 2.0,
+        "high": 3.5
+      },
+      "human_hour_multiplier_at_base": {
+        "low": 7.7,
+        "base": 13.3,
+        "high": 23.8
+      },
+      "human_hour_joint_envelope": {
+        "min": 5.5,
+        "base": 13.3,
+        "max": 35.0
+      },
+      "total_active_hour_multiplier_at_base": {
+        "low": 1.2,
+        "base": 2.1,
+        "high": 3.8
+      },
+      "total_active_hour_joint_envelope": {
+        "min": 1.0,
+        "base": 2.1,
+        "max": 6.8
+      },
+      "calendar_weeks_2to3_eng": {
+        "low": 6.0,
+        "base": 10.0,
+        "high": 17.0
+      }
+    },
+    "B4_commercial_foundry_tapeout_context": {
+      "label": "B4. Commercial Foundry Tapeout (context only \u2014 NOT a speedup numerator)",
+      "same_scope_comparable": false,
+      "effort_person_weeks_range": "110-250+ pw",
+      "calendar_months_range": "9-18 months (6-10 specialists)",
+      "note": "Includes commercial 7nm/3nm PDK, Calibre/PrimeTime-SI/RedHawk-SC golden signoff, full antenna/DFT/ATPG/EM/dynamic-IR/fill/ESD, excluding post-silicon bring-up. Scope-mismatched vs. open-source prototype."
+    }
+  }
+}
