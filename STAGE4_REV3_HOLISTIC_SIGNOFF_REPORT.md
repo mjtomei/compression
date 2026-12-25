@@ -1,18 +1,18 @@
-# Rev-3 Stage-4 Holistic Signoff Rollup (10/10 Final SHA-Locked)
+# Rev-3 Stage-4 Holistic Signoff Rollup (10/10 Final SHA-Locked + `3.0σ` Arch Refresh)
 
-- **Generated (UTC):** `2026-12-25T09:52:33Z`
+- **Generated (UTC):** `2026-12-25T16:55:54Z`
 - **Spec:** `REV3_SIGNOFF_SPEC.json` (`rev3_signoff_spec_v1.0` — `timing_vt == power_vt == MIXED_LVT_SLVT`, `synthetic_vt_remap = False`, `0` AVFS, `0-LVT-DFF`, Compact-v2 `8T` SRAMs only)
-- **Sealed Teams (5/5 = 100.00% COMPLETE):** `%49` Physical (`10/10` 0-DRC) | `%50` Controller (`fc24591f28e0`) | `%51` A7+SyncIS (`16/16` LEC/LVS, `12/12` `3.0σ`, `9/9` Core `4.8σ`) | `%52` S9 (`8,000` SPICE trials) | `%54` Gatekeeper + `36/36` Roundtrip | `%55` SDF-GLS (`177/177` GREEN) | `%57` Power (`10/10` blocks, `108/108` live `--strict-vt` replays)
+- **Sealed Teams (5/5 = 100.00% COMPLETE):** `%49` Physical (`10/10` 0-DRC) | `%50` Controller (`fc24591f28e0`) | `%51` A7+SyncIS (`16/16` LEC/LVS, `12/12` `3.0σ`, `9/9` Core `4.8σ`) | `%52` S9 (`8,000` SPICE trials) | `%54` Gatekeeper + `36/36` Roundtrip | `%55` SDF-GLS (`177/177` GREEN) | `%57` Power (`10/10` blocks, `108/108` live `--strict-vt` replays) | `%42`/`%39` Arch Sims (`3.0σ` `MIXED_LVT_SLVT` + live `%57` 3nm Watts)
 
 ## 1. Master Gate Status Summary
 
 | Domain | Owner | Status | Key Metrics |
 |--------|-------|--------|-------------|
 | S9 +80ps SPICE & Per-Supply Clamps | `%52` | **PASS** | `8,000` SPICE trials, `0` escapes, per-supply `070v/055v/050v` clamp maps |
-| GPU 16-WL Verilator (Hero 1/2/3) | `%42` | **PASS** | `Stage-K6` (`e5c14be69c9e`), `1,120/1,120`, min=`0.9802×` (`>=0.95×`), `to=0`, `1.50T` clean=`True` |
+| GPU 16-WL Verilator (Hero 1/2/3, `3.0σ` `MIXED_LVT_SLVT`) | `%42` | **PASS** | `Stage-K6` (`e5c14be69c9e`), `1,024` pts, min=`0.9813×`, `to=0`; Hero 2a `0.50V 3.0σ` `U0`: `gemv=1.129×`, `sdpa=1.109×`, wc=`12.73W`/stk (`<15W`), `tok/J=+3.89%` (`1.10×` vs 2×TP2) |
 | CPU 21-WL Verilator (Hero 4, 2.0×) | `%56` | **CHECK_GATES** | `Stage-K6` (`e5c14be69c9e`), `334/334`, `to=0`, `0` quorum splits; `U0` DDR5=`1.014×`/CXL3=`1.0254×`, `D2`=`1.0212×`/`1.0207×` vs Q4U (`1.95–2.53×` vs DM) |
-| CPU 16 GB Multi-Core Capacity Cliff (vs `Uncomp_2Mode`) | `%39` | **PASS** | CXL3 @32GB: `U0`=`2.63–3.90×` (`D2`=`1.95–2.88×`); DDR5 @32GB: `U0`=`1.39–2.24×`; AES=`1.00×`; 128MB-check=`2.96×` |
-| Hero 5 Off-Pkg CXL 3.0 AIC (128 GB/s) | `%39` | **PASS** | `188/188` (`to=0`), `0.55V`: `D5`=`1.0054×` Q4U / `2.3382×` DM, `D3`=`1.0115×` / `2.3523×` |
+| CPU 16 GB Multi-Core Capacity Cliff (vs `Uncomp_2Mode`, `3.0σ`) | `%39` | **PASS** | `0.70V` CXL3 @32GB: `U0`=`2.63–3.90×` (`D2`=`1.95–2.88×`), DDR5=`1.39–2.24×`, AES=`1.00×` (`1.53W` ICG); **`0.50V 3.0σ`**: `U0`=`2.53×` @ **`2.70W`** 3nm; **`AR-16` worst**: `U0`=`2.82×` |
+| Hero 5 Off-Pkg CXL 3.0 AIC (`128 GB/s`, `3.0σ` `MIXED_LVT_SLVT`) | `%39` | **PASS** | `188/188` (`to=0`), `0.55V`: `D3`=`2.1733×` DM / `1.0332×` Q4U (**`9.53W`** 3nm), `D5`=`2.1605×` / `1.0271×` (`34.93W`); `0.50V 3.0σ`: `D3`=`1.9339×` (**`7.12W`**), `D5`=`1.9483×` (**`27.85W`**) |
 | Physical `pc_hbm3e_ctrl_rev3` ECO11b | `%50` | **PASS** | `fc24591f28e0` (`179,210`c, `16.7%L/83.3%SL`, `0.06159mm²`), `0.70V`=`1.3375G`, `0.50V`=`0.9283G`, FF hold=`+4.6ps`, 0 DRC, IR=`3.74%/0.98%` |
 | A7 16-Block Dual-VT LEC/LVS + BSIM4 Sync IS | `%51` | **SEALED (HONEST)** | `16/16` LEC `PROVEN_EQUIV`, `16/16` KLayout LVS `CLEAN`, **`12/12` `0.50V 3.0σ` PASS**, **`9/9` Core `4.8σ` PASS**; `3/3` Wave-3 wrappers at pure-SLVT `0.262–0.292 GHz` `4.8σ` ceiling |
 | Post-Route Whole-Bank Lossless Roundtrip | `%54` | **PASS** | `36/36` 512B pages (`6` clamp configs), `147,456` bits (`0` errs), `sw_ref`=`36/36 (100.00%)`, 8T DBC=`252/252` |

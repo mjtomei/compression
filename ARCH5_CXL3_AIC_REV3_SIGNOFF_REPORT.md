@@ -1,26 +1,19 @@
-# Hero Architecture 5 (`arch5_offpkg_cxl3_aic`) — Rev-3 Stage-K6 Verilator Signoff Report
+# Hero Architecture 5 (`arch5_offpkg_cxl3_aic`) — Sealed `3.0σ` `MIXED_LVT_SLVT` Rev-3 Verilator Signoff
 
-- **Owner:** `%39` (`arch-sim-lead`)
+- **Owner:** `%39` (`arch-sim-lead`) | **Silicon Lock:** `3.0σ` `MIXED_LVT_SLVT` (`ctrl=fc24591f28e0`, `D3=30a3b70c502b`, `D5=d512ec061b59`)
 - **Backing Tier:** Off-Package CXL 3.0 x16 AIC (`128 GB/s` full-duplex, `300 ns` RTT, `4 ns` fabric, `128 GB/s` codec cap)
 - **RTL / Bridge / Driver:** `pc_hbm3e_ctrl_rev3.v` (`e5c14be69c9e9e8f`), `libhbm_rev3_rtl_cosim.so` (`807073e330e7`), `libhbm_dramcache_rev3_verilator_cosim.so` (`567a1f2bbadb`)
-- **VT Lock:** `timing_vt == power_vt == MIXED_LVT_SLVT` (zero AVFS, 12/12 8T SRAMs)
-- **Integrity:** `188/188` runs, `timeouts = 0`, `non_zero_rc = 0`, wall `2965.0s`
+- **Integrity:** `188/188` runs, `timeouts = 0`, `non_zero_rc = 0`, wall `728.1s`
 
-## Summary Matrix
+## Summary Matrix (Exact Sealed `3.0σ` Clocks + Inline `%57` `90°C` 3nm Watts)
 
-| Rail | Codec | Split | 512B Enc/Dec (ns) | vs `Uncomp_DM` | vs `Uncomp_Q4` | Worst WL vs `Q4U` | Avg `codec_clk` | Modes (1W/Comp/Uncomp) | Quorum |
-|------|-------|-------|-------------------|----------------|----------------|-------------------|-----------------|------------------------|--------|
-| `055v` | `D5` | `seen` (21) | `1063.5 / 1063.5` | **2.338×** | **1.005×** | `0.879×` (`columnar_duckdb`) | `14.8%` | `1/0/20` | PASS |
-| `055v` | `D5` | `heldout` (5) | `1063.5 / 1063.5` | **2.338×** | **0.970×** | `0.934×` (`npb_cg`) | `18.2%` | `0/0/5` | PASS |
-| `055v` | `D3` | `seen` (21) | `888.7 / 888.7` | **2.352×** | **1.012×** | `0.908×` (`npb_cg`) | `14.0%` | `1/0/20` | PASS |
-| `055v` | `D3` | `heldout` (5) | `888.7 / 888.7` | **2.378×** | **0.987×** | `0.908×` (`npb_cg`) | `18.3%` | `0/0/5` | PASS |
-| `050v` | `D5` | `seen` (21) | `1617.0 / 1617.0` | **2.052×** | **0.988×** | `0.850×` (`zstd_compress`) | `17.0%` | `1/0/20` | PASS |
-| `050v` | `D5` | `heldout` (5) | `1617.0 / 1617.0` | **2.011×** | **0.966×** | `0.856×` (`sqlite_olap`) | `20.9%` | `0/0/5` | PASS |
-| `050v` | `D3` | `seen` (21) | `1611.1 / 1611.1` | **2.057×** | **0.990×** | `0.859×` (`zstd_compress`) | `17.6%` | `1/0/20` | PASS |
-| `050v` | `D3` | `heldout` (5) | `1611.1 / 1611.1` | **2.044×** | **0.982×** | `0.947×` (`npb_cg`) | `22.4%` | `0/0/5` | PASS |
-
-## Key Architectural Findings (Honest Silicon-Derived S6 Latency)
-
-1. **Zero-Timeout, Unanimous-Quorum Hardware Closure:** All `188/188` real Verilator `pc_hbm3e_ctrl_rev3` (Stage-K6 `e5c14be69c9e`) runs across `0.55V` & `0.50V` (`D5` + `D3`, 21 seen + 5 held-out WLs + matched `Uncomp_DM` and `Uncomp_Q4` baselines at `128 GB/s / 300 ns` CXL 3.0 AIC) completed with **`0` timeouts, `0` non-zero return codes, and `100%` unanimous 4-pin Global Stack Quorum**.
-2. **2.05×–2.38× vs `Uncomp_DM` and Full Protection vs `Uncomp_Q4`:** Under honest S6 silicon-derived 512B decode latencies (`888.7 ns` `D3` / `1,063.5 ns` `D5` at `0.55V`; `1,611.1–1,617.0 ns` at `0.50V`), decode latency is `3.0–5.4×` longer than the `300 ns` CXL 3.0 backing RTT. The Stage-K6 4-Wall Roofline Engine cleanly detects this (`Modes = 1/0/20`: `DC_1W_64B` on thrashing `crypto_aes_sha256`, `DC_Q4_UNCOMP` on the remaining 20/21 WLs), delivering **`1.005×` (`D5`) / `1.012×` (`D3`) vs `Uncomp_Q4`** (`2.338×` / `2.352×` vs `Uncomp_DM`) at `0.55V` without collapsing under `1+ µs` decompression.
-3. **Hero 5 Deployment Scope:** On an off-package CXL 3.0 AIC, `D5`/`D3` provide `2.02–2.90×` **cold-memory capacity expansion** (backing tier against `10+ µs` NVMe/SSD paging or `>2×` oversubscribed memory pools where `1 µs` decode beats a page fault by `10×+`), while the Rev-3 3-mode hardware controller guarantees zero foreground slowdown during hot `300 ns` CXL DRAM-cache phases.
+| Rail | Codec | Split | f_ctrl / f_lane | 512B Enc/Dec (ns) | vs `Uncomp_DM` | vs `Uncomp_Q4` | Avg `codec_clk` | Lanes (128GB/s) | Avg 3nm W | Modes (1W/Comp/Uncomp) | Quorum |
+|------|-------|-------|-----------------|-------------------|----------------|----------------|-----------------|----------------:|----------:|------------------------|--------|
+| `055v` | `D5` | `seen` (21) | `0.534G / 0.722G` | `765.5 / 765.5` | **2.160×** | **1.027×** | `11.9%` | 178 | **34.93W** | `1/0/20` | PASS |
+| `055v` | `D5` | `heldout` (5) | `0.534G / 0.722G` | `765.5 / 765.5` | **2.194×** | **1.007×** | `15.1%` | 178 | **42.58W** | `0/0/5` | PASS |
+| `055v` | `D3` | `seen` (21) | `0.534G / 0.849G` | `649.1 / 649.1` | **2.173×** | **1.033×** | `12.4%` | 151 | **9.53W** | `1/1/19` | PASS |
+| `055v` | `D3` | `heldout` (5) | `0.534G / 0.849G` | `649.1 / 649.1` | **2.181×** | **1.001×** | `16.9%` | 151 | **12.37W** | `0/0/5` | PASS |
+| `050v` | `D5` | `seen` (21) | `0.390G / 0.630G` | `878.1 / 878.1` | **1.948×** | **1.020×** | `11.9%` | 204 | **27.85W** | `1/1/19` | PASS |
+| `050v` | `D5` | `heldout` (5) | `0.390G / 0.630G` | `878.1 / 878.1` | **1.897×** | **1.016×** | `14.9%` | 204 | **33.80W** | `0/0/5` | PASS |
+| `050v` | `D3` | `seen` (21) | `0.390G / 0.699G` | `788.7 / 788.7` | **1.934×** | **1.013×** | `11.4%` | 184 | **7.12W** | `1/2/18` | PASS |
+| `050v` | `D3` | `heldout` (5) | `0.390G / 0.699G` | `788.7 / 788.7` | **1.845×** | **0.988×** | `13.8%` | 184 | **8.34W** | `0/0/5` | PASS |

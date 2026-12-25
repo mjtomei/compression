@@ -159,6 +159,23 @@ struct Rev3Pc {
         return done;
     }
 
+    // Explicit 4-entry Victim Buffer Queue (N_VBQ=4, slot 3 reserved for dirty-DBC writebacks!)
+    // Matches Stage-K6 pc_hbm3e_ctrl_rev3.v deadlock-free dirty-DBC reserve verbatim.
+    double alloc_vbq(double arr_ns, double svc_ns, bool is_dirty_dbc,
+                     uint64_t &stall_cnt, double &stall_ns) {
+        const int lim = is_dirty_dbc ? N_VBQ : (N_VBQ - 1); // 0..2 for lazy-comp/evict, 0..3 for dirty-DBC
+        int best = 0;
+        for (int i = 1; i < lim; ++i) if (vbq_free_ns[i] < vbq_free_ns[best]) best = i;
+        double s = arr_ns;
+        if (vbq_free_ns[best] > arr_ns) {
+            stall_cnt++;
+            stall_ns += (vbq_free_ns[best] - arr_ns);
+            s = vbq_free_ns[best];
+        }
+        vbq_free_ns[best] = s + svc_ns;
+        return s;
+    }
+
     bool dbc_lookup(uint64_t blk512, bool is_wr) {
         int set = static_cast<int>(blk512 & 15ULL);
         for (int w = 0; w < 4; ++w) {
@@ -427,7 +444,47 @@ struct Rev3CycleSimOut {
     uint32_t chosen_mode;
 };
 
-int run_rev3_cycle_sim(
+struct Rev3SiliconPowerParams {
+    int      enabled;                  // 0 = skip power calc, 1 = compute exact %57 MIXED_LVT_SLVT power
+    int      n_lanes_total;            // total lanes on simulated slice (e.g. 256 U0 or 512 D2 for 32 PCs; 0 for uncomp)
+    double   lane_f_ghz;               // sealed lane clock (GHz)
+    double   lane_active_cyc_per_enc;  // (512/K) + pipe_stages
+    double   lane_active_cyc_per_dec;  // stream or AR-16 lane cycles per 512B decode
+    double   lane_e_dyn_pj_cyc_7nm;    // %57 90C active E_dyn (pJ/cyc)
+    double   lane_e_gated_pj_cyc_7nm;  // %57 90C gated E_dyn (pJ/cyc)
+    double   lane_leak_mw_7nm;         // %57 90C gated P_tot (leak mW/lane)
+    double   ctrl_dyn_mw_per_pc_7nm;   // %57 90C controller dyn mW/PC at simulated f_ctrl
+    double   ctrl_leak_mw_per_pc_7nm;  // %57 90C controller leak mW/PC
+    double   l3_active_mw_7nm;         // %57 90C 32-PC L3 active total mW (scaled by eff_pcs/32)
+    double   l3_pt_mw_7nm;             // %57 90C 32-PC L3 PT total mW (scaled by eff_pcs/32)
+    double   l3_leak_mw_7nm;           // %57 90C 32-PC L3 leak mW (scaled by eff_pcs/32)
+    double   scale_3nm_dyn;            // 0.55
+    double   scale_3nm_leak;           // 0.60
+};
+
+struct Rev3CycleSimOutV2 {
+    Rev3CycleSimOut base;
+    // Explicit 4-entry VBQ + dirty-DBC reserve telemetry
+    uint64_t vbq_stall_events;
+    double   avg_vbq_wait_ns;
+    // Live Dynamic Global Stack Quorum telemetry
+    uint32_t mode_switches;
+    double   mode_frac_dm;
+    double   mode_frac_comp;
+    double   mode_frac_uncomp;
+    // Inline %57 MIXED_LVT_SLVT Silicon Power & Energy Telemetry (90C base-die!)
+    double   lane_duty_pct;
+    double   p_lanes_dyn_7nm_w;
+    double   p_lanes_leak_7nm_w;
+    double   p_ctrl_7nm_w;
+    double   p_l3_7nm_w;
+    double   p_total_7nm_w;
+    double   p_total_3nm_w;
+    double   ipc_per_watt_3nm;
+    double   pj_per_access_3nm;
+};
+
+int run_rev3_cycle_sim_v2(
     const uint64_t *all_addrs,
     const uint8_t  *all_is_wr,
     const uint16_t *all_bubbles,
@@ -451,10 +508,13 @@ int run_rev3_cycle_sim(
     const uint16_t *cdf_512_bursts,
     uint32_t        cdf_512_len,
     uint64_t        seed,
-    Rev3CycleSimOut *out
+    uint32_t        dyn_epoch_accesses, // 0 = Pass-0 only; >0 (e.g. 32768) = live dynamic Global Quorum switching
+    const Rev3SiliconPowerParams *pwr,  // optional %57 silicon power parameters
+    Rev3CycleSimOutV2 *out_v2
 ) {
-    if (!out || !all_addrs || !cdf_512_bursts || cdf_512_len == 0) return -1;
-    std::memset(out, 0, sizeof(*out));
+    if (!out_v2 || !all_addrs || !cdf_512_bursts || cdf_512_len == 0) return -1;
+    std::memset(out_v2, 0, sizeof(*out_v2));
+    Rev3CycleSimOut *out = &out_v2->base;
 
     const double cpu_ghz = 3.0;
     const double ns_per_cyc = 1.0 / cpu_ghz;
@@ -490,167 +550,212 @@ int run_rev3_cycle_sim(
         return static_cast<uint8_t>(std::max<uint16_t>(1, std::min<uint16_t>(16, cdf_512_bursts[idx])));
     };
 
-    // Quick Pass-0 4-Wall Roofline leader selection for adaptive modes (mode 3 & mode 4)
-    // Runs 1 warmup pass + 1 steady-state measurement pass on 1/8th leader sets (matches steady-state RTL!)
-    if (mode_cfg == 3 || mode_cfg == 4) {
-        const uint32_t ldr_q4_sets = std::max<uint32_t>(4u, n_q4_sets / 8u);
-        const uint64_t ldr_dm_pages = std::max<uint64_t>(2ULL, (n_dm_slots / 64ULL) / 8ULL);
-        const uint64_t ldr_dm_slots = ldr_dm_pages * 64ULL;
-        std::vector<DmSlot> dm_l(ldr_dm_slots);
-        std::vector<Q4Set> q4u_l(ldr_q4_sets), q4c_l(ldr_q4_sets);
-        for (uint32_t s = 0; s < ldr_q4_sets; ++s) { q4u_l[s].init(32768); q4c_l[s].init(32768); }
-        std::unordered_map<uint64_t, uint8_t> mbpf_u, mbpf_c;
-        // Real hardware leader chunks pass through the 32KB DBC before touching Q4/codec!
-        // Model proportional 1/8th leader DBC (4 PCs worth = 256 x 512B blocks) so leader sees true DBC filtering.
-        std::vector<Rev3Pc> ldr_dbc_u(std::max(1, eff_pcs / 8)), ldr_dbc_c(std::max(1, eff_pcs / 8));
+    // Persistent 1/8th shadow leader state (used for Pass-0 initial pick AND optional live dynamic quorum!)
+    const bool use_leader = (mode_cfg == 3 || mode_cfg == 4);
+    const bool live_quorum = use_leader && (dyn_epoch_accesses > 0);
+    const uint32_t ldr_q4_sets = std::max<uint32_t>(4u, n_q4_sets / 8u);
+    const uint64_t ldr_dm_pages = std::max<uint64_t>(2ULL, (n_dm_slots / 64ULL) / 8ULL);
+    const uint64_t ldr_dm_slots = ldr_dm_pages * 64ULL;
+    std::vector<DmSlot> dm_l;
+    std::vector<Q4Set> q4u_l, q4c_l;
+    std::unordered_map<uint64_t, uint8_t> mbpf_u, mbpf_c;
+    std::vector<Rev3Pc> ldr_dbc_u, ldr_dbc_c;
+
+    if (use_leader) {
+        dm_l.resize(ldr_dm_slots);
+        q4u_l.resize(ldr_q4_sets);
+        if (mode_cfg == 3) q4c_l.resize(ldr_q4_sets);
+        for (uint32_t s = 0; s < ldr_q4_sets; ++s) {
+            q4u_l[s].init(32768);
+            if (mode_cfg == 3) q4c_l[s].init(32768);
+        }
+        ldr_dbc_u.resize(std::max(1, eff_pcs / 8));
         for (auto &d : ldr_dbc_u) d.init();
-        for (auto &d : ldr_dbc_c) d.init();
+        if (mode_cfg == 3) {
+            ldr_dbc_c.resize(std::max(1, eff_pcs / 8));
+            for (auto &d : ldr_dbc_c) d.init();
+        }
+    }
 
-        uint64_t cnt = 0;
-        uint64_t dm_mis = 0, q4u_mis = 0, q4c_mis = 0, q4c_cod_ops = 0, q4c_wc_hits = 0;
-        uint64_t dm_bk_b = 0, q4u_bk_b = 0, q4c_bk_b = 0;
+    uint64_t ep_cnt = 0, ep_dm_mis = 0, ep_q4u_mis = 0, ep_q4c_mis = 0, ep_q4c_cod_ops = 0, ep_q4c_wc_hits = 0;
+    uint64_t ep_dm_bk_b = 0, ep_q4u_bk_b = 0, ep_q4c_bk_b = 0;
 
-        for (int pass = 0; pass < 2; ++pass) {
-            bool meas = (pass == 1);
-            for (uint32_t i = 0; i < active_len; ++i) {
-                for (int c = 0; c < n_cores; ++c) {
-                    uint64_t a = all_addrs[static_cast<size_t>(c) * seg_len + i];
-                    uint64_t p4k = a >> 12;
-                    if ((splitmix64(p4k ^ 0x1111ULL) & 7ULL) != 0ULL) continue; // 1/8 leader sample
-                    if (meas) cnt++;
-                    uint64_t blk512 = a >> 9;
-                    uint8_t sec = static_cast<uint8_t>(blk512 & 7ULL);
-                    uint64_t ln64 = a >> 6;
-                    bool is_w = all_is_wr[static_cast<size_t>(c) * seg_len + i] != 0;
-                    int ld_i = static_cast<int>(splitmix64(blk512 ^ 0x517CC1B727220A95ULL) % static_cast<uint64_t>(ldr_dbc_u.size()));
+    auto reset_epoch_ctrs = [&]() {
+        ep_cnt = ep_dm_mis = ep_q4u_mis = ep_q4c_mis = ep_q4c_cod_ops = ep_q4c_wc_hits = 0;
+        ep_dm_bk_b = ep_q4u_bk_b = ep_q4c_bk_b = 0;
+    };
 
-                    // DM 64B (contiguous 64B lines inside 4KB pages!)
-                    uint64_t ds = (splitmix64(p4k ^ 0x2222ULL) % ldr_dm_pages) * 64ULL + (ln64 & 63ULL);
-                    if (!(dm_l[ds].valid && dm_l[ds].line64 == ln64)) {
-                        if (meas) { dm_mis++; dm_bk_b += 64; }
-                        dm_l[ds].valid = 1; dm_l[ds].line64 = ln64; dm_l[ds].dirty = is_w ? 1 : 0;
+    auto step_leader = [&](uint64_t a, bool is_w, bool meas) {
+        uint64_t p4k = a >> 12;
+        if ((splitmix64(p4k ^ 0x1111ULL) & 7ULL) != 0ULL) return; // 1/8 leader sample
+        if (meas) ep_cnt++;
+        uint64_t blk512 = a >> 9;
+        uint8_t sec = static_cast<uint8_t>(blk512 & 7ULL);
+        uint64_t ln64 = a >> 6;
+        int ld_i = static_cast<int>(splitmix64(blk512 ^ 0x517CC1B727220A95ULL) % static_cast<uint64_t>(ldr_dbc_u.size()));
+
+        // DM 64B (contiguous 64B lines inside 4KB pages!)
+        uint64_t ds = (splitmix64(p4k ^ 0x2222ULL) % ldr_dm_pages) * 64ULL + (ln64 & 63ULL);
+        if (!(dm_l[ds].valid && dm_l[ds].line64 == ln64)) {
+            if (meas) { ep_dm_mis++; ep_dm_bk_b += 64; }
+            dm_l[ds].valid = 1; dm_l[ds].line64 = ln64; dm_l[ds].dirty = is_w ? 1 : 0;
+        }
+
+        // Q4 Uncomp (with leader DBC!)
+        uint32_t qs = static_cast<uint32_t>(splitmix64(p4k ^ 0x3333ULL) % ldr_q4_sets);
+        if (!ldr_dbc_u[ld_i].dbc_lookup(blk512, is_w)) {
+            auto &st = q4u_l[qs];
+            int wi = st.find_way(p4k);
+            if (wi >= 0 && ((st.ways[wi].vmask >> sec) & 1u)) {
+                st.ways[wi].lru = ++st.clk;
+            } else {
+                if (meas) ep_q4u_mis++;
+                bool prom = true;
+                if (enable_mbpf) {
+                    uint8_t &mc = mbpf_u[blk512];
+                    if (mc == 0) { mc = 1; prom = false; }
+                }
+                if (meas) ep_q4u_bk_b += prom ? 512 : 64;
+                if (prom) {
+                    while (st.used_phys_bytes + 512 > st.max_phys_bytes || (wi < 0 && static_cast<int>(st.ways.size()) >= Q4Set::MAX_WAYS)) {
+                        int ev = st.find_lru_any(wi);
+                        if (ev < 0) break;
+                        st.erase_way(ev);
+                        wi = st.find_way(p4k);
                     }
-
-                    // Q4 Uncomp (with leader DBC!)
-                    uint32_t qs = static_cast<uint32_t>(splitmix64(p4k ^ 0x3333ULL) % ldr_q4_sets);
-                    if (!ldr_dbc_u[ld_i].dbc_lookup(blk512, is_w)) {
-                        auto &st = q4u_l[qs];
-                        int wi = st.find_way(p4k);
-                        if (wi >= 0 && ((st.ways[wi].vmask >> sec) & 1u)) {
-                            st.ways[wi].lru = ++st.clk;
-                        } else {
-                            if (meas) q4u_mis++;
-                            bool prom = true;
-                            if (enable_mbpf) {
-                                uint8_t &mc = mbpf_u[blk512];
-                                if (mc == 0) { mc = 1; prom = false; }
-                            }
-                            if (meas) q4u_bk_b += prom ? 512 : 64;
-                            if (prom) {
-                                while (st.used_phys_bytes + 512 > st.max_phys_bytes || (wi < 0 && static_cast<int>(st.ways.size()) >= Q4Set::MAX_WAYS)) {
-                                    int ev = st.find_lru_any(wi);
-                                    if (ev < 0) break;
-                                    st.erase_way(ev);
-                                    wi = st.find_way(p4k);
-                                }
-                                if (wi < 0) {
-                                    Q4Way w{}; w.page4k = p4k; w.vmask = (1u << sec); w.phys_bytes = 512; w.lru = ++st.clk; w.incomp = 1;
-                                    st.ways.push_back(w); st.used_phys_bytes += 512;
-                                } else {
-                                    st.ways[wi].vmask |= (1u << sec); st.ways[wi].phys_bytes += 512; st.ways[wi].lru = ++st.clk; st.used_phys_bytes += 512;
-                                }
-                                ldr_dbc_u[ld_i].dbc_insert(blk512, is_w);
-                            }
-                        }
+                    if (wi < 0) {
+                        Q4Way w{}; w.page4k = p4k; w.vmask = (1u << sec); w.phys_bytes = 512; w.lru = ++st.clk; w.incomp = 1;
+                        st.ways.push_back(w); st.used_phys_bytes += 512;
+                    } else {
+                        st.ways[wi].vmask |= (1u << sec); st.ways[wi].phys_bytes += 512; st.ways[wi].lru = ++st.clk; st.used_phys_bytes += 512;
                     }
-
-                    // Q4 Comp (only if mode_cfg == 3, with leader DBC!)
-                    if (mode_cfg == 3 && !ldr_dbc_c[ld_i].dbc_lookup(blk512, is_w)) {
-                        auto &st = q4c_l[qs];
-                        int wi = st.find_way(p4k);
-                        if (wi >= 0 && ((st.ways[wi].vmask >> sec) & 1u)) {
-                            st.ways[wi].lru = ++st.clk;
-                            if ((st.ways[wi].comp_mask >> sec) & 1u) {
-                                if (meas) { q4c_wc_hits++; q4c_cod_ops++; }
-                                ldr_dbc_c[ld_i].dbc_insert(blk512, is_w);
-                            }
-                        } else {
-                            if (meas) q4c_mis++;
-                            bool prom = true;
-                            if (enable_mbpf) {
-                                uint8_t &mc = mbpf_c[blk512];
-                                if (mc == 0) { mc = 1; prom = false; }
-                            }
-                            if (meas) q4c_bk_b += prom ? 512 : 64;
-                            if (prom) {
-                                while (st.used_phys_bytes + 512 > st.max_phys_bytes || (wi < 0 && static_cast<int>(st.ways.size()) >= Q4Set::MAX_WAYS)) {
-                                    int lv = st.find_lru_uncomp(wi);
-                                    if (lv >= 0) {
-                                        auto &vw = st.ways[lv];
-                                        int nsec = popcnt8(vw.vmask);
-                                        int new_b = 0;
-                                        for (int k = 0; k < 8; ++k) if ((vw.vmask >> k) & 1u) {
-                                            uint8_t sb = sample_bursts((vw.page4k << 3) | k);
-                                            vw.subb[k] = sb; new_b += sb * 32;
-                                        }
-                                        if (meas) q4c_cod_ops += nsec;
-                                        if (new_b * 100 <= nsec * 512 * 87) {
-                                            st.used_phys_bytes -= (vw.phys_bytes - new_b);
-                                            vw.phys_bytes = static_cast<uint16_t>(new_b);
-                                            vw.state = WAY_COMP; vw.comp_mask = vw.vmask;
-                                        } else {
-                                            vw.incomp = 1;
-                                        }
-                                    } else {
-                                        int ev = st.find_lru_any(wi);
-                                        if (ev < 0) break;
-                                        st.erase_way(ev);
-                                        wi = st.find_way(p4k);
-                                    }
-                                }
-                                if (wi < 0) {
-                                    Q4Way w{}; w.page4k = p4k; w.vmask = (1u << sec); w.phys_bytes = 512; w.lru = ++st.clk;
-                                    st.ways.push_back(w); st.used_phys_bytes += 512;
-                                } else {
-                                    st.ways[wi].vmask |= (1u << sec); st.ways[wi].phys_bytes += 512; st.ways[wi].lru = ++st.clk; st.used_phys_bytes += 512;
-                                }
-                                ldr_dbc_c[ld_i].dbc_insert(blk512, is_w);
-                            }
-                        }
-                    }
+                    ldr_dbc_u[ld_i].dbc_insert(blk512, is_w);
                 }
             }
         }
-        // Stage-K6 4-Wall Roofline evaluation (consistent 1/8th-stack normalization: 1/8 MLP, 1/8 BW, 1/8 codec slots!)
+
+        // Q4 Comp (only if mode_cfg == 3, with leader DBC!)
+        if (mode_cfg == 3 && !ldr_dbc_c[ld_i].dbc_lookup(blk512, is_w)) {
+            auto &st = q4c_l[qs];
+            int wi = st.find_way(p4k);
+            if (wi >= 0 && ((st.ways[wi].vmask >> sec) & 1u)) {
+                st.ways[wi].lru = ++st.clk;
+                if ((st.ways[wi].comp_mask >> sec) & 1u) {
+                    if (meas) { ep_q4c_wc_hits++; ep_q4c_cod_ops++; }
+                    ldr_dbc_c[ld_i].dbc_insert(blk512, is_w);
+                }
+            } else {
+                if (meas) ep_q4c_mis++;
+                bool prom = true;
+                if (enable_mbpf) {
+                    uint8_t &mc = mbpf_c[blk512];
+                    if (mc == 0) { mc = 1; prom = false; }
+                }
+                if (meas) ep_q4c_bk_b += prom ? 512 : 64;
+                if (prom) {
+                    while (st.used_phys_bytes + 512 > st.max_phys_bytes || (wi < 0 && static_cast<int>(st.ways.size()) >= Q4Set::MAX_WAYS)) {
+                        int lv = st.find_lru_uncomp(wi);
+                        if (lv >= 0) {
+                            auto &vw = st.ways[lv];
+                            int nsec = popcnt8(vw.vmask);
+                            int new_b = 0;
+                            for (int k = 0; k < 8; ++k) if ((vw.vmask >> k) & 1u) {
+                                uint8_t sb = sample_bursts((vw.page4k << 3) | k);
+                                vw.subb[k] = sb; new_b += sb * 32;
+                            }
+                            if (meas) ep_q4c_cod_ops += nsec;
+                            if (new_b * 100 <= nsec * 512 * 87) {
+                                st.used_phys_bytes -= (vw.phys_bytes - new_b);
+                                vw.phys_bytes = static_cast<uint16_t>(new_b);
+                                vw.state = WAY_COMP; vw.comp_mask = vw.vmask;
+                            } else {
+                                vw.incomp = 1;
+                            }
+                        } else {
+                            int ev = st.find_lru_any(wi);
+                            if (ev < 0) break;
+                            st.erase_way(ev);
+                            wi = st.find_way(p4k);
+                        }
+                    }
+                    if (wi < 0) {
+                        Q4Way w{}; w.page4k = p4k; w.vmask = (1u << sec); w.phys_bytes = 512; w.lru = ++st.clk;
+                        st.ways.push_back(w); st.used_phys_bytes += 512;
+                    } else {
+                        st.ways[wi].vmask |= (1u << sec); st.ways[wi].phys_bytes += 512; st.ways[wi].lru = ++st.clk; st.used_phys_bytes += 512;
+                    }
+                    ldr_dbc_c[ld_i].dbc_insert(blk512, is_w);
+                }
+            }
+        }
+    };
+
+    auto eval_leader_mode = [&]() -> uint32_t {
+        if (ep_cnt == 0) return eff_mode;
         const double mlp_1_8 = std::max(1.5, (12.0 * static_cast<double>(n_cores)) / 8.0);
         const double bw_1_8  = std::max(0.1, backing_bw_gbs / 8.0);
-        double c_dm  = std::max((dm_mis * backing_rtt_ns + (cnt - dm_mis) * 24.0) / mlp_1_8,
-                                static_cast<double>(dm_bk_b) / bw_1_8);
-        double c_q4u = std::max((q4u_mis * backing_rtt_ns + (cnt - q4u_mis) * 24.0) / mlp_1_8,
-                                static_cast<double>(q4u_bk_b) / bw_1_8);
+        double c_dm  = std::max((ep_dm_mis * backing_rtt_ns + (ep_cnt - ep_dm_mis) * 24.0) / mlp_1_8,
+                                static_cast<double>(ep_dm_bk_b) / bw_1_8);
+        double c_q4u = std::max((ep_q4u_mis * backing_rtt_ns + (ep_cnt - ep_q4u_mis) * 24.0) / mlp_1_8,
+                                static_cast<double>(ep_q4u_bk_b) / bw_1_8);
         double c_q4c = 1e30;
         if (mode_cfg == 3) {
-            double lat_c = (q4c_mis * backing_rtt_ns + q4c_wc_hits * (codec_dec_ns + 24.0) +
-                            (cnt - q4c_mis - q4c_wc_hits) * 24.0) / mlp_1_8;
-            double bk_c  = static_cast<double>(q4c_bk_b) / bw_1_8;
-            // Exact Stage-K6 M/D/8 4th Wall: 1/8 of (eff_pcs * 8 slots) = eff_pcs slots, 2x queueing guard -> eff_pcs * 0.5
-            double cod_c = (static_cast<double>(q4c_cod_ops) * codec_dec_ns) / std::max(0.5, static_cast<double>(eff_pcs) * 0.5);
+            double lat_c = (ep_q4c_mis * backing_rtt_ns + ep_q4c_wc_hits * (codec_dec_ns + 24.0) +
+                            (ep_cnt - ep_q4c_mis - ep_q4c_wc_hits) * 24.0) / mlp_1_8;
+            double bk_c  = static_cast<double>(ep_q4c_bk_b) / bw_1_8;
+            double cod_c = (static_cast<double>(ep_q4c_cod_ops) * codec_dec_ns) / std::max(0.5, static_cast<double>(eff_pcs) * 0.5);
             c_q4c = std::max(lat_c, std::max(bk_c, cod_c));
         }
-        // Choose winner (with 3.125% hysteresis deadband favoring simpler uncompressed mode on ties)
-        if (cnt > 0 && c_dm < c_q4u * 0.96875 && (mode_cfg == 4 || c_dm < c_q4c * 0.96875)) eff_mode = 0u;
-        else if (mode_cfg == 3 && c_q4c < c_q4u * 0.96875) eff_mode = 1u;
-        else eff_mode = 2u;
+        if (c_dm < c_q4u * 0.96875 && (mode_cfg == 4 || c_dm < c_q4c * 0.96875)) return 0u;
+        if (mode_cfg == 3 && c_q4c < c_q4u * 0.96875) return 1u;
+        return 2u;
+    };
+
+    // Quick Pass-0 4-Wall Roofline leader selection for adaptive modes (mode 3 & mode 4)
+    if (use_leader) {
+        for (int pass = 0; pass < 2; ++pass) {
+            bool meas = (pass == 1);
+            // If dynamic quorum is enabled, probe the initial prefix (first epoch window) so Pass-0
+            // selects the right mode for Phase 0 rather than averaging over a multi-phase trace!
+            uint32_t probe_len = live_quorum
+                ? std::min<uint32_t>(active_len, std::max<uint32_t>(256u, (dyn_epoch_accesses * 2u) / std::max(1, n_cores)))
+                : active_len;
+            for (uint32_t i = 0; i < probe_len; ++i) {
+                for (int c = 0; c < n_cores; ++c) {
+                    size_t idx = static_cast<size_t>(c) * seg_len + i;
+                    step_leader(all_addrs[idx], all_is_wr[idx] != 0, meas);
+                }
+            }
+        }
+        eff_mode = eval_leader_mode();
+        reset_epoch_ctrs();
+        if (!live_quorum) {
+            // Free leader memory immediately if not needed during timed Pass 1
+            std::vector<DmSlot>().swap(dm_l);
+            std::vector<Q4Set>().swap(q4u_l);
+            std::vector<Q4Set>().swap(q4c_l);
+            mbpf_u.clear(); mbpf_c.clear();
+            ldr_dbc_u.clear(); ldr_dbc_c.clear();
+        }
     }
 
-    // Allocate main cache storage for eff_mode
+    // Allocate main cache storage for eff_mode (lazy resize on dynamic mode switches)
     std::vector<DmSlot> dm_cache;
     std::vector<Q4Set> q4_cache;
-    if (eff_mode == 0) dm_cache.resize(n_dm_slots);
-    else {
-        q4_cache.resize(n_q4_sets);
-        for (uint32_t s = 0; s < n_q4_sets; ++s) q4_cache[s].init(32768);
-    }
+    auto ensure_mode_storage = [&](uint32_t m, bool reset_tags) {
+        if (m == 0) {
+            if (dm_cache.empty()) dm_cache.resize(n_dm_slots);
+            else if (reset_tags) std::fill(dm_cache.begin(), dm_cache.end(), DmSlot{});
+        } else {
+            if (q4_cache.empty()) {
+                q4_cache.resize(n_q4_sets);
+                for (uint32_t s = 0; s < n_q4_sets; ++s) q4_cache[s].init(32768);
+            } else if (reset_tags) {
+                for (uint32_t s = 0; s < n_q4_sets; ++s) q4_cache[s].init(32768);
+            }
+        }
+    };
+    ensure_mode_storage(eff_mode, false);
     std::vector<Rev3Pc> pcs(eff_pcs);
     for (int p = 0; p < eff_pcs; ++p) pcs[p].init();
     BackingTier backing;
@@ -660,6 +765,11 @@ int run_rev3_cycle_sim(
     bool timed = false;
     uint64_t tot_acc = 0, dram_hits = 0, wc_hits = 0, dbc_hits = 0, bk_misses = 0, mbpf_byp = 0;
     uint64_t lazy_comps = 0, evictions = 0, hbm_bursts = 0, bk_rd_b = 0, bk_wr_b = 0;
+    uint64_t vbq_stalls = 0;
+    double sum_vbq_wait_ns = 0.0;
+    uint32_t mode_switches = 0;
+    uint64_t ep_acc_since_eval = 0;
+    std::array<uint64_t, 3> mode_acc_cnt = {0, 0, 0};
     double sum_bk_miss_lat = 0.0, sum_wc_lat = 0.0, sum_cod_busy_ns = 0.0;
     std::vector<double> rd_lats;
     rd_lats.reserve(65536);
@@ -673,7 +783,25 @@ int run_rev3_cycle_sim(
     auto access_cache = [&](double arr_ns, uint64_t addr, bool is_wr, bool is_zero) -> double {
         int pc_i = pc_for(addr);
         Rev3Pc &pc = pcs[pc_i];
-        if (timed) tot_acc++;
+        if (timed) {
+            tot_acc++;
+            mode_acc_cnt[eff_mode < 3 ? eff_mode : 2]++;
+            if (live_quorum) {
+                step_leader(addr, is_wr, true);
+                if (++ep_acc_since_eval >= dyn_epoch_accesses) {
+                    uint32_t next_mode = eval_leader_mode();
+                    if (next_mode != eff_mode) {
+                        bool cross_geom = (eff_mode == 0u) != (next_mode == 0u);
+                        eff_mode = next_mode;
+                        mode_switches++;
+                        // 0 <-> Q4 changes geometry (drain/reset tags); Q4_COMP <-> Q4_UNCOMP is ZERO-FLUSH lazy-decomp!
+                        ensure_mode_storage(eff_mode, cross_geom);
+                    }
+                    reset_epoch_ctrs();
+                    ep_acc_since_eval = 0;
+                }
+            }
+        }
         int mslot = -1;
         double t_in = arr_ns;
         if (timed) {
@@ -749,8 +877,9 @@ int run_rev3_cycle_sim(
                 if (timed) pc.finish_mshr(mslot, d);
                 return d;
             }
-            if (do_comp && ((w.comp_mask >> sec) & 1u)) {
+            if (((w.comp_mask >> sec) & 1u) && (do_comp || live_quorum)) {
                 // Compressed WAY_COMP hit -> HBM read compressed bursts -> N_CSLOT=8 decode -> fill DBC!
+                // (In DC_Q4_UNCOMP after a dynamic switch, lazy-decompresses existing WAY_COMP blocks cleanly!)
                 int cb = std::max<int>(1, std::min<int>(16, w.subb[sec]));
                 double t_rd = pc.issue_dram(t_tag, addr, cb, false);
                 double t_dec = pc.run_codec_slot(t_rd, codec_dec_ns);
@@ -760,6 +889,7 @@ int run_rev3_cycle_sim(
                     sum_cod_busy_ns += codec_dec_ns;
                 }
                 if (pc.dbc_insert(blk512, is_wr) && timed) {
+                    pc.alloc_vbq(t_in, 16.0 * HBM_T_BL + 8.0 * ctrl_cyc_ns, true, vbq_stalls, sum_vbq_wait_ns);
                     pc.charge_dram_bg(t_in, 16); hbm_bursts += 16;
                 }
                 double d = t_dec + ucie_rt_ns;
@@ -794,7 +924,8 @@ int run_rev3_cycle_sim(
         auto bk = backing.access(t_tag, 512, false, true);
         if (timed) { bk_rd_b += 512; sum_bk_miss_lat += (bk.first - arr_ns); }
 
-        // Make room in 32KB Q4 set (async background lazy-compress or evict!)
+        // Make room in 32KB Q4 set (async background lazy-compress or evict via 4-entry VBQ!)
+        double t_vbq_rdy = t_in;
         while (st.used_phys_bytes + 512 > st.max_phys_bytes ||
                (wi < 0 && static_cast<int>(st.ways.size()) >= Q4Set::MAX_WAYS)) {
             int lv = do_comp ? st.find_lru_uncomp(wi) : -1;
@@ -808,6 +939,9 @@ int run_rev3_cycle_sim(
                 }
                 if (timed) {
                     lazy_comps += nsec;
+                    double vbq_svc = static_cast<double>(nsec * 16 + (new_b + 31) / 32) * HBM_T_BL + codec_enc_ns;
+                    double tv = pc.alloc_vbq(t_in, vbq_svc, false, vbq_stalls, sum_vbq_wait_ns);
+                    t_vbq_rdy = std::max(t_vbq_rdy, tv);
                     pc.charge_dram_bg(t_in, nsec * 16 + (new_b + 31) / 32);
                     for (int s = 0; s < nsec; ++s) pc.run_codec_slot(t_in, codec_enc_ns);
                     hbm_bursts += nsec * 16 + (new_b + 31) / 32;
@@ -825,6 +959,9 @@ int run_rev3_cycle_sim(
                 if (ev < 0) break;
                 if (st.ways[ev].dmask != 0 && timed) {
                     int db = popcnt8(st.ways[ev].dmask) * 512;
+                    double vbq_svc = static_cast<double>(db / 32) * HBM_T_BL + 8.0 * ctrl_cyc_ns;
+                    double tv = pc.alloc_vbq(t_in, vbq_svc, false, vbq_stalls, sum_vbq_wait_ns);
+                    t_vbq_rdy = std::max(t_vbq_rdy, tv);
                     backing.access(t_in, db, true, false);
                     bk_wr_b += db;
                 }
@@ -854,9 +991,10 @@ int run_rev3_cycle_sim(
             hbm_bursts += 16;
         }
         if (pc.dbc_insert(blk512, is_wr) && timed) {
+            pc.alloc_vbq(t_in, 16.0 * HBM_T_BL + 8.0 * ctrl_cyc_ns, true, vbq_stalls, sum_vbq_wait_ns);
             pc.charge_dram_bg(t_in, 16); hbm_bursts += 16;
         }
-        double d = bk.first + ucie_rt_ns;
+        double d = std::max(bk.first, t_vbq_rdy) + ucie_rt_ns;
         if (timed) pc.finish_mshr(mslot, d);
         return d;
     };
@@ -996,7 +1134,97 @@ int run_rev3_cycle_sim(
     out->hbm_phys_bytes      = hbm_bytes;
     out->n_q4_sets           = n_q4_sets;
     out->chosen_mode         = eff_mode;
+
+    // V2 Telemetry: VBQ backpressure + Dynamic Quorum + Live %57 MIXED_LVT_SLVT Silicon Power!
+    out_v2->vbq_stall_events = vbq_stalls;
+    out_v2->avg_vbq_wait_ns  = vbq_stalls ? (sum_vbq_wait_ns / static_cast<double>(vbq_stalls)) : 0.0;
+    out_v2->mode_switches    = mode_switches;
+    out_v2->mode_frac_dm     = static_cast<double>(mode_acc_cnt[0]) / acc_d;
+    out_v2->mode_frac_comp   = static_cast<double>(mode_acc_cnt[1]) / acc_d;
+    out_v2->mode_frac_uncomp = static_cast<double>(mode_acc_cnt[2]) / acc_d;
+
+    if (pwr && pwr->enabled) {
+        double pc_scale = static_cast<double>(eff_pcs) / 32.0;
+        double n_lanes = std::max(0.0, static_cast<double>(pwr->n_lanes_total));
+        double tot_lane_cyc = n_lanes * sim_ns * std::max(0.05, pwr->lane_f_ghz);
+        double act_lane_cyc = static_cast<double>(wc_hits) * pwr->lane_active_cyc_per_dec
+                            + static_cast<double>(lazy_comps) * pwr->lane_active_cyc_per_enc;
+        double duty = (tot_lane_cyc > 0.0) ? std::min(1.0, act_lane_cyc / tot_lane_cyc) : 0.0;
+        double gated_lane_cyc = std::max(0.0, tot_lane_cyc - act_lane_cyc);
+
+        double e_lanes_dyn_pj_7nm = (n_lanes > 0.0)
+            ? (act_lane_cyc * pwr->lane_e_dyn_pj_cyc_7nm + gated_lane_cyc * pwr->lane_e_gated_pj_cyc_7nm)
+            : 0.0;
+        double p_lanes_dyn_7nm_w  = (e_lanes_dyn_pj_7nm / sim_ns) * 1e-3;
+        double p_lanes_leak_7nm_w = (n_lanes * pwr->lane_leak_mw_7nm) * 1e-3;
+
+        double p_ctrl_dyn_7nm_w   = static_cast<double>(eff_pcs) * pwr->ctrl_dyn_mw_per_pc_7nm * 1e-3;
+        double p_ctrl_leak_7nm_w  = static_cast<double>(eff_pcs) * pwr->ctrl_leak_mw_per_pc_7nm * 1e-3;
+        double p_ctrl_7nm_w       = p_ctrl_dyn_7nm_w + p_ctrl_leak_7nm_w;
+
+        double l3_tot_mw_7nm      = (pwr->l3_pt_mw_7nm + duty * std::max(0.0, pwr->l3_active_mw_7nm - pwr->l3_pt_mw_7nm)) * pc_scale;
+        double l3_leak_mw_7nm     = pwr->l3_leak_mw_7nm * pc_scale;
+        double l3_dyn_mw_7nm      = std::max(0.0, l3_tot_mw_7nm - l3_leak_mw_7nm);
+        double p_l3_7nm_w         = l3_tot_mw_7nm * 1e-3;
+
+        double p_tot_7nm_w = p_lanes_dyn_7nm_w + p_lanes_leak_7nm_w + p_ctrl_7nm_w + p_l3_7nm_w;
+        double p_dyn_tot_7nm = p_lanes_dyn_7nm_w + p_ctrl_dyn_7nm_w + (l3_dyn_mw_7nm * 1e-3);
+        double p_lk_tot_7nm  = p_lanes_leak_7nm_w + p_ctrl_leak_7nm_w + (l3_leak_mw_7nm * 1e-3);
+        double p_tot_3nm_w   = p_dyn_tot_7nm * pwr->scale_3nm_dyn + p_lk_tot_7nm * pwr->scale_3nm_leak;
+
+        out_v2->lane_duty_pct      = 100.0 * duty;
+        out_v2->p_lanes_dyn_7nm_w  = p_lanes_dyn_7nm_w;
+        out_v2->p_lanes_leak_7nm_w = p_lanes_leak_7nm_w;
+        out_v2->p_ctrl_7nm_w       = p_ctrl_7nm_w;
+        out_v2->p_l3_7nm_w         = p_l3_7nm_w;
+        out_v2->p_total_7nm_w      = p_tot_7nm_w;
+        out_v2->p_total_3nm_w      = p_tot_3nm_w;
+        out_v2->ipc_per_watt_3nm   = (p_tot_3nm_w > 1e-6) ? (sum_ipc / p_tot_3nm_w) : 0.0;
+        out_v2->pj_per_access_3nm  = (p_tot_3nm_w * sim_ns * 1e3) / acc_d;
+    }
     return 0;
+}
+
+// 100% ABI-backward-compatible v1 wrapper
+int run_rev3_cycle_sim(
+    const uint64_t *all_addrs,
+    const uint8_t  *all_is_wr,
+    const uint16_t *all_bubbles,
+    const uint8_t  *all_is_zero,
+    int             n_cores,
+    uint32_t        seg_len,
+    uint32_t        active_recs,
+    int64_t         expected_insts_per_core,
+    int             mode_cfg,
+    uint64_t        literal_hbm_bytes,
+    double          ws_oversub,
+    int             n_pcs,
+    double          backing_bw_gbs,
+    double          backing_rtt_ns,
+    double          f_ctrl_ghz,
+    double          codec_enc_ns,
+    double          codec_dec_ns,
+    double          ucie_rt_ns,
+    int             enable_mbpf,
+    int             n_warmup_passes,
+    const uint16_t *cdf_512_bursts,
+    uint32_t        cdf_512_len,
+    uint64_t        seed,
+    Rev3CycleSimOut *out
+) {
+    if (!out) return -1;
+    Rev3CycleSimOutV2 v2{};
+    int rc = run_rev3_cycle_sim_v2(
+        all_addrs, all_is_wr, all_bubbles, all_is_zero,
+        n_cores, seg_len, active_recs, expected_insts_per_core,
+        mode_cfg, literal_hbm_bytes, ws_oversub, n_pcs,
+        backing_bw_gbs, backing_rtt_ns, f_ctrl_ghz,
+        codec_enc_ns, codec_dec_ns, ucie_rt_ns,
+        enable_mbpf, n_warmup_passes, cdf_512_bursts, cdf_512_len, seed,
+        0u, nullptr, &v2
+    );
+    *out = v2.base;
+    return rc;
 }
 
 } // extern "C"

@@ -127,11 +127,15 @@ def main() -> int:
             "status": "PASS" if gpu_pass else "FAIL",
             "rtl_stage": c.get("ctrl_rtl_stage") or c.get("rtl_stage"),
             "rtl_sha256_prefix": str(c.get("ctrl_rtl_sha256_prefix") or c.get("ctrl_rtl_sha256", ""))[:12],
+            "sigma_mode": c.get("sigma_mode"),
+            "timing_vt": c.get("timing_vt"),
+            "power_vt": c.get("power_vt"),
             "unique_runs": gpu.get("unique_verilator_runs"),
             "total_points": gpu.get("total_evaluated_points"),
             "total_timeouts": to,
             "global_min_speedup_x": round(min_sp, 4),
             "clean_1p50_closure": s.get("clean_1p50_closure"),
+            "hero_power_and_tok_per_j_summary": gpu.get("hero_power_and_tok_per_j_summary"),
         }
     else:
         audit["gpu_16wl_verilator"] = {"status": "PENDING", "path": str(GPU_JSON)}
@@ -195,12 +199,21 @@ def main() -> int:
     if cap16:
         s1_cxl = cap16.get("study1_16gb_capacity_sweep", {}).get("cxl3_64gbs", {})
         s1_ddr = cap16.get("study1_16gb_capacity_sweep", {}).get("ddr5_128gbs", {})
+        s4 = cap16.get("study4_silicon_sensitivities", {})
+        s4_50 = s4.get("050v_3p0s_sealed", {}).get("cxl3_64gbs", {})
+        s4_ar = s4.get("070v_ar16_worst", {}).get("cxl3_64gbs", {})
+        s4_bs = s4.get("070v_1ghz_banksync", {}).get("cxl3_64gbs", {})
         audit["cpu_16gb_multicore_capacity"] = {
             "status": "PASS",
+            "schema_version": cap16.get("schema_version"),
+            "silicon_contract": cap16.get("silicon_contract"),
             "honest_baseline": cap16.get("config", {}).get("honest_baseline"),
             "cxl3_32gb_rev3_u0": {w: s1_cxl[w]["32"]["Rev3_U0"]["vs_uncomp_2mode"] for w in ("columnar_duckdb", "audio_whisper_cpp", "llm_q4km_llamacpp", "gcc_compile", "crypto_aes_sha256") if w in s1_cxl},
             "cxl3_32gb_rev3_d2": {w: s1_cxl[w]["32"]["Rev3_D2"]["vs_uncomp_2mode"] for w in ("columnar_duckdb", "audio_whisper_cpp", "llm_q4km_llamacpp", "gcc_compile", "crypto_aes_sha256") if w in s1_cxl},
             "ddr5_32gb_rev3_u0": {w: s1_ddr[w]["32"]["Rev3_U0"]["vs_uncomp_2mode"] for w in ("columnar_duckdb", "audio_whisper_cpp", "llm_q4km_llamacpp", "gcc_compile", "crypto_aes_sha256") if w in s1_ddr},
+            "cxl3_32gb_050v_3p0s_u0": {w: {"speedup": s4_50[w]["Rev3_U0"]["vs_uncomp_2mode"], "w_3nm": s4_50[w]["Rev3_U0"]["p_total_3nm_w"]} for w in s4_50},
+            "cxl3_32gb_ar16_u0": {w: {"speedup": s4_ar[w]["Rev3_U0"]["vs_uncomp_2mode"], "w_3nm": s4_ar[w]["Rev3_U0"]["p_total_3nm_w"]} for w in s4_ar},
+            "cxl3_32gb_1ghz_sync_u0": {w: {"speedup": s4_bs[w]["Rev3_U0"]["vs_uncomp_2mode"], "w_3nm": s4_bs[w]["Rev3_U0"]["p_total_3nm_w"]} for w in s4_bs},
             "scale_128mb_32gb_whisper_u0": cap16.get("study2_literal_1gb_scale_check", {}).get("audio_whisper_cpp", {}).get("32", {}).get("Rev3_U0", {}).get("vs_uncomp_2mode"),
         }
     else:
@@ -468,7 +481,7 @@ def main() -> int:
         }
 
     rollup = {
-        "schema_version": "stage4_rev3_holistic_signoff_v2.0_10of10",
+        "schema_version": "stage4_rev3_holistic_signoff_v2.1_10of10_arch3p0s",
         "generated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "owner": "%39 (arch-sim-lead)",
         "spec_version": spec.get("schema_version"),
@@ -479,11 +492,11 @@ def main() -> int:
 
     # Emit crisp, comprehensive Markdown report
     lines: List[str] = [
-        "# Rev-3 Stage-4 Holistic Signoff Rollup (10/10 Final SHA-Locked)",
+        "# Rev-3 Stage-4 Holistic Signoff Rollup (10/10 Final SHA-Locked + `3.0σ` Arch Refresh)",
         "",
         f"- **Generated (UTC):** `{rollup['generated_utc']}`",
         f"- **Spec:** `REV3_SIGNOFF_SPEC.json` (`{rollup['spec_version']}` — `timing_vt == power_vt == MIXED_LVT_SLVT`, `synthetic_vt_remap = False`, `0` AVFS, `0-LVT-DFF`, Compact-v2 `8T` SRAMs only)",
-        f"- **Sealed Teams ({'5/5 = 100.00% COMPLETE' if n_gls_pass == 177 else '4/5 + final bank D2 GLS'}):** `%49` Physical (`10/10` 0-DRC) | `%50` Controller (`fc24591f28e0`) | `%51` A7+SyncIS (`16/16` LEC/LVS, `12/12` `3.0σ`, `9/9` Core `4.8σ`) | `%52` S9 (`8,000` SPICE trials) | `%54` Gatekeeper + `36/36` Roundtrip | `%55` SDF-GLS (`{audit['rev3_sdf_gls_hierarchy']['cumulative_green']}` GREEN) | `%57` Power (`10/10` blocks, `108/108` live `--strict-vt` replays)",
+        f"- **Sealed Teams ({'5/5 = 100.00% COMPLETE' if n_gls_pass == 177 else '4/5 + final bank D2 GLS'}):** `%49` Physical (`10/10` 0-DRC) | `%50` Controller (`fc24591f28e0`) | `%51` A7+SyncIS (`16/16` LEC/LVS, `12/12` `3.0σ`, `9/9` Core `4.8σ`) | `%52` S9 (`8,000` SPICE trials) | `%54` Gatekeeper + `36/36` Roundtrip | `%55` SDF-GLS (`{audit['rev3_sdf_gls_hierarchy']['cumulative_green']}` GREEN) | `%57` Power (`10/10` blocks, `108/108` live `--strict-vt` replays) | `%42`/`%39` Arch Sims (`3.0σ` `MIXED_LVT_SLVT` + live `%57` 3nm Watts)",
         "",
         "## 1. Master Gate Status Summary",
         "",
@@ -492,17 +505,22 @@ def main() -> int:
     ]
     lines.append(f"| S9 +80ps SPICE & Per-Supply Clamps | `%52` | **{audit['s9_bootclamp_spice']['status']}** | `8,000` SPICE trials, `0` escapes, per-supply `070v/055v/050v` clamp maps |")
     ga = audit["gpu_16wl_verilator"]
-    lines.append(f"| GPU 16-WL Verilator (Hero 1/2/3) | `%42` | **{ga['status']}** | `{ga['rtl_stage']}` (`{ga['rtl_sha256_prefix']}`), `1,120/1,120`, min=`{ga['global_min_speedup_x']:.4f}×` (`>=0.95×`), `to=0`, `1.50T` clean=`{ga['clean_1p50_closure']}` |")
+    h2a = next((r for r in (ga.get("hero_power_and_tok_per_j_summary") or []) if "Hero 2a" in r.get("label", "")), {})
+    lines.append(f"| GPU 16-WL Verilator (Hero 1/2/3, `3.0σ` `MIXED_LVT_SLVT`) | `%42` | **{ga['status']}** | `{ga['rtl_stage']}` (`{ga['rtl_sha256_prefix']}`), `{ga['total_points']:,}` pts, min=`{ga['global_min_speedup_x']:.4f}×`, `to=0`; Hero 2a `0.50V 3.0σ` `U0`: `gemv={h2a.get('sm90_gemv_x', 0):.3f}×`, `sdpa={h2a.get('sm90_sdpa_x', 0):.3f}×`, wc=`{h2a.get('wc_avg_stack_3nm_w', 0):.2f}W`/stk (`<15W`), `tok/J={h2a.get('sm90_gemv_iso_tok_per_j_with_io_gain_pct', 0):+.2f}%` (`1.10×` vs 2×TP2) |")
     ca = audit["cpu_21wl_verilator"]
     u0r, d2r = ca["primary_rows"].get("U0", {}), ca["primary_rows"].get("D2", {})
     lines.append(f"| CPU 21-WL Verilator (Hero 4, 2.0×) | `%56` | **{ca['status']}** | `Stage-K6` (`{ca['rtl_sha256_prefix']}`), `334/334`, `to=0`, `0` quorum splits; `U0` DDR5=`{u0r.get('ddr5_gm_vs_q4u')}×`/CXL3=`{u0r.get('cxl3_gm_vs_q4u')}×`, `D2`=`{d2r.get('ddr5_gm_vs_q4u')}×`/`{d2r.get('cxl3_gm_vs_q4u')}×` vs Q4U (`1.95–2.53×` vs DM) |")
     c16 = audit["cpu_16gb_multicore_capacity"]
     cu, cd, du = c16["cxl3_32gb_rev3_u0"], c16["cxl3_32gb_rev3_d2"], c16["ddr5_32gb_rev3_u0"]
-    lines.append(f"| CPU 16 GB Multi-Core Capacity Cliff (vs `Uncomp_2Mode`) | `%39` | **PASS** | CXL3 @32GB: `U0`=`{cu['gcc_compile']:.2f}–{cu['columnar_duckdb']:.2f}×` (`D2`=`{cd['gcc_compile']:.2f}–{cd['audio_whisper_cpp']:.2f}×`); DDR5 @32GB: `U0`=`{du['gcc_compile']:.2f}–{du['audio_whisper_cpp']:.2f}×`; AES=`{cu['crypto_aes_sha256']:.2f}×`; 128MB-check=`{c16['scale_128mb_32gb_whisper_u0']:.2f}×` |")
+    c50 = c16.get("cxl3_32gb_050v_3p0s_u0", {})
+    car = c16.get("cxl3_32gb_ar16_u0", {})
+    lines.append(f"| CPU 16 GB Multi-Core Capacity Cliff (vs `Uncomp_2Mode`, `3.0σ`) | `%39` | **PASS** | `0.70V` CXL3 @32GB: `U0`=`{cu['gcc_compile']:.2f}–{cu['columnar_duckdb']:.2f}×` (`D2`=`{cd['gcc_compile']:.2f}–{cd['audio_whisper_cpp']:.2f}×`), DDR5=`{du['gcc_compile']:.2f}–{du['audio_whisper_cpp']:.2f}×`, AES=`{cu['crypto_aes_sha256']:.2f}×` (`1.53W` ICG); **`0.50V 3.0σ`**: `U0`=`{c50.get('audio_whisper_cpp',{}).get('speedup',0):.2f}×` @ **`{c50.get('audio_whisper_cpp',{}).get('w_3nm',0):.2f}W`** 3nm; **`AR-16` worst**: `U0`=`{car.get('audio_whisper_cpp',{}).get('speedup',0):.2f}×` |")
     a5a = audit["arch5_offpkg_cxl3_aic"]
     s55_d5 = a5a["summary"]["055v"]["D5"]["seen"]
     s55_d3 = a5a["summary"]["055v"]["D3"]["seen"]
-    lines.append(f"| Hero 5 Off-Pkg CXL 3.0 AIC (128 GB/s) | `%39` | **{a5a['status']}** | `188/188` (`to=0`), `0.55V`: `D5`=`{s55_d5['geomean_vs_q4u']}×` Q4U / `{s55_d5['geomean_vs_dm']}×` DM, `D3`=`{s55_d3['geomean_vs_q4u']}×` / `{s55_d3['geomean_vs_dm']}×` |")
+    s50_d5 = a5a["summary"]["050v"]["D5"]["seen"]
+    s50_d3 = a5a["summary"]["050v"]["D3"]["seen"]
+    lines.append(f"| Hero 5 Off-Pkg CXL 3.0 AIC (`128 GB/s`, `3.0σ` `MIXED_LVT_SLVT`) | `%39` | **{a5a['status']}** | `188/188` (`to=0`), `0.55V`: `D3`=`{s55_d3['geomean_vs_dm']}×` DM / `{s55_d3['geomean_vs_q4u']}×` Q4U (**`{s55_d3.get('avg_total_3nm_w',0):.2f}W`** 3nm), `D5`=`{s55_d5['geomean_vs_dm']}×` / `{s55_d5['geomean_vs_q4u']}×` (`{s55_d5.get('avg_total_3nm_w',0):.2f}W`); `0.50V 3.0σ`: `D3`=`{s50_d3['geomean_vs_dm']}×` (**`{s50_d3.get('avg_total_3nm_w',0):.2f}W`**), `D5`=`{s50_d5['geomean_vs_dm']}×` (**`{s50_d5.get('avg_total_3nm_w',0):.2f}W`**) |")
     cr3 = audit["pc_hbm3e_ctrl_rev3_silicon"]
     lines.append(f"| Physical `pc_hbm3e_ctrl_rev3` ECO11b | `%50` | **{cr3['status']}** | `{cr3['routed_v_sha256_prefix']}` (`{cr3['total_std_cells']:,}`c, `{cr3['lvt_cell_pct']:.1f}%L/{cr3['slvt_cell_pct']:.1f}%SL`, `{cr3['die_area_um2']/1e6:.5f}mm²`), `0.70V`=`{cr3['sta_070v_tt_ghz']:.4f}G`, `0.50V`=`{cr3['sta_050v_tt_ghz']:.4f}G`, FF hold=`+{cr3['ff_hold_slack_ps']:.1f}ps`, 0 DRC, IR=`{cr3['ir_070v_max_pct']:.2f}%/{cr3['ir_050v_max_pct']:.2f}%` |")
     a7a = audit["a7_rev3_dual_vt_and_sync_is"]

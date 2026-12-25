@@ -298,5 +298,215 @@ def print_rev3_spec_latency_preview() -> None:
         )
 
 
+# =============================================================================
+# Sealed 10/10 Rev-3 Physical MIXED_LVT_SLVT Silicon Contract (Live JSON Loader)
+# =============================================================================
+# Exact 0-DRC routed tile bounding-box areas from fc_signoff/hbm_pareto_fc/build_rev3_lanes.py
+# & ctrl_rev3_hardened.json & rev3_32pc_top_mixed_vt_power.json (7nm ASAP7 -> 3nm GAA 0.312x):
+SEALED_REV3_ROUTED_BBOX_7NM_MM2: Dict[str, Dict[str, Any]] = {
+    "U0": {
+        "tile_name": "u0_k2_1l_lane_tile_rev3_icg",
+        "routed_v_sha256": "f7d744c42815",
+        "area_source": "routed_0drc_tile_bbox",
+        "tritonroute_drc": 0,
+        "w_um": 371.520, "h_um": 250.560,
+        "routed_tile_bbox_7nm_mm2": round(371.520 * 250.560 / 1e6, 5),  # 0.09309 mm2
+        "routed_tile_bbox_3nm_mm2": round(371.520 * 250.560 / 1e6 * 0.312, 5),
+        "timing_vt": "MIXED_LVT_SLVT", "power_vt": "MIXED_LVT_SLVT",
+    },
+    "D2": {
+        "tile_name": "d2_dense_1l_bitpar_lane_tile_rev3_icg",
+        "routed_v_sha256": "9c03221bc9c2",
+        "area_source": "routed_0drc_tile_bbox",
+        "tritonroute_drc": 0,
+        "w_um": 354.240, "h_um": 1036.800,
+        "routed_tile_bbox_7nm_mm2": round(354.240 * 1036.800 / 1e6, 5),  # 0.36728 mm2
+        "routed_tile_bbox_3nm_mm2": round(354.240 * 1036.800 / 1e6 * 0.312, 5),
+        "timing_vt": "MIXED_LVT_SLVT", "power_vt": "MIXED_LVT_SLVT",
+    },
+    "D3": {
+        "tile_name": "d3_dense_1l_bitpar_lane_tile_rev3_icg",
+        "routed_v_sha256": "30a3b70c502b",
+        "area_source": "routed_0drc_tile_bbox",
+        "tritonroute_drc": 0,
+        "w_um": 345.600, "h_um": 3006.720,
+        "routed_tile_bbox_7nm_mm2": round(345.600 * 3006.720 / 1e6, 5),  # 1.03912 mm2
+        "routed_tile_bbox_3nm_mm2": round(345.600 * 3006.720 / 1e6 * 0.312, 5),
+        "timing_vt": "MIXED_LVT_SLVT", "power_vt": "MIXED_LVT_SLVT",
+    },
+    "D5": {
+        "tile_name": "d5_dense_1l_bitpar_lane_tile_rev3_icg",
+        "routed_v_sha256": "d512ec061b59",
+        "area_source": "routed_0drc_tile_bbox",
+        "tritonroute_drc": 0,
+        "w_um": 717.120, "h_um": 3680.640,
+        "routed_tile_bbox_7nm_mm2": round(717.120 * 3680.640 / 1e6, 5),  # 2.63946 mm2
+        "routed_tile_bbox_3nm_mm2": round(717.120 * 3680.640 / 1e6 * 0.312, 5),
+        "timing_vt": "MIXED_LVT_SLVT", "power_vt": "MIXED_LVT_SLVT",
+    },
+    "CTRL_REV3": {
+        "tile_name": "pc_hbm3e_ctrl_rev3",
+        "routed_v_sha256": "fc24591f28e0",
+        "area_source": "routed_0drc_tile_bbox",
+        "tritonroute_drc": 0,
+        "w_um": 259.200, "h_um": 237.600,
+        "routed_tile_bbox_7nm_mm2": round(259.200 * 237.600 / 1e6, 5),  # 0.06159 mm2
+        "routed_tile_bbox_3nm_mm2": round(259.200 * 237.600 / 1e6 * 0.312, 5),
+        "timing_vt": "MIXED_LVT_SLVT", "power_vt": "MIXED_LVT_SLVT",
+    },
+    "TOP_32PC_U0": {
+        "tile_name": "hbm3e_u0_1tbs_rev3_icg",
+        "routed_v_sha256": "b811bf018bf3",
+        "area_source": "routed_0drc_tile_bbox",
+        "tritonroute_drc": 0,
+        "routed_tile_bbox_7nm_mm2": 45.349,
+        "routed_tile_bbox_3nm_mm2": round(45.349 * 0.312, 3),
+        "timing_vt": "MIXED_LVT_SLVT", "power_vt": "MIXED_LVT_SLVT",
+    },
+}
+
+
+def load_sealed_rev3_silicon_contract(sigma_mode: str = "3.0s") -> Dict[str, Any]:
+    """Load exact sealed 10/10 Rev-3 MIXED_LVT_SLVT frequencies, latencies, areas & per-op energies.
+
+    Pulls live from:
+      - results/a7_rev3_opensource_signoff_suite.json          (%51 A7 16-block STA + BSIM4 3.0s/4.8s)
+      - results/rev3_per_lane_icgx4_silicon_vcd_power.json     (%57 10/10 --strict-vt lane/bank power)
+      - results/stage3_rev3_ctrl_vcd_power_audit.json          (%57 ECO11b ctrl 28/28 power)
+      - results/rev3_32pc_top_mixed_vt_power.json              (%57 32-PC L3 top power)
+
+    Args:
+      sigma_mode: "3.0s" (default, 12/12 PASS across all blocks incl. Wave-3 banks/top!)
+                  or "4.8s" (9/9 Core blocks PASS; Wave-3 banks/top at pure-SLVT 0.262-0.292G ceiling).
+    """
+    if sigma_mode not in ("3.0s", "4.8s"):
+        raise ValueError(f"sigma_mode must be '3.0s' or '4.8s', got {sigma_mode!r}")
+
+    a7 = json.loads((RESULTS_DIR / "a7_rev3_opensource_signoff_suite.json").read_text())
+    pwr = json.loads((RESULTS_DIR / "rev3_per_lane_icgx4_silicon_vcd_power.json").read_text())
+    ctrl_p = json.loads((RESULTS_DIR / "stage3_rev3_ctrl_vcd_power_audit.json").read_text())
+    top_p = json.loads((RESULTS_DIR / "rev3_32pc_top_mixed_vt_power.json").read_text())
+
+    a7_by_name = {b["name"]: b for b in a7["blocks"]}
+
+    # Closed 0.70V controller/bank clock = 1.000 GHz (ctrl=1.337G TT / 1.078G 4.8s, banks=1.003-1.016G, top=1.013G)
+    f_ctrl_070 = 1.000
+    # Closed 0.50V bank/top wrapper clock:
+    #   3.0s: min(bank_u0_emp=0.3793, bank_d2=0.3897, top_emp=0.3881) = 0.3793 GHz (12/12 PASS!)
+    #   4.8s: min(bank_u0=0.2623, bank_d2=0.2917, top=0.2719) = 0.2623 GHz (pure-SLVT ceiling)
+    bu0_si = a7_by_name["pc_bank_u0_rev3_icg"]["bsim4_050v_sync_is"]
+    bd2_si = a7_by_name["pc_bank_d2_bp_rev3_icg"]["bsim4_050v_sync_is"]
+    top_si = a7_by_name["hbm3e_u0_1tbs_rev3_icg"]["bsim4_050v_sync_is"]
+    if sigma_mode == "3.0s":
+        f_ctrl_050_u0 = round(float(bu0_si["fmax_050v_3p0s_emp_ghz"]), 4)   # 0.3793 GHz
+        f_ctrl_050_d2 = round(float(bd2_si["fmax_050v_3p0s_ghz"]), 4)       # 0.3897 GHz
+        f_ctrl_050_top = round(min(float(top_si["fmax_050v_3p0s_ghz"]), float(top_si["fmax_050v_3p0s_emp_ghz"])), 4)  # 0.3881 GHz
+    else:
+        f_ctrl_050_u0 = round(float(bu0_si["fmax_050v_4p8s_sync_ghz"]), 4)  # 0.2623 GHz
+        f_ctrl_050_d2 = round(float(bd2_si["fmax_050v_4p8s_sync_ghz"]), 4)  # 0.2917 GHz
+        f_ctrl_050_top = round(float(top_si["fmax_050v_4p8s_sync_ghz"]), 4) # 0.2719 GHz
+
+    # 0.55V conservative linear interpolation (25% of 0.50V -> 0.70V ramp)
+    f_ctrl_055 = round(f_ctrl_050_u0 + 0.25 * (f_ctrl_070 - f_ctrl_050_u0), 4)
+
+    lanes_out: Dict[str, Dict[str, Any]] = {}
+    # Sealed 0.70V SDF-GLS clocks (also report exact A7 STA TT clocks for full transparency!)
+    sealed_070_gls = {"U0": 1.500, "D2": 1.400, "D3": 1.300, "D5": 1.000}
+    for c in ("U0", "D2", "D3", "D5"):
+        bname = REV3_LANE_PIPELINE_SPEC[c]["lane_block_name"]
+        ab = a7_by_name[bname]
+        pb = pwr["lanes"][bname]
+        si = ab["bsim4_050v_sync_is"]
+        f70_sta = float(ab["pillar2_sta"]["fmax_070v_tt_ghz"])
+        f70_gls = sealed_070_gls[c]
+        # Strictly conservative min(emp, gauss) at 3.0s; exact sync IS at 4.8s
+        f50_lane = (
+            round(min(float(si["fmax_050v_3p0s_ghz"]), float(si["fmax_050v_3p0s_emp_ghz"])), 4)
+            if sigma_mode == "3.0s"
+            else round(float(si["fmax_050v_4p8s_sync_ghz"]), 4)
+        )
+        f55_lane = round(f50_lane + 0.25 * (f70_gls - f50_lane), 4)
+        f_ctrl_50 = f_ctrl_050_u0 if c == "U0" else f_ctrl_050_d2
+
+        s50 = pb["summary"]["050v_90C"]
+        s70 = pb["summary"]["070v_90C"]
+        lanes_out[c] = {
+            "block_name": bname,
+            "routed_v_sha256": str(pb.get("routed_v_sha256", ""))[:12],
+            "timing_vt": "MIXED_LVT_SLVT",
+            "power_vt": "MIXED_LVT_SLVT",
+            "synthetic_vt_remap": False,
+            "area": SEALED_REV3_ROUTED_BBOX_7NM_MM2[c],
+            "f_070v_sdf_gls_ghz": f70_gls,
+            "f_070v_a7_sta_tt_ghz": round(f70_sta, 4),
+            "f_055v_interp_ghz": f55_lane,
+            "f_050v_closed_ghz": f50_lane,
+            "lat_070v_gls": compute_silicon_derived_latency(c, "0.70V", f70_gls, f_ctrl_070, "MIXED_LVT_SLVT").__dict__,
+            "lat_070v_bank_sync": compute_silicon_derived_latency(c, "0.70V", min(f70_gls, f_ctrl_070), f_ctrl_070, "MIXED_LVT_SLVT").__dict__,
+            "lat_055v": compute_silicon_derived_latency(c, "0.55V", f55_lane, f_ctrl_055, "MIXED_LVT_SLVT").__dict__,
+            "lat_050v": compute_silicon_derived_latency(c, "0.50V", f50_lane, f_ctrl_50, "MIXED_LVT_SLVT").__dict__,
+            "energy_7nm_90C": {
+                "070v_active_e_dyn_pj_per_cyc": round(float(s70["active_e_dyn_pj"]), 4),
+                "070v_gated_e_dyn_pj_per_cyc": round(float(s70["gated_e_dyn_pj"]), 6),
+                "070v_leak_mw_per_lane": round(float(s70["gated_p_tot_mw"]), 4),
+                "050v_active_e_dyn_pj_per_cyc": round(float(s50["active_e_dyn_pj"]), 4),
+                "050v_gated_e_dyn_pj_per_cyc": round(float(s50["gated_e_dyn_pj"]), 6),
+                "050v_leak_mw_per_lane": round(float(s50["gated_p_tot_mw"]), 4),
+                "icg_050v_dyn_cut_factor": round(float(pb["icg_050v_dyn_cut_factor"]), 1),
+            },
+        }
+
+    c70_win = ctrl_p["summary_by_corner"]["070v_90C"]["windows"]["win1_rev3_q4_hum_vbq_2bankdbc"]
+    c50_win = ctrl_p["summary_by_corner"]["050v_90C"]["windows"]["win1_rev3_q4_hum_vbq_2bankdbc"]
+    r70_top = top_p["full_chip_32pc_rollup"]["070v_90C"]
+    r50_top = top_p["full_chip_32pc_rollup"]["050v_90C"]
+
+    return {
+        "schema": "rev3_sealed_10of10_silicon_contract_v1",
+        "sigma_mode": sigma_mode,
+        "timing_vt": "MIXED_LVT_SLVT",
+        "power_vt": "MIXED_LVT_SLVT",
+        "synthetic_vt_remap": False,
+        "avfs_present": False,
+        "scale_7nm_to_3nm": {"dyn": 0.55, "leak": 0.60, "area": 0.312},
+        "controller": {
+            "block_name": "pc_hbm3e_ctrl_rev3",
+            "routed_v_sha256": str(ctrl_p["routed_v_sha256"])[:12],
+            "area": SEALED_REV3_ROUTED_BBOX_7NM_MM2["CTRL_REV3"],
+            "f_070v_ghz": f_ctrl_070,
+            "f_055v_ghz": f_ctrl_055,
+            "f_050v_u0_bank_ghz": f_ctrl_050_u0,
+            "f_050v_d2_bank_ghz": f_ctrl_050_d2,
+            "f_050v_top_ghz": f_ctrl_050_top,
+            "energy_7nm_90C_per_pc": {
+                "070v_dyn_mw_at_1ghz": round(float(c70_win["p_1pc_dyn_mw"]), 4),
+                "070v_leak_mw": round(float(c70_win["p_1pc_leak_mw"]), 4),
+                "050v_dyn_mw_at_0p5ghz": round(float(c50_win["p_1pc_dyn_mw"]), 4),
+                "050v_leak_mw": round(float(c50_win["p_1pc_leak_mw"]), 4),
+            },
+        },
+        "l3_top_32pc": {
+            "block_name": "hbm3e_u0_1tbs_rev3_icg",
+            "routed_v_sha256": str(top_p["routed_v_sha256"])[:12],
+            "area": SEALED_REV3_ROUTED_BBOX_7NM_MM2["TOP_32PC_U0"],
+            "070v_90C_l3_active_mw": round(float(r70_top["l3_tot_active_mw"]), 3),
+            "070v_90C_l3_pt_mw": round(float(r70_top["l3_tot_pt_mw"]), 3),
+            "070v_90C_l3_leak_mw": round(float(r70_top["l3_leak_mw"]), 3),
+            "050v_90C_l3_active_mw": round(float(r50_top["l3_tot_active_mw"]), 3),
+            "050v_90C_l3_pt_mw": round(float(r50_top["l3_tot_pt_mw"]), 3),
+            "050v_90C_l3_leak_mw": round(float(r50_top["l3_leak_mw"]), 3),
+        },
+        "lanes": lanes_out,
+    }
+
+
 if __name__ == "__main__":
     print_rev3_spec_latency_preview()
+    sc = load_sealed_rev3_silicon_contract("3.0s")
+    print("\n=== SEALED 10/10 REV-3 MIXED_LVT_SLVT CONTRACT (3.0s) ===")
+    print(f"  Ctrl ({sc['controller']['routed_v_sha256']}): 0.70V={sc['controller']['f_070v_ghz']}G | 0.55V={sc['controller']['f_055v_ghz']}G | 0.50V bank_u0={sc['controller']['f_050v_u0_bank_ghz']}G bank_d2={sc['controller']['f_050v_d2_bank_ghz']}G")
+    for c, ld in sc["lanes"].items():
+        print(f"  {c} ({ld['routed_v_sha256']}, {ld['area']['routed_tile_bbox_7nm_mm2']:.5f}mm2 7nm): "
+              f"0.70V={ld['f_070v_sdf_gls_ghz']}G ({ld['lat_070v_gls']['dec_ns_stream']:.1f}ns / AR16 {ld['lat_070v_gls']['dec_ns_ar16']:.1f}ns) | "
+              f"0.50V 3.0s={ld['f_050v_closed_ghz']}G ({ld['lat_050v']['dec_ns_stream']:.1f}ns) | "
+              f"E_dyn(0.70/0.50)={ld['energy_7nm_90C']['070v_active_e_dyn_pj_per_cyc']:.1f}/{ld['energy_7nm_90C']['050v_active_e_dyn_pj_per_cyc']:.1f}pJ")
