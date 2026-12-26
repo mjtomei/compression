@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paper Outline: Constant-Attention Hardwired Ternary Waferscale Language Models</title>
+<title>Paper Outline: Constant-Attention Local-Weight Ternary Language Models: From Mature-Node Diced Silicon to Wafer-Scale</title>
 <style>
 :root {
   --navy: #1B365D;
@@ -290,28 +290,28 @@ td.c, th.c { text-align: center; }
 <div class="page">
   <header class="masthead">
     <div class="kicker">Paper 2 Outline &bull; Standard 9-Section Architecture Conference Format (~13.0 Target Pages)</div>
-    <h1>Constant-Attention Hardwired Ternary Waferscale Language Models</h1>
-    <div class="sub">Zero-Stall 131K Sparse Attention, Single-Via-Mask Waferscale Silicon, Near-Threshold Variation Tolerance, First-Principles Energy Audit, &amp; Mature-Node Diced-BGA Systems</div>
+    <h1>Constant-Attention Local-Weight Ternary Language Models: From Mature-Node Diced Silicon to Wafer-Scale</h1>
+    <div class="sub">Zero-Stall 131K Sparse Attention, Four-Rung Local-Weight Synapse Ladder (0-Mask Dynamic Latches to Charge-Domain CMOM), Diced O(<i>d</i><sub>model</sub>) FCBGA Racks, &amp; Global Supply vs. Power Analysis</div>
     <div class="meta-strip">
       <span><b>Category:</b> Algorithm&ndash;Silicon&ndash;System Co-Design</span>
       <span><b>Companions:</b> <a href="HBM_Compressor_Paper_Outline.html">Paper 1 (Compressor)</a> &middot; <a href="Circuits_Paper_Outline.html">Paper 3 (Circuits)</a> &middot; <a href="Analog_CMOS_Paper_Outline.html">Paper 4 (Analog CMOS)</a></span>
-      <span><b>Silicon Anchors:</b> ASAP7 7 nm (8 tiles + 3 attn/LAGS IPs + 8T SRAM, DRC=0, 3D <code>.spef</code>) &amp; SKY130 130 nm; 3 nm/2 nm explicitly <b>projected</b></span>
+      <span><b>Physical Anchors:</b> ASAP7 7 nm (fixed + <code>Dyn Latch-1F</code> / <code>Dyn 6T</code> tiles + 3 attn/LAGS IPs + 8T SRAM, DRC=0, 3D <code>.spef</code>) &amp; SKY130 130 nm (digital + closed <code>CMOM</code>); 3 nm/12 nm/22FDX explicitly <b>projected</b></span>
     </div>
   </header>
 
   <section class="abstract">
     <h2>Abstract <span style="font-weight:400;color:#475569;">[~0.25 pp.]</span></h2>
-    <p>Long-context language model inference hits two simultaneous memory walls: off-chip HBM weight bandwidth limits low-batch decode speed and dominates GPU energy, while <i>O</i>(<i>L</i>) KV-cache storage and per-token bandwidth overwhelm on-die memory at million-token context. Hardwiring weights onto waferscale silicon eliminates weight fetches, yet naive unrolled ASICs break on four practical barriers: (a) prohibitive full-custom mask NRE, (b) <i>O</i>(<i>L</i>) attention spills that erase the matrix energy advantage at long context, (c) low-batch standby leakage and pipeline-depth stalls, and (d) near-threshold defect and variation yield collapse. We present a full-stack co-design that resolves all four barriers by uniting constant-memory sparse attention with single-via-mask hardwired ternary silicon.</p>
+    <p>Long-context language model inference hits two simultaneous memory walls: off-chip HBM weight bandwidth limits low-batch decode speed and dominates GPU energy, while <i>O</i>(<i>L</i>) KV-cache storage and per-token bandwidth overwhelm on-die memory at million-token context. Storing weights locally inside compute fabrics eliminates weight fetches, yet unrolled ASICs face four barriers: (a) per-model mask NRE, (b) <i>O</i>(<i>L</i>) attention spills that erase the matrix energy advantage at long context, (c) low-batch standby leakage and pipeline stalls, and (d) near-threshold variation and multi-chip interconnect overhead. We present a full-stack co-design uniting constant-memory sparse ternary attention with a four-rung local-weight synapse ladder&mdash;from zero-mask dynamically reconfigurable latches to single-via, metal-mask, and charge-domain arrays&mdash;mapped onto commodity diced multi-chip systems, with wafer-scale integration as an optional high-throughput packaging tier.</p>
     <p>Until recently, it was unclear whether subquadratic or constant-memory attention could match dense attention on long-range recall. Recent work such as YOCO has since shown that it can. We show that a ternary, hardware-aware 3:1 hybrid of Mamba-2 and shared-bank INT4 YOCO (0.6B parameters, 32&times; smaller KV SRAM than 0.6B BF16, 1.6&times; smaller weights than 150M BF16) lands squarely between 150M and 0.6B full-precision BF16 on short-context perplexity (25.51 FineWeb / 2.34 Code vs. 31.65 / 3.12 and 21.92 / 2.29) while beating 0.6B BF16 outright past 32K&mdash;holding 100% single-needle recall at 64K and 80% at 131K (where 0.6B BF16 collapses to 30% and 0%) and winning every natural Code Far-Copy bin through 131K.</p>
-    <p>At the physical level, anchored to eight hardened 7 nm tile families and a 130 nm open-PDK endpoint, our design resolves all four barriers: (a) fusing four weights onto shared 1-fin compressors on a single upper via mask (<code>V4</code>) cuts 54-field mask NRE 123&times;, enabling viable 1-to-3-month model refreshes while fitting 110.7B raw ternary weights per 300 mm wafer at 7 nm and a projected 368.9B at 2 nm; (b) shared-bank INT4 YOCO plus 8T-SRAM-folded recurrence (+1.5% area and +4.7% energy at 10B scale) eliminates off-chip <i>O</i>(<i>L</i>) KV spills; (c) power-gated shallow pipelines cut idle leakage and sustain 1.0M to 1.5M tok/s low-batch decode; and (d) interleaved 2&ndash;3 mm supertiles cut lateral thermal stress 167&times; to 251&times; (0.023&deg;C), 0.69% SRAM spare rows lift full-wafer defect yield from 0% to 99.997%, and boot-time clamping cuts 0.50 V synchronous area 15% to 30%.</p>
-    <p>Under strict iso-intelligence scaling (2.5&times; and 3.0&times; as many ternary parameters to match FP4 and FP8 models, plus a 6&times; conservative energy derate), this architecture achieves a projected 70&times; to 150&times; prefill and 300&times; to 1,000&times; decode energy advantage over 2025&ndash;2028+ GPUs (100&times; to 300&times; at fixed 1M context, 200K to 1.0M tok/s). Because this energy margin is so wide, even non-EUV mature-node (12 nm to 40 nm) diced 48-BGA air-cooled boxes beat projected 3 nm GPUs by 12&times; to 180&times; in prefill energy and undercut a GB200 NVL72 by 6.8&times; to 23&times; in three-year TCO at parity with a 30B-parameter FP8 model.</p>
+    <p>Anchored to physically closed 7 nm post-layout tiles (zero DRC, 3D parasitic extraction) and a closed 130 nm open-PDK endpoint, our base architecture resolves all four barriers: (a) alongside single-via-mask (<code>V4</code>, 123&times; lower mask NRE) and charge-domain capacitor arrays, fully dynamically reconfigurable zero-mask tiles (identical silicon per die, &lt;1 s weight load, zero per-bit isolation cells from always-on storage to power-gated logic) eliminate mask respins while matching or beating single-via-mask cycle times; (b) shared-bank INT4 YOCO plus 8T-SRAM-folded recurrence (+1.5% area, +4.7% energy at 10B scale) keeps KV storage 100% on-die in 15% of rack silicon up to 131K&ndash;1M context; (c) overdrive sleep gating (1,719&times; standby cut) and shallow pipelines avoid low-batch leakage cliffs; and (d) boot-time clamping rescues near-threshold variation (&minus;15% to &minus;30% area), while partitioning layers across diced 780 mm<sup>2</sup> organic-FCBGA chips on strictly <i>O</i>(<i>d</i><sub>model</sub>) residual and partial-sum cuts avoids inter-chip bandwidth bottlenecks for all digital synapses and legacy nodes (zero HBM or CoWoS).</p>
+    <p>Under strict iso-FP4 accounting (3.0&times; ternary / 1.3&times; charge-domain quality tax, 1.5&times; system overhead, and a GPU-charitable 8:1 prefill-to-decode blend bounded by pipeline, 36 kW air-cooled thermal, on-die KV, and FCBGA edge-bandwidth walls), diced 42U racks undercut a projected 3 nm Vera Rubin VR200 rack ($0.0125/1M tokens) by 105&times; to 400&times; at 3 nm (106&times; with zero-mask latches), 19&times; to 74&times; on non-EUV 22 nm FDSOI (19&times; with zero-mask latches), and 1.2&times; to 9.4&times; even at 130 nm (135K to 819K tok/s single-user speed, beating batched VR200 by 2.4&times; to 17.7&times; even at batch 1). Globally, diced FCBGA flips AI inference from grid-power-strangled (30 GW capping VR200 at 1.85T tok/s) to wafer-constrained below 20 GW: diverting 20% of non-EUV 10&ndash;28 nm wafers yields 9&times; to 43&times; global VR200 output (32&times; to 159&times; decode) on digital silicon alone, and combining 3 nm, 10&ndash;28 nm, and 90&ndash;180 nm reaches 60&times; to 100&times; (220&times; to 375&times; decode) under 27 GW. As an optional packaging add-on, leading-edge wafer-scale integration (using interleaved thermal supertiles and 0.69% spare-row repair) removes the organic FCBGA edge-bandwidth ceiling on ultra-dense charge-domain synapses for another 3&times; to 6.6&times; single-replica throughput, without improving iso-node energy efficiency, at the cost of higher packaging and yield complexity.</p>
   </section>
 
   <nav class="toc-bar">
     <a href="#s1">1. Intro</a>
     <a href="#s2">2. Background &amp; Motivation</a>
     <a href="#s3">3. Sparse Attn Design</a>
-    <a href="#s4">4. Waferscale Impl.</a>
+    <a href="#s4">4. Local-Wt &amp; Diced Impl.</a>
     <a href="#s5">5. Methodology</a>
     <a href="#s6">6. Evaluation</a>
     <a href="#s7">7. Discussion &amp; Gates</a>
@@ -324,14 +324,14 @@ td.c, th.c { text-align: center; }
   <h2 class="sec" id="s1"><span>1. Introduction</span><span class="pg">~1.25 pp.</span></h2>
   <ul class="bullets">
     <li><b>The Dual Inference Wall &amp; Algorithmic Unlock:</b> Frontier LLM serving is simultaneously bound by off-chip HBM weight fetches during interactive decode (~200 tok/s on B200; &gt;98% non-MAC energy) and <i>O</i>(<i>L</i>) KV-cache capacity and per-token bandwidth at long context (131 GB/req at <code>L=1M</code> for 30B FP8 GQA). Until recently, it was unclear whether subquadratic or constant-memory attention could match dense attention on long-range recall; recent architectures such as YOCO have shown that it can, and translating that mechanism to ternary weights is what unlocks our hardwired waferscale silicon.</li>
-    <li><b>Core Insight:</b> Pairing constant-memory shared-bank YOCO attention with single-via-mask customizability (<code>V4 E=4</code>), low-batch power gating, and boot-time near-threshold variation clamping yields a ~100&ndash;1,000&times; energy margin&mdash;wide enough to unlock non-EUV mature-node (12&ndash;40 nm) diced-BGA deployments with viable 1&ndash;3 month model refreshes.</li>
+    <li><b>Core Insight &mdash; Diced Silicon Unlocks the Global Supply Step Change Without Wafer-Scale:</b> The true economic and physical moat of local-weight LLMs is storing weights inside compute fabrics (from <b>0-mask dynamically reconfigurable identical dies</b> up to 1-mask <code>V4</code> and charge-domain <code>CMOM</code>) and keeping KV storage on-die via constant-memory YOCO&mdash;<b>not</b> keeping the wafer uncut. Partitioning layers across standard diced <code>780 mm<sup>2</sup></code> organic-FCBGA chips via strictly <i>O</i>(<i>d</i><sub>model</sub>) cuts avoids inter-chip bandwidth bottlenecks for all digital synapses and legacy nodes, flips global AI inference from grid-power-strangled (30 GW) to wafer-supply-constrained (&lt;20 GW), and unlocks ~80M wafers/yr of mature non-EUV foundries with zero CoWoS, zero HBM, and zero wafer-scale packaging. Leading-edge wafer-scale integration remains useful primarily for unlocking the last 3&ndash;6.6&times; single-replica throughput on ultra-dense <code>CMOM</code> synapses (not iso-node energy) at steep packaging/yield complexity.</li>
   </ul>
   <h3 class="subsec">Contributions</h3>
   <ol class="contrib">
     <li><b>Constant-Memory Sparse Ternary Attention Stack (Secs. 3, 6.1):</b> 3:1 Mamba-2 SSD + multi-stage shared-bank YOCO with 25% Partial-RoPE / 75% NoPE+SSMax and zero-stall prefetch/prefill modes, validated across 45M (91.7% MQAR), 150M (80% 131K needle vs. 0% BF16), and completed 0.6B flagship (1.0B tokens: 25.51 FW / 2.34 Code PPL squarely between 150M BF16 [31.65 / 3.12] and 0.6B BF16 [21.92 / 2.29] at 1.6&times; smaller weight footprint than 150M BF16 and 98.0% FFN A4 zeros; 100% @ 64K / 80% @ 131K needle vs. 30% / 0% for 0.6B BF16; beating 0.6B BF16 on all 131K Code Far-Copy bins).</li>
-    <li><b>Physical 7 nm / 130 nm Waferscale Fabric &amp; Variation-Aware Yield (Secs. 4, 6.2):</b> 8 hardened 7 nm tile families (1-mask <code>V4 E=4</code> cutting mask NRE 123&times;&ndash;&infin;), 8T-SRAM-folded recurrence (+1.5% area at 10B), 167&ndash;251&times; thermal-stress interleaving, 0.691% SRAM spare rows (99.997% wafer yield), and boot-time clamping + fault-aware training.</li>
-    <li><b>First-Principles Energy, <code>L=1M</code>, Low-Batch, &amp; Refresh Analysis (Secs. 5, 6.3&ndash;6.4):</b> Explicit iso-quality accounting (<code>FP4-eq. &divide;2.5</code>, <code>FP8-eq. &divide;3.0</code>) across fixed <code>L=1M</code> bounding regimes, 2025&ndash;2028+ GPUs, single-cut vs. 4-cut low-batch pipelines, agentic session TCO, and 3-month model refreshes.</li>
-    <li><b>Zero-EUV Mature-Node Diced-BGA Systems (Secs. 4.5, 6.5):</b> Interpolated strictly between 7 nm and 130 nm OpenROAD endpoints, showing 12&ndash;40 nm 48-die air-cooled BGA boxes achieve 6.8&ndash;23&times; lower 3-yr TCO than GB200 NVL72 at strict 30B FP8-eq. parity.</li>
+    <li><b>Four-Rung Local-Weight Synapse Ladder Including 0-Mask Dynamic Silicon (Secs. 4.1&ndash;4.4, 6.2):</b> Closed 7 nm <code>32&times;288</code> <code>DRC=0</code> 3D-<code>.spef</code> tiles plus closed 7 nm &amp; 130 nm <code>CMOM</code> post-PEX anchors spanning <code>Charge CMOM 1T</code> &rarr; <code>M4&ndash;M7</code> &rarr; <code>Via-Only V4</code> (123&times; NRE cut) &rarr; <b>0-mask dynamically reconfigurable <code>Dyn Latch-1F</code> &amp; <code>Dyn 6T</code></b> (100% identical dies, &lt;1 s weight load, zero per-bit isolation cells from always-on storage to power-gated logic, beating <code>V4 E=4</code> cycle time at 1,239 vs. 1,622 ps), alongside 8T-SRAM-folded recurrence (+1.5% area at 10B), <code>PG_HDR</code> sleep gating (1,719&times;), thermal interleaving (167&ndash;251&times;), 0.691% spare rows (99.997% wafer yield), and boot-time clamping.</li>
+    <li><b>Diced <i>O</i>(<i>d</i><sub>model</sub>) Multi-Chip Systems, 4-Wall Constant-Rack Audit, &amp; Low-Batch Reality Check (Secs. 4.5, 5, 6.3&ndash;6.5):</b> Commodity organic-FCBGA 42U racks (864 dies, 15% same-node on-die KV SRAM, zero external DRAM, 2-level pipeline-tree fabric) audited under all 4 physical walls (Pipeline, 36 kW air TDP, On-Die KV @ 32K, Organic FCBGA die-edge BW) and a GPU-charitable <code>8:1</code> prefill:decode blend: <b>105&ndash;400&times;</b> cheaper than 3 nm <code>VR200</code> at 3 nm (<b>106&times;</b> with 0-mask <code>Latch-1F</code>), <b>19&ndash;74&times;</b> on non-EUV <code>22FDX</code> (<b>19.2&times;</b> with 0-mask <code>Latch-1F</code>), and <b>1.2&ndash;9.4&times;</b> even on 130 nm (beating batched <code>VR200</code> by 2.4&ndash;17.7&times; even at <code>B=1</code>!).</li>
+    <li><b>Global Foundry Wafer-Supply vs. 30 GW Grid Power Analysis &amp; True Role of Wafer-Scale (Sec. 6.5):</b> Quantifies global foundry capacity across &le;3 nm, 10&ndash;28 nm (~18&ndash;24M wfr/yr, zero EUV), and 90&ndash;180 nm (~42&ndash;54M wfr/yr) against CoWoS (~1.1&ndash;1.3M wfr/yr) and a 30 GW grid cap: diced FCBGA flips global AI inference from power-strangled (<code>VR200</code> capped at 1.85T tok/s) to wafer-supply-constrained (&lt;20 GW), delivering <b>9&ndash;43&times;</b> global <code>VR200</code> output (32&ndash;159&times; decode) from 20% of non-EUV 10&ndash;28 nm wafers alone and <b>60&ndash;100&times;</b> combined under 27 GW&mdash;while isolating wafer-scale&apos;s exact role to single-replica throughput (3&ndash;6.6&times; on <code>CMOM</code>), not iso-node energy.</li>
   </ol>
 
   <figure class="fig">
@@ -349,7 +349,7 @@ td.c, th.c { text-align: center; }
     </marker>
   </defs>
   <rect x="0" y="0" width="920" height="262" fill="#FAFCFE" rx="4"/>
-  <text x="12" y="18" font-size="11.5" font-weight="700" fill="#1B365D">Full-Stack Co-Design: 3:1 Mamba-2 + Multi-Stage YOCO Constant-Attention Stack Mapped to 1-Mask V4 E=4 Waferscale Fabric</text>
+  <text x="12" y="18" font-size="11.5" font-weight="700" fill="#1B365D">Full-Stack Co-Design: 3:1 Mamba-2 + Shared-Bank YOCO Mapped to 4-Rung Local-Weight Silicon (Diced FCBGA to Wafer-Scale)</text>
 
   <!-- Left panel: ML Layer Stack -->
   <rect x="12" y="28" width="446" height="222" fill="#FFFFFF" stroke="#CBD5E1" rx="4"/>
@@ -407,46 +407,46 @@ td.c, th.c { text-align: center; }
 
   <!-- Right panel: Silicon & Packaging Stack -->
   <rect x="476" y="28" width="432" height="222" fill="#FFFFFF" stroke="#CBD5E1" rx="4"/>
-  <text x="486" y="44" font-size="10.2" font-weight="700" fill="#1B365D">B. Silicon: 1-Mask V4 E=4 Fabric + Boot-Clamped Yield + Packaging</text>
+  <text x="486" y="44" font-size="10.2" font-weight="700" fill="#1B365D">B. Silicon: 4-Rung Synapse Ladder (0-Mask Latch to CMOM) + Diced FCBGA</text>
 
-  <!-- Top row: V4 E=4 + PG_HDR + BootClamp -->
+  <!-- Top row: 4-Rung Ladder + PG_HDR + BootClamp -->
   <rect x="488" y="52" width="198" height="68" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.3" rx="3"/>
-  <text x="587" y="67" text-anchor="middle" font-size="9.4" font-weight="700" fill="#0E6B6E">1-Mask V4 E=4 Pattern-Bus</text>
-  <text x="587" y="80" text-anchor="middle" font-size="8.2" fill="#334155">0.352 um²/wt (7nm), 1-fin POP15_4 CSE</text>
-  <text x="587" y="92" text-anchor="middle" font-size="8.2" fill="#334155">Frozen FEOL+M1-M7; 1 via mask = $0.63M</text>
-  <text x="587" y="104" text-anchor="middle" font-size="8.1" fill="#0E6B6E">or $0 E-Beam ($450/wfr, 3-day turn)</text>
-  <text x="587" y="115" text-anchor="middle" font-size="7.9" fill="#475569">110.7B (7nm) | 263.5B (3nm*) | 369B (2nm*)</text>
+  <text x="587" y="67" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0E6B6E">4-Rung Local-Weight Ladder</text>
+  <text x="587" y="80" text-anchor="middle" font-size="8.0" fill="#334155">0-Msk Dyn Latch-1F / 6T (100% ident.)</text>
+  <text x="587" y="92" text-anchor="middle" font-size="8.0" fill="#334155">1-Msk Via V4 E=4 (0.352 um²/wt, 123x NRE)</text>
+  <text x="587" y="104" text-anchor="middle" font-size="8.0" fill="#0E6B6E">8-Msk M4-M7 &amp; 1-3 Msk Charge CMOM</text>
+  <text x="587" y="115" text-anchor="middle" font-size="7.8" fill="#475569">0 per-bit iso cells (always-ON -&gt; PG logic)</text>
 
   <rect x="696" y="52" width="200" height="68" fill="#FEF4EC" stroke="#C85A17" stroke-width="1.3" rx="3"/>
   <text x="796" y="67" text-anchor="middle" font-size="9.4" font-weight="700" fill="#9A3412">Near-Vt 1c + PG_HDR + BootClamp</text>
-  <text x="796" y="80" text-anchor="middle" font-size="8.2" fill="#334155">1c Low-Batch (3.83ns hop): 1.0-1.5M tok/s</text>
+  <text x="796" y="80" text-anchor="middle" font-size="8.2" fill="#334155">1c Low-Batch: 135K-819K tok/s B=1</text>
   <text x="796" y="92" text-anchor="middle" font-size="8.2" fill="#334155">PG_HDR/RVT_OVD: 1,719x sleep cut</text>
   <text x="796" y="104" text-anchor="middle" font-size="8.2" fill="#C85A17">Boot-Time Clamping: -15..30% area</text>
-  <text x="796" y="115" text-anchor="middle" font-size="7.9" fill="#475569">0/42,624 escapes; 0.69% SRAM spares->99.997%</text>
+  <text x="796" y="115" text-anchor="middle" font-size="7.9" fill="#475569">0/42,624 escapes; 0.69% SRAM spares-&gt;99.997%</text>
 
-  <!-- Middle row: Thermal + Two Deployment Paths -->
-  <rect x="488" y="128" width="198" height="58" fill="#F4F7FA" stroke="#1B365D" rx="3"/>
-  <text x="587" y="143" text-anchor="middle" font-size="9.2" font-weight="700" fill="#1B365D">Leading-Edge 300mm Wafer / DR</text>
-  <text x="587" y="156" text-anchor="middle" font-size="8.2" fill="#334155">Interleaved 2-3mm supertiles: 0.023°C dT</text>
-  <text x="587" y="168" text-anchor="middle" font-size="8.2" fill="#334155">70-150x Pre / 300-1,000x Dec vs GPU</text>
-  <text x="587" y="180" text-anchor="middle" font-size="8.0" fill="#0E6B6E">385-1,067x (DR) / 14-25x (Wfr) TCO</text>
+  <!-- Middle row: Diced FCBGA (Primary) vs Wafer-Scale (Throughput Ceiling) -->
+  <rect x="488" y="128" width="198" height="58" fill="#F0FDF4" stroke="#15803D" stroke-width="1.2" rx="3"/>
+  <text x="587" y="143" text-anchor="middle" font-size="9.0" font-weight="700" fill="#166534">Diced O(d_model) FCBGA Racks</text>
+  <text x="587" y="156" text-anchor="middle" font-size="8.0" fill="#334155">0 CoWoS, 0 HBM, 0 EUV (12/22FDX/130nm)</text>
+  <text x="587" y="168" text-anchor="middle" font-size="8.0" fill="#334155">Digital &amp; 130nm PASS FCBGA edge BW!</text>
+  <text x="587" y="180" text-anchor="middle" font-size="7.9" fill="#166534">Global: 9-43x (22FDX) / 60-100x (&lt;27 GW)</text>
 
-  <rect x="696" y="128" width="200" height="58" fill="#F0FDF4" stroke="#15803D" rx="3"/>
-  <text x="796" y="143" text-anchor="middle" font-size="9.2" font-weight="700" fill="#166534">Mature 12-40nm Diced 48-BGA Box</text>
-  <text x="796" y="156" text-anchor="middle" font-size="8.2" fill="#334155">Zero EUV, $1M-$3.5M base, $70-250K V4</text>
-  <text x="796" y="168" text-anchor="middle" font-size="8.2" fill="#334155">1.0-1.3kW air box ($44-63K), 167-308K tok/s</text>
-  <text x="796" y="180" text-anchor="middle" font-size="8.0" fill="#166534">12nm 23x lower TCO vs NVL72 (FP8-eq.)</text>
+  <rect x="696" y="128" width="200" height="58" fill="#F4F7FA" stroke="#1B365D" rx="3"/>
+  <text x="796" y="143" text-anchor="middle" font-size="9.0" font-weight="700" fill="#1B365D">Leading-Edge Wafer-Scale Option</text>
+  <text x="796" y="156" text-anchor="middle" font-size="8.0" fill="#334155">Interleaved 2-3mm supertiles: 0.023°C dT</text>
+  <text x="796" y="168" text-anchor="middle" font-size="8.0" fill="#334155">Unlocks 3-6.6x CMOM 1-rep BW ceiling</text>
+  <text x="796" y="180" text-anchor="middle" font-size="7.9" fill="#475569">No iso-node E gain; high pkg complexity</text>
 
   <!-- Bottom strip right -->
   <rect x="488" y="196" width="408" height="44" fill="#F8FAFC" stroke="#CBD5E1" rx="3"/>
-  <text x="496" y="211" font-size="8.4" font-weight="700" fill="#1B365D">Thermodynamic Win:</text>
-  <text x="588" y="211" font-size="8.1" fill="#334155">Recomputing 1 tok (3-8.4 uJ) &lt; GPU HBM KV read (16.7 uJ)</text>
+  <text x="496" y="211" font-size="8.4" font-weight="700" fill="#1B365D">Macro Flip:</text>
+  <text x="556" y="211" font-size="8.1" fill="#334155">Moves global AI from 30 GW grid-capped to wafer-capped &lt;20 GW!</text>
   <text x="496" y="224" font-size="8.7" font-weight="700" fill="#C85A17">Physical Anchor:</text>
-  <text x="572" y="224" font-size="8.5" fill="#334155">8 ASAP7 7nm tiles + 3 attn/LAGS IPs + SKY130 130nm (DRC=0, 3D .spef).</text>
-  <text x="496" y="236" font-size="8.2" fill="#475569">*3nm and 2nm wafer capacities and system energies are projected from verified 7nm/130nm silicon endpoints.</text>
+  <text x="572" y="224" font-size="8.3" fill="#334155">ASAP7 7nm (Fixed + Dyn Latch/6T + 3 IPs) + SKY130 130nm (Digital + CMOM).</text>
+  <text x="496" y="236" font-size="8.2" fill="#475569">*3nm, 12nm, and 22FDX rack capacities and energies are projected from closed 7nm/130nm anchors.</text>
 </svg>
 
-    <figcaption><b>Figure 1: Uniting constant-memory shared-bank YOCO attention with single-via-mask ternary silicon resolves mask NRE, <i>O</i>(<i>L</i>) KV spills, low-batch leakage, and near-threshold yield simultaneously.</b> (A) 3:1 Mamba-2 SSD + multi-stage shared-bank YOCO algorithm stack (ternary weights, INT4 activations, 97% FFN zeros) with zero-stall sparse hardware modes. (B) Single-mask <code>V4 E=4</code> waferscale fabric (123&times; mask NRE cut), overdrive sleep gating, boot-time variation clamping, and non-EUV mature-node diced-BGA packaging.</figcaption>
+    <figcaption><b>Figure 1: Uniting constant-memory shared-bank YOCO attention with a four-rung local-weight synapse ladder (0-mask dynamic latches to charge-domain CMOM) on diced <i>O</i>(<i>d</i><sub>model</sub>) FCBGA racks breaks both memory walls and flips global AI inference from grid-power-capped to wafer-supply-capped without requiring wafer-scale packaging.</b> (A) 3:1 Mamba-2 SSD + multi-stage shared-bank YOCO algorithm stack (ternary weights, INT4 activations, 97% FFN zeros) with zero-stall sparse hardware modes. (B) Four-rung synapse ladder (<code>Dyn Latch-1F/6T</code> &rarr; <code>Via V4</code> &rarr; <code>M4&ndash;M7</code> &rarr; <code>CMOM 1T</code>), overdrive sleep gating, boot-time variation clamping, commodity diced FCBGA racks (unlocking ~80M mature non-EUV wafers/yr), and optional wafer-scale integration solely for ultra-dense single-replica throughput.</figcaption>
   </figure>
 
   <!-- ==================== 2. BACKGROUND & MOTIVATION ==================== -->
@@ -487,11 +487,13 @@ td.c, th.c { text-align: center; }
   </ul>
 
   <!-- ==================== 4. WAFERSCALE IMPLEMENTATION ==================== -->
-  <h2 class="sec" id="s4"><span>4. Waferscale Silicon, Yield, and Packaging Implementation</span><span class="pg">~2.50 pp.</span></h2>
+  <h2 class="sec" id="s4"><span>4. Local-Weight Silicon, Dynamic Reconfigurability, Yield, and Diced-vs.-Wafer Packaging</span><span class="pg">~2.50 pp.</span></h2>
 
-  <h3 class="subsec">4.1 Single-Mask Via-Only V4 E=4 Fabric &amp; Programmability Spectrum</h3>
+  <h3 class="subsec">4.1 Four-Rung Synapse Ladder: From 0-Mask Dynamic Latches to Single-Via, Metal-Mask, &amp; Charge-Domain CMOM</h3>
   <ul class="bullets">
-    <li><b>Frozen base wafer + single via mask (Fig. 2):</b> Fusing <code>E &isin; &#123;1,4,8,16&#125;</code> weights onto shared 1-fin <code>POP15_4</code> compressors and restricting per-model customization to a single upper via layer (<code>V4</code>) over pre-stocked FEOL+M1&ndash;M7 wafers slashes <code>V4</code> area bloat 2.89&times; (<code>1.017 &rarr; 0.352 &mu;m&sup2;/wt</code> at <code>E=4</code>) and cuts 54-field 7 nm mask NRE <b>123&times;</b> ($298.4M &rarr; $2.43M optical / $0.63M 4&times;-MPR / $0 maskless E-beam at $450/wafer, 3-day turnaround).</li>
+    <li><b>Four-rung programmability&ndash;density ladder (Fig. 2, Table 3):</b> Rather than committing exclusively to fixed-mask wafers, we close a four-rung synapse ladder at 7 nm <code>ASAP7</code> (<code>32&times;288</code>, <code>DRC=0</code>, 3D <code>.spef</code>) + closed 7 nm/130 nm <code>CMOM</code> post-PEX: (1) <b><code>Charge CMOM 1T</code></b> (<code>3.17</code> bits/synapse, 1&ndash;3 upper metal masks, <code>0.330 &mu;m&sup2;/wt</code> tightened 7 nm / <code>21.5&ndash;39.2 &mu;m&sup2;/cap</code> closed <code>SKY130</code>, <code>0.18 fJ/log MAC</code> + ~2.3&times; iso-FP4 leverage); (2) <b><code>M4&ndash;M7 Metal-Mask</code></b> (8 masks, <code>E=1</code> closed at <code>0.630 &mu;m&sup2;/wt</code>, <code>1,143 ps</code>, <code>0.48 fJ/MAC</code>; <b><code>E=4</code> fully closed <code>DRC=0</code> &amp; <code>FEOL_Diff=0/16,431</code> at <code>0.282 &mu;m&sup2;/wt</code>, <code>1,324&ndash;1,351 ps</code>, <code>0.95&ndash;1.00 fJ/MAC</code> MoE, <code>M1&ndash;M3 = 0.0%</code></b> &mdash; beating <code>V4 E=4</code> by 20% area, 18% speed, and 21&ndash;24% energy); (3) <b><code>Via-Only V4</code></b> (1 mask over pre-stocked FEOL+M1&ndash;M7 base wafers: fusing <code>E=4</code> weights onto shared 1-fin <code>POP15_4</code> compressors slashes area bloat 2.89&times; from <code>1.017 &rarr; 0.352 &mu;m&sup2;/wt</code> and cuts 54-field 7 nm mask NRE <b>123&times;</b> to $0.63M 4&times;-MPR / $0 maskless E-beam); and (4) <b>0-mask dynamically reconfigurable <code>Dyn Latch-1F</code> &amp; <code>Dyn 6T-SRAM</code></b>.</li>
+    <li><b>Why 0-mask dynamic silicon still wins massively (zero per-bit isolation cells!):</b> Storing ternary weights in local 1-fin latches (<code>Dyn Latch-1F E=1/4</code>: <code>1.751 / 1.065 &mu;m&sup2;/wt</code> raw, <code>2.014 / 1.224 &mu;m&sup2;/wt</code> with +15% analytical split-rail tax; <code>1,131 / 1,239 ps</code> &mdash; <b>faster than <code>V4 E=4</code>&apos;s <code>1,622 ps</code>!</b>) or logic-rule <code>6T</code> cells (<code>E=1/8</code>: <code>1.699 / 0.586 &mu;m&sup2;/wt</code> w/ +15% tax) produces <b>100% identical dies across the entire rack (1 mask set total, $0 per-model respin NRE, &lt;1 s boot load)</b>. Crucially, power-gating the compute logic while keeping HVT storage always-on requires <b>zero per-bit isolation cells and zero per-bit level shifters</b> because the power-domain crossing runs in the safe direction (always-on <code>Q/Qb</code> driving powered-off MOSFET gates has no supply rail to crowbar through; only ~32&ndash;256 WL/BL config lines enter a 73K-weight tile, &lt;0.2% area), holding retention leakage to <code>3.8&ndash;10.7 pW/wt</code> (&lt;0.5 pW/wt on <code>22FDX</code> via RBB).</li>
+    <li><b>Dense vs. MoE execution rule for <code>E=4</code>:</b> On dense models, <code>E=4</code> is 4&times; time-multiplexed (~4&times; lower <code>B=1</code> speed for 2.9&times; fewer dies), making <code>E=1</code> ideal for peak dense speed; on hardware-aligned sparse MoE (<code>top-1</code> of <code>4</code> experts per mux group), <code>E=4</code> pays <b>0&times; time-multiplexing penalty</b>, capturing both 2.9&times; higher density and full <code>E=1</code>-class <code>B=1</code> speed!</li>
   </ul>
 
 
@@ -629,11 +631,268 @@ td.c, th.c { text-align: center; }
     <li><b>Near-Vt variation tolerance on a single fixed clock:</b> Hardened boot-time clamping BIST (<code>+0.62%</code> area, <code>0/42,624</code> escapes, single fixed clock) rescues non-Gaussian 0.50 V BSIM4 tails by &minus;15% to &minus;30.3% synchronous area; fault-aware ternary training improves clean PPL &minus;7.1% and cuts 20%-row-fault degradation 10&times; (vs. &gt;10<sup>11</sup>% collapse for unclamped glitches), while compact-v2 8T SRAMs (<code>9.37&sigma;</code> RSNM @ 0.50 V) secure YOCO KV banks.</li>
   </ul>
 
-  <h3 class="subsec">4.5 Monolithic Wafers vs. Modular Diced-BGA Cartridges &amp; SRAM-LoRA Updates</h3>
+  <h3 class="subsec">4.5 Diced <i>O</i>(<i>d</i><sub>model</sub>) FCBGA Multi-Chip Architecture vs. Monolithic Wafer-Scale</h3>
   <ul class="bullets">
-    <li><b>Eliminating $65&ndash;80K monolithic wafer packaging on mature nodes:</b> Because 12&ndash;40 nm wafers draw only 1.0&ndash;1.3 kW and exchange compact 4-bit activations, dicing each wafer into 48 commodity flip-chip BGA dies across 4&times; 12-die blades in a 2U&ndash;4U air-cooled chassis avoids monolithic wafer interposers, EUV lithography, CoWoS-L queues, and multi-kA vertical PDN.</li>
-    <li><b>Modular ROM-cartridge swaps, SRAM-LoRA, &amp; desktop PCIe scaling:</b> Keeping chassis, host, NIC, PSU, and cooling permanent while hot-swapping only the $5K&ndash;$15K <code>V4</code> silicon blade monthly (3-day maskless E-beam) costs $15K&ndash;$30K/mo (5&ndash;9&times; cheaper than $140K/mo NVL72); pairing hardwired base weights with a ~1% SRAM-programmable LoRA side-path (rank 16&ndash;64) bridges daily/hourly fine-tuning between monthly bakes. The same frozen base-wafer architecture scales down to desktop PCIe cards (8 diced 12 nm chiplets &lt;150 W: 5.5&ndash;13B raw, $3K&ndash;$5K retail @ ~300K tok/s; or 1&times; 3 nm reticle &lt;200 W: 15&ndash;25B @ ~1M tok/s).</li>
+    <li><b>Core architectural principle &mdash; strictly <i>O</i>(<i>d</i><sub>model</sub>) cuts eliminate wafer-scale packaging (Figs. 3 &amp; 4):</b> Dicing wafers into standard <b>780 mm<sup>2</sup> reticle dies</b> (<code>26&times;30 mm</code>, <code>624 mm<sup>2</sup></code> net matrix @ 80%) enables known-good-die (KGD) wafer probing, commodity organic <b>FCBGA packaging ($30&ndash;$95/die)</b> on 12&ndash;16 layer air-cooled PCBs (16 dies/2U blade, 864 dies = 18 wafers per 42U rack, &lt;0.05 W/mm<sup>2</sup> decode), and <b>zero CoWoS, zero HBM, and zero all-to-all GPU switches</b>. When &ge;1 layer fits per die (3/7/12 nm), only the single residual vector <i>x</i><sub>t</sub> (<code>1.5&ndash;4 KB/tok</code> INT4) crosses die edges; when a layer spans multiple dies (22FDX/65/130 nm), splitting Attention/MLP or sharding MLP along <i>d</i><sub>ff</sub> passes only <i>O</i>(<i>d</i><sub>model</sub>) partial sums&mdash;<b>no cut ever expands to <i>O</i>(<i>d</i><sub>ff</sub>)</b>.</li>
+    <li><b>2-level hierarchical pipeline-tree fabric &amp; parallel MoE topology (Fig. 3A):</b> Between layers, protocol-free forwarded-clock point-to-point links (<code>5 ns</code> PCB, <code>15 ns</code> cross-board passive copper, <code>100 ns</code> cross-rack 800G DAC; <code>1.0&ndash;2.5 pJ/b</code>) replace PCIe/Ethernet/NVLink switches. Within wide layers (MoE or 4-rack mature-node spans), a 1-to-<i>G</i> router feeds parallel expert groups and a <b>log<sub>2</sub>(<i>K</i>) H-tree broadcast + pipelined adder-tree reduction</b> cuts serial hops 3&ndash;5&times; (e.g., 140 vs. 563 hops on a 564-die 12 nm 400B-A30B rack), holding cross-rack <code>B=1</code> latency penalty to only &minus;8% to &minus;18%.</li>
+    <li><b>15% same-node on-die KV placement (zero external DRAM, Fig. 3B):</b> Reserving 15% of net rack silicon strictly for same-node 6T/8T SRAM provides <b>355 GB (3 nm) / 59.2 GB (22FDX) / 2.8 GB (130 nm)</b> per rack&mdash;organized either co-located on every die (preserving 100% identical 1-mask silicon for <code>Dyn Latch-1F</code> and frozen base wafers) or on dedicated YOCO SRAM+<code>Block C</code> scanner dies (~2 dies/blade, accessing KV strictly locally with zero rack-wide KV broadcast). For single-box mature deployments (65/130 nm), an optional commodity 12/22 nm companion hub + LPDDR5 keeps legacy dies 100% pure GEMM fabric.</li>
+    <li><b>When wafer-scale actually helps (and when it doesn&apos;t):</b> Auditing realistic organic FCBGA die-edge bandwidth ceilings (<code>512 GB/s</code> @ 3 nm, <code>256 GB/s</code> @ 22FDX, <code>48 GB/s</code> @ 130 nm on INT4 residual) proves <b>100% of digital <code>E=4</code> designs (<code>Via V4 E=4</code>, <code>Dyn Latch-1F E=4</code>) and 100% of 130 nm designs are NOT inter-chip bandwidth constrained</b>. Only ultra-dense charge-domain <code>CMOM 1T</code> (pushing 3&ndash;6&times; higher tok/s per replica at 8&ndash;10&times; lower energy) hits single-replica FCBGA edge caps (3.0&times; over on 3 nm 400B, 6.6&times; over on 22FDX 250B). Thus, monolithic wafer-scale (or silicon interposers) buys <b>single-replica throughput on ultra-dense synapses</b>&mdash;not iso-node energy efficiency (inter-die links are already &lt;1&ndash;2 pJ/b on <i>O</i>(<i>d</i><sub>model</sub>) cuts)&mdash;at steep packaging, PDN, and yield complexity.</li>
   </ul>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 264" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <defs>
+        <marker id="arr3N" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#1B365D"/>
+        </marker>
+        <marker id="arr3T" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#0E6B6E"/>
+        </marker>
+        <marker id="arr3A" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#C85A17"/>
+        </marker>
+      </defs>
+      <rect x="0" y="0" width="920" height="264" fill="#FAFCFE" rx="5" stroke="#CBD5E1"/>
+
+      <!-- PANEL A: 2-Level Hierarchical Pipeline-Tree Fabric -->
+      <rect x="10" y="10" width="466" height="244" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="20" y="25" font-size="9.4" font-weight="700" fill="#1B365D">(A) 2-Level Pipeline-Tree System Fabric (Zero All-to-All Switches)</text>
+      <text x="20" y="36" font-size="7.0" fill="#475569">Only O(d_model) INT4 residual x_t (1.5&ndash;4 KB/tok) crosses die edges; zero weight traffic</text>
+
+      <!-- Row 1: Host -> Die 0 -> YOCO Writer -> MoE Router -->
+      <rect x="20" y="52" width="64" height="46" rx="3" fill="#F1F5F9" stroke="#64748B"/>
+      <text x="52" y="68" text-anchor="middle" font-size="7.4" font-weight="700" fill="#1E293B">Host +</text>
+      <text x="52" y="79" text-anchor="middle" font-size="7.2" fill="#334155">Tokenizer</text>
+      <text x="52" y="90" text-anchor="middle" font-size="6.3" fill="#64748B">PCIe Gen4/5</text>
+
+      <line x1="84" y1="75" x2="104" y2="75" stroke="#1B365D" stroke-width="1.3" marker-end="url(#arr3N)"/>
+
+      <rect x="106" y="50" width="94" height="50" rx="3" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.2"/>
+      <text x="153" y="65" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">Die 0: L0..k&minus;1</text>
+      <text x="153" y="76" text-anchor="middle" font-size="6.8" fill="#334155">Mamba-2 / GDN</text>
+      <text x="153" y="86" text-anchor="middle" font-size="6.6" fill="#475569">+ Local MLP Weights</text>
+      <text x="153" y="95" text-anchor="middle" font-size="6.1" fill="#0E6B6E">O(1) State SRAM</text>
+
+      <line x1="200" y1="75" x2="232" y2="75" stroke="#0E6B6E" stroke-width="1.4" marker-end="url(#arr3T)"/>
+      <text x="216" y="65" text-anchor="middle" font-size="6.2" font-weight="700" fill="#0E6B6E">1&times; x_t</text>
+      <text x="216" y="72" text-anchor="middle" font-size="5.8" fill="#475569">5 ns PCB</text>
+
+      <rect x="234" y="48" width="110" height="54" rx="3" fill="#FEF4EC" stroke="#C85A17" stroke-width="1.3"/>
+      <text x="289" y="62" text-anchor="middle" font-size="7.5" font-weight="700" fill="#9A3412">YOCO Writer Die</text>
+      <text x="289" y="73" text-anchor="middle" font-size="6.7" fill="#334155">GQA-8 INT4 + Block C</text>
+      <text x="289" y="83" text-anchor="middle" font-size="6.6" fill="#475569">15% Same-Node SRAM</text>
+      <text x="289" y="94" text-anchor="middle" font-size="6.2" font-weight="700" fill="#C85A17">Local KV Only (0 Rack Bcast)</text>
+
+      <!-- Arrow down from YOCO Writer to Local Blade Readers -->
+      <line x1="289" y1="102" x2="289" y2="122" stroke="#C85A17" stroke-width="1.2" stroke-dasharray="3,2" marker-end="url(#arr3A)"/>
+      <rect x="214" y="124" width="150" height="30" rx="2.5" fill="#FFF7ED" stroke="#FDBA74"/>
+      <text x="289" y="136" text-anchor="middle" font-size="6.8" font-weight="700" fill="#9A3412">Adjacent YOCO Reader Layers</text>
+      <text x="289" y="147" text-anchor="middle" font-size="6.2" fill="#7C2D12">Local blade KV scan (top-16/64 pages)</text>
+
+      <!-- Arrow from YOCO Writer to Parallel MoE Router -->
+      <line x1="344" y1="75" x2="366" y2="75" stroke="#1B365D" stroke-width="1.3" marker-end="url(#arr3N)"/>
+
+      <!-- Parallel MoE Expert Groups Box -->
+      <rect x="368" y="46" width="98" height="108" rx="3" fill="#F8FAFC" stroke="#1B365D" stroke-width="1.2"/>
+      <text x="417" y="59" text-anchor="middle" font-size="7.3" font-weight="700" fill="#1B365D">Parallel MoE Grps</text>
+      <text x="417" y="69" text-anchor="middle" font-size="6.1" fill="#475569">1-to-G Router Demux</text>
+      <rect x="376" y="75" width="82" height="22" rx="2" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="1.1"/>
+      <text x="417" y="85" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">Active Expert Grp</text>
+      <text x="417" y="94" text-anchor="middle" font-size="5.8" fill="#0F766E">E=4 mux (top-1, 0&times; stall)</text>
+      <rect x="376" y="101" width="82" height="18" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-dasharray="2,2"/>
+      <text x="417" y="112" text-anchor="middle" font-size="6.2" fill="#64748B">Idle Grp 2 (PG_HDR)</text>
+      <rect x="376" y="123" width="82" height="18" rx="2" fill="#E2E8F0" stroke="#94A3B8" stroke-dasharray="2,2"/>
+      <text x="417" y="134" text-anchor="middle" font-size="6.2" fill="#64748B">Idle Grp 3..G (Sleep)</text>
+      <text x="417" y="150" text-anchor="middle" font-size="5.9" font-weight="700" fill="#1B365D">4&times; fewer serial hops!</text>
+
+      <!-- Bottom Return Path: Cross-Board/Rack Copper DAC -> Final Die -> Host -->
+      <path d="M 417,154 L 417,178 L 200,178" fill="none" stroke="#1B365D" stroke-width="1.3" marker-end="url(#arr3N)"/>
+      <rect x="242" y="167" width="154" height="20" rx="2" fill="#EFF6FF" stroke="#93C5FD"/>
+      <text x="319" y="176" text-anchor="middle" font-size="6.4" font-weight="700" fill="#1E3A8A">Cross-Board/Rack 800G Passive DAC</text>
+      <text x="319" y="184" text-anchor="middle" font-size="5.8" fill="#475569">15 ns blade / 100 ns rack (5 pJ/b)</text>
+
+      <rect x="106" y="160" width="92" height="36" rx="3" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.2"/>
+      <text x="152" y="175" text-anchor="middle" font-size="7.3" font-weight="700" fill="#0E6B6E">Final Die + LM Head</text>
+      <text x="152" y="187" text-anchor="middle" font-size="6.3" fill="#334155">Next Token Logits</text>
+
+      <path d="M 106,178 L 52,178 L 52,100" fill="none" stroke="#1B365D" stroke-width="1.3" marker-end="url(#arr3N)"/>
+      <text x="46" y="142" text-anchor="end" font-size="6.2" fill="#475569">Tok Out</text>
+
+      <!-- Bottom summary strip Panel A -->
+      <rect x="20" y="206" width="446" height="38" rx="3" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="243" y="220" text-anchor="middle" font-size="7.1" font-weight="700" fill="#166534">Protocol-Free Forwarded-Clock Links (1.0&ndash;2.5 pJ/b) &middot; Zero NVLink / InfiniBand / Ethernet MAC</text>
+      <text x="243" y="234" text-anchor="middle" font-size="6.6" fill="#1E293B">564-die 12 nm 400B-A30B traverses ~140 hops (not 563) &rarr; sub-4 &mu;s B=1; 4-rack span trims B=1 only &minus;8% to &minus;18%</text>
+
+      <!-- PANEL B: Physical Packaging & Constant-Rack Hierarchy -->
+      <rect x="486" y="10" width="424" height="244" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="496" y="25" font-size="9.4" font-weight="700" fill="#1B365D">(B) Commodity Packaging Hierarchy: Die &rarr; 2U Blade &rarr; 42U Rack</text>
+      <text x="496" y="36" font-size="7.0" fill="#475569">Zero CoWoS, zero HBM, zero wafer-scale interposers, and zero EUV on &ge;12 nm</text>
+
+      <!-- Level 1: 780mm2 Reticle Die in FCBGA -->
+      <rect x="496" y="46" width="404" height="50" rx="3" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.2"/>
+      <text x="506" y="59" font-size="7.7" font-weight="700" fill="#0E6B6E">1. Reticle Die (780 mm&sup2;, 26&times;30 mm) in Commodity Organic FCBGA ($30&ndash;$95/die)</text>
+      <text x="506" y="71" font-size="6.7" fill="#334155">&bull; <tspan font-weight="700">KGD wafer-probed &amp; binned</tspan> (eliminates full-wafer yield wall); 624 mm&sup2; net (85% wt + 15% SRAM)</text>
+      <text x="506" y="82" font-size="6.7" fill="#334155">&bull; Organic FCBGA edge BW cap: <tspan font-weight="700">512 GB/s</tspan> (3 nm) / <tspan font-weight="700">256 GB/s</tspan> (22FDX) / <tspan font-weight="700">48 GB/s</tspan> (130 nm) INT4</text>
+      <text x="506" y="92" font-size="6.4" font-weight="700" fill="#0F766E">&bull; 100% of digital E=4 (Via V4 / Dyn Latch-1F) &amp; 100% of 130 nm PASS FCBGA edge limits!</text>
+
+      <!-- Level 2: 2U Dual-PCB Blade -->
+      <rect x="496" y="102" width="404" height="40" rx="3" fill="#EFF6FF" stroke="#1B365D" stroke-width="1.1"/>
+      <text x="506" y="115" font-size="7.7" font-weight="700" fill="#1B365D">2. Standard 2U Dual-PCB Air-Cooled Blade (48 Dies = 1 Wafer / Blade)</text>
+      <text x="506" y="127" font-size="6.7" fill="#334155">&bull; 12&ndash;16 layer commodity server PCBs (2&times;24 FCBGA dies), &lt;0.05 W/mm&sup2; decode / &le;2 kW air-cooled</text>
+      <text x="506" y="137" font-size="6.6" fill="#334155">&bull; 1&ndash;4&times; passive 800G OSFP copper DAC cables per blade (0 optical transceivers inside rack)</text>
+
+      <!-- Level 3: 42U Constant-Footprint Rack -->
+      <rect x="496" y="148" width="404" height="50" rx="3" fill="#FEF4EC" stroke="#C85A17" stroke-width="1.2"/>
+      <text x="506" y="161" font-size="7.7" font-weight="700" fill="#9A3412">3. Standard 42U Air-Cooled Rack (18 Blades = 864 Dies = 18 Wafers, &le;36 kW)</text>
+      <text x="506" y="173" font-size="6.7" fill="#334155">&bull; <tspan font-weight="700">100% On-Die Same-Node KV SRAM (15% Silicon, 0 DRAM):</tspan> <tspan font-weight="700">355 GB</tspan> (3 nm) &middot; <tspan font-weight="700">59.2 GB</tspan> (22FDX) &middot; <tspan font-weight="700">2.8 GB</tspan> (130 nm)</text>
+      <text x="506" y="184" font-size="6.7" fill="#334155">&bull; 1R HW COGS: <tspan font-weight="700">$661K</tspan> (3 nm) &middot; <tspan font-weight="700">$188K</tspan> (22FDX) &middot; <tspan font-weight="700">$128K</tspan> (130 nm) vs. $3.24M&ndash;$5M GPU rack</text>
+      <text x="506" y="194" font-size="6.5" font-weight="700" fill="#9A3412">&bull; 4-Rack Cluster (3,456 dies): 1.42 TB (3 nm) / 237 GB (22FDX) / 11.1 GB (130 nm) on-die SRAM</text>
+
+      <!-- Two KV Placement Options Callout -->
+      <rect x="496" y="204" width="198" height="42" rx="3" fill="#F5F3FF" stroke="#7C3AED"/>
+      <text x="595" y="216" text-anchor="middle" font-size="6.9" font-weight="700" fill="#6D28D9">Option 1: Co-Located 15% SRAM/Die</text>
+      <text x="595" y="227" text-anchor="middle" font-size="6.3" fill="#334155">100% identical dies (1 mask total!)</text>
+      <text x="595" y="238" text-anchor="middle" font-size="6.2" fill="#6D28D9">Ideal for 0-mask Dyn Latch-1F &amp; V4 base</text>
+
+      <rect x="702" y="204" width="198" height="42" rx="3" fill="#F8FAFC" stroke="#475569"/>
+      <text x="801" y="216" text-anchor="middle" font-size="6.9" font-weight="700" fill="#1E293B">Option 2: Dedicated YOCO KV Dies</text>
+      <text x="801" y="227" text-anchor="middle" font-size="6.3" fill="#334155">~15% SRAM+Block C dies (~2/blade)</text>
+      <text x="801" y="238" text-anchor="middle" font-size="6.2" fill="#475569">85% FC dies stay 100% pure GEMM fabric</text>
+    </svg>
+    <figcaption><b>Figure 3: Diced 780 mm<sup>2</sup> organic-FCBGA multi-chip architecture eliminates CoWoS, HBM, all-to-all switches, and wafer-scale packaging while keeping 100% of KV storage on-die inside a standard air-cooled 42U rack.</b> (A) 2-level hierarchical pipeline-tree fabric using protocol-free forwarded-clock links (<code>1.5&ndash;4 KB/tok</code> INT4 residual), local blade YOCO KV buses, and parallel MoE expert groups (cutting serial hops 4&times;). (B) Physical packaging ladder from KGD-binned organic FCBGA dies (<code>512 / 256 / 48 GB/s</code> edge caps) to 2U dual-PCB blades and 864-die 42U racks (<code>355 / 59.2 / 2.8 GB</code> same-node on-die SRAM) with both co-located (1-mask identical) and dedicated-YOCO KV placement options.</figcaption>
+  </figure>
+
+  <figure class="fig">
+    <svg viewBox="0 0 920 274" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <defs>
+        <marker id="arr4N" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#1B365D"/>
+        </marker>
+        <marker id="arr4T" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#0E6B6E"/>
+        </marker>
+        <marker id="arr4A" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M0,1 L9,5 L0,9 z" fill="#C85A17"/>
+        </marker>
+      </defs>
+      <rect x="0" y="0" width="920" height="274" fill="#FAFCFE" rx="5" stroke="#CBD5E1"/>
+
+      <!-- PANEL A: Multi-Node Model-to-Die Mapping (3 Regimes, Strictly O(d_model) Cuts) -->
+      <rect x="10" y="10" width="540" height="254" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="20" y="25" font-size="9.4" font-weight="700" fill="#1B365D">(A) Multi-Node Model-to-Die Mapping: Strictly O(d_model) Cuts Across All 6 Nodes</text>
+      <text x="20" y="36" font-size="7.0" fill="#475569">No inter-die cut ever expands to O(d_ff) &mdash; wide layers use d_ff sharding + log&#8322;(K) partial-sum trees</text>
+
+      <!-- Swimlane 1: 3nm / 7nm (>=1-3 full layers/die) -->
+      <rect x="18" y="44" width="524" height="58" rx="3" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.0"/>
+      <text x="26" y="57" font-size="7.5" font-weight="700" fill="#0E6B6E">Regime 1: Leading Edge (3 nm / 7 nm &mdash; 1&ndash;3 Full Layers per Die, Zero Intra-Layer Cuts)</text>
+      <rect x="26" y="64" width="102" height="30" rx="2" fill="#FFFFFF" stroke="#0E6B6E"/>
+      <text x="77" y="76" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">Die 0: L0..L2</text>
+      <text x="77" y="87" text-anchor="middle" font-size="6.0" fill="#475569">Full Attn + MLP</text>
+      <line x1="128" y1="79" x2="158" y2="79" stroke="#0E6B6E" stroke-width="1.3" marker-end="url(#arr4T)"/>
+      <text x="143" y="74" text-anchor="middle" font-size="6.0" font-weight="700" fill="#0E6B6E">x_t</text>
+      <rect x="160" y="64" width="102" height="30" rx="2" fill="#FFFFFF" stroke="#0E6B6E"/>
+      <text x="211" y="76" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">Die 1: L3..L5</text>
+      <text x="211" y="87" text-anchor="middle" font-size="6.0" fill="#475569">YOCO + MLP</text>
+      <line x1="262" y1="79" x2="292" y2="79" stroke="#0E6B6E" stroke-width="1.3" marker-end="url(#arr4T)"/>
+      <text x="277" y="74" text-anchor="middle" font-size="6.0" font-weight="700" fill="#0E6B6E">x_t</text>
+      <rect x="294" y="64" width="240" height="30" rx="2" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="414" y="76" text-anchor="middle" font-size="6.6" font-weight="700" fill="#166534">3 nm: 70B Dense = 30 dies (29 hops) &middot; 400B MoE = 95 dies</text>
+      <text x="414" y="87" text-anchor="middle" font-size="6.2" fill="#334155">1 rack fits 2.2&ndash;8.3&times; 400B replicas &middot; 100% on-die KV &le;1M ctx</text>
+
+      <!-- Swimlane 2: 12nm / 22FDX (0.5-1.5 layers/die) -->
+      <rect x="18" y="108" width="524" height="62" rx="3" fill="#EFF6FF" stroke="#1B365D" stroke-width="1.0"/>
+      <text x="26" y="121" font-size="7.5" font-weight="700" fill="#1B365D">Regime 2: Mature Non-EUV (12 nm / 22FDX &mdash; 0.5&ndash;1.5 Layers/Die, Clean Attn | MLP Split)</text>
+      <rect x="26" y="128" width="94" height="34" rx="2" fill="#FFFFFF" stroke="#1B365D"/>
+      <text x="73" y="141" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">Die A: Attn/YOCO</text>
+      <text x="73" y="153" text-anchor="middle" font-size="6.0" fill="#475569">QKV + O + SRAM</text>
+      <line x1="120" y1="145" x2="152" y2="145" stroke="#1B365D" stroke-width="1.3" marker-end="url(#arr4N)"/>
+      <text x="136" y="140" text-anchor="middle" font-size="6.0" font-weight="700" fill="#1B365D">1&times; x_t</text>
+      <rect x="154" y="128" width="104" height="34" rx="2" fill="#FFFFFF" stroke="#1B365D"/>
+      <text x="206" y="141" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1B365D">Die B: MLP / MoE</text>
+      <text x="206" y="153" text-anchor="middle" font-size="6.0" fill="#475569">Parallel Expert Grps</text>
+      <line x1="258" y1="145" x2="286" y2="145" stroke="#1B365D" stroke-width="1.3" marker-end="url(#arr4N)"/>
+      <rect x="288" y="128" width="246" height="34" rx="2" fill="#FFFFFF" stroke="#93C5FD"/>
+      <text x="411" y="139" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1E3A8A">22FDX: 30B-A3B = 88 dies (43 hops) &middot; 1R fits 250&ndash;267B</text>
+      <text x="411" y="149" text-anchor="middle" font-size="6.2" fill="#334155">12 nm 400B-A30B: 564 dies = 140 hops (1.4 kW dec)</text>
+      <text x="411" y="159" text-anchor="middle" font-size="6.0" font-weight="700" fill="#0E6B6E">4R 1.0T 22FDX: 4-spine residual sharding &rarr; 250M raw t/s</text>
+
+      <!-- Swimlane 3: 65nm / 130nm (2-72 dies/layer, log2(K) H-Tree + d_ff Sharding) -->
+      <rect x="18" y="176" width="524" height="80" rx="3" fill="#FEF4EC" stroke="#C85A17" stroke-width="1.1"/>
+      <text x="26" y="189" font-size="7.5" font-weight="700" fill="#9A3412">Regime 3: Legacy Nodes (65 nm / 130 nm &mdash; 2&ndash;72 Dies/Layer via log&#8322;(K) Broadcast/Reduce Tree)</text>
+
+      <!-- Broadcast node -->
+      <rect x="26" y="206" width="66" height="32" rx="2" fill="#FFFFFF" stroke="#C85A17"/>
+      <text x="59" y="219" text-anchor="middle" font-size="6.6" font-weight="700" fill="#9A3412">log&#8322;(K) Bcast</text>
+      <text x="59" y="230" text-anchor="middle" font-size="5.9" fill="#475569">x_t (O(d_model))</text>
+
+      <!-- Fanout lines to 3 parallel d_ff-sharded MLP dies -->
+      <line x1="92" y1="215" x2="122" y2="203" stroke="#C85A17" stroke-width="1.1" marker-end="url(#arr4A)"/>
+      <line x1="92" y1="222" x2="122" y2="222" stroke="#C85A17" stroke-width="1.1" marker-end="url(#arr4A)"/>
+      <line x1="92" y1="229" x2="122" y2="241" stroke="#C85A17" stroke-width="1.1" marker-end="url(#arr4A)"/>
+
+      <rect x="124" y="195" width="112" height="16" rx="1.5" fill="#FFFFFF" stroke="#C85A17"/>
+      <text x="180" y="205.5" text-anchor="middle" font-size="6.1" font-weight="700" fill="#1E293B">Shard 0: Down&#8320;(Gate&#8320;&#8857;Up&#8320;)</text>
+      <rect x="124" y="214" width="112" height="16" rx="1.5" fill="#FFFFFF" stroke="#C85A17"/>
+      <text x="180" y="224.5" text-anchor="middle" font-size="6.1" font-weight="700" fill="#1E293B">Shard 1: Down&#8321;(Gate&#8321;&#8857;Up&#8321;)</text>
+      <rect x="124" y="233" width="112" height="16" rx="1.5" fill="#FFFFFF" stroke="#C85A17"/>
+      <text x="180" y="243.5" text-anchor="middle" font-size="6.1" font-weight="700" fill="#1E293B">Shard K&minus;1: Down_k(G_k&#8857;U_k)</text>
+
+      <!-- Reduction tree lines -->
+      <line x1="236" y1="203" x2="264" y2="215" stroke="#0E6B6E" stroke-width="1.1" marker-end="url(#arr4T)"/>
+      <line x1="236" y1="222" x2="264" y2="222" stroke="#0E6B6E" stroke-width="1.1" marker-end="url(#arr4T)"/>
+      <line x1="236" y1="241" x2="264" y2="229" stroke="#0E6B6E" stroke-width="1.1" marker-end="url(#arr4T)"/>
+
+      <rect x="266" y="204" width="84" height="36" rx="2" fill="#CCFBF1" stroke="#0E6B6E" stroke-width="1.1"/>
+      <text x="308" y="217" text-anchor="middle" font-size="6.6" font-weight="700" fill="#0E6B6E">log&#8322;(K) &Sigma; Tree</text>
+      <text x="308" y="228" text-anchor="middle" font-size="6.0" fill="#1E293B">O(d_model) psum</text>
+      <text x="308" y="237" text-anchor="middle" font-size="5.8" font-weight="700" fill="#0F766E">0&times; O(d_ff) traffic!</text>
+
+      <rect x="358" y="196" width="176" height="52" rx="2" fill="#FFFFFF" stroke="#FDBA74"/>
+      <text x="446" y="208" text-anchor="middle" font-size="6.4" font-weight="700" fill="#9A3412">Cuts Hops 3&ndash;5&times; on Wide Layers:</text>
+      <text x="446" y="219" text-anchor="middle" font-size="6.1" fill="#334155">130 nm 4R 35B-A4B: <tspan font-weight="700">576</tspan> vs. 1,727 serial</text>
+      <text x="446" y="230" text-anchor="middle" font-size="6.1" fill="#334155">130 nm 0.6B Box: 51 dies ($13.2K, 43K t/s)</text>
+      <text x="446" y="241" text-anchor="middle" font-size="6.0" font-weight="700" fill="#166534">Cut BW: 0.5&ndash;35 GB/s (&lt; 48 GB/s cap!)</text>
+
+      <!-- PANEL B: E=1 Dense vs E=4 MoE Mapping + Node-Tier PHY/KV Table -->
+      <rect x="560" y="10" width="350" height="254" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="570" y="25" font-size="9.4" font-weight="700" fill="#1B365D">(B) E=1 vs. E=4 Mapping &amp; Node-Tier PHY/KV</text>
+      <text x="570" y="36" font-size="7.0" fill="#475569">Hardware-aligned sparse MoE eliminates E=4 time-mux penalty</text>
+
+      <!-- Card B1: E=1 Dense -->
+      <rect x="570" y="44" width="330" height="52" rx="3" fill="#F8FAFC" stroke="#1B365D" stroke-width="1.1"/>
+      <text x="580" y="57" font-size="7.5" font-weight="700" fill="#1B365D">E = 1 Direct Weight Mapping (Peak Dense B=1 Speed)</text>
+      <text x="580" y="69" font-size="6.6" fill="#334155">&bull; 1 weight per 1-fin compressor &rarr; <tspan font-weight="700">0&times; time-mux</tspan> on dense models</text>
+      <text x="580" y="79" font-size="6.6" fill="#334155">&bull; <tspan font-weight="700">514K&ndash;819K tok/s</tspan> (3 nm) / <tspan font-weight="700">375K&ndash;437K</tspan> (22FDX) dense B=1 speed</text>
+      <text x="580" y="89" font-size="6.3" fill="#475569">&bull; Dense E=4 trades 4&times; time-mux (~150K t/s) for 2.9&times; fewer dies</text>
+
+      <!-- Card B2: E=4 Sparse MoE -->
+      <rect x="570" y="102" width="330" height="56" rx="3" fill="#EBF6F6" stroke="#0E6B6E" stroke-width="1.3"/>
+      <text x="580" y="115" font-size="7.5" font-weight="700" fill="#0E6B6E">E = 4 Hardware-Aligned Sparse MoE (Best of Both Worlds!)</text>
+      <text x="580" y="127" font-size="6.6" fill="#334155">&bull; 4 experts share 1 compressor; router activates <tspan font-weight="700">top-1 of 4</tspan> per token</text>
+      <text x="580" y="138" font-size="6.6" font-weight="700" fill="#0F766E">&bull; Pays 0&times; time-mux penalty! Captures 2.9&times; density + full E=1 speed</text>
+      <text x="580" y="149" font-size="6.4" fill="#334155">&bull; 0-mask <tspan font-family="monospace">Dyn Latch-1F E=4</tspan> beats <tspan font-family="monospace">V4 E=4</tspan> speed (1,239 vs 1,622 ps)</text>
+
+      <!-- Card B3: 3-Tier PHY & KV Summary -->
+      <rect x="570" y="164" width="330" height="92" rx="3" fill="#F8FAFC" stroke="#CBD5E1"/>
+      <text x="580" y="177" font-size="7.5" font-weight="700" fill="#1B365D">Node-Tier Die-to-Die PHY &amp; KV-Cache Placement</text>
+
+      <rect x="578" y="183" width="314" height="21" rx="2" fill="#EBF6F6"/>
+      <text x="584" y="192" font-size="6.5" font-weight="700" fill="#0E6B6E">3 nm / 7 nm:</text>
+      <text x="640" y="192" font-size="6.3" fill="#1E293B">UCIe-S / XSR (16&ndash;32 Gbps/pin, 512 GB/s, 1.0 pJ/b)</text>
+      <text x="640" y="201" font-size="6.1" fill="#475569">KV: 100% On-Die SRAM up to 1M ctx (355 GB / rack)</text>
+
+      <rect x="578" y="207" width="314" height="21" rx="2" fill="#EFF6FF"/>
+      <text x="584" y="216" font-size="6.5" font-weight="700" fill="#1B365D">12 / 22FDX:</text>
+      <text x="640" y="216" font-size="6.3" fill="#1E293B">Fwd-Clk XSR / LVDS (8&ndash;16 Gbps/pin, 256 GB/s, 1.5 pJ/b)</text>
+      <text x="640" y="225" font-size="6.1" fill="#475569">KV: On-Die SRAM &le;131K (59 GB/rack; opt. LPDDR5X for 1-box)</text>
+
+      <rect x="578" y="231" width="314" height="21" rx="2" fill="#FEF4EC"/>
+      <text x="584" y="240" font-size="6.5" font-weight="700" fill="#9A3412">65 / 130 nm:</text>
+      <text x="640" y="240" font-size="6.3" fill="#1E293B">Parallel CMOS / LVDS (1&ndash;4 Gbps/pin, 48 GB/s, 1.5&ndash;2.5 pJ/b)</text>
+      <text x="640" y="249" font-size="6.1" fill="#475569">KV: On-Die SRAM (2.8 GB/rack, &le;131K) or 12/22nm hub (1-box)</text>
+    </svg>
+    <figcaption><b>Figure 4: Strictly <i>O</i>(<i>d</i><sub>model</sub>) cut geometry and hardware-aligned <code>E=4</code> MoE mapping scale the same 3:1 Hybrid YOCO model template cleanly from 3 nm down to 130 nm without widening inter-die traffic to <i>O</i>(<i>d</i><sub>ff</sub>).</b> (A) Model-to-die partitioning across all three node regimes: inter-layer cuts only at 3/7 nm (<code>1&ndash;3</code> layers/die), clean Attention|MLP + 4-spine residual sharding at 12/22FDX, and intra-layer <code>log<sub>2</sub>(K)</code> H-tree broadcast + <i>d</i><sub>ff</sub>-sharded MLP dies + <code>log<sub>2</sub>(K)</code> partial-sum adder-tree reduction at 65/130 nm (cutting serial hops 3&ndash;5&times;). (B) Direct <code>E=1</code> dense vs. zero-penalty <code>E=4</code> top-1 MoE mapping alongside the three-tier PHY and KV-cache placement map.</figcaption>
+  </figure>
 
   <!-- ==================== 5. METHODOLOGY ==================== -->
   <h2 class="sec" id="s5"><span>5. Methodology</span><span class="pg">~1.00 pp.</span></h2>
@@ -643,15 +902,17 @@ td.c, th.c { text-align: center; }
     <li><b>Three model scales:</b> (1) <b>45M industry showdown</b> (6L, <code>d=512</code>, ~28&ndash;31M params, 160M tok @ 4K, 7 competing architectures); (2) <b>completed 150M equivalence study</b> (16L, <code>d=768</code>, 153&ndash;156M params, 500M tok: 450M @ 4K + 50M @ 16K + 140-step SFT, evaluated up to <b>L=131,072</b> across all 4 hardware modes); (3) <b>completed 0.6B flagship validation</b> (24L, <code>d=1280</code>, 20H, <code>V=32K</code>, 553M&ndash;567M main params, <b>1.0B tokens</b>: 900M @ 4K + 100M @ 16K + SFT-140, evaluated across 4K&rarr;131K in all 4 zero-stall hardware modes vs. both 150M and 0.6B <code>Full_BF16</code>). Benchmarks: FineWeb &amp; Code PPL (4K&ndash;128K), Single-Needle (1K&ndash;131K), 4/8-Needle MQAR (4K/16K), and 128K Far-Copy bins.</li>
   </ul>
 
-  <h3 class="subsec">5.2 Physical Anchors, Iso-Quality Precision Convention, &amp; System Derating</h3>
+  <h3 class="subsec">5.2 Physical Anchors, Iso-Quality Precision Convention, &amp; Four-Wall Rack Modeling</h3>
   <ul class="bullets">
-    <li><b>Physical endpoints:</b> All leading-edge and mature-node projections anchor to physically hardened OpenROAD + <code>ngspice-42</code> designs at <b>ASAP7 7 nm</b> (8 tile families + 3 attn/LAGS IPs, <code>DRC=0</code>, 3D <code>.spef</code>) and <b>SKY130 130 nm</b> (~150&times; area ratio). All 3 nm and 2 nm capacities and energies are explicitly <b>projected</b>.</li>
-    <li><b>Strict iso-quality accounting:</b> Every raw <code>W1.58&times;A4</code> parameter count is converted via <code>N_FP4-eq. = N_raw / 2.5</code> and <code>N_FP8-eq. = N_raw / 3.0</code>. Conservative energy comparisons apply a <b>6&times; combined derate</b> (3.0&times; precision/attention tax &times; 2.0&times; full-chip global-wire/VRM tax, grounded in our 39-macro 2.24 mm<sup>2</sup> full-chip P&amp;R).</li>
+    <li><b>Physical endpoints &amp; provenance discipline:</b> All leading-edge and mature-node projections anchor to physically closed OpenROAD + OpenRCX 3D <code>.spef</code> + <code>ngspice-42</code> designs at <b>ASAP7 7 nm</b> (<code>Full-Custom E=1/4</code>, <code>M4&ndash;M7 E=1/4</code> [<code>E=4</code> verified <code>FEOL_Diff=0/16,431</code>, <code>M1&ndash;M3=0.0%</code>, <code>0.2821 &mu;m&sup2;/wt</code>], <code>Via-Only V4 E=1/4/8</code>, <code>Dyn Latch-1F E=1/4/8</code>, <code>Dyn 6T Logic-Rule E=1/4/8</code>, plus 3 attn/LAGS IPs &amp; 8T SRAM, <code>DRC=0</code>; +15% analytical split-rail area adder baked into dynamic tiles) and <b>SKY130 130 nm</b> (digital ~150&times; area ratio + closed <code>sky130_charge_ens2</code> post-R+C+Cc Xyce <code>CMOM</code> at 21.5&ndash;39.2 &mu;m<sup>2</sup>/cap, 4.70 fJ/cap; <code>ASAP7 CMOM 1T</code> post-PEX 0.20 fJ/active MAC with 0.33 &mu;m<sup>2</sup>/wt tightened array pitch). All 3 nm, 12/16 nm, 22FDX, and 65 nm metrics are calibrated projections.</li>
+    <li><b>Strict iso-FP4 accounting &amp; GPU-charitable 8:1 blend:</b> Every system comparison normalizes to an <b>Iso-FP4 30B-active token</b> (<code>60B</code> Eq-FP4 FLOPs/tok, e.g., 400B-A30B MoE) applying a conservative <b>3.0&times; ternary</b> (<code>W1.58</code>) or <b>1.3&times; 3.17-bit CMOM</b> quality tax plus <b>1.5&times; system/link overhead</b> (and 6&times; combined derate for raw silicon-vs.-GPU energy audits). Rack economics use a <b>GPU-charitable 8:1 prefill:decode blend</b> (89% prefill / 11% decode, cutting <code>GB200 NVL72</code> from $0.102 &rarr; <b>$0.0271/1M</b> and <code>VR200</code> from $0.046 &rarr; <b>$0.0125/1M</b>).</li>
+    <li><b>Constant-rack 4-wall throughput &amp; low-batch latency model:</b> Holding rack footprint constant at <b>1 standard 42U rack</b> (18&times; 2U dual-PCB blades &times; 48 diced FCBGA dies = <b>864 dies / 18 wafers</b>, <code>5,391 cm<sup>2</sup></code> net silicon; <b>15% reserved strictly for same-node on-die KV SRAM, zero external DRAM</b>), delivered throughput is capped by <code>min(Pipeline_Ceiling, 36 kW Air TDP, On-Die KV @ 32K, Organic FCBGA Die-Edge BW)</code> (<code>512 / 256 / 48 GB/s</code> on 3 nm / 22FDX / 130 nm INT4 residual). Low-batch (<code>B=1/4/16</code>) modeling explicitly includes end-to-end <code>T_compute + T_link</code> latency bubbles. Note: <code>YOCO-4 GQA-8 INT4</code> (<code>4 KB/tok</code> + 60 MiB Mamba-2 state) is the target production KV model (with <code>100% MHA</code> 32 KB/tok and full BF16 KV 320 KB/tok sensitivity bounds explicitly reported).</li>
   </ul>
 
-  <h3 class="subsec">5.3 GPU Roadmap, Agentic TCO, &amp; Model-Refresh Economic Models</h3>
+  <h3 class="subsec">5.3 GPU Baselines, 3-Year All-In TCO, &amp; Global Foundry Supply vs. Power Model</h3>
   <ul class="bullets">
-    <li><b>Baselines &amp; TCO assumptions:</b> Commercial GPUs modeled at delivered MFU (45&ndash;50% prefill, 8&ndash;15% decode): NVIDIA B200 (2025), Vera Rubin VR200 (2026), Rubin Ultra (2027), and projected Feynman (2028+), plus 1&times; GB200 NVL72 ($3.24M rack + $1.77M 125 kW liquid DC buildout &amp; 3-yr power = <b>$5.01M</b>). Hardwired CapEx uses conservative 1.5-yr amortization vs. 3-yr GPU (50% load, $0.10/kWh, PUE 1.25), and settled competitive pricing models 30% margin plus amortized mask NRE across 3&ndash;12 month refresh &amp; 1&ndash;25&times; Jevons demand.</li>
+    <li><b>Commercial baselines &amp; 3-yr TCO:</b> <code>GB200 NVL72</code> (4 nm, 125 kW liq., $5.00M 3-yr TCO, 3.90M tok/s 8:1 &rarr; $0.0271/1M), projected <code>Vera Rubin VR200</code> (3 nm, 200 kW liq., $7.32M 3-yr TCO, 12.36M tok/s 8:1 &rarr; $0.0125/1M), <code>Cerebras CS-3</code> (2&times;/rack, $5.65M, 0.67M tok/s &rarr; $0.178/1M), and <code>Groq LPU Rack</code> ($1.88M, 0.12M tok/s &rarr; $0.327/1M). Our diced racks use <b>3&times; retail CapEx</b> ($1.98M 3 nm / $0.56M 22FDX / $0.38M 130 nm per rack) + amortized E-beam/$0-Latch NRE + $14.1K/kW DC buildout &amp; power at 50% avg (and 10% bursty) utilization.</li>
+    <li><b>Global supply vs. 30 GW grid constraint model:</b> Anchored to 2026 SEMI/TrendForce global wafer capacity (~7.5&ndash;8.0M WSPM logic = ~90&ndash;96M wafers/yr: <code>&le;3 nm</code> ~3.0&ndash;3.8M/yr EUV-gated; <code>10&ndash;28 nm</code> ~18&ndash;24M/yr zero-EUV; <code>90&ndash;180 nm</code> ~42&ndash;54M/yr; vs. TSMC CoWoS bottleneck ~1.1&ndash;1.3M/yr capping GPU output at ~150K <code>VR200</code> racks/yr = 30 GW). We compare binding global tok/s under a <b>30 GW AI inference power wall</b> (<code>VR200</code> = <b>1.85T tok/s</b> 8:1 / 0.50T decode) against a realistic 3-yr fleet diverting <b>25% of 3 nm</b> (2.7M wfr = 150K racks) or <b>20% of mature wafers</b> (13M <code>10&ndash;28 nm</code> wfr = 720K racks; 29M <code>90&ndash;180 nm</code> wfr = 1.6M racks).</li>
   </ul>
 
   <!-- ==================== 6. EVALUATION ==================== -->
@@ -660,7 +921,7 @@ td.c, th.c { text-align: center; }
   <h3 class="subsec">6.1 Long-Context Quality, 131K Extrapolation, &amp; 0.6B Scaling</h3>
   <ul class="bullets">
     <li><b>45M industry showdown (Table 1):</b> <code>Mamba2_Hybrid3to1_PartRoPE25</code> achieves the lowest 4K/16K FineWeb PPL (48.62/48.48 vs. 56.56/223.7 <code>FullSoftAttn_A4</code>), 90&ndash;100% single-needle recall, and <b>91.7% 8-needle MQAR</b>&mdash;preserving 95/95/100/75/90% needle and 83.3/91.7% MQAR even under bounded <code>chrono_pagebound</code>.</li>
-    <li><b>Completed 0.6B flagship &amp; 150M scaling (Table 2, Fig. 3):</b> On completed 1.0B-token 0.6B training, ternary <code>Mamba2_YOCO_3Bank</code> (<code>104 MB</code> body / <code>188 MB</code> total weights&mdash;<b>1.6&times; smaller than 150M BF16</b>&mdash;<code>3.84 KB/tok</code> KV = <b>12.8&times; smaller than 150M BF16 / 32&times; smaller than 0.6B BF16</b>, <b>98.0% FFN A4 zeros</b>, 34.2% weight zeros) lands squarely between 150M and 0.6B <code>Full_BF16</code> on 4K&ndash;16K perplexity as expected for ternary quantization: <code>chunk64_prefill</code> achieves <b>25.51 FW / 2.34 Code</b> @ 4K vs. 31.65 / 3.12 for 150M BF16 (already surpassed at exact matched 500M tokens: 31.39 / 2.66) and 21.92 / 2.29 for 0.6B BF16, tightening the 4K FineWeb gap from +4.95 (150M) &rarr; <b>+3.59 (0.6B)</b> and nearly tying Code (+0.05). Past 32K, <code>0.6B YOCO_3Bank</code> outperforms <b>both</b> 150M and 0.6B <code>Full_BF16</code> outright: zero-stall <code>bubble_prefetch</code> holds <b>100% @ 64K / 80% @ 131K</b> paraphrased needle recall (<code>chrono_pagebound</code> 100% / 60%) where 0.6B <code>Full_BF16</code> collapses to <b>30% / 0%</b>; <code>chunk64_prefill</code> beats 0.6B BF16 on 131K tail PPL (<b>33.8 vs. 36.2</b>); and zero-stall modes beat 0.6B BF16 on natural Code Far-Copy at 4K (<b>73.0 / 58.2%</b> vs. 72.0 / 54.7%), 16K (<b>68.6 / 51.0 / 52.4%</b> vs. 68.6 / 50.0 / 40.6%, +11.8 pts at &gt;8K), and every 131K distance (<b>47.0 / 32.5 / 27.1%</b> vs. 42.3 / 30.9 / 25.2%). At 150M scale (500M tok), 2-bank YOCO similarly held 100% @ 64K / 80% @ 131K needle (vs. 0% BF16) and beat 150M BF16 on 131K PPL (41.28 / 3.57 vs. 45.75 / 5.58).</li>
+    <li><b>Completed 0.6B flagship &amp; 150M scaling (Table 2, Fig. 5):</b> On completed 1.0B-token 0.6B training, ternary <code>Mamba2_YOCO_3Bank</code> (<code>104 MB</code> body / <code>188 MB</code> total weights&mdash;<b>1.6&times; smaller than 150M BF16</b>&mdash;<code>3.84 KB/tok</code> KV = <b>12.8&times; smaller than 150M BF16 / 32&times; smaller than 0.6B BF16</b>, <b>98.0% FFN A4 zeros</b>, 34.2% weight zeros) lands squarely between 150M and 0.6B <code>Full_BF16</code> on 4K&ndash;16K perplexity as expected for ternary quantization: <code>chunk64_prefill</code> achieves <b>25.51 FW / 2.34 Code</b> @ 4K vs. 31.65 / 3.12 for 150M BF16 (already surpassed at exact matched 500M tokens: 31.39 / 2.66) and 21.92 / 2.29 for 0.6B BF16, tightening the 4K FineWeb gap from +4.95 (150M) &rarr; <b>+3.59 (0.6B)</b> and nearly tying Code (+0.05). Past 32K, <code>0.6B YOCO_3Bank</code> outperforms <b>both</b> 150M and 0.6B <code>Full_BF16</code> outright: zero-stall <code>bubble_prefetch</code> holds <b>100% @ 64K / 80% @ 131K</b> paraphrased needle recall (<code>chrono_pagebound</code> 100% / 60%) where 0.6B <code>Full_BF16</code> collapses to <b>30% / 0%</b>; <code>chunk64_prefill</code> beats 0.6B BF16 on 131K tail PPL (<b>33.8 vs. 36.2</b>); and zero-stall modes beat 0.6B BF16 on natural Code Far-Copy at 4K (<b>73.0 / 58.2%</b> vs. 72.0 / 54.7%), 16K (<b>68.6 / 51.0 / 52.4%</b> vs. 68.6 / 50.0 / 40.6%, +11.8 pts at &gt;8K), and every 131K distance (<b>47.0 / 32.5 / 27.1%</b> vs. 42.3 / 30.9 / 25.2%). At 150M scale (500M tok), 2-bank YOCO similarly held 100% @ 64K / 80% @ 131K needle (vs. 0% BF16) and beat 150M BF16 on 131K PPL (41.28 / 3.57 vs. 45.75 / 5.58).</li>
   </ul>
 
   <div class="tbl-wrap">
@@ -846,31 +1107,34 @@ td.c, th.c { text-align: center; }
   </g>
 </svg>
 
-    <figcaption><b>Figure 3: Completed 0.6B ternary 3-bank YOCO sits cleanly between 150M and 0.6B full-precision BF16 on short-context perplexity (at 1.6&times; less weight memory than 150M BF16) while holding 80% needle recall at 131K where 0.6B BF16 collapses to 0%.</b> (A) 0.6B single-needle recall from 1K to 131K after &le;16K training (zero-stall <code>bubble_prefetch</code> holds 100% at 64K and 80% at 131K vs. 30% &rarr; 0% for 0.6B BF16). (B) Complete 1.0B-token FineWeb 4K perplexity trajectory showing 0.6B <code>YOCO_3Bank</code> crossing 150M BF16 (31.65) at 500M tokens (31.39) and finishing at 25.51 FW / 2.34 Code (tightening the 4K FineWeb gap from +4.95 at 150M to +3.59 at 0.6B).</figcaption>
+    <figcaption><b>Figure 5: Completed 0.6B ternary 3-bank YOCO sits cleanly between 150M and 0.6B full-precision BF16 on short-context perplexity (at 1.6&times; less weight memory than 150M BF16) while holding 80% needle recall at 131K where 0.6B BF16 collapses to 0%.</b> (A) 0.6B single-needle recall from 1K to 131K after &le;16K training (zero-stall <code>bubble_prefetch</code> holds 100% at 64K and 80% at 131K vs. 30% &rarr; 0% for 0.6B BF16). (B) Complete 1.0B-token FineWeb 4K perplexity trajectory showing 0.6B <code>YOCO_3Bank</code> crossing 150M BF16 (31.65) at 500M tokens (31.39) and finishing at 25.51 FW / 2.34 Code (tightening the 4K FineWeb gap from +4.95 at 150M to +3.59 at 0.6B).</figcaption>
   </figure>
 
-  <h3 class="subsec">6.2 Wafer Capacity, Thermal/PDN Envelopes, &amp; Variation-Aware Yield</h3>
+  <h3 class="subsec">6.2 Four-Rung Synapse Ladder, Dynamic Reconfigurability, Thermal/PDN Envelopes, &amp; Yield</h3>
   <ul class="bullets">
-    <li><b>Capacity &amp; NRE (Table 3, Fig. 4A):</b> 1-mask <code>V4 E=4</code> holds 110.7B raw (44B FP4-eq. / 37B FP8-eq.) at 7 nm and projected 263.5B (3 nm) / 368.9B (2 nm) at $0.63M 4&times;-MPR or $0 E-beam NRE; <code>Full-Custom E=16</code> reaches projected 1.27T raw (510B/425B) at 2 nm.</li>
-    <li><b>Thermal, defect, and variation closure (Table 4, Figs. 4B &amp; 5):</b> Interleaved 2&ndash;3 mm supertiles maintain 0.023&ndash;0.499&deg;C lateral &Delta;T across 0.67&ndash;22.4 kW (up to 3.91 TB/s); 0.691% SRAM spares achieve 99.997% NegBin wafer yield at <code>D0=0.50/cm&sup2;</code>; boot-time clamping cuts 0.50 V synchronous area 15&ndash;30.3% while fault-aware training cuts 20%-row-fault blowup 10&times;.</li>
+    <li><b>Complete 4-rung synapse ladder (Table 3, Fig. 6A):</b> Spanning <code>Charge CMOM 1T</code> &rarr; <code>M4&ndash;M7</code> &rarr; <code>Via-Only V4</code> &rarr; <b>0-mask dynamically reconfigurable <code>Dyn Latch-1F</code> / <code>Dyn 6T Logic-Rule</code></b> across <code>E=1</code> and <code>E=4</code>: at <code>E=1</code>, each rung steps ~2&times; in area/COGS while 0-mask <code>Dyn 6T</code> (<code>1,088 ps</code>) and <code>Dyn Latch-1F</code> (<code>1,131 ps</code>) beat <code>V4 E=1</code> (<code>1,212 ps</code>); at <code>E=4</code>, closed <b><code>M4&ndash;M7 E=4</code></b> (<code>0.282 &mu;m&sup2;/wt</code>, <code>1,324&ndash;1,351 ps</code>, <code>0.95&ndash;1.00 fJ/MAC</code>, 139.3B/7 nm wfr, <code>FEOL_Diff=0/16,431</code>) beats <code>V4 E=4</code> (<code>0.352 &mu;m&sup2;/wt</code>, <code>1,622 ps</code>, <code>1.26 fJ/MAC</code>, 111.7B/7 nm wfr) by 20% area, 18% speed, and 21&ndash;24% energy at 8 vs. 1 mask, while 0-mask <code>Dyn Latch-1F E=4</code> (<code>1.224 &mu;m&sup2;/wt</code> w/ +15% split-rail tax) beats both on speed (<code>1,239 ps</code>) and eliminates per-model mask NRE forever! Even 0-mask <code>Dyn 6T Logic-Rule E=8</code> (<code>0.586 &mu;m&sup2;/wt</code> w/ +15% tax) beats <code>M4&ndash;M7 E=1</code> on density (0.93&times;) and <code>V4 E=4</code> on speed (<code>1,435 ps</code>).</li>
+    <li><b>Thermal, defect, and variation closure (Table 4, Figs. 6B &amp; 7):</b> Interleaved 2&ndash;3 mm supertiles maintain 0.023&ndash;0.499&deg;C lateral &Delta;T across 0.67&ndash;22.4 kW (for optional monolithic wafers); 0.691% SRAM spares achieve 99.997% NegBin wafer yield at <code>D0=0.50/cm&sup2;</code> (while diced 780 mm<sup>2</sup> KGD binning eliminates full-wafer yield risk altogether); boot-time clamping cuts 0.50 V synchronous area 15&ndash;30.3% while fault-aware training cuts 20%-row-fault blowup 10&times;.</li>
   </ul>
 
   <div class="tbl-wrap">
-    <div class="tbl-cap"><b>Table 3: Fusing four ternary weights per single-via-mask (<code>V4</code>) compressor cuts 54-field mask NRE 123&times; while packing 110.7B raw weights per 7 nm wafer (44B FP4-equivalent / 37B FP8-equivalent).</b> Physical post-route metrics across eight hardened 7 nm tile families (0 DRC, 3D <code>.spef</code>) and 300 mm wafer capacity (54 reticle fields, 462 cm<sup>2</sup>).</div>
+    <div class="tbl-cap"><b>Table 3: Complete four-rung local-weight synapse ladder at 7 nm <code>ASAP7</code> (closed <code>32&times;288</code> <code>DRC=0</code> 3D-<code>.spef</code> + closed 7 nm/130 nm <code>CMOM</code> post-PEX) proves 0-mask dynamically reconfigurable tiles match or beat single-via-mask speed while eliminating per-model mask NRE forever.</b> Split-rail <code>+15%</code> analytical area overhead baked into all dynamic rows; zero per-bit isolation cells required from always-on HVT storage to power-gated logic.</div>
     <table>
       <thead>
-        <tr><th>Hardened Tile Family</th><th class="c">Msk</th><th class="c">E</th><th class="r">&mu;m<sup>2</sup>/wt</th><th class="r">.spef</th><th class="r">fJ/MAC (.7/.4V)</th><th class="r">7 nm (Meas.)</th><th class="r">3 nm (Proj.)</th><th class="r">2 nm (Proj.)</th><th class="r">7 nm 54-Fld NRE</th></tr>
+        <tr><th>Synapse Rung &amp; Sharing</th><th class="c">Msk</th><th class="r">7 nm &mu;m<sup>2</sup>/wt</th><th class="r">.spef Delay</th><th class="r">fJ/MAC (.7/.45V)</th><th class="r">Sleep Lk (pW/wt)</th><th class="r">3 nm / 7 nm / 12 nm / 22FDX Wfr</th><th class="r">Provenance</th></tr>
       </thead>
       <tbody>
-        <tr><td><code>Full-Custom E=1</code></td><td class="c">65</td><td class="c">1</td><td class="r">0.386</td><td class="r">1,108 ps</td><td class="r">0.416 / 0.136</td><td class="r">101.8 (41/34)</td><td class="r">242.4 (97/81)</td><td class="r">339.3 (136/113)</td><td class="r">$298.4M (16 wk)</td></tr>
-        <tr><td><code>M4&ndash;M7 Metal E=1</code></td><td class="c">8</td><td class="c">1</td><td class="r">0.630</td><td class="r">1,143 ps</td><td class="r">0.483 / 0.158</td><td class="r">62.4 (25/21)</td><td class="r">148.5 (59/50)</td><td class="r">207.9 (83/69)</td><td class="r">$19.44M (4 wk)</td></tr>
-        <tr><td><code>Via-Only V4 E=1</code></td><td class="c"><b>1</b></td><td class="c">1</td><td class="r">1.017</td><td class="r">1,212 ps</td><td class="r">0.781 / 0.255</td><td class="r">38.3 (15/13)</td><td class="r">91.2 (36/30)</td><td class="r">127.6 (51/43)</td><td class="r">$2.43M ($0.63M*)</td></tr>
-        <tr class="hi"><td><code>Via-Only V4 E=4</code></td><td class="c"><b>1</b></td><td class="c">4</td><td class="r"><b>0.352</b></td><td class="r">1,622 ps</td><td class="r">1.256&dagger; / 0.410</td><td class="r"><b>110.7 (44/37)</b></td><td class="r"><b>263.5 (105/88)</b></td><td class="r"><b>368.9 (148/123)</b></td><td class="r"><b>$0.63M* / $0 EB</b></td></tr>
-        <tr><td><code>Via-Only V4 E=8</code></td><td class="c"><b>1</b></td><td class="c">8</td><td class="r">0.397</td><td class="r">2,229 ps</td><td class="r">2.049&dagger; / 0.669</td><td class="r">98.1 (39/33)</td><td class="r">233.7 (93/78)</td><td class="r">327.1 (131/109)</td><td class="r">$0.63M* / $0 EB</td></tr>
-        <tr class="sub"><td><code>Full-Custom E=4..32</code></td><td class="c">65</td><td class="c">4&ndash;32</td><td class="r">0.219&ndash;<b>0.092</b></td><td class="r">1.14&ndash;1.99 ns</td><td class="r">0.24&ndash;0.47 (0.4V)</td><td class="r">180&ndash;<b>464</b> B</td><td class="r">428&ndash;<b>1,105</b> B</td><td class="r">599&ndash;<b>1,530</b> B</td><td class="r">$298.4M (16 wk)</td></tr>
+        <tr class="hi"><td><b><code>Charge CMOM 1T E=1</code></b> (3.17b)</td><td class="c">1&ndash;3</td><td class="r"><b>0.330</b>*</td><td class="r">~1,000 ps</td><td class="r"><b>0.18</b> (@0.65V)</td><td class="r">~0.10</td><td class="r"><b>283 / 119 / 47.6 / 22.9 B</b></td><td class="r">Post-PEX + tight pitch*</td></tr>
+        <tr><td><code>Full-Custom E=1 / E=4</code> (ref)</td><td class="c">65</td><td class="r">0.386 / 0.219</td><td class="r">1,108 / 1,136 ps</td><td class="r">0.42 / 0.74&dagger;</td><td class="r">0.47 / 0.24</td><td class="r">242&ndash;428 / 102&ndash;180 / 41&ndash;72 / 20&ndash;35 B</td><td class="r">Closed 3D <code>.spef</code></td></tr>
+        <tr><td><code>M4&ndash;M7 Metal-Mask E=1</code></td><td class="c">8</td><td class="r">0.630</td><td class="r">1,143 ps</td><td class="r">0.48 / 0.20</td><td class="r">0.65</td><td class="r">148 / 62.3 / 24.9 / 12.0 B</td><td class="r">Closed 3D <code>.spef</code></td></tr>
+        <tr class="hi"><td><b><code>M4&ndash;M7 Metal-Mask E=4</code></b></td><td class="c">8</td><td class="r"><b>0.282</b></td><td class="r"><b>1,324&ndash;1,351 ps</b></td><td class="r"><b>0.95&ndash;1.00&dagger; / 0.39&ndash;0.41</b></td><td class="r"><b>0.33</b></td><td class="r"><b>332 / 139.3 / 55.7 / 26.8 B</b></td><td class="r">Closed <code>.spef</code> (<code>FEOL=0</code>)</td></tr>
+        <tr><td><code>Via-Only V4 E=1</code></td><td class="c"><b>1</b></td><td class="r">1.017</td><td class="r">1,212 ps</td><td class="r">0.78 / 0.32</td><td class="r">0.71</td><td class="r">92.0 / 38.6 / 15.5 / 7.4 B</td><td class="r">Closed 3D <code>.spef</code></td></tr>
+        <tr class="hi"><td><b><code>Via-Only V4 E=4</code></b> (MoE/Fld)</td><td class="c"><b>1</b></td><td class="r"><b>0.352</b></td><td class="r">1,622 ps</td><td class="r">1.26&dagger; / 0.52</td><td class="r"><b>0.23</b></td><td class="r"><b>266 / 111.7 / 44.7 / 21.5 B</b></td><td class="r">Closed 3D <code>.spef</code></td></tr>
+        <tr><td><code>Dyn 6T Logic-Rule E=1 / E=8</code></td><td class="c"><b>0</b></td><td class="r">1.699 / <b>0.586</b></td><td class="r"><b>1,088</b> / 1,435 ps</td><td class="r">1.03 / 1.35&dagger;</td><td class="r">6.59 / 5.15</td><td class="r">55&ndash;160 / 23&ndash;67 / 9.3&ndash;27 / 4.5&ndash;13 B</td><td class="r">Closed <code>.spef</code> (+15%)</td></tr>
+        <tr class="hi"><td><b><code>Dyn Latch-1F E=1</code></b> (0-Mask)</td><td class="c"><b>0</b></td><td class="r">2.014</td><td class="r"><b>1,131 ps</b></td><td class="r">1.14 / 0.47</td><td class="r">10.65</td><td class="r">46.5 / 19.5 / 7.8 / 3.8 B</td><td class="r">Closed <code>.spef</code> (+15%)</td></tr>
+        <tr class="hi"><td><b><code>Dyn Latch-1F E=4</code></b> (0-Mask)</td><td class="c"><b>0</b></td><td class="r"><b>1.224</b></td><td class="r"><b>1,239 ps</b></td><td class="r">1.24&dagger; / 0.51</td><td class="r">9.69&ddagger;</td><td class="r"><b>76.4 / 32.1 / 12.8 / 6.2 B</b></td><td class="r">Closed <code>.spef</code> (+15%)</td></tr>
       </tbody>
     </table>
-    <div class="tbl-note">*4&times;-MPR sharing; EB = maskless E-beam ($0 NRE, $450/wafer, 3-day turnaround). <code>V4 E=4</code> strictly Pareto-dominates <code>V4 E=8</code> on area, delay, energy, and leakage. &dagger;MoE/chunk-active energy (1 of E experts toggles).</div>
+    <div class="tbl-note">*Closed <code>asap7_charge_ens2</code> post-PEX = 0.20 fJ/active MAC @ 0.65 V (0.18 fJ/log MAC incl. 40% zero sparsity &amp; FIA) with ~2.3&times; iso-FP4 leverage; closed <code>SKY130</code> 130 nm <code>CMOM</code> = 21.5&ndash;39.2 &mu;m<sup>2</sup>/cap, 4.70 fJ/cap (~2.2&times; denser than 150&times; logic scale!). <code>M4&ndash;M7 E=4</code> fully closed across Model A (sp65) &amp; Model B (sp65 + 4 bypassed FEOL defects: <code>FEOL_Diff=0/16,431</code> exact, <code>M1&ndash;M3=0.0%</code>, <code>DRC=0</code>, <code>iverilog</code> 0 errs; sp50 stress-test also closed <code>DRC=0</code> at 0.390 &mu;m<sup>2</sup>/wt). &dagger;MoE/1-of-<i>E</i> active energy. &ddagger;HVT 0.63 V retention drops to 3.82 pW/wt @ 0.40 V droop and &lt;0.5 pW/wt on <code>22FDX</code> RBB. Wafer capacities assume 392.9 cm<sup>2</sup> net matrix (85% of 462 cm<sup>2</sup> wafer).</div>
   </div>
 
   <div class="tbl-wrap">
@@ -1024,7 +1288,7 @@ td.c, th.c { text-align: center; }
   <text x="712" y="216" text-anchor="middle" font-size="8.2" fill="#475569">300mm Wafer Power (kW, log scale) — Interleaved 2-3mm Supertiles</text>
 </svg>
 
-    <figcaption><b>Figure 4: A single 300 mm wafer holds 110.7B raw ternary weights at 7 nm (projected 263.5B at 3 nm / 368.9B at 2 nm) while interleaved 2&ndash;3 mm supertiles cut lateral thermal stress 167&times;&ndash;251&times;.</b> (A) Single-wafer parameter capacity across 7 nm measured tiles and projected 3 nm / 2 nm nodes. (B) Verified 7 nm cooling and aggregate throughput envelope from 0.35 kW air-cooled to 30.7 kW cold-plate operation (up to 3.91 TB/s).</figcaption>
+    <figcaption><b>Figure 6: A single 300 mm wafer holds 110.7B raw ternary weights at 7 nm (projected 263.5B at 3 nm / 368.9B at 2 nm) while interleaved 2&ndash;3 mm supertiles cut lateral thermal stress 167&times;&ndash;251&times;.</b> (A) Single-wafer parameter capacity across 7 nm measured tiles and projected 3 nm / 2 nm nodes. (B) Verified 7 nm cooling and aggregate throughput envelope from 0.35 kW air-cooled to 30.7 kW cold-plate operation (up to 3.91 TB/s).</figcaption>
   </figure>
 
   <figure class="fig">
@@ -1118,13 +1382,13 @@ td.c, th.c { text-align: center; }
   <text x="483" y="200" font-size="8.0" font-weight="700" fill="#B91C1C">Unclamped Timing Glitch Collapse: &gt;10^11% PPL (hard zero-clamping is mandatory)</text>
 </svg>
 
-    <figcaption><b>Figure 5: Boot-time outlier clamping saves 15%&ndash;30% synchronous area at 0.50 V while fault-aware ternary training keeps worst-case clamping degradation under 0.03 bpb.</b> (A) Whole-design area reduction under 144K-trial BSIM4 near-threshold delay tails relative to zero-clamp synchronous signoff. (B) Fault-aware ternary training resilience compared against unhardened row faults and unclamped timing-glitch corruption.</figcaption>
+    <figcaption><b>Figure 7: Boot-time outlier clamping saves 15%&ndash;30% synchronous area at 0.50 V while fault-aware ternary training keeps worst-case clamping degradation under 0.03 bpb.</b> (A) Whole-design area reduction under 144K-trial BSIM4 near-threshold delay tails relative to zero-clamp synchronous signoff. (B) Fault-aware ternary training resilience compared against unhardened row faults and unclamped timing-glitch corruption.</figcaption>
   </figure>
 
   <h3 class="subsec">6.3 Fixed L=1M System Bounds &amp; First-Principles ~100&times; Energy Audit</h3>
   <ul class="bullets">
-    <li><b>Fixed <code>L=1M</code> bounding analysis (Table 5, Fig. 6a):</b> Even under conservative fallback to industry hybrids (Regime 2b: 3:1 + MLA + Top-4K NSA) or full on-die MLA (Regime 1b), waferscale silicon delivers 10&ndash;100&times; energy and 15&ndash;800&times; speed; our constant-attention stack (Regime 3: <b>143 MB/req</b>) achieves <b>100&ndash;300&times; wall-plug energy</b> and <b>200K&ndash;1.0M tok/s</b>.</li>
-    <li><b>Factor-by-factor ~100&times; audit (Table 6, Fig. 6b):</b> 12&times; (no HBM/RF/control) &times; 10&times; (wire CSE net of 2.5&times; FP4-eq.; textbook <code>&frac12;CV&sup2; = 0.45 fJ</code> matches extracted 0.36 fJ/MAC within 10%) &times; 3.5&times; (<code>0.85&rarr;0.45 V</code>) &divide; 3&ndash;6&times; (wire/attn/VRM tax) = <b>70&ndash;150&times; prefill / 300&ndash;1,000&times; decode</b> vs. 2025&ndash;2028+ GPUs (50&ndash;593&times; pre / 283&ndash;3,333&times; dec vs. Vera Rubin; 23&ndash;267&times; vs. projected 2028 Feynman).</li>
+    <li><b>Fixed <code>L=1M</code> bounding analysis (Table 5, Fig. 8a):</b> Even under conservative fallback to industry hybrids (Regime 2b: 3:1 + MLA + Top-4K NSA) or full on-die MLA (Regime 1b), waferscale silicon delivers 10&ndash;100&times; energy and 15&ndash;800&times; speed; our constant-attention stack (Regime 3: <b>143 MB/req</b>) achieves <b>100&ndash;300&times; wall-plug energy</b> and <b>200K&ndash;1.0M tok/s</b>.</li>
+    <li><b>Factor-by-factor ~100&times; audit (Table 6, Fig. 8b):</b> 12&times; (no HBM/RF/control) &times; 10&times; (wire CSE net of 2.5&times; FP4-eq.; textbook <code>&frac12;CV&sup2; = 0.45 fJ</code> matches extracted 0.36 fJ/MAC within 10%) &times; 3.5&times; (<code>0.85&rarr;0.45 V</code>) &divide; 3&ndash;6&times; (wire/attn/VRM tax) = <b>70&ndash;150&times; prefill / 300&ndash;1,000&times; decode</b> vs. 2025&ndash;2028+ GPUs (50&ndash;593&times; pre / 283&ndash;3,333&times; dec vs. Vera Rubin; 23&ndash;267&times; vs. projected 2028 Feynman).</li>
   </ul>
 
   <div class="tbl-wrap">
@@ -1304,12 +1568,12 @@ td.c, th.c { text-align: center; }
       <text x="688" y="229" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1E3A8A">First-Principles Audit: 12&times; (no HBM/RF) &times; 10&times; (CSE net 2.5&times;) &times; 3.5&times; (0.85&rarr;0.45 V) &divide; 3&ndash;6&times; sys</text>
       <text x="688" y="240" text-anchor="middle" font-size="6.7" font-weight="700" fill="#0E6B6E">&rArr; Projected 70&times;&ndash;150&times; Prefill &amp; 300&times;&ndash;1,000&times; Decode Advantage Across 2025&ndash;2028+ GPUs</text>
     </svg>
-    <figcaption><b>Figure 6: Constant-memory shared-bank YOCO eliminates the <i>O</i>(<i>L</i>) HBM KV-cache wall at 1M context (100&times;&ndash;300&times; wall-plug advantage), while first-principles accounting confirms a projected 70&times;&ndash;150&times; prefill and 300&times;&ndash;1,000&times; decode energy advantage over 2025&ndash;2028+ GPUs even after iso-intelligence parameter parity and 6&times; system derating.</b> (a) Total attention + matrix energy per token at fixed <i>L</i>=1M (30B active class, Table 5): HBM KV spills collapse full GQA to 4,194 mJ (1&ndash;3&times;), whereas our 143 MB/req 3:1 GDN-4c + 1-bank YOCO stack holds 0.015&ndash;0.035 mJ at 200K&ndash;1.0M tok/s. (b) Delivered energy per MAC (log fJ/MAC, Table 6) comparing B200 (4 nm), Vera Rubin (3 nm), and projected Feynman (2028) against 6&times;-derated hardwired <code>V4 E=4</code> and Track A fabrics.</figcaption>
+    <figcaption><b>Figure 8: Constant-memory shared-bank YOCO eliminates the <i>O</i>(<i>L</i>) HBM KV-cache wall at 1M context (100&times;&ndash;300&times; wall-plug advantage), while first-principles accounting confirms a projected 70&times;&ndash;150&times; prefill and 300&times;&ndash;1,000&times; decode energy advantage over 2025&ndash;2028+ GPUs even after iso-intelligence parameter parity and 6&times; system derating.</b> (a) Total attention + matrix energy per token at fixed <i>L</i>=1M (30B active class, Table 5): HBM KV spills collapse full GQA to 4,194 mJ (1&ndash;3&times;), whereas our 143 MB/req 3:1 GDN-4c + 1-bank YOCO stack holds 0.015&ndash;0.035 mJ at 200K&ndash;1.0M tok/s. (b) Delivered energy per MAC (log fJ/MAC, Table 6) comparing B200 (4 nm), Vera Rubin (3 nm), and projected Feynman (2028) against 6&times;-derated hardwired <code>V4 E=4</code> and Track A fabrics.</figcaption>
   </figure>
 
   <h3 class="subsec">6.4 Low-Batch Throughput, Agentic Session TCO, &amp; 3-Month Model-Refresh Economics</h3>
   <ul class="bullets">
-    <li><b>Low-batch speedup &amp; agentic TCO (Fig. 7, Table 7):</b> Single-cut sleep gating (<code>1c + PG_HDR</code>) beats <code>4c</code> by 2.7&times; at <code>B=1..16</code>, drops 100K TTFT to 80&ndash;143 ms (vs. 833 ms B200), delivers <b>385&ndash;1,067&times;</b> (dual-reticle) and <b>14&ndash;25&times;</b> (wafer) lower iso-quality agentic session TCO, and makes even stateless wafers 1.6&ndash;2.5&times; cheaper than 8&times; B200.</li>
+    <li><b>Low-batch speedup &amp; agentic TCO (Fig. 9, Table 7):</b> Single-cut sleep gating (<code>1c + PG_HDR</code>) beats <code>4c</code> by 2.7&times; at <code>B=1..16</code>, drops 100K TTFT to 80&ndash;143 ms (vs. 833 ms B200), delivers <b>385&ndash;1,067&times;</b> (dual-reticle) and <b>14&ndash;25&times;</b> (wafer) lower iso-quality agentic session TCO, and makes even stateless wafers 1.6&ndash;2.5&times; cheaper than 8&times; B200.</li>
     <li><b>Fab turnaround time &amp; 1&ndash;12 month refresh survival:</b> Accounting for fab turnaround eating useful model life (E-beam <code>V4</code> 3 days, Optical <code>V4</code> 1.5 wks, <code>M4&ndash;M7</code> 4 wks, Full-Custom 16 wks), <code>V4 E=4</code> and E-beam <code>V4</code> ($0.147/1M wafer) win every regime&mdash;staying viable even under 1&ndash;3 month refresh where Full-Custom (3 mo) and <code>M4&ndash;M7</code> (1 mo) go unviable.</li>
   </ul>
 
@@ -1429,7 +1693,7 @@ td.c, th.c { text-align: center; }
   </g>
 </svg>
 
-    <figcaption><b>Figure 7: Overdrive sleep gating sustains 1.0M&ndash;1.5M tok/s single-cut decode at low batch while keeping 400B waferscale serving economically viable under 1&ndash;3 month model refreshes.</b> (A) Single-cut sleep-gated throughput (<code>1c + PG_HDR</code>) vs. 4-cut pipelining (<code>4c</code>) and un-gated RVT baselines across batch sizes <i>B</i>=1..96. (B) Settled competitive output token price ($/1M tokens) under 3&ndash;12 month refresh cadences across 4&times;-MPR and maskless e-beam personalization.</figcaption>
+    <figcaption><b>Figure 9: Overdrive sleep gating sustains 1.0M&ndash;1.5M tok/s single-cut decode at low batch while keeping 400B waferscale serving economically viable under 1&ndash;3 month model refreshes.</b> (A) Single-cut sleep-gated throughput (<code>1c + PG_HDR</code>) vs. 4-cut pipelining (<code>4c</code>) and un-gated RVT baselines across batch sizes <i>B</i>=1..96. (B) Settled competitive output token price ($/1M tokens) under 3&ndash;12 month refresh cadences across 4&times;-MPR and maskless e-beam personalization.</figcaption>
   </figure>
 
   <div class="tbl-wrap">
@@ -1456,151 +1720,204 @@ td.c, th.c { text-align: center; }
     <div class="tbl-note">Scaling CapEx 2.5&ndash;3.0&times; for FP4-eq./FP8 parity keeps pipelined DR <b>385&ndash;1,067&times;</b> and Wafer <b>14&ndash;25&times;</b> cheaper than B200.</div>
   </div>
 
-  <h3 class="subsec">6.5 Mature/Legacy Process Node (12&ndash;130 nm) Diced-BGA Trade-Offs</h3>
+  <h3 class="subsec">6.5 System-Level Multi-Node Diced Rack Analysis, Inter-Chip BW Audit, &amp; Global Supply vs. Power Constraints</h3>
   <ul class="bullets">
-    <li><b>Zero-EUV TCO and energy advantage (Table 8, Fig. 8):</b> 12&ndash;40 nm nodes still beat projected 3 nm Vera Rubin by <b>12&ndash;180&times; prefill / 69&ndash;1,010&times; decode</b> at strict iso-quality (6&times; derate). One-wafer 48-BGA air-cooled boxes retail at $44K&ndash;$63K (1.0&ndash;1.3 kW, 167K&ndash;308K tok/s); at strict <b>30B FP8-eq. (90B raw)</b>, 12 nm (<b>23&times;</b>, 2.7 kW), 22FDX (<b>14&times;</b>, 6.0 kW), and 40 nm (<b>6.8&times;</b>, 16.8 kW) decisively undercut $5.01M GB200 NVL72, while 130 nm hits the BGA packaging cliff (0.7&times;).</li>
+    <li><b>4-Wall Constant-Rack System Analysis (Table 8A, Fig. 10A):</b> Holding datacenter footprint constant at <b>1 standard 42U rack</b> (864 diced FCBGA dies = 18 wafers, 15% same-node on-die KV SRAM = <code>355 GB</code> @ 3 nm / <code>59.2 GB</code> @ 22FDX / <code>2.8 GB</code> @ 130 nm, zero external DRAM) and enforcing all 4 physical walls (Pipeline, 36 kW air TDP, On-Die KV @ 32K, and Organic FCBGA edge BW) under a <b>GPU-charitable 8:1 prefill:decode blend</b> (<code>30B</code>-active Iso-FP4, 3&times; retail CapEx, 50% util): diced <b>3 nm</b> racks undercut projected <code>VR200</code> ($0.0125/1M) by <b>105&ndash;400&times;</b> (<b>106&times;</b> even with 0-mask <code>Dyn Latch-1F E=4</code> at $0.00012/1M, 446M tok/s), non-EUV <b>22FDX</b> undercuts <code>3 nm VR200</code> by <b>19.2&ndash;74&times;</b> (<b>19.2&times;</b> with 0-mask <code>Latch-1F E=4</code>, <b>40.4&times;</b> with <code>V4 E=4</code>, <b>41.5&ndash;160&times;</b> vs. <code>GB200 NVL72</code>), and even 25-year-old <b>130 nm</b> beats <code>3 nm VR200</code> by <b>1.2&times;</b> (<code>V4 E=1</code>) to <b>9.4&times;</b> (closed-<code>SKY130 CMOM 1T E=1</code>, 20.4&times; vs. <code>GB200</code>, 208&times; lower decode energy)!</li>
+    <li><b>Inter-Chip Bandwidth Audit &amp; Low-Batch Reality Check:</b> Auditing organic FCBGA edge limits (<code>512 / 256 / 48 GB/s</code> on 3 nm / 22FDX / 130 nm INT4 residual) confirms <b>100% of digital <code>E=4</code> designs (<code>V4 E=4</code>, <code>Latch-1F E=4</code>) and 100% of 130 nm pass FCBGA limits cleanly</b> (<code>57&ndash;516 GB/s</code> on 3 nm/22FDX; <code>0.5&ndash;11 GB/s</code> on 130 nm); only ultra-dense <code>CMOM 1T</code> hits single-replica FCBGA caps (3.0&times; over on 3 nm 400B, 6.6&times; on 22FDX 250B &mdash; already baked into Table 8A!). Accounting for end-to-end <code>T_compute + T_link</code> latency at low batch, saturation batch size is only <code>B_sat = 4&ndash;27 users/replica</code> (easily clearing on-die <code>YOCO-4 GQA-8 INT4</code> SRAM up to 131K across all 3 nodes: <code>636 / 105 / 4</code> users @ 131K), and even forced down to <b><code>B=1</code> single user per replica</b> (e.g., full BF16 KV @ 131K), 3 nm still beats batched <code>VR200</code> by <b>3.7&ndash;17.7&times;</b> and 22FDX by <b>2.5&ndash;4.1&times;</b> at <code>200K&ndash;819K tok/s</code> per user.</li>
+    <li><b>Global Foundry Wafer-Supply vs. 30 GW Grid Power Step Change (Table 8B, Fig. 10B):</b> Today&apos;s GPU fleet is simultaneously CoWoS-packaged-limited (~1.1&ndash;1.3M wfr/yr &rarr; ~150K <code>VR200</code> racks/yr) and grid-power-capped (<b>30 GW</b> caps global <code>VR200</code> at <b>1.85T tok/s</b> 8:1 / 0.50T decode). Diced FCBGA uses <b>zero CoWoS, zero HBM, and (on &ge;12 nm) zero EUV</b>, unlocking ~80M wafers/yr of mature fabs and flipping AI inference from power-strangled to <b>wafer-supply-constrained well below 30 GW (4.7&ndash;16.8 GW)</b>: diverting <b>20% of non-EUV 10&ndash;28 nm wafers alone</b> yields <b>8.7&ndash;43&times;</b> global <code>VR200</code> output (<b>32&ndash;159&times;</b> decode) on digital silicon at 6.6&ndash;16.8 GW; <b>20% of legacy 90&ndash;180 nm</b> adds 0.8&times; (<code>V4 E=1</code>) to <b>6.4&times;</b> (<code>CMOM</code>, 15.4&times; decode); and combining 3 nm + 10&ndash;28 nm + 90&ndash;180 nm delivers <b>60&ndash;100&times;</b> global <code>VR200</code> (<b>220&ndash;375&times;</b> decode) under 27 GW! Leading-edge wafer-scale integration is therefore NOT required for the global supply or energy step change&mdash;it only chases the last 3&ndash;6.6&times; of single-replica <code>CMOM</code> edge throughput (zero iso-node energy gain) at steep packaging complexity.</li>
   </ul>
 
   <div class="tbl-wrap">
-    <div class="tbl-cap"><b>Table 8: Non-EUV mature-node (12&ndash;40 nm) diced 48-BGA air-cooled boxes ($44K&ndash;$63K, 1.0&ndash;1.3 kW) beat projected 3 nm GPUs by 12&times;&ndash;180&times; in prefill energy and beat GB200 NVL72 by 6.8&times;&ndash;23&times; in 3-year TCO at 30B FP8 parity.</b> Mature-node wafer capacity, air-cooled 48-BGA box throughput, and fixed-30B 3-year all-in TCO interpolated strictly between 7 nm and 130 nm OpenROAD endpoints.</div>
+    <div class="tbl-cap"><b>Table 8A: Constant-rack-footprint (42U, 864 diced FCBGA dies, 15% same-node on-die KV SRAM, zero DRAM) comparison under all 4 physical walls and a GPU-charitable 8:1 prefill:decode blend proves 0-mask dynamic latches and mature non-EUV 22FDX/130 nm racks decisively beat 3 nm Vera Rubin <code>VR200</code>.</b> Normalized to an Iso-FP4 30B-active token (3.0&times; ternary / 1.3&times; CMOM tax + 1.5&times; sys overhead; 3&times; retail CapEx, 50% / 10% util, $14.1K/kW 3-yr DC TCO).</div>
     <table>
       <thead>
-        <tr><th>Process Node</th><th class="r">V4 E4 B: Raw (FP4/FP8)</th><th class="r">Base / V4 NRE</th><th class="r">vs. 3 nm Rubin (Pre/Dec)</th><th class="r">1-Wfr Retail / Pwr / Spd</th><th class="r">30B Raw (vs NVL)</th><th class="r">30B FP4-eq. (75B)</th><th class="r">30B FP8-eq. (90B)</th></tr>
+        <tr><th>Node / System</th><th>Synapse (Masks)</th><th class="r">1R Params (4R)</th><th class="r">B=1 User (MoE/Dns)</th><th class="r">1R 8:1 Blend (Wall)</th><th class="r">$/1M (50% / 10%)</th><th class="r">vs. VR200 (8:1)</th><th class="r">B=1 vs. VR200</th></tr>
       </thead>
       <tbody>
-        <tr class="hi"><td><b>12/16 nm FinFET</b></td><td class="r"><b>33.0 (13.2/11.0)</b></td><td class="r">$3.5M / $250K</td><td class="r"><b>34&ndash;180&times; / 190&ndash;1,010&times;</b></td><td class="r"><b>$63K</b> / 1.0 kW / 308K</td><td class="r">$74K (68&times;)</td><td class="r"><b>$185K (27&times;)</b></td><td class="r"><b>$222K (23&times;)</b></td></tr>
-        <tr class="hi"><td><b>22FDX / 28 nm</b></td><td class="r"><b>16.0 (6.4/5.3)</b></td><td class="r">$1.8M / $130K</td><td class="r"><b>22&ndash;116&times; / 123&ndash;650&times;</b></td><td class="r"><b>$53K</b> / 1.1 kW / 235K</td><td class="r">$121K (41&times;)</td><td class="r"><b>$302K (17&times;)</b></td><td class="r"><b>$363K (14&times;)</b></td></tr>
-        <tr class="sub"><td>40/45 nm Planar</td><td class="r">7.0 (2.8/2.3)</td><td class="r">$1.0M / $70K</td><td class="r">12&ndash;65&times; / 69&ndash;364&times;</td><td class="r">$44K / 1.3 kW / 167K</td><td class="r">$246K (20&times;)</td><td class="r">$615K (8.1&times;)</td><td class="r">$738K (6.8&times;)</td></tr>
-        <tr><td>65 nm / 130 nm (<code>SKY130</code>)</td><td class="r">3.3 / 0.7 B</td><td class="r">$600K / $200K</td><td class="r">7&ndash;36&times; / 2&ndash;11&times; (Pre)</td><td class="r">$40K / $36K (114K/57K)</td><td class="r">$506K / $2.49M</td><td class="r">$1.27M / $6.23M</td><td class="r">$1.52M / $7.47M</td></tr>
+        <tr class="hi"><td><b>3 nm GAA</b> ($661K COGS)</td><td><code>CMOM 1T E=1</code> (1&ndash;3)</td><td class="r"><b>3.31T</b> (13.2T)</td><td class="r"><b>819K</b> / 819K</td><td class="r"><b>1,653M</b> (FCBGA*)</td><td class="r"><b>$0.00003</b> / $.00015</td><td class="r"><b>~400&times;</b></td><td class="r"><b>17.7&times;</b></td></tr>
+        <tr><td><b>3 nm GAA</b> (355 GB SRAM)</td><td><code>Via V4 E=1</code> (1)</td><td class="r">1.07T (4.29T)</td><td class="r">671K / 671K</td><td class="r">536M (FCBGA)</td><td class="r">$0.00010 / $.0005</td><td class="r"><b>~126&times;</b></td><td class="r">&mdash;</td></tr>
+        <tr class="hi"><td><b>3 nm GAA</b> (355 GB SRAM)</td><td><code>Via V4 E=4</code> (1)</td><td class="r"><b>3.10T</b> (12.4T)</td><td class="r">544K / 150K</td><td class="r"><b>444M</b> (36 kW TDP)</td><td class="r"><b>$0.00012</b> / $.0006</td><td class="r"><b>105&times;</b></td><td class="r"><b>10.9&times;</b></td></tr>
+        <tr class="hi"><td><b>3 nm GAA</b> (0-Mask Ident.)</td><td><code>Dyn Latch-1F E=4</code> (<b>0</b>)</td><td class="r"><b>891B</b> (3.56T)</td><td class="r"><b>646K</b> / 192K</td><td class="r"><b>446M</b> (FCBGA ok)</td><td class="r"><b>$0.00012</b> / $.0006</td><td class="r"><b>106&times;</b></td><td class="r"><b>3.7&times;</b></td></tr>
+        <tr class="hi"><td><b>22FDX</b> (0-EUV, $188K)</td><td><code>CMOM 1T E=1</code> (1&ndash;3)</td><td class="r"><b>267B</b> (1.07T)</td><td class="r"><b>437K</b> / 437K</td><td class="r"><b>107M</b> (FCBGA*)</td><td class="r"><b>$0.00017</b> / $.0008</td><td class="r"><b>~74&times;</b></td><td class="r"><b>4.1&times;</b></td></tr>
+        <tr><td><b>22FDX</b> (59.2 GB SRAM)</td><td><code>Via V4 E=1 / E=4</code> (1)</td><td class="r">87B / <b>250B</b></td><td class="r">375K / 298K</td><td class="r">100M / <b>59.7M</b> (Pipe)</td><td class="r">$.00019 / <b>$.00031</b></td><td class="r"><b>65&times; / 40.4&times;</b></td><td class="r"><b>2.5&times;</b> (E4)</td></tr>
+        <tr class="hi"><td><b>22FDX</b> (0-Mask Ident.)</td><td><code>Dyn Latch-1F E=1 / E=4</code> (<b>0</b>)</td><td class="r">44B / <b>72B</b></td><td class="r">400K / <b>369K</b></td><td class="r">59.8M / <b>22.4M</b> (Pipe)</td><td class="r">$.00029 / <b>$.00065</b></td><td class="r"><b>42.6&times; / 19.2&times;</b></td><td class="r"><b>3.2&times;</b> (E4)</td></tr>
+        <tr class="hi"><td><b>130 nm</b> (Closed <code>SKY130</code>)</td><td><code>CMOM 1T E=1</code> (1&ndash;3)</td><td class="r"><b>11.1&ndash;20.3B</b></td><td class="r"><b>206K</b> / 206K</td><td class="r"><b>7.5M</b> (KV32K)</td><td class="r"><b>$0.00133</b> / $.0066</td><td class="r"><b>9.4&times;</b></td><td class="r"><b>2.4&times;</b></td></tr>
+        <tr><td><b>130 nm</b> (2.8 GB SRAM)</td><td><code>Via V4 E=1 / E=4</code> (1)</td><td class="r">3.0B / 8.7B</td><td class="r">175K / 135K</td><td class="r">0.9M / 0.5M (Pipe)</td><td class="r">$.0105 / $.0194</td><td class="r"><b>1.2&times;</b> / 0.6&times;</td><td class="r">0.6&times;</td></tr>
+        <tr><td><b>130 nm</b> (0-Mask Ident.)</td><td><code>Dyn Latch-1F E=1 / E=4</code> (<b>0</b>)</td><td class="r">1.5B / 2.5B</td><td class="r">186K / 172K</td><td class="r">0.5M / 0.2M (Pipe)</td><td class="r">$.0184 / $.0478</td><td class="r">0.7&times; / 0.3&times;</td><td class="r">&mdash;</td></tr>
+        <tr class="sub"><td><b>Vera Rubin VR200</b> (3 nm)</td><td>HBM4 GPU Rack (200 kW)</td><td class="r">&gt;15T HBM4</td><td class="r">~450 t/s</td><td class="r">12.36M (3.3M Dec)</td><td class="r"><b>$0.0125</b> ($.046 Dec)</td><td class="r"><b>1.0&times;</b> (Ref)</td><td class="r">1.0&times;</td></tr>
+        <tr class="sub"><td><b>GB200 NVL72</b> (4 nm)</td><td>HBM3e GPU Rack (125 kW)</td><td class="r">&gt;10T HBM3e</td><td class="r">~300 t/s</td><td class="r">3.90M (1.04M Dec)</td><td class="r">$0.0271 ($.102 Dec)</td><td class="r">0.46&times;</td><td class="r">&mdash;</td></tr>
+        <tr class="sub"><td><b>Cerebras CS-3</b> / <b>Groq LPU</b></td><td>2&times; WSE-3 / 64&times; 14 nm</td><td class="r">~140B / ~25B</td><td class="r">~2.2K / ~700</td><td class="r">0.67M / 0.12M</td><td class="r">$0.178 / $0.327</td><td class="r">0.07&times; / 0.04&times;</td><td class="r">&mdash;</td></tr>
       </tbody>
     </table>
-    <div class="tbl-note">Projected 3 nm 5-reticle 30B FP4-eq. = $38K COGS (132&times;) / $88K retail (57&times;) vs. NVL72. Iso-parameter raw silicon match to 3 nm dual-reticle (1,600 mm<sup>2</sup>, ~$865): 12 nm = 0.26 wfr (~$1.48K), 22FDX = 0.54 wfr (~$1.88K), 40 nm = 1.24 wfr (~$2.78K) &mdash; raw silicon cost/parameter is nearly flat across nodes.</div>
+    <div class="tbl-note">*Single-replica <code>CMOM 1T E=1</code> hits organic FCBGA edge BW (3.0&times; @ 3 nm 400B, 6.6&times; @ 22FDX 250B), already capped above; packing 4&ndash;8&times; smaller replicas (or wafer-scale) recovers uncapped 4,995M / 707M tok/s (1,206&times; / 490&times; vs. <code>VR200</code>). On decode energy alone (30B-active Iso-FP4 vs. 60 mJ <code>VR200</code>): <code>3 nm</code> = 0.006&ndash;0.076 mJ (<b>794&ndash;10,360&times;</b>), <code>22FDX</code> = 0.023&ndash;0.302 mJ (<b>199&ndash;2,590&times;</b>), <code>130 nm</code> = 0.289&ndash;3.02 mJ (<b>20&ndash;208&times;</b>). Also <code>12 nm</code> FinFET 1-rack/box scales to a 564-die <code>400B-A30B</code> air-cooled rack ($178K COGS, 271K tok/s B=1, 1.4 kW decode).</div>
+  </div>
+
+  <div class="tbl-wrap">
+    <div class="tbl-cap"><b>Table 8B: Global foundry wafer-supply vs. 30 GW electrical grid constraint analysis (2026 SEMI/TrendForce capacity) proves diced FCBGA flips global AI inference from power-strangled to wafer-supply-constrained well below 30 GW&mdash;with 20% of non-EUV 10&ndash;28 nm wafers alone beating the entire 30 GW 3 nm <code>VR200</code> planet by 9&times;&ndash;43&times; (32&times;&ndash;159&times; decode).</b> Assumes a realistic 3-yr fleet diverting 25% of <code>&le;3 nm</code> (2.7M wfr = 150K racks) or 20% of mature fabs (13M <code>10&ndash;28 nm</code> = 720K racks; 29M <code>90&ndash;180 nm</code> = 1.6M racks).</div>
+    <table>
+      <thead>
+        <tr><th>Global Foundry Pool (2026 Annual Wafers)</th><th>Synapse (Diced FCBGA)</th><th class="r">Supply-Cap tok/s (Pwr Used)</th><th class="r">Power-Cap @ 30 GW</th><th class="r">Binding Wall</th><th class="r">vs. 30 GW VR200 (8:1 / Dec)</th></tr>
+      </thead>
+      <tbody>
+        <tr class="sub"><td><b>Baseline GPU Fleet</b> (CoWoS ~1.1&ndash;1.3M/yr)</td><td><code>VR200</code> (150K rks) / <code>GB200</code> (240K)</td><td class="r">1.85T / 0.94T (<b>30 GW</b>)</td><td class="r">1.85T / 0.94T</td><td class="r"><b>Power + CoWoS</b></td><td class="r"><b>1.0&times;</b> / 0.51&times; (Ref)</td></tr>
+        <tr class="hi"><td><b>&le;3 nm EUV</b> (25% = 2.7M wfr / 150K rks)</td><td><code>Via V4 E=1 / E=4</code></td><td class="r"><b>107T / 66.5T</b> (5.4 GW)</td><td class="r">594T / 370T</td><td class="r"><b>Wafer (&lt;6 GW)</b></td><td class="r"><b>58&times; / 36&times;</b> (<b>214&times; / 133&times;</b> Dec)</td></tr>
+        <tr class="hi"><td><b>&le;3 nm EUV</b> (150K rks, 0-Mask Ident.)</td><td><code>Dyn Latch-1F E=4</code> (<b>0 msk</b>)</td><td class="r"><b>67.4T</b> (5.4 GW)</td><td class="r">374T</td><td class="r"><b>Wafer (5.4 GW)</b></td><td class="r"><b>36&times;</b> (<b>135&times;</b> Dec)</td></tr>
+        <tr><td><b>&le;3 nm EUV</b> (150K rks, Ultra-Dense)</td><td><code>CMOM 1T E=1</code> (1-rep / multi)</td><td class="r"><b>248T* / 749T</b> (1.6&ndash;4.7 GW)</td><td class="r">4,768T</td><td class="r"><b>Wafer + FCBGA*</b></td><td class="r"><b>134&times;* / 404&times;</b> (717&times; Dec)</td></tr>
+        <tr class="hi"><td><b>10&ndash;28 nm Non-EUV</b> (20% = 13M wfr / 720K rks)</td><td><code>Via V4 E=1 / E=4</code> (0-EUV!)</td><td class="r"><b>79.6T / 43.0T</b> (14.8&ndash;16.8 GW)</td><td class="r">143T / 87.2T</td><td class="r"><b>Wafer (&lt;17 GW)</b></td><td class="r"><b>43&times; / 23&times;</b> (<b>159&times; / 86&times;</b> Dec)</td></tr>
+        <tr class="hi"><td><b>10&ndash;28 nm Non-EUV</b> (720K rks, 0-Mask!)</td><td><code>Dyn Latch-1F E=4</code> (<b>0 msk</b>)</td><td class="r"><b>16.2T</b> (6.6 GW)</td><td class="r">73.2T</td><td class="r"><b>Wafer (6.6 GW)</b></td><td class="r"><b>8.7&times;</b> (<b>32&times;</b> Dec)</td></tr>
+        <tr><td><b>10&ndash;28 nm Non-EUV</b> (720K rks, Ultra-Dense)</td><td><code>CMOM 1T E=1</code> (1-rep / multi)</td><td class="r"><b>77T* / 509T</b> (3.5&ndash;13.6 GW)</td><td class="r">1,124T</td><td class="r"><b>Wafer + FCBGA*</b></td><td class="r"><b>42&times;* / 275&times;</b> (333&times; Dec)</td></tr>
+        <tr class="hi"><td><b>90&ndash;180 nm Legacy</b> (20% = 29M wfr / 1.6M rks)</td><td><code>CMOM 1T E=1</code> / <code>Via V4 E=1</code></td><td class="r"><b>11.9T</b> / 1.5T (6.8 GW)</td><td class="r">52.9T / 6.6T</td><td class="r"><b>Wafer (6.8 GW)</b></td><td class="r"><b>6.4&times;</b> / 0.8&times; (<b>15.4&times; / 3.0&times;</b> Dec)</td></tr>
+        <tr class="hi"><td><b>Combined Multi-Node Digital Fleet</b></td><td><code>V4</code> across 3 + 10&ndash;28 + 90&ndash;180</td><td class="r"><b>110&ndash;188T</b> (<b>20&ndash;27 GW</b>)</td><td class="r">&gt;460T</td><td class="r"><b>Wafer (&lt;27 GW!)</b></td><td class="r"><b>60&ndash;100&times;</b> (<b>220&ndash;375&times;</b> Dec)</td></tr>
+      </tbody>
+    </table>
+    <div class="tbl-note">*Single-replica 400B/250B organic FCBGA edge-capped throughput (<code>134&times;</code> @ 3 nm, <code>42&times;</code> @ 22FDX); packing 4&ndash;8&times; smaller replicas per rack OR using wafer-scale/interposers recovers the uncapped <code>404&times;</code> / <code>275&times;</code> figures without changing iso-node compute energy. Global logic foundry base: &le;3 nm ~3.0&ndash;3.8M wfr/yr; 4&ndash;7 nm ~5.4&ndash;6.6M/yr; 10&ndash;28 nm ~18&ndash;24M/yr; 40&ndash;65 nm ~16&ndash;22M/yr; 90&ndash;180 nm ~42&ndash;54M/yr.</div>
   </div>
 
   <figure class="fig">
-    
-<svg viewBox="0 0 920 225" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif">
-  <rect x="0" y="0" width="920" height="225" fill="#FAFCFE" rx="4"/>
+    <svg viewBox="0 0 920 266" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica,Arial,sans-serif">
+      <rect x="0" y="0" width="920" height="266" fill="#FAFCFE" rx="5" stroke="#CBD5E1"/>
 
-  <!-- LEFT PANEL: Fixed 30B 3-Yr All-In TCO (log scale) vs $5.01M NVL72 -->
-  <rect x="10" y="8" width="465" height="209" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
-  <text x="20" y="24" font-size="10.2" font-weight="700" fill="#1B365D">A. Fixed 30B (V4 E=4) 3-Yr All-In TCO ($K, Log) vs. $5.01M NVL72</text>
-  <!-- Plot box: x=58..462 (w=404), y=40..176 (h=136). Log10(40..15000): 1.602..4.176 (span 2.574) -->
-  <line x1="58" y1="40" x2="58" y2="176" stroke="#64748B" stroke-width="1"/>
-  <line x1="58" y1="176" x2="462" y2="176" stroke="#64748B" stroke-width="1"/>
-  <!-- Y ticks: 100K(2.0->155.0), 500K(2.699->118.0), 1M(3.0->102.1), 5M(3.699->65.2) -->
-  <g stroke="#E2E8F0" stroke-dasharray="3,2">
-    <line x1="58" y1="155.0" x2="462" y2="155.0"/>
-    <line x1="58" y1="118.0" x2="462" y2="118.0"/>
-    <line x1="58" y1="102.1" x2="462" y2="102.1"/>
-    <line x1="58" y1="65.2" x2="462" y2="65.2"/>
-  </g>
-  <g font-size="7.9" fill="#475569" text-anchor="end">
-    <text x="53" y="158">100K</text>
-    <text x="53" y="121">500K</text>
-    <text x="53" y="105">1M</text>
-    <text x="53" y="68">5M</text>
-  </g>
-  <!-- NVL72 ref line at 5010K -> y=65.1 -->
-  <line x1="58" y1="65.1" x2="462" y2="65.1" stroke="#B91C1C" stroke-width="1.6" stroke-dasharray="5,3"/>
-  <text x="64" y="60.5" font-size="8.0" font-weight="700" fill="#B91C1C">1x GB200 NVL72 Reference ($5.01M All-In, 125 kW)</text>
+      <!-- PANEL A: All-In $/1M Tokens (8:1 Blend, Log Scale, 4-Wall FCBGA-Capped) -->
+      <rect x="10" y="10" width="445" height="246" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="20" y="25" font-size="9.5" font-weight="700" fill="#1B365D">(A) All-In $/1M Tokens (8:1 Blend, 4-Wall FCBGA-Capped, Log &darr; Better)</text>
+      <text x="20" y="36" font-size="7.1" fill="#475569">Iso-FP4 30B-active &middot; 3&times; Retail &middot; 50% util &middot; 15% same-node on-die KV SRAM (zero DRAM)</text>
+      <!-- Plot box: x=122..442 (w=320), y=46..226. Log10($0.00001..$1.0): -5 to 0 (span 5) -> x(v) = 122 + (log10(v)+5)/5 * 305 -->
+      <line x1="122" y1="46" x2="122" y2="226" stroke="#64748B"/>
+      <line x1="122" y1="226" x2="442" y2="226" stroke="#64748B"/>
+      <g stroke="#E2E8F0" stroke-dasharray="2,2">
+        <line x1="183.0" y1="46" x2="183.0" y2="226"/> <!-- 0.0001 -->
+        <line x1="244.0" y1="46" x2="244.0" y2="226"/> <!-- 0.001 -->
+        <line x1="305.0" y1="46" x2="305.0" y2="226"/> <!-- 0.01 -->
+        <line x1="366.0" y1="46" x2="366.0" y2="226"/> <!-- 0.1 -->
+      </g>
+      <!-- VR200 ref line: 0.0125 -> log10 = -1.9031 -> x = 122 + 3.0969/5*305 = 310.9 -->
+      <line x1="310.9" y1="46" x2="310.9" y2="226" stroke="#B91C1C" stroke-width="1.3" stroke-dasharray="4,2"/>
+      <g font-size="6.8" fill="#475569" text-anchor="middle">
+        <text x="122" y="236">$.00001</text>
+        <text x="183" y="236">$.0001</text>
+        <text x="244" y="236">$.001</text>
+        <text x="305" y="236">$.01</text>
+        <text x="366" y="236">$.10</text>
+        <text x="427" y="236">$1.0</text>
+      </g>
+      <!-- Horizontal bars (y centers: 56, 74, 92, 110, 128, 146, 164, 182, 200, 218; h=11) -->
+      <!-- 1. 3nm CMOM E1: 0.00003 -> log=-4.523 -> w=29.1 -->
+      <text x="118" y="60" text-anchor="end" font-size="7.0" font-weight="700" fill="#0E6B6E">3nm CMOM E1</text>
+      <rect x="122" y="51" width="29" height="11" rx="1.5" fill="#0E6B6E"/>
+      <text x="155" y="60" font-size="6.8" font-weight="700" fill="#0E6B6E">$.00003 (~400&times;)</text>
+      <!-- 2. 3nm V4 E4: 0.00012 -> log=-3.921 -> w=65.8 -->
+      <text x="118" y="77" text-anchor="end" font-size="7.0" fill="#1B365D">3nm Via V4 E4</text>
+      <rect x="122" y="68" width="66" height="11" rx="1.5" fill="#1B365D"/>
+      <text x="192" y="77" font-size="6.8" font-weight="700" fill="#1B365D">$.00012 (105&times;)</text>
+      <!-- 3. 3nm Latch E4 (0-Mask): 0.00012 -> w=65.8 -->
+      <text x="118" y="94" text-anchor="end" font-size="7.0" font-weight="700" fill="#6D28D9">3nm Latch E4 (0m)</text>
+      <rect x="122" y="85" width="66" height="11" rx="1.5" fill="#6D28D9"/>
+      <text x="192" y="94" font-size="6.8" font-weight="700" fill="#6D28D9">$.00012 (106&times;)</text>
+      <!-- 4. 22FDX CMOM E1: 0.00017 -> log=-3.770 -> w=75.1 -->
+      <text x="118" y="111" text-anchor="end" font-size="7.0" font-weight="700" fill="#0E6B6E">22FDX CMOM E1</text>
+      <rect x="122" y="102" width="75" height="11" rx="1.5" fill="#14B8A6"/>
+      <text x="201" y="111" font-size="6.8" font-weight="700" fill="#0E6B6E">$.00017 (~74&times;)</text>
+      <!-- 5. 22FDX V4 E4: 0.00031 -> log=-3.509 -> w=91.0 -->
+      <text x="118" y="128" text-anchor="end" font-size="7.0" fill="#1B365D">22FDX Via V4 E4</text>
+      <rect x="122" y="119" width="91" height="11" rx="1.5" fill="#3B82F6"/>
+      <text x="217" y="128" font-size="6.8" font-weight="700" fill="#1B365D">$.00031 (40.4&times;)</text>
+      <!-- 6. 22FDX Latch E4 (0-Mask): 0.00065 -> log=-3.187 -> w=110.6 -->
+      <text x="118" y="145" text-anchor="end" font-size="7.0" font-weight="700" fill="#6D28D9">22FDX Latch (0m)</text>
+      <rect x="122" y="136" width="111" height="11" rx="1.5" fill="#8B5CF6"/>
+      <text x="237" y="145" font-size="6.8" font-weight="700" fill="#6D28D9">$.00065 (19.2&times;)</text>
+      <!-- 7. 130nm CMOM E1: 0.00133 -> log=-2.876 -> w=129.6 -->
+      <text x="118" y="162" text-anchor="end" font-size="7.0" font-weight="700" fill="#15803D">130nm CMOM E1</text>
+      <rect x="122" y="153" width="130" height="11" rx="1.5" fill="#16A34A"/>
+      <text x="256" y="162" font-size="6.8" font-weight="700" fill="#15803D">$.00133 (9.4&times;)</text>
+      <!-- 8. 130nm V4 E1: 0.0105 -> log=-1.979 -> w=184.3 -->
+      <text x="118" y="179" text-anchor="end" font-size="7.0" fill="#475569">130nm Via V4 E1</text>
+      <rect x="122" y="170" width="184" height="11" rx="1.5" fill="#64748B"/>
+      <text x="310" y="179" font-size="6.8" font-weight="700" fill="#475569">$.0105 (1.2&times;)</text>
+      <!-- 9. VR200 (3nm GPU): 0.0125 -> w=188.9 -->
+      <text x="118" y="196" text-anchor="end" font-size="7.0" font-weight="700" fill="#B91C1C">3nm VR200 GPU</text>
+      <rect x="122" y="187" width="189" height="11" rx="1.5" fill="#DC2626"/>
+      <text x="315" y="196" font-size="6.8" font-weight="700" fill="#B91C1C">$.0125 (1.0&times; Ref)</text>
+      <!-- 10. GB200 NVL72 / CS-3: 0.0271 (w=209.4) / 0.178 (w=259.3) -->
+      <text x="118" y="213" text-anchor="end" font-size="7.0" fill="#991B1B">GB200 / CS-3</text>
+      <rect x="122" y="204" width="209" height="11" rx="1.5" fill="#F87171"/>
+      <text x="335" y="213" font-size="6.8" font-weight="700" fill="#991B1B">$.0271 / $.178</text>
+      <text x="232" y="250" text-anchor="middle" font-size="7.0" font-weight="700" fill="#1B365D">Even 0-mask 22FDX Latch beats 3 nm VR200 19.2&times; (and 3.2&times; at B=1!)</text>
 
-  <!-- 5 nodes at centers 98,178,258,338,418 (bw=14): Raw, FP4-eq.(75B), FP8-eq.(90B) -->
-  <!-- y = 176 - (log10(v)-1.602)/2.574*136 -->
-  <!-- 12nm: 74(161.9), 185(140.9), 222(136.7) -->
-  <rect x="75" y="161.9" width="13" height="14.1" fill="#1B365D"/>
-  <rect x="90" y="140.9" width="13" height="35.1" fill="#0E6B6E"/>
-  <rect x="105" y="136.7" width="13" height="39.3" fill="#C85A17"/>
-  <text x="112" y="133" text-anchor="middle" font-size="7.3" font-weight="700" fill="#9A3412">23x</text>
-  <!-- 22FDX: 121(150.6), 302(129.6), 363(125.4) -->
-  <rect x="155" y="150.6" width="13" height="25.4" fill="#1B365D"/>
-  <rect x="170" y="129.6" width="13" height="46.4" fill="#0E6B6E"/>
-  <rect x="185" y="125.4" width="13" height="50.6" fill="#C85A17"/>
-  <text x="192" y="121" text-anchor="middle" font-size="7.3" font-weight="700" fill="#9A3412">14x</text>
-  <!-- 40nm: 246(134.4), 615(113.4), 738(109.2) -->
-  <rect x="235" y="134.4" width="13" height="41.6" fill="#1B365D"/>
-  <rect x="250" y="113.4" width="13" height="62.6" fill="#0E6B6E"/>
-  <rect x="265" y="109.2" width="13" height="66.8" fill="#C85A17"/>
-  <text x="272" y="105" text-anchor="middle" font-size="7.3" font-weight="700" fill="#9A3412">6.8x</text>
-  <!-- 65nm: 506(117.8), 1265(96.8), 1518(92.6) -->
-  <rect x="315" y="117.8" width="13" height="58.2" fill="#1B365D"/>
-  <rect x="330" y="96.8" width="13" height="79.2" fill="#0E6B6E"/>
-  <rect x="345" y="92.6" width="13" height="83.4" fill="#C85A17"/>
-  <text x="352" y="89" text-anchor="middle" font-size="7.3" font-weight="700" fill="#9A3412">3.3x</text>
-  <!-- 130nm: 2490(81.2), 6225(60.2), 7470(56.0) -->
-  <rect x="395" y="81.2" width="13" height="94.8" fill="#1B365D"/>
-  <rect x="410" y="60.2" width="13" height="115.8" fill="#0E6B6E"/>
-  <rect x="425" y="56.0" width="13" height="120.0" fill="#C85A17"/>
-  <text x="432" y="52" text-anchor="middle" font-size="7.2" font-weight="700" fill="#B91C1C">0.7x</text>
+      <!-- PANEL B: Global Achievable AI Inference tok/s (T/s, Log) & Grid Power (GW) -->
+      <rect x="465" y="10" width="445" height="246" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="475" y="25" font-size="9.5" font-weight="700" fill="#1B365D">(B) Global Achievable tok/s (8:1 Blend, Log) vs. 30 GW Power Wall</text>
+      <text x="475" y="36" font-size="7.1" fill="#475569">Diced FCBGA (0 CoWoS, 0 HBM, 0 EUV on &ge;12nm) flips bottleneck: Power &rarr; Wafer Supply</text>
+      <!-- Plot box: x=505..898 (w=393), y=48..204 (h=156). Log10(0.5..1000 T/s): -0.301 to 3.0 (span 3.301) -->
+      <line x1="505" y1="48" x2="505" y2="204" stroke="#64748B"/>
+      <line x1="505" y1="204" x2="898" y2="204" stroke="#64748B"/>
+      <!-- Y ticks: 1T(0->189.8), 10T(1->142.5), 100T(2->95.3), 1000T(3->48.0) -->
+      <g stroke="#E2E8F0" stroke-dasharray="2,2">
+        <line x1="505" y1="189.8" x2="898" y2="189.8"/>
+        <line x1="505" y1="142.5" x2="898" y2="142.5"/>
+        <line x1="505" y1="95.3" x2="898" y2="95.3"/>
+      </g>
+      <g font-size="7.0" fill="#475569" text-anchor="end">
+        <text x="500" y="192">1T</text>
+        <text x="500" y="145">10T</text>
+        <text x="500" y="98">100T</text>
+        <text x="500" y="53">1,000T</text>
+      </g>
+      <!-- VR200 30 GW reference line: 1.85T -> log10=0.267 -> y = 204 - (0.568/3.301)*156 = 177.2 -->
+      <line x1="505" y1="177.2" x2="898" y2="177.2" stroke="#B91C1C" stroke-width="1.3" stroke-dasharray="4,2"/>
+      <rect x="513" y="51" width="146" height="15" rx="2" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="0.8"/>
+      <line x1="518" y1="58.5" x2="531" y2="58.5" stroke="#B91C1C" stroke-width="1.4" stroke-dasharray="3,2"/>
+      <text x="535" y="61" font-size="6.4" font-weight="700" fill="#B91C1C">30 GW VR200 Planet (1.85T)</text>
 
-  <g font-size="8.0" fill="#334155" text-anchor="middle">
-    <text x="98" y="189">12nm</text>
-    <text x="178" y="189">22FDX</text>
-    <text x="258" y="189">40nm</text>
-    <text x="338" y="189">65nm</text>
-    <text x="418" y="189">130nm</text>
-  </g>
-  <g font-size="7.8">
-    <rect x="64" y="200" width="9" height="8" fill="#1B365D"/><text x="76" y="207" fill="#1E293B">30B Raw</text>
-    <rect x="148" y="200" width="9" height="8" fill="#0E6B6E"/><text x="160" y="207" fill="#1E293B">30B FP4-eq. (75B raw)</text>
-    <rect x="282" y="200" width="9" height="8" fill="#C85A17"/><text x="294" y="207" fill="#1E293B">30B FP8-eq. (90B raw, labels vs NVL72)</text>
-  </g>
+      <!-- 7 vertical bars (x centers: 534, 590, 646, 702, 758, 814, 870; bw=34) -->
+      <!-- y(v) = 204 - (log10(v)+0.301)/3.301 * 156 -->
+      <!-- 1. VR200 30GW: 1.85T -> y=177.2, h=26.8 -->
+      <rect x="517" y="177.2" width="34" height="26.8" rx="1.5" fill="#DC2626"/>
+      <text x="534" y="166" text-anchor="middle" font-size="6.9" font-weight="700" fill="#B91C1C">1.85T</text>
+      <text x="534" y="174" text-anchor="middle" font-size="6.2" fill="#B91C1C">30 GW!</text>
+      <!-- 2. 130nm CMOM (20%): 11.9T -> log=1.076 -> y=138.9, h=65.1 -->
+      <rect x="573" y="138.9" width="34" height="65.1" rx="1.5" fill="#16A34A"/>
+      <text x="590" y="128" text-anchor="middle" font-size="6.9" font-weight="700" fill="#15803D">11.9T</text>
+      <text x="590" y="136" text-anchor="middle" font-size="6.2" fill="#15803D">6.8 GW</text>
+      <!-- 3. 22FDX Latch (0m, 20%): 16.2T -> log=1.210 -> y=132.6, h=71.4 -->
+      <rect x="629" y="132.6" width="34" height="71.4" rx="1.5" fill="#8B5CF6"/>
+      <text x="646" y="122" text-anchor="middle" font-size="6.9" font-weight="700" fill="#6D28D9">16.2T</text>
+      <text x="646" y="130" text-anchor="middle" font-size="6.2" fill="#6D28D9">6.6 GW</text>
+      <!-- 4. 22FDX V4 E1 (20%): 79.6T -> log=1.901 -> y=99.9, h=104.1 -->
+      <rect x="685" y="99.9" width="34" height="104.1" rx="1.5" fill="#3B82F6"/>
+      <text x="702" y="89" text-anchor="middle" font-size="6.9" font-weight="700" fill="#1D4ED8">79.6T</text>
+      <text x="702" y="97" text-anchor="middle" font-size="6.2" fill="#1D4ED8">16.8 GW</text>
+      <!-- 5. 3nm V4/Latch (25%): 67.4-107T (plot 107T) -> log=2.029 -> y=93.9, h=110.1 -->
+      <rect x="741" y="93.9" width="34" height="110.1" rx="1.5" fill="#1B365D"/>
+      <text x="758" y="83" text-anchor="middle" font-size="6.9" font-weight="700" fill="#1B365D">67-107T</text>
+      <text x="758" y="91" text-anchor="middle" font-size="6.2" fill="#1B365D">5.4 GW</text>
+      <!-- 6. Combined Digital V4: 188T -> log=2.274 -> y=82.3, h=121.7 -->
+      <rect x="797" y="82.3" width="34" height="121.7" rx="1.5" fill="#0E6B6E"/>
+      <text x="814" y="72" text-anchor="middle" font-size="6.9" font-weight="700" fill="#0E6B6E">188T</text>
+      <text x="814" y="80" text-anchor="middle" font-size="6.2" fill="#0E6B6E">&lt;27 GW</text>
+      <!-- 7. 3nm CMOM: 248T FCBGA (solid) + 749T Wafer/Multi (hatched) -> 248T: log=2.394 -> y=76.6; 749T: log=2.874 -> y=53.9 -->
+      <rect x="853" y="53.9" width="34" height="22.7" rx="1.5" fill="#CCFBF1" stroke="#0E6B6E" stroke-dasharray="2,2"/>
+      <rect x="853" y="76.6" width="34" height="127.4" rx="1.5" fill="#14B8A6"/>
+      <text x="870" y="51" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0E6B6E">749T Wfr</text>
+      <text x="870" y="74" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0F766E">248T BGA</text>
 
-  <!-- RIGHT PANEL: 1-Wafer Air-Cooled BGA Box B=1 Speed & Capacity -->
-  <rect x="485" y="8" width="425" height="209" fill="#FFFFFF" stroke="#CBD5E1" rx="3"/>
-  <text x="495" y="24" font-size="10.2" font-weight="700" fill="#1B365D">B. Natural 1-Wafer Air-Cooled 48-BGA Box: B=1 Speed &amp; Capacity</text>
-  <!-- Plot box: x=532..894 (w=362), y=44..176 (h=132). Y: 0..380K tok/s -->
-  <line x1="532" y1="44" x2="532" y2="176" stroke="#64748B" stroke-width="1"/>
-  <line x1="532" y1="176" x2="894" y2="176" stroke="#64748B" stroke-width="1"/>
-  <g stroke="#E2E8F0" stroke-dasharray="3,2">
-    <line x1="532" y1="141.3" x2="894" y2="141.3"/> <!-- 100K -->
-    <line x1="532" y1="106.5" x2="894" y2="106.5"/> <!-- 200K -->
-    <line x1="532" y1="71.8" x2="894" y2="71.8"/>   <!-- 300K -->
-  </g>
-  <g font-size="7.9" fill="#475569" text-anchor="end">
-    <text x="527" y="179">0</text>
-    <text x="527" y="144">100K</text>
-    <text x="527" y="109">200K</text>
-    <text x="527" y="74">300K</text>
-  </g>
-  <!-- 5 bars at centers 568,640,712,784,856 (bw=32): 308, 235, 167, 114, 57 -->
-  <!-- y = 176 - v/380*132 -->
-  <rect x="552" y="69.0" width="32" height="107.0" fill="#0E6B6E"/>
-  <text x="568" y="55" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">308K tok/s</text>
-  <text x="568" y="65" text-anchor="middle" font-size="7.2" fill="#334155">33B ($63K)</text>
-
-  <rect x="624" y="94.4" width="32" height="81.6" fill="#0E6B6E"/>
-  <text x="640" y="80" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0E6B6E">235K tok/s</text>
-  <text x="640" y="90" text-anchor="middle" font-size="7.2" fill="#334155">16B ($53K)</text>
-
-  <rect x="696" y="118.0" width="32" height="58.0" fill="#1B365D"/>
-  <text x="712" y="104" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1B365D">167K tok/s</text>
-  <text x="712" y="114" text-anchor="middle" font-size="7.2" fill="#334155">7B ($44K)</text>
-
-  <rect x="768" y="136.4" width="32" height="39.6" fill="#475569"/>
-  <text x="784" y="122" text-anchor="middle" font-size="7.5" font-weight="700" fill="#475569">114K tok/s</text>
-  <text x="784" y="132" text-anchor="middle" font-size="7.2" fill="#334155">3.3B ($40K)</text>
-
-  <rect x="840" y="156.2" width="32" height="19.8" fill="#94A3B8"/>
-  <text x="856" y="142" text-anchor="middle" font-size="7.5" font-weight="700" fill="#475569">57K tok/s</text>
-  <text x="856" y="152" text-anchor="middle" font-size="7.2" fill="#334155">0.7B ($36K)</text>
-
-  <g font-size="8.0" fill="#334155" text-anchor="middle">
-    <text x="568" y="189">12nm</text>
-    <text x="640" y="189">22FDX</text>
-    <text x="712" y="189">40nm</text>
-    <text x="784" y="189">65nm</text>
-    <text x="856" y="189">130nm</text>
-  </g>
-  <text x="712" y="207" text-anchor="middle" font-size="7.9" fill="#475569">4x 12-Die BGA Blades in 2U-4U Air Chassis (1.0-2.0 kW; 3x Retail Pricing Shown)</text>
-</svg>
-
-    <figcaption><b>Figure 8: Even non-EUV mature-node (12&ndash;40 nm) air-cooled diced-BGA boxes undercut a $5.01M GB200 NVL72 by 6.8&times;&ndash;23&times; in 3-year TCO at strict 30B-parameter FP8 parity.</b> (A) Fixed 30B (<code>V4 E=4</code>) 3-year all-in TCO across raw (30B), FP4-equivalent (75B), and FP8-equivalent (90B) iso-quality sizing vs. GB200 NVL72. (B) Single-wafer air-cooled 48-BGA box throughput (57K&ndash;308K tok/s) and estimated 3&times; retail system price ($36K&ndash;$63K) across 12 nm, 22 nm, 28 nm, and 40 nm.</figcaption>
+      <g font-size="6.7" fill="#334155" text-anchor="middle">
+        <text x="534" y="215">VR200</text><text x="534" y="223">(GPU)</text>
+        <text x="590" y="215">130nm</text><text x="590" y="223">CMOM</text>
+        <text x="646" y="215">22FDX</text><text x="646" y="223">Latch 0m</text>
+        <text x="702" y="215">22FDX</text><text x="702" y="223">Via V4</text>
+        <text x="758" y="215">3nm</text><text x="758" y="223">V4/Latch</text>
+        <text x="814" y="215">All-Node</text><text x="814" y="223">Digital</text>
+        <text x="870" y="215">3nm</text><text x="870" y="223">CMOM</text>
+      </g>
+      <rect x="476" y="232" width="424" height="19" rx="2.5" fill="#F0FDF4" stroke="#86EFAC"/>
+      <text x="688" y="244.5" text-anchor="middle" font-size="7.0" font-weight="700" fill="#166534">Diced digital unlocks 60&ndash;100&times; global VR200 (&lt;27 GW); wafer-scale only adds top 3&times; CMOM cap!</text>
+    </svg>
+    <figcaption><b>Figure 10: Diced FCBGA racks undercut 3 nm <code>VR200</code> by 19&times;&ndash;400&times; (even with 0-mask dynamic latches on non-EUV 22FDX) and flip global AI inference from grid-power-strangled (30 GW) to wafer-supply-constrained (&lt;27 GW) without wafer-scale integration.</b> (A) All-in $/1M tokens (Iso-FP4 30B-active, GPU-charitable 8:1 prefill:decode blend, 3&times; retail, 50% util, strictly capped by all 4 physical walls incl. organic FCBGA edge BW) across 3 nm, 22FDX, and closed-<code>SKY130</code> 130 nm vs. <code>VR200</code>, <code>GB200 NVL72</code>, and <code>Cerebras CS-3</code>. (B) Global achievable AI inference throughput (Trillion tok/s, 8:1 blend) and grid power used under 2026 foundry wafer supply (25% 3 nm / 20% 10&ndash;28 nm / 20% 90&ndash;180 nm) vs. 30 GW <code>VR200</code> planet (1.85T tok/s), isolating wafer-scale&apos;s exact role to the dashed top 3&times; single-replica <code>CMOM</code> FCBGA ceiling.</figcaption>
   </figure>
 
   <h3 class="subsec">6.6 Sensitivity Sweeps, Datapath/Bitwidth Ablations, &amp; Two-Stage De-Risking</h3>
   <ul class="bullets">
-    <li><b>Near-threshold <i>V</i><sub>dd</sub>&times;<i>V</i><sub>t</sub>&times;Temp &amp; aging sensitivity (Fig. 9):</b> Real <code>ngspice-42</code> sweeps show <code>RVT</code> MEP shifts from 1.57 nJ @ 0.40 V (25&deg;C) to 2.28 nJ @ 0.45 V (85&deg;C), whereas un-gated <code>SLVT</code> at <i>U</i>=1% utilization explodes 22&times; (2.56&rarr;56.2 nJ, 96% leakage)&mdash;motivating 2-point DVFS (0.45 V prefill / 0.63 V decode) + <code>PG_HDR</code> (1,719&times; sleep cut). Under 1.5&times; NBTI/BTI aging, zero-clamp synchronous OCV explodes 8.42&times;&rarr;22.80&times;, whereas 2.0&ndash;2.5&sigma; boot-clamping caps OCV at 3.68&ndash;5.09&times; (LAGS: 2.48&ndash;2.90&times;) for +0.005&ndash;0.020 bpb.</li>
+    <li><b>Near-threshold <i>V</i><sub>dd</sub>&times;<i>V</i><sub>t</sub>&times;Temp &amp; aging sensitivity (Fig. 11):</b> Real <code>ngspice-42</code> sweeps show <code>RVT</code> MEP shifts from 1.57 nJ @ 0.40 V (25&deg;C) to 2.28 nJ @ 0.45 V (85&deg;C), whereas un-gated <code>SLVT</code> at <i>U</i>=1% utilization explodes 22&times; (2.56&rarr;56.2 nJ, 96% leakage)&mdash;motivating 2-point DVFS (0.45 V prefill / 0.63 V decode) + <code>PG_HDR</code> (1,719&times; sleep cut). Under 1.5&times; NBTI/BTI aging, zero-clamp synchronous OCV explodes 8.42&times;&rarr;22.80&times;, whereas 2.0&ndash;2.5&sigma; boot-clamping caps OCV at 3.68&ndash;5.09&times; (LAGS: 2.48&ndash;2.90&times;) for +0.005&ndash;0.020 bpb.</li>
     <li><b>Datapath, Rent&apos;s-Rule CSE, bitwidth, &amp; two-stage deployment de-risking (Table 9):</b> On the 2.1M full-chip flow, bit-serial A4 cuts energy <b>5.57&times;</b> vs. bit-parallel A4 by slashing glitching; once Self-Dual Wallace removes signed-adder bloat, <b>row-local zero-CSE beats PreSum2/3/4</b> on speed (369 vs. 555 ps), wirelength (108 vs. 130 mm), and energy (6.04 vs. 9.88 fJ/MAC), and 65% sparsity cuts area/energy another 30%. Even with <b>zero attention research risk</b>, a v1 3 nm wafer holding vanilla 70B BF16 32K attention + <code>W1.58&times;A8</code> fits in ~39% wafer at 500&ndash;600 W (20K tok/s @ 32K, 10&ndash;50&times; WSE-3); on 12 nm, 4&times;-MPR <code>M4&ndash;M7</code> ($2.02M) beats Optical V4 by 4% at scale, an <i>N</i>=1 private box ($515K) undercuts 1&times; NVL72 9.7&times;, and host-DDR5 state checkpointing rescues non-pipelined 50-turn 100K agents by 18&times;&ndash;865&times;.</li>
   </ul>
 
@@ -1670,7 +1987,7 @@ td.c, th.c { text-align: center; }
   <text x="688" y="199" text-anchor="middle" font-size="7.3" font-weight="700" fill="#0E6B6E">Boot-clamping at 2.0&ndash;2.5&sigma; caps 1.5&times;-aging Sync OCV at 3.68&ndash;5.09&times; (LAGS: 2.48&ndash;2.90&times;) for only +0.005&ndash;0.020 bpb!</text>
   <text x="688" y="212" text-anchor="middle" font-size="7.1" fill="#1E293B">Full 2&times; double-cut V4 via redundancy costs 0.0% area, +0.68% delay, +3.3% energy; 3/16t spares hit 100.000% yield (0.518% area)</text>
 </svg>
-    <figcaption><b>Figure 9: Near-threshold <i>V</i><sub>dd</sub>&times;<i>V</i><sub>t</sub>&times;Temp sweeps motivate 2-point DVFS plus <code>PG_HDR</code> against low-utilization leakage cliffs, while 2.0&ndash;2.5&sigma; boot-clamping caps 1.5&times;-aging OCV from 22.8&times; down to 2.48&ndash;5.09&times;.</b> (A) Post-layout <code>ngspice-42</code> Monte Carlo total energy per byte across <code>RVT</code> and <code>SLVT</code> at 25&deg;C and 85&deg;C, plus the <i>U</i>=1% utilization leakage cliff. (B) Synchronous vs. LAGS OCV delay multiplier across clamping cutoffs (1.5&sigma;&rarr;4.8&sigma;) under 0.5&times; tight, 1.0&times; nominal, and 1.5&times; NBTI/BTI aging.</figcaption>
+    <figcaption><b>Figure 11: Near-threshold <i>V</i><sub>dd</sub>&times;<i>V</i><sub>t</sub>&times;Temp sweeps motivate 2-point DVFS plus <code>PG_HDR</code> against low-utilization leakage cliffs, while 2.0&ndash;2.5&sigma; boot-clamping caps 1.5&times;-aging OCV from 22.8&times; down to 2.48&ndash;5.09&times;.</b> (A) Post-layout <code>ngspice-42</code> Monte Carlo total energy per byte across <code>RVT</code> and <code>SLVT</code> at 25&deg;C and 85&deg;C, plus the <i>U</i>=1% utilization leakage cliff. (B) Synchronous vs. LAGS OCV delay multiplier across clamping cutoffs (1.5&sigma;&rarr;4.8&sigma;) under 0.5&times; tight, 1.0&times; nominal, and 1.5&times; NBTI/BTI aging.</figcaption>
   </figure>
 
   <div class="tbl-wrap">
@@ -1693,9 +2010,9 @@ td.c, th.c { text-align: center; }
   <!-- ==================== 7. DISCUSSION & OPEN CHALLENGES ==================== -->
   <h2 class="sec" id="s7"><span>7. Discussion, Breakdown Conditions, and Open Challenges</span><span class="pg">~0.55 pp.</span></h2>
   <ul class="bullets">
-    <li><b>Explicit breakdown boundaries:</b> Energy advantages erode if attention reverts to unhardwired HBM-bound GQA (1&ndash;3&times; at 1M), if an idle x86 host dominates wall-plug power (requiring 16&ndash;64 chips/host fanout), if utilization drops below ~15%, or past 130 nm where BGA package count dominates BOM.</li>
-    <li><b>Two open release gates:</b> (1) <b>Frontier-Scale Distillation (0.6B Complete):</b> With 1.0B-token 0.6B validation (4K&rarr;131K + SFT-140) complete, run QAT+Logit distillation from a frontier BF16 teacher at 7B&ndash;30B scale to close the remaining multi-key MQAR gap (50&ndash;63% vs. 88&ndash;100%) and cut training cost 5&ndash;25&times;. (2) <b>Integrated Waferscale Floorplan:</b> Integrate <code>Mamba2+YOCO</code>, Compact-v2 8T SRAMs, boot-time clamping, and <code>1c + PG_HDR</code> into a stitched full-wafer RTL+SPEF verification flow.</li>
-    <li><b>Future work &mdash; non-reconfigurable analog/mixed-signal CMOS waferscale tiers:</b> As a complementary tool alongside 1-mask reconfigurable digital ternary wafers, mask-evolved analog CMOS (Paper 4) packs 5.8M&ndash;7.9M continuous-weight active synapses/mm<sup>2</sup> at 7 nm&mdash;fitting 227B&ndash;267B active synapses (10.4B&ndash;12.3B local <i>K</i>=20 or 260M&ndash;306M dense <i>K</i>=1,000 neurons) per 300 mm wafer at 7 nm and a projected 540B&ndash;636B (3 nm) / 756B&ndash;891B (2 nm) synapses (5.1&ndash;6.9&times; denser than 1-mask <code>V4 E=4</code> and 1.3&ndash;1.8&times; denser than Full-Custom <code>E=32</code> at FP4-equivalent precision, before unstructured zero-pruning). Realizing analog waferscale for deep LMs requires resolving two blockers: (1) <i>power gating &amp; eliminating static DC burn</i> (505&ndash;1,701&times; above the 0.09&ndash;0.14 fJ/MAC capacitive floor at 0.55&ndash;0.70 V) via dynamic precharge/evaluate, switched-capacitor charge-domain MACs, or sparse-MoE pulsed sleep headers, which cuts 100%-active 7 nm wafer power from 0.85&ndash;2.41 MW to ~1.4&ndash;1.7 kW air-coolable (4.3 W/cm<sup>2</sup>, 18.5+ ExaMAC/s); and (2) <i>deep-layer accuracy &amp; defect yield</i> via macro-layer digital residual re-quantization (preventing analog noise compounding across 60+ layers) combined with spare-row redundancy.</li>
+    <li><b>Explicit breakdown boundaries &amp; when wafer-scale is (and isn&apos;t) warranted:</b> Energy advantages erode if attention reverts to unhardwired HBM-bound GQA (1&ndash;3&times; at 1M), if an idle x86 host dominates wall-plug power (requiring 16&ndash;64 chips/host fanout), or on prefill-heavy 130 nm digital <code>E=4</code> where 3 nm <code>VR200</code> wins $/tok (0.3&ndash;0.6&times;, whereas 130 nm <code>CMOM</code> still beats <code>VR200</code> by 4.7&ndash;9.4&times;). Crucially, <b>wafer-scale integration is NOT justified for digital synapses or iso-node energy efficiency</b>&mdash;diced FCBGA already clears digital edge bandwidth and shifts the world from power-capped to wafer-capped&mdash;and is only warranted if chasing the last 3&ndash;6.6&times; of single-replica throughput on ultra-dense charge-domain <code>CMOM</code> (which can also be recovered by packing 4&ndash;8&times; smaller replicas per rack!).</li>
+    <li><b>Two open release gates:</b> (1) <b>Frontier-Scale Distillation &amp; GQA-8 Inside YOCO:</b> With 1.0B-token 0.6B <code>YOCO-3Bank</code> (100% MHA) validation complete, train <code>GQA-8</code> inside <code>YOCO</code> (<code>W2</code>, closing the 8&times; KV gap from 32 KB/tok MHA to 4 KB/tok target) and run QAT+Logit distillation from a frontier BF16 teacher at 7B&ndash;30B scale to close the remaining multi-key MQAR gap. (2) <b>Diced Multi-Chip &amp; <code>CMOM</code> Analog-Activation Bring-Up:</b> With all four digital synapse rungs (including <code>M4&ndash;M7 E=4</code> at <code>FEOL_Diff=0/16,431</code>) now physically closed at 7 nm, close analog activation/FIA integration for charge-domain <code>CMOM</code> (Paper 4) while taping out a first <code>SKY130 130 nm</code> <code>$200K</code> diced-BGA demonstrator executing our trained 0.6B checkpoint (<code>51</code> dies, <code>$13.2K</code> COGS, <code>43K tok/s</code>).</li>
+    <li><b>Charge-domain <code>CMOM</code> vs. DC analog CMOS (Paper 4 cross-reference):</b> Closed post-PEX 7 nm &amp; 130 nm verification confirms switched-capacitor <code>Charge CMOM 1T</code> (<code>0.20 fJ/active MAC</code> @ 7 nm, <code>4.70 fJ/cap</code> @ 130 nm, 3.17 bits/synapse) beats static-DC Matched-L analog CMOS by <b>14&ndash;30&times; on actual silicon energy</b> (26&ndash;47&times; full-chip) while keeping 1&ndash;3 upper-metal-mask reconfigurability and fitting directly into the exact same diced FCBGA rack architecture.</li>
   </ul>
 
   <!-- ==================== 8. RELATED WORK ==================== -->
@@ -1709,9 +2026,9 @@ td.c, th.c { text-align: center; }
   <!-- ==================== 9. CONCLUSION & REFERENCES ==================== -->
   <h2 class="sec" id="s9"><span>9. Conclusion</span><span class="pg">~0.35 pp.</span></h2>
   <ul class="bullets">
-    <li>Uniting 3:1 Mamba-2 + multi-stage shared-bank YOCO sparse attention with single-via-mask (<code>V4 E=4</code>) hardwired ternary silicon eliminates both the HBM weight wall and the <i>O</i>(<i>L</i>) KV-cache wall across 45M&rarr;150M&rarr;0.6B models and physically hardened 7 nm/130 nm silicon anchors.</li>
-    <li>Single-mask customization, 0.691% SRAM spare rows, interleaved thermal supertiles, boot-time clamping, and single-cut sleep gating resolve the NRE, yield, thermal, and low-batch traps of waferscale inference, preserving a 70&ndash;150&times; prefill / 300&ndash;1,000&times; decode energy advantage under strict iso-quality accounting.</li>
-    <li>This energy margin is wide enough to support non-EUV 12&ndash;40 nm diced 48-BGA air-cooled boxes that outperform leading-edge 3 nm GPUs on energy and undercut GB200 NVL72 by 6.8&ndash;23&times; TCO at 30B FP8-eq. parity.</li>
+    <li>Uniting 3:1 Mamba-2 + multi-stage shared-bank YOCO sparse attention with a physically closed four-rung local-weight synapse ladder (<code>Dyn Latch-1F / 6T</code> &rarr; <code>Via V4</code> &rarr; <code>M4&ndash;M7</code> &rarr; <code>Charge CMOM 1T</code>) eliminates both the HBM weight wall and the <i>O</i>(<i>L</i>) KV-cache wall&mdash;including fully dynamically reconfigurable 0-mask identical dies with zero per-bit isolation cells and $0 per-model mask NRE.</li>
+    <li>Partitioning models across commodity diced 780 mm<sup>2</sup> organic-FCBGA chips via strictly <i>O</i>(<i>d</i><sub>model</sub>) cuts avoids inter-chip bandwidth ceilings for all digital synapses and legacy nodes, undercutting projected 3 nm <code>VR200</code> by 105&ndash;400&times; at 3 nm, 19&ndash;74&times; on non-EUV 22FDX (19.2&times; with 0-mask latches), and 1.2&ndash;9.4&times; even at 130 nm under a GPU-charitable 8:1 blend.</li>
+    <li>At global scale, diced FCBGA unlocks ~80M wafers/yr of mature non-EUV fabs with zero CoWoS, zero HBM, and zero wafer-scale packaging&mdash;flipping AI inference from 30 GW grid-power-strangled to wafer-supply-constrained below 20 GW (9&ndash;43&times; global <code>VR200</code> from 20% of 10&ndash;28 nm alone; 60&ndash;100&times; combined under 27 GW). Leading-edge wafer-scale integration remains strictly an optional single-replica throughput multiplier (3&ndash;6.6&times; on ultra-dense <code>CMOM</code>), not a requirement for iso-node energy efficiency or global supply expansion.</li>
   </ul>
 
   <h3 class="subsec">Key References <span style="font-weight:400;color:#475569;">[~0.35 pp.]</span></h3>

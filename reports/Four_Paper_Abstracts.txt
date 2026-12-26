@@ -56,20 +56,23 @@ single-codec academic prototype.
 
 ================================================================================
 PAPER 2 (ISCA / MICRO / ASPLOS)
-Constant-Attention Hardwired Ternary Waferscale Language Models
+Constant-Attention Local-Weight Ternary Language Models: From Mature-Node Diced
+Silicon to Wafer-Scale
 ================================================================================
 
 Long-context language model inference hits two simultaneous memory walls:
 off-chip HBM weight bandwidth limits low-batch decode speed and dominates GPU
 energy, while O(L) KV-cache storage and per-token bandwidth overwhelm on-die
-memory at million-token context. Hardwiring weights onto waferscale silicon
-eliminates weight fetches, yet naive unrolled ASICs break on four practical
-barriers: (a) prohibitive full-custom mask NRE, (b) O(L) attention spills that
-erase the matrix energy advantage at long context, (c) low-batch standby leakage
-and pipeline-depth stalls, and (d) near-threshold defect and variation yield
-collapse. We present a full-stack co-design that resolves all four barriers by
-uniting constant-memory sparse attention with single-via-mask hardwired ternary
-silicon.
+memory at million-token context. Storing weights locally inside compute fabrics
+eliminates weight fetches, yet unrolled ASICs face four barriers: (a) per-model
+mask NRE, (b) O(L) attention spills that erase the matrix energy advantage at
+long context, (c) low-batch standby leakage and pipeline stalls, and (d)
+near-threshold variation and multi-chip interconnect overhead. We present a
+full-stack co-design uniting constant-memory sparse ternary attention with a
+four-rung local-weight synapse ladder -- from zero-mask dynamically
+reconfigurable latches to single-via, metal-mask, and charge-domain arrays --
+mapped onto commodity diced multi-chip systems, with wafer-scale integration as
+an optional high-throughput packaging tier.
 
 Until recently, it was unclear whether subquadratic or constant-memory attention
 could match dense attention on long-range recall. Recent work such as YOCO has
@@ -82,27 +85,39 @@ holding 100% single-needle recall at 64K and 80% at 131K (where 0.6B BF16
 collapses to 30% and 0%) and winning every natural Code Far-Copy bin through
 131K.
 
-At the physical level, anchored to eight hardened 7 nm tile families and a 130
-nm open-PDK endpoint, our design resolves all four barriers: (a) fusing four
-weights onto shared 1-fin compressors on a single upper via mask (V4) cuts
-54-field mask NRE 123x, enabling viable 1-to-3-month model refreshes while
-fitting 110.7B raw ternary weights per 300 mm wafer at 7 nm and a projected
-368.9B at 2 nm; (b) shared-bank INT4 YOCO plus 8T-SRAM-folded recurrence (+1.5%
-area and +4.7% energy at 10B scale) eliminates off-chip O(L) KV spills; (c)
-power-gated shallow pipelines cut idle leakage and sustain 1.0M to 1.5M tok/s
-low-batch decode; and (d) interleaved 2-3 mm supertiles cut lateral thermal
-stress 167x to 251x (0.023 C), 0.69% SRAM spare rows lift full-wafer defect
-yield from 0% to 99.997%, and boot-time clamping cuts 0.50 V synchronous area
-15% to 30%.
+Anchored to physically closed 7 nm post-layout tiles (zero DRC, 3D parasitic
+extraction) and a closed 130 nm open-PDK endpoint, our base architecture
+resolves all four barriers: (a) alongside single-via-mask (V4, 123x lower mask
+NRE) and charge-domain capacitor arrays, fully dynamically reconfigurable
+zero-mask tiles (identical silicon per die, <1 s weight load, zero per-bit
+isolation cells from always-on storage to power-gated logic) eliminate mask
+respins while matching or beating single-via-mask cycle times; (b) shared-bank
+INT4 YOCO plus 8T-SRAM-folded recurrence (+1.5% area, +4.7% energy at 10B scale)
+keeps KV storage 100% on-die in 15% of rack silicon up to 131K-1M context; (c)
+overdrive sleep gating (1,719x standby cut) and shallow pipelines avoid
+low-batch leakage cliffs; and (d) boot-time clamping rescues near-threshold
+variation (-15% to -30% area), while partitioning layers across diced 780 mm^2
+organic-FCBGA chips on strictly O(d_model) residual and partial-sum cuts avoids
+inter-chip bandwidth bottlenecks for all digital synapses and legacy nodes (zero
+HBM or CoWoS).
 
-Under strict iso-intelligence scaling (2.5x and 3.0x as many ternary parameters
-to match FP4 and FP8 models, plus a 6x conservative energy derate), this
-architecture achieves a projected 70x to 150x prefill and 300x to 1,000x decode
-energy advantage over 2025-2028+ GPUs (100x to 300x at fixed 1M context, 200K to
-1.0M tok/s). Because this energy margin is so wide, even non-EUV mature-node (12
-nm to 40 nm) diced 48-BGA air-cooled boxes beat projected 3 nm GPUs by 12x to
-180x in prefill energy and undercut a GB200 NVL72 by 6.8x to 23x in three-year
-TCO at parity with a 30B-parameter FP8 model.
+Under strict iso-FP4 accounting (3.0x ternary / 1.3x charge-domain quality tax,
+1.5x system overhead, and a GPU-charitable 8:1 prefill-to-decode blend bounded
+by pipeline, 36 kW air-cooled thermal, on-die KV, and FCBGA edge-bandwidth
+walls), diced 42U racks undercut a projected 3 nm Vera Rubin VR200 rack
+($0.0125/1M tokens) by 105x to 400x at 3 nm (106x with zero-mask latches), 19x
+to 74x on non-EUV 22 nm FDSOI (19x with zero-mask latches), and 1.2x to 9.4x
+even at 130 nm (135K to 819K tok/s single-user speed, beating batched VR200 by
+2.4x to 17.7x even at batch 1). Globally, diced FCBGA flips AI inference from
+grid-power-strangled (30 GW capping VR200 at 1.85T tok/s) to wafer-constrained
+below 20 GW: diverting 20% of non-EUV 10-28 nm wafers yields 9x to 43x global
+VR200 output (32x to 159x decode) on digital silicon alone, and combining 3 nm,
+10-28 nm, and 90-180 nm reaches 60x to 100x (220x to 375x decode) under 27 GW.
+As an optional packaging add-on, leading-edge wafer-scale integration (using
+interleaved thermal supertiles and 0.69% spare-row repair) removes the organic
+FCBGA edge-bandwidth ceiling on ultra-dense charge-domain synapses for another
+3x to 6.6x single-replica throughput, without improving iso-node energy
+efficiency, at the cost of higher packaging and yield complexity.
 
 ================================================================================
 PAPER 3 (IEEE JSSC / VLSI SYMPOSIUM / ISSCC) Near-Threshold Hardwired Ternary
